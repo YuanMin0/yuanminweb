@@ -71,6 +71,41 @@
   }
   .st-toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
   .st-toast.bad { background: #c02b30; }
+
+  /* ---------- 头像裁剪 ---------- */
+  .av-mask {
+    position: fixed; inset: 0; z-index: 9500; display: flex; align-items: center; justify-content: center;
+    background: rgba(8, 11, 18, .74); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    padding: 18px;
+  }
+  .av-mask[hidden] { display: none; }
+  .av-box {
+    width: min(430px, 100%); background: var(--surface); border: 1px solid var(--border);
+    border-radius: 18px; padding: 20px; box-shadow: 0 28px 70px rgba(0, 0, 0, .42);
+  }
+  .av-title { font-size: 15px; font-weight: 700; margin: 0 0 5px; }
+  .av-tip { font-size: 12.5px; color: var(--text-3); margin: 0 0 16px; line-height: 1.65; }
+  .av-stage {
+    position: relative; width: 100%; aspect-ratio: 1 / 1; overflow: hidden;
+    border-radius: 12px; background: #0f1218; cursor: grab; touch-action: none;
+  }
+  .av-stage.drag { cursor: grabbing; }
+  .av-img {
+    position: absolute; left: 0; top: 0; transform-origin: 0 0;
+    user-select: none; -webkit-user-drag: none; pointer-events: none; max-width: none;
+  }
+  .av-ring {
+    position: absolute; inset: 0; pointer-events: none; border-radius: 50%;
+    box-shadow: 0 0 0 9999px rgba(8, 11, 18, .58);
+  }
+  .av-ring::after {
+    content: ''; position: absolute; inset: 0; border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, .9);
+  }
+  .av-zoom { display: flex; align-items: center; gap: 10px; margin: 16px 0 2px; }
+  .av-zoom span { font-size: 12px; color: var(--text-3); flex: none; }
+  .av-zoom input { flex: 1; accent-color: var(--brand); cursor: pointer; }
+  .av-acts { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
 </style>
 </head>
 <body>
@@ -193,8 +228,8 @@
             <div class="st-row-r">
               <select class="st-select" id="lang">
                 <option value="zh-CN">简体中文</option>
-                <option value="zh-TW" disabled>繁體中文（即将支持）</option>
-                <option value="en" disabled>English（即将支持）</option>
+                <option value="zh-TW" disabled>繁體中文（暂未支持）</option>
+                <option value="en">English</option>
               </select>
             </div>
           </div>
@@ -233,11 +268,36 @@
 <footer class="ftr" data-ftr></footer>
 <div class="st-toast" id="toast"></div>
 
+<!-- 头像裁剪浮层 -->
+<div class="av-mask" id="avMask" hidden>
+  <div class="av-box" role="dialog" aria-modal="true" aria-label="调整头像">
+    <h3 class="av-title">调整头像</h3>
+    <p class="av-tip">拖动图片调整位置，滑块缩放。<b>圆圈内</b>的部分就是最终头像。</p>
+    <div class="av-stage" id="avStage">
+      <img class="av-img" id="avImg" alt="">
+      <div class="av-ring"></div>
+    </div>
+    <div class="av-zoom">
+      <span>缩放</span>
+      <input type="range" id="avZoom" min="1" max="3" step="0.01" value="1">
+    </div>
+    <div class="av-acts">
+      <button class="gbtn gbtn-sm" id="avCancel" type="button">取消</button>
+      <button class="gbtn gbtn-sm gbtn-primary" id="avOk" type="button">确定</button>
+    </div>
+  </div>
+</div>
+
 <script src="js/auth.js"></script>
 <script>if (window.WB && WB.auth) WB.auth.guard();</script>
 <script src="js/core.js"></script>
 <script>
 WB.mountChrome('settings');
+</script>
+<script src="js/i18n.js"></script>
+<script>
+/* 页头与设置项渲染完后再翻译一次 */
+setTimeout(function () { if (WB.i18n) WB.i18n.apply(); }, 350);
 </script>
 <script>
 (function () {
@@ -284,38 +344,191 @@ WB.mountChrome('settings');
     document.getElementById('tz').value = p.tz || 'Asia/Shanghai';
   }
 
-  /* 头像上传：居中裁方形 → 256×256 WebP */
+  /* ---------------- 头像裁剪 ---------------- */
+  var avMask = document.getElementById('avMask');
+  var avStage = document.getElementById('avStage');
+  var avImg = document.getElementById('avImg');
+  var avZoom = document.getElementById('avZoom');
+
+  /* natW/natH 原图尺寸；base 铺满舞台的基准缩放；zoom 用户缩放；ox/oy 图片左上角相对舞台的偏移 */
+  var CR = { natW: 0, natH: 0, base: 1, zoom: 1, ox: 0, oy: 0, stage: 0, drag: false, sx: 0, sy: 0, sox: 0, soy: 0 };
+
+  function layout() {
+    var S = CR.stage;
+    if (!S || !CR.natW || !CR.natH) return;
+    var total = CR.base * CR.zoom;
+    if (!total || !isFinite(total)) return;
+    var dw = CR.natW * total;
+    var dh = CR.natH * total;
+    /* 图片必须始终盖满舞台，否则圆内会露出背景 */
+    CR.ox = Math.min(0, Math.max(S - dw, CR.ox));
+    CR.oy = Math.min(0, Math.max(S - dh, CR.oy));
+    avImg.style.width = dw + 'px';
+    avImg.style.height = dh + 'px';
+    avImg.style.transform = 'translate(' + CR.ox + 'px,' + CR.oy + 'px)';
+  }
+
+  function openCropper(file) {
+    var url = URL.createObjectURL(file);
+    var probe = new Image();
+    probe.onload = function () {
+      CR.natW = probe.naturalWidth || probe.width;
+      CR.natH = probe.naturalHeight || probe.height;
+      if (!CR.natW || !CR.natH) return toast('无法读取图片尺寸', true);
+
+      avImg.src = url;
+      avMask.hidden = false;
+
+      /* 等浮层完成布局再测量：否则 clientWidth 为 0，坐标会算成 NaN */
+      setTimeout(function () {
+        var S = avStage.getBoundingClientRect().width;
+        if (!S) S = avStage.clientWidth || 288;
+        CR.stage = S;
+        CR.base = Math.max(S / CR.natW, S / CR.natH);
+        CR.zoom = 1;
+        avZoom.value = 1;
+        CR.ox = (S - CR.natW * CR.base) / 2;
+        CR.oy = (S - CR.natH * CR.base) / 2;
+        layout();
+      }, 80);
+    };
+    probe.onerror = function () { toast('无法读取这张图片', true); };
+    probe.src = url;
+  }
+
+  function closeCropper() {
+    avMask.hidden = true;
+    avImg.removeAttribute('src');
+    if (avImg.src && avImg.src.indexOf('blob:') === 0) URL.revokeObjectURL(avImg.src);
+  }
+
+  /* 拖拽 */
+  avStage.addEventListener('pointerdown', function (e) {
+    CR.drag = true;
+    CR.sx = e.clientX; CR.sy = e.clientY;
+    CR.sox = CR.ox; CR.soy = CR.oy;
+    avStage.classList.add('drag');
+    try { avStage.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  avStage.addEventListener('pointermove', function (e) {
+    if (!CR.drag) return;
+    CR.ox = CR.sox + (e.clientX - CR.sx);
+    CR.oy = CR.soy + (e.clientY - CR.sy);
+    layout();
+  });
+  function endDrag() { CR.drag = false; avStage.classList.remove('drag'); }
+  avStage.addEventListener('pointerup', endDrag);
+  avStage.addEventListener('pointercancel', endDrag);
+
+  /* 缩放：以圆心为锚点，避免放大时主体跑出圈 */
+  avZoom.addEventListener('input', function () {
+    var z = parseFloat(this.value) || 1;
+    var S = CR.stage;
+    var oldT = CR.base * CR.zoom;
+    var newT = CR.base * z;
+    var cx = S / 2, cy = S / 2;
+    var ix = (cx - CR.ox) / oldT;
+    var iy = (cy - CR.oy) / oldT;
+    CR.zoom = z;
+    CR.ox = cx - ix * newT;
+    CR.oy = cy - iy * newT;
+    layout();
+  });
+
+  document.getElementById('avCancel').addEventListener('click', closeCropper);
+  avMask.addEventListener('click', function (e) { if (e.target === avMask) closeCropper(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !avMask.hidden) closeCropper();
+  });
+  window.addEventListener('resize', function () {
+    if (avMask.hidden) return;
+    var S = avStage.clientWidth;
+    if (!S || !CR.stage) return;
+    var ratio = S / CR.stage;
+    CR.stage = S;
+    CR.ox *= ratio;
+    CR.oy *= ratio;
+    CR.base = Math.max(S / CR.natW, S / CR.natH);
+    layout();
+  });
+
+  /* 确定：把圆内区域画到 256×256 */
+  document.getElementById('avOk').addEventListener('click', function () {
+    var btn = this;
+    try {
+      if (!avImg.complete || !avImg.naturalWidth) return toast('图片还在加载，请稍候', true);
+      var S = CR.stage;
+      var total = CR.base * CR.zoom;
+      if (!S || !total || !isFinite(total) || !CR.natW) return toast('图片尚未就绪，请稍候', true);
+      var sx = -CR.ox / total;
+      var sy = -CR.oy / total;
+      var sw = S / total;
+      var sh = S / total;
+
+      var c = document.createElement('canvas');
+      c.width = c.height = 256;
+      var ctx = c.getContext('2d');
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(avImg, sx, sy, sw, sh, 0, 0, 256, 256);
+
+      btn.disabled = true;
+
+      /* 上传（toBlob 与兜底路径共用，只跑一次） */
+      var sent = false;
+      function upload(blob) {
+        if (sent) return;
+        sent = true;
+        fetch(API + '/avatar', {
+          method: 'POST', credentials: 'include',
+          headers: { 'content-type': blob.type }, body: blob
+        }).then(function (r) { return r.json(); }).then(function (j) {
+          btn.disabled = false;
+          if (!j.ok) return toast(j.error || '上传失败', true);
+          me.avatar = j.avatar;
+          paint();
+          closeCropper();
+          toast('头像已更新');
+        }).catch(function () { btn.disabled = false; toast('网络异常', true); });
+      }
+
+      /* 兜底：部分 WebView（含无头环境）的 toBlob 不回调，改用 toDataURL */
+      var guard = setTimeout(function () {
+        try {
+          var dataUrl = c.toDataURL('image/png');
+          var b64 = dataUrl.split(',')[1];
+          var bin = atob(b64);
+          var arr = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+          upload(new Blob([arr], { type: 'image/png' }));
+        } catch (e) {
+          btn.disabled = false;
+          toast('图片处理失败', true);
+        }
+      }, 1200);
+
+      c.toBlob(function (blob) {
+        clearTimeout(guard);
+        if (!blob) { btn.disabled = false; return toast('图片处理失败', true); }
+        upload(blob);
+      }, 'image/webp', 0.9);
+    } catch (err) {
+      btn.disabled = false;
+      toast('裁剪失败：' + (err && err.message ? err.message : '未知错误'), true);
+    }
+  });
+
+  /* 选择文件后先裁剪再上传 */
   document.getElementById('pickAva').addEventListener('click', function () {
     document.getElementById('avaFile').click();
   });
 
   document.getElementById('avaFile').addEventListener('change', function () {
     var f = this.files && this.files[0];
+    this.value = '';
     if (!f) return;
-    if (f.size > 8 * 1024 * 1024) return toast('图片不要超过 8 MB', true);
-
-    var img = new Image();
-    img.onload = function () {
-      var s = Math.min(img.width, img.height);
-      var c = document.createElement('canvas');
-      c.width = c.height = 256;
-      c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 256, 256);
-
-      c.toBlob(function (blob) {
-        if (!blob) return toast('图片处理失败', true);
-        fetch(API + '/avatar', {
-          method: 'POST', credentials: 'include',
-          headers: { 'content-type': blob.type }, body: blob
-        }).then(function (r) { return r.json(); }).then(function (j) {
-          if (!j.ok) return toast(j.error || '上传失败', true);
-          me.avatar = j.avatar;
-          paint();
-          toast('头像已更新');
-        }).catch(function () { toast('网络异常', true); });
-      }, 'image/webp', 0.88);
-    };
-    img.onerror = function () { toast('无法读取这张图片', true); };
-    img.src = URL.createObjectURL(f);
+    if (!/^image\//.test(f.type)) return toast('请选择图片文件', true);
+    if (f.size > 12 * 1024 * 1024) return toast('图片不要超过 12 MB', true);
+    openCropper(f);
   });
 
   /* 保存资料 */
@@ -353,6 +566,7 @@ WB.mountChrome('settings');
         if (!j.ok) return toast(j.error || '保存失败', true);
         me = j.user;
         if (key === 'theme' && WB.userMenu) WB.userMenu.applyTheme(v);
+        if (key === 'lang') { location.reload(); return; }
         toast('偏好已保存');
       });
     });

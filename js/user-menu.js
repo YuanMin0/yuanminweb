@@ -16,7 +16,7 @@
   var PREFS_KEY = 'medilearn.prefs.v1';
 
   var LANGS = [
-    ['zh-CN', '简体中文', 1], ['zh-TW', '繁體中文', 0], ['en', 'English', 0],
+    ['zh-CN', '简体中文', 1], ['zh-TW', '繁體中文', 0], ['en', 'English', 1],
     ['ja', '日本語', 0], ['ko', '한국어', 0], ['de', 'Deutsch', 0],
     ['fr', 'Français', 0], ['es', 'Español', 0], ['it', 'Italiano', 0], ['pt', 'Português', 0]
   ];
@@ -198,6 +198,7 @@
     menuEl = document.createElement('div');
     menuEl.className = 'um-menu';
     menuEl.innerHTML = buildMenu();
+    if (WB.i18n) WB.i18n.apply(menuEl);
     btnEl.parentNode.appendChild(menuEl);
     btnEl.setAttribute('aria-expanded', 'true');
     setTimeout(function () { menuEl && menuEl.classList.add('on'); }, 10);
@@ -234,6 +235,7 @@
 
     menuEl.insertAdjacentHTML('beforeend', subMenu(kind));
     var sub = menuEl.querySelector('.um-sub');
+    if (WB.i18n) WB.i18n.apply(sub);
     var r = btn.getBoundingClientRect();
     var mr = menuEl.getBoundingClientRect();
     sub.style.top = Math.max(0, r.top - mr.top - 6) + 'px';
@@ -265,7 +267,7 @@
     }
     if (b.hasAttribute('data-lang')) {
       savePrefs({ lang: b.getAttribute('data-lang') });
-      refresh();
+      location.reload();
       return;
     }
     if (b.hasAttribute('data-tz')) {
@@ -294,6 +296,7 @@
     if (!menuEl) return;
     var scroll = menuEl.scrollTop;
     menuEl.innerHTML = buildMenu();
+    if (WB.i18n) WB.i18n.apply(menuEl);
     menuEl.scrollTop = scroll;
   }
 

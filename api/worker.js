@@ -695,6 +695,68 @@ async function apiSync(request, env) {
   return okRes(request, env, { saved: stmts.length, ts: now });
 }
 
+/* 下载限额：每个用户每天最多 5 份（同一文件当天只计一次） */
+const DL_LIMIT = 5;
+
+function todayKey() {
+  /* 按东八区算自然日 */
+  return new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
+async function dlWho(request, env) {
+  const me = await currentUser(request, env);
+  return me ? me.user.id : 'ip:' + clientIp(request);
+}
+
+async function apiDownloadStatus(request, env) {
+  const who = await dlWho(request, env);
+  const day = todayKey();
+  const row = await env.DB.prepare(
+    'SELECT COUNT(*) AS n FROM download_log WHERE who = ? AND day = ?'
+  ).bind(who, day).first();
+  const used = (row && row.n) || 0;
+  return jsonRes({
+    ok: true, used: used, limit: DL_LIMIT, left: Math.max(0, DL_LIMIT - used), day: day
+  }, 200, request, env);
+}
+
+async function apiDownload(request, env) {
+  const body = await readBody(request);
+  const key = String((body && body.key) || '').slice(0, 240);
+  if (!key) return failRes(request, env, '缺少文件标识');
+
+  const who = await dlWho(request, env);
+  const day = todayKey();
+
+  const row = await env.DB.prepare(
+    'SELECT COUNT(*) AS n FROM download_log WHERE who = ? AND day = ?'
+  ).bind(who, day).first();
+  const used = (row && row.n) || 0;
+
+  const hit = await env.DB.prepare(
+    'SELECT 1 AS x FROM download_log WHERE who = ? AND day = ? AND key = ?'
+  ).bind(who, day, key).first();
+
+  if (!hit && used >= DL_LIMIT) {
+    return jsonRes({
+      ok: false,
+      error: '今日下载额度已用完（每天 ' + DL_LIMIT + ' 份），明天再来',
+      used: used, limit: DL_LIMIT, left: 0, day: day
+    }, 429, request, env);
+  }
+
+  if (!hit) {
+    await env.DB.prepare(
+      'INSERT OR IGNORE INTO download_log (who, day, key, ts) VALUES (?, ?, ?, ?)'
+    ).bind(who, day, key, Date.now()).run();
+  }
+
+  const cur = hit ? used : used + 1;
+  return okRes(request, env, {
+    used: cur, limit: DL_LIMIT, left: Math.max(0, DL_LIMIT - cur), day: day
+  });
+}
+
 /* ========================= 路由 ========================= */
 
 const ROUTES = {
@@ -707,7 +769,8 @@ const ROUTES = {
   '/api/auth/logout': { POST: apiLogout },
   '/api/profile': { GET: apiProfile, PATCH: apiProfile },
   '/api/avatar': { POST: apiAvatar },
-  '/api/sync': { GET: apiSync, PUT: apiSync }
+  '/api/sync': { GET: apiSync, PUT: apiSync },
+  '/api/download': { GET: apiDownloadStatus, POST: apiDownload }
 };
 
 export default {

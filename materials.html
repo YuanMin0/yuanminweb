@@ -286,7 +286,8 @@
   }
 
   /* ================= 下载 ================= */
-  function download(url, name) {
+  /* 实际下载动作 */
+  function doDownload(url, name) {
     if (!url) return;
     WB.toast('正在准备下载…', 1600);
     fetch(url, { mode: 'cors', cache: 'reload' }).then(function (r) {
@@ -305,6 +306,31 @@
     }).catch(function () {
       // 跨域读不到内容时退回直接打开，由浏览器自身下载
       window.open(url, '_blank', 'noopener');
+    });
+  }
+
+  /* 下载入口：先向服务端申请额度（每人每天 5 份） */
+  function download(url, name, key) {
+    if (!url) return;
+    if (!key) return doDownload(url, name);
+
+    fetch('/api/download', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ key: key })
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j.ok) {
+        WB.toast(j.error || '今日下载额度已用完', 3200);
+        return;
+      }
+      if (typeof j.left === 'number' && j.left <= 3) {
+        WB.toast('今日还可下载 ' + j.left + ' 份', 2200);
+      }
+      doDownload(url, name);
+    }).catch(function () {
+      /* 接口异常时放行，不阻断正常使用 */
+      doDownload(url, name);
     });
   }
 
@@ -468,13 +494,13 @@
   }
 
   /* 统一入口：PDF → PDF.js；DOCX → mammoth 文字版；DOC → Office 在线预览 */
-  function openPreview(url, name, kind) {
+  function openPreview(url, name, kind, key) {
     kind = kind || 'pdf';
-    if (kind === 'DOCX' || kind === 'DOC') return openWordPreview(url, name, kind);
-    return openPdfPreview(url, name);
+    if (kind === 'DOCX' || kind === 'DOC') return openWordPreview(url, name, kind, key);
+    return openPdfPreview(url, name, key);
   }
 
-  function openPdfPreview(url, name) {
+  function openPdfPreview(url, name, key) {
     if (pv) pvClose();
 
     var mask = document.createElement('div');
@@ -518,7 +544,7 @@
     mask.querySelector('[data-z="out"]').addEventListener('click', function () { pvSetZoom(pv.zoom - 0.25); });
     mask.querySelector('[data-z="fit"]').addEventListener('click', function () { pvSetZoom(1); });
     mask.querySelector('[data-fs]').addEventListener('click', pvFullscreen);
-    mask.querySelector('[data-dl]').addEventListener('click', function () { download(url, name); });
+    mask.querySelector('[data-dl]').addEventListener('click', function () { download(url, name, key); });
     mask.querySelector('[data-close]').addEventListener('click', pvClose);
     mask.addEventListener('click', function (e) { if (e.target === mask) pvClose(); });
     document.addEventListener('keydown', pvKey);
@@ -541,7 +567,7 @@
     return mammothLoading;
   }
 
-  function openWordPreview(url, name, kind) {
+  function openWordPreview(url, name, kind, key) {
     if (pv) pvClose();
 
     var mask = document.createElement('div');
@@ -572,7 +598,7 @@
       pages: [], pdf: null, io: null, doc: null, zlabel: null
     };
 
-    mask.querySelector('[data-dl]').addEventListener('click', function () { download(url, name); });
+    mask.querySelector('[data-dl]').addEventListener('click', function () { download(url, name, key); });
     mask.querySelector('[data-close]').addEventListener('click', pvClose);
     mask.addEventListener('click', function (e) { if (e.target === mask) pvClose(); });
     document.addEventListener('keydown', pvKey);
@@ -701,14 +727,14 @@
     var acts = '';
     if (docPage) {
       acts += '<a class="gbtn gbtn-sm gbtn-primary" href="' + WB.esc(docPage) + '">阅读</a>';
-      if (cloud) acts += '<button class="gbtn gbtn-sm" data-dl="' + WB.esc(cloud) + '" data-name="' + WB.esc(f.n) + '">下载</button>';
+      if (cloud) acts += '<button class="gbtn gbtn-sm" data-dl="' + WB.esc(cloud) + '" data-name="' + WB.esc(f.n) + '" data-key="' + WB.esc(f.key || f.n) + '">下载</button>';
     } else if (cloud) {
       /* PDF 走 PDF.js，Word 走 mammoth / Office 在线预览——所有资料都能点「预览」 */
       if (isPdf || f.t === 'DOCX' || f.t === 'DOC') {
         acts += '<button class="gbtn gbtn-sm gbtn-primary" data-prev="' + WB.esc(cloud) +
           '" data-name="' + WB.esc(f.n) + '" data-kind="' + (isPdf ? 'pdf' : f.t) + '">预览</button>';
       }
-      acts += '<button class="gbtn gbtn-sm" data-dl="' + WB.esc(cloud) + '" data-name="' + WB.esc(f.n) + '">下载</button>';
+      acts += '<button class="gbtn gbtn-sm" data-dl="' + WB.esc(cloud) + '" data-name="' + WB.esc(f.n) + '" data-key="' + WB.esc(f.key || f.n) + '">下载</button>';
     } else if (reader) {
       acts += '<a class="gbtn gbtn-sm gbtn-primary" href="' + WB.esc(reader) + '" target="_blank" rel="noopener">阅读</a>';
     } else if (isLocalSite && hasLocalCopy) {
@@ -824,12 +850,12 @@
   function bindRows(scope) {
     scope.querySelectorAll('[data-prev]').forEach(function (b) {
       b.addEventListener('click', function () {
-        openPreview(b.getAttribute('data-prev'), b.getAttribute('data-name'), b.getAttribute('data-kind') || 'pdf');
+        openPreview(b.getAttribute('data-prev'), b.getAttribute('data-name'), b.getAttribute('data-kind') || 'pdf', b.getAttribute('data-key'));
       });
     });
     scope.querySelectorAll('[data-dl]').forEach(function (b) {
       b.addEventListener('click', function () {
-        download(b.getAttribute('data-dl'), b.getAttribute('data-name'));
+        download(b.getAttribute('data-dl'), b.getAttribute('data-name'), b.getAttribute('data-key'));
       });
     });
     scope.querySelectorAll('[data-copy]').forEach(function (b) {

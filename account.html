@@ -79,6 +79,11 @@
     vertical-align: -2px; margin-right: 6px;
   }
   @keyframes acSpin { to { transform: rotate(360deg); } }
+  .ac-consent{display:flex;gap:9px;align-items:flex-start;margin:14px 0 6px;
+    font-size:12.5px;line-height:1.7;color:var(--text-3);cursor:pointer}
+  .ac-consent input{margin-top:3px;width:16px;height:16px;flex:none;accent-color:var(--brand)}
+  .ac-consent a{color:var(--brand);text-decoration:none}
+  .ac-consent a:hover{text-decoration:underline}
 </style>
 </head>
 <body class="ac-body">
@@ -112,6 +117,7 @@
   'use strict';
 
   var API = '/api/auth';
+  var CONSENT_VERSION = '1.0';   /* 与 privacy.html 顶部版本一致 */
   var pane  = document.getElementById('pane');
   var hint  = document.getElementById('hint');
   var tabs  = document.getElementById('tabs');
@@ -206,6 +212,9 @@
       field('nick', '昵称（可留空）', 'text', '比如：元泯', 'maxlength="20"') +
       field('pass', '密码（至少 8 位，不能纯数字/纯字母）', 'password', '设置密码', 'autocomplete="new-password"') +
       field('pass2', '确认密码', 'password', '再输入一次', 'autocomplete="new-password"') +
+      '<label class="ac-consent"><input type="checkbox" id="consent">' +
+        '<span>我已阅读并同意<a href="privacy.html" target="_blank" rel="noopener">《用户知情同意书与隐私政策》</a>，' +
+        '同意为提供学习服务、统计使用人数与活跃度而处理我的相关数据。</span></label>' +
       '<button class="ac-btn" id="go">注册并发送验证码</button>';
 
     document.getElementById('go').onclick = doRegister;
@@ -296,12 +305,23 @@
     if (!email) return say('请输入邮箱', 'bad');
     if (pass.length < 8) { mark('pass'); return say('密码至少 8 位', 'bad'); }
     if (pass !== pass2) { mark('pass2'); return say('两次输入的密码不一致', 'bad'); }
+    var agree = document.getElementById('consent');
+    if (!agree || !agree.checked) return say('请先阅读并同意《用户知情同意书与隐私政策》', 'bad');
 
     var btn = document.getElementById('go');
     busy(btn, true, '提交中…');
-    api('/register', { email: email, password: pass, nickname: nick }).then(function (j) {
+    var consentAt = new Date().toISOString();
+    api('/register', {
+      email: email, password: pass, nickname: nick,
+      consentVersion: CONSENT_VERSION, consentAt: consentAt
+    }).then(function (j) {
       busy(btn, false);
       if (j.ok) {
+        try {
+          localStorage.setItem('medilearn.consent.v1', JSON.stringify({
+            version: CONSENT_VERSION, at: consentAt, email: email
+          }));
+        } catch (e) {}
         pendingEmail = email;
         mode = 'verify';
         render();

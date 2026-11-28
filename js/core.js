@@ -509,6 +509,7 @@
             col('资料', [
               ['资料库', 'materials.html'],
               ['更新日志', '#changelog'],
+              ['隐私政策', 'privacy.html'],
               ['安装到桌面', '#install', 'data-pwa-install'],
               ['关于本站', 'about.html']
             ]) +

@@ -1,5 +1,17 @@
 window.CHANGELOG = [
   {
+    v: 'v1.4.80',
+    date: '2026-11-28',
+    title: '所有资料都能在线预览',
+    sub: '原先只有 PDF 有「预览」按钮，Word 只能下载；现在 .docx 在站内解析成文字版，.doc 走 Office 在线预览。',
+    items: [
+      { t: 'new', text: '资料页 313 份资料全部出现「预览」按钮：PDF 204 份、DOCX 84 份、DOC 25 份。' },
+      { t: 'new', text: '.docx 用 mammoth 在浏览器内解析成排版文字，可选中复制，不依赖外部服务。' },
+      { t: 'new', text: '.doc 是 OLE2 二进制格式，浏览器无法解析，改用 Office 在线预览嵌入。' },
+      { t: 'opt', text: '解析组件按需加载（396 KB），只在第一次点 Word 预览时下载，不影响首屏。' }
+    ]
+  },
+  {
     v: 'v1.4.79',
     date: '2026-11-28',
     title: '资料库精简：只保留期末复习资料',

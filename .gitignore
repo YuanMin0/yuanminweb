@@ -57,3 +57,8 @@ _tmp/
 pdf/_parts/
 _tools/child_deep/png/
 _tools/organ3_quick/shots/
+
+# 资料库变更前的备份快照（本机留档，不发布）
+data/materials.backup-*.js
+data/materials.before-*.js
+data/materials.dedup-*.js

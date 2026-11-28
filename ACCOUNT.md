@@ -54,28 +54,32 @@ account.html      登录 / 注册 / 验证 / 找回密码
 重复注册 / 弱密码 / 找回密码 / 重置 / 新密码登录 / 退出 / 退出后会话失效。
 前端 `account.html` 的注册→验证→登录流程也用无头浏览器实测通过。
 
-## 还差一步：配置 Resend
+## 当前状态：已全部启用
 
-目前注册会返回 `验证码发送失败：未配置 RESEND_API_KEY`。
+| 项 | 状态 |
+|---|---|
+| 后端接口 | ✅ 已部署（`medilearn-api`） |
+| 前端 `account.html` | ✅ 已上线 |
+| D1 数据库 | ✅ 已建（7 张表） |
+| `AUTH_SECRET` | ✅ 已设置 |
+| `RESEND_API_KEY` | ✅ 已设置 |
+| `MAIL_FROM` | ✅ `MediLearn <noreply@yuanminstudy.uk>` |
+| Resend 域名验证 | ✅ 已验证（2026-11-29 01:16，日本 ap-northeast-1） |
+| 实测发信 | ✅ 任意邮箱均成功 |
 
-1. 注册 <https://resend.com>，进入 **API Keys** 创建一把 Key（`re_` 开头）
-2. 进入 **Domains** → Add Domain → 填 `yuanminstudy.uk`
-3. 按提示在 Cloudflare DNS 添加 SPF / DKIM 记录，等待验证通过（通常几分钟）
-4. 设置密钥：
+### Resend 域名 DNS 记录（已写入 Cloudflare）
 
-```bash
-cd api
-echo "re_你的密钥" | npx wrangler secret put RESEND_API_KEY --name medilearn-api
-```
+| 类型 | 名称 | 值 |
+|---|---|---|
+| TXT | `resend._domainkey` | `p=MIGfMA0GCS…wIDAQAB`（DKIM，长串） |
+| CNAME | `rsend` | `rsend-apne1.forge.rmta.net` |
+| CNAME | `send` | `send.forge.rmta.net` |
+| TXT | `_dmarc` | `v=DMARC1; p=none;` |
+| MX | `@` | `receive-apne1.forge.rmta.net`（优先级 10） |
 
-5. 确认发信地址：默认用 `MediLearn <noreply@yuanminstudy.uk>`。
-   若想换，加一个普通变量：
-
-```bash
-echo "MediLearn <no-reply@yuanminstudy.uk>" | npx wrangler secret put MAIL_FROM --name medilearn-api
-```
-
-配好后访问 `https://www.yuanminstudy.uk/account.html` 即可注册。
+> MX 这条会让 `@yuanminstudy.uk` 的**收件**全部转到 Resend。
+> 若以后想用该域名收信，需在 Resend 配置转发，或删掉这条 MX。
+> 只发不收的话，DKIM + 两条 CNAME 才是必需项。
 
 ## 日常部署
 

@@ -203,6 +203,15 @@
     setTimeout(function () { menuEl && menuEl.classList.add('on'); }, 10);
 
     menuEl.addEventListener('click', onMenuClick);
+
+    /* 悬停即展开子菜单（触屏设备仍可点击） */
+    menuEl.addEventListener('mouseover', function (e) {
+      var b = e.target.closest('.um-item');
+      if (!b) return;
+      if (b.hasAttribute('data-sub')) openSub(b, b.getAttribute('data-sub'));
+      else closeSub();
+    });
+    menuEl.addEventListener('mouseleave', function () { closeSub(); });
   }
 
   function closeMenu() {
@@ -214,25 +223,36 @@
     setTimeout(function () { m.remove(); }, 140);
   }
 
+  /* 展开某个子菜单（悬停与点击共用） */
+  function openSub(btn, kind) {
+    if (!menuEl) return;
+    var exist = menuEl.querySelector('.um-sub');
+    if (exist && exist.getAttribute('data-subof') === kind) return;
+
+    if (exist) exist.remove();
+    menuEl.querySelectorAll('.um-item.has-open').forEach(function (x) { x.classList.remove('has-open'); });
+
+    menuEl.insertAdjacentHTML('beforeend', subMenu(kind));
+    var sub = menuEl.querySelector('.um-sub');
+    var r = btn.getBoundingClientRect();
+    var mr = menuEl.getBoundingClientRect();
+    sub.style.top = Math.max(0, r.top - mr.top - 6) + 'px';
+    btn.classList.add('has-open');
+  }
+
+  function closeSub() {
+    if (!menuEl) return;
+    var sub = menuEl.querySelector('.um-sub');
+    if (sub) sub.remove();
+    menuEl.querySelectorAll('.um-item.has-open').forEach(function (x) { x.classList.remove('has-open'); });
+  }
+
   function onMenuClick(e) {
     var b = e.target.closest('button');
     if (!b) return;
 
     if (b.hasAttribute('data-sub')) {
-      var kind = b.getAttribute('data-sub');
-      var old = menuEl.querySelector('.um-sub');
-      var same = old && old.getAttribute('data-subof') === kind;
-      if (old) old.remove();
-      menuEl.querySelectorAll('.um-item.has-open').forEach(function (x) { x.classList.remove('has-open'); });
-      if (!same) {
-        var html = subMenu(kind);
-        menuEl.insertAdjacentHTML('beforeend', html);
-        var sub = menuEl.querySelector('.um-sub');
-        var r = b.getBoundingClientRect();
-        var mr = menuEl.getBoundingClientRect();
-        sub.style.top = Math.max(0, r.top - mr.top - 6) + 'px';
-        b.classList.add('has-open');
-      }
+      openSub(b, b.getAttribute('data-sub'));
       return;
     }
 

@@ -68,3 +68,6 @@ data/materials.dedup-*.js
 
 # Workers/Pages 配置仅本地开发用（线上构建配置在面板里，放仓库会破坏构建）
 wrangler.toml
+
+# Pages Functions 约定目录：本项目是 Workers 静态资源，放仓库会导致构建中断
+functions/

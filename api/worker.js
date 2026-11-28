@@ -218,7 +218,7 @@ async function currentUser(request, env) {
     .bind(payload.sid).first();
   if (!sess || Date.now() > sess.exp) return null;
   const user = await env.DB.prepare(
-    'SELECT id, email, nickname, avatar_key, bio, prefs FROM users WHERE id = ?'
+    'SELECT id, email, nickname, avatar_key, bio, prefs, updated_at FROM users WHERE id = ?'
   ).bind(sess.uid).first();
   if (!user) return null;
   return { user, sid: sess.sid };
@@ -240,7 +240,8 @@ function userView(u, env) {
     id: u.id,
     email: u.email,
     nickname: u.nickname || '',
-    avatar: avatarUrl(u.avatar_key, env),
+    /* 带版本号：头像文件会被覆盖写入，不加版本浏览器会一直用旧缓存 */
+    avatar: u.avatar_key ? avatarUrl(u.avatar_key, env) + '?v=' + (u.updated_at || 0) : '',
     bio: u.bio || '',
     prefs: prefs || { theme: 'auto', lang: 'zh-CN', tz: 'Asia/Shanghai' }
   };
@@ -406,7 +407,7 @@ async function apiVerifyEmail(request, env) {
   }
 
   const user = await env.DB.prepare(
-    'SELECT id, email, nickname, avatar_key, bio FROM users WHERE email = ?'
+    'SELECT id, email, nickname, avatar_key, bio, updated_at FROM users WHERE email = ?'
   ).bind(email).first();
   if (!user) return failRes(request, env, '账号不存在，请重新注册', 404);
 
@@ -437,7 +438,7 @@ async function apiLogin(request, env) {
   }
 
   const user = await env.DB.prepare(
-    'SELECT id, email, pass_hash, email_verified, nickname, avatar_key, bio FROM users WHERE email = ?'
+    'SELECT id, email, pass_hash, email_verified, nickname, avatar_key, bio, updated_at FROM users WHERE email = ?'
   ).bind(email).first();
   if (!user) return failRes(request, env, '邮箱或密码不正确', 401);
 
@@ -618,7 +619,7 @@ async function apiProfile(request, env) {
   await stmt.bind.apply(stmt, vals).run();
 
   const fresh = await env.DB.prepare(
-    'SELECT id, email, nickname, avatar_key, bio, prefs FROM users WHERE id = ?'
+    'SELECT id, email, nickname, avatar_key, bio, prefs, updated_at FROM users WHERE id = ?'
   ).bind(me.user.id).first();
 
   return jsonRes({ ok: true, user: userView(fresh, env) }, 200, request, env);

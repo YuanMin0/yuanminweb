@@ -104,11 +104,20 @@
 
 <script src="js/core.js"></script>
 <script src="data/_meta.js"></script>
+<script src="js/fx.js"></script>
 <script src="data/ksearch.js"></script>
 <script>
 (function () {
   'use strict';
   WB.mountChrome('subjects');
+
+  /* 动效先初始化，避免 .rv 元素一直处于透明状态 */
+  try { WB.fx && WB.fx.init(); } catch (e) {}
+  /* 兜底：2 秒后仍未显示的内容强制显示（防止动效脚本异常导致白屏） */
+  setTimeout(function () {
+    var rv = document.querySelectorAll('.rv');
+    for (var i = 0; i < rv.length; i++) rv[i].classList.add('rv-in');
+  }, 2000);
 
   var DATA = (window.KSEARCH && window.KSEARCH.items) || [];
   var input = document.getElementById('ksInput');
@@ -223,7 +232,6 @@
   if (q0) { input.value = q0; run(q0); }
   else { input.focus(); }
 
-  WB.fx.init();
 })();
 </script>
 <script src="data/changelog.js"></script>

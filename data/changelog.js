@@ -1,5 +1,15 @@
 window.CHANGELOG = [
   {
+    v: 'v1.4.78',
+    date: '2026-11-28',
+    title: '修复检索页白屏',
+    sub: '检索页漏引 js/fx.js，导致 .rv 区块一直透明；已补入并加兜底。',
+    items: [
+      { t: 'fix', text: 'search.html 未加载 js/fx.js，标题与搜索框所在的 .rv 区块始终 opacity:0，页面只剩页头。现已补入该脚本。' },
+      { t: 'opt', text: '增加 2 秒兜底：动效异常时强制给 .rv 加 rv-in，避免再次白屏。' }
+    ]
+  },
+  {
     v: 'v1.4.77',
     date: '2026-11-28',
     title: '修好科目页搜索：接入全站知识点索引',

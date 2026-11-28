@@ -176,6 +176,7 @@
   }
 
   function openMenu() {
+    cancelCloseSub();
     if (menuEl) return closeMenu();
     if (!me) {
       /* 无账号：沿用原退出逻辑 */
@@ -207,12 +208,20 @@
 
     /* 悬停即展开子菜单（触屏设备仍可点击） */
     menuEl.addEventListener('mouseover', function (e) {
+      cancelCloseSub();
       var b = e.target.closest('.um-item');
       if (!b) return;
       if (b.hasAttribute('data-sub')) openSub(b, b.getAttribute('data-sub'));
       else closeSub();
     });
-    menuEl.addEventListener('mouseleave', function () { closeSub(); });
+    /* 触屏设备不自动收起：手指抬起时浏览器会补发 mouseleave，容易误关 */
+    var isTouch = window.matchMedia && window.matchMedia('(hover: none)').matches;
+    menuEl.addEventListener('mouseleave', function () {
+      if (!isTouch) scheduleCloseSub();
+    });
+
+    /* 触屏：点一下主菜单项展开后，不因指针离开而立刻收起 */
+    menuEl.addEventListener('touchstart', function () { cancelCloseSub(); }, { passive: true });
   }
 
   function closeMenu() {
@@ -242,7 +251,20 @@
     btn.classList.add('has-open');
   }
 
+  var closeTimer = 0;
+
+  /* 延迟关闭：手指从主菜单移到子菜单要跨过缝隙，立即关闭会导致点不上 */
+  function scheduleCloseSub() {
+    clearTimeout(closeTimer);
+    closeTimer = setTimeout(function () { closeSub(); }, 260);
+  }
+
+  function cancelCloseSub() {
+    clearTimeout(closeTimer);
+  }
+
   function closeSub() {
+    clearTimeout(closeTimer);
     if (!menuEl) return;
     var sub = menuEl.querySelector('.um-sub');
     if (sub) sub.remove();
@@ -327,9 +349,13 @@
       '.um-item:hover,.um-item.has-open{background:var(--surface-2,#f2f5fa)}',
       '.um-danger{color:#d93036}',
       '.um-arrow{color:var(--text-3,#98a1ad);font-size:15px;line-height:1}',
-      '.um-sub{position:absolute;right:calc(100% + 6px);left:auto;min-width:186px;max-height:340px;overflow:auto;',
+      '.um-sub{position:absolute;right:calc(100% - 1px);left:auto;min-width:186px;max-height:340px;overflow:auto;',
       '  background:var(--surface,#fff);border:1px solid var(--border,#e6eaf0);border-radius:12px;',
       '  box-shadow:0 16px 40px rgba(20,30,60,.18);padding:5px;z-index:8001}',
+      /* 透明连接桥：覆盖子菜单与主菜单之间的缝隙，手指划过不会掉出去 */
+      '.um-sub::before{content:"";position:absolute;top:0;bottom:0;right:-10px;width:12px}',
+      /* 触屏加大点击区域 */
+      '@media (hover:none){.um-item{padding:12px}.um-sub-item{padding:11px 12px}}',
       '.um-sub-item{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;',
       '  padding:8px 11px;border:0;background:transparent;border-radius:8px;cursor:pointer;',
       '  font-size:13px;color:var(--text,#1f2328);font-family:inherit;text-align:left}',

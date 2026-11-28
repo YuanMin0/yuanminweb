@@ -181,10 +181,16 @@
     nodes.forEach(function (node) {
       var raw = node.nodeValue;
       var key = raw.trim();
-      if (!key || !EN[key]) return;
+      if (!key) return;
       var lead = raw.match(/^\s*/)[0];
       var tail = raw.match(/\s*$/)[0];
-      node.nodeValue = lead + EN[key] + tail;
+      if (EN[key]) { node.nodeValue = lead + EN[key] + tail; return; }
+      for (var ri = 0; ri < RULES.length; ri++) {
+        if (RULES[ri][0].test(key)) {
+          node.nodeValue = lead + key.replace(RULES[ri][0], RULES[ri][1]) + tail;
+          return;
+        }
+      }
     });
 
     Array.prototype.forEach.call(root.querySelectorAll('[placeholder]'), function (el) {
@@ -202,6 +208,18 @@
   }
 
   /* 对外：先确保词典加载完，再翻译 */
+  /* 带数字的动态文案：精确匹配覆盖不到，用规则兜底 */
+  var RULES = [
+    [/^按年级分类 · 共 (\d+) 个科目有题目$/, 'By year · $1 subjects with questions'],
+    [/^(\d+) 科 · (\d+) 题$/, '$1 subjects · $2 questions'],
+    [/^共 (\d+) 道错题，涉及 (\d+) 个科目。.*$/, '$1 wrong answers across $2 subject(s). Repeated mistakes are where you gain points.'],
+    [/^全部 (\d+)$/, 'All $1'],
+    [/^在线考试 (\d+)$/, 'Online exam $1'],
+    [/^(\d+) 题$/, '$1 questions'],
+    [/^错 (\d+) 次$/, '$1× wrong'],
+    [/^第 (\d+) 讲$/, 'Lecture $1']
+  ];
+
   function apply(root) {
     if (lang() !== 'en') return Promise.resolve();
     return ensureDict().then(function () { doApply(root); });

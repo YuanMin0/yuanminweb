@@ -62,3 +62,6 @@ _tools/organ3_quick/shots/
 data/materials.backup-*.js
 data/materials.before-*.js
 data/materials.dedup-*.js
+
+# 本地开发环境变量（含调试开关，不发布）
+.dev.vars

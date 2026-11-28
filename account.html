@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>账号登录 · MediLearn</title>
+<meta name="description" content="MediLearn 账号：邮箱注册、密码登录，支持找回密码。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M14 7h4v7h7v4h-7v7h-4v-7H7v-4h7z' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+<meta name="theme-color" content="#2563eb">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+  .ac-body {
+    min-height: 100vh; margin: 0; display: flex; align-items: center; justify-content: center;
+    padding: 28px 16px; background:
+      radial-gradient(1100px 520px at 50% -10%, var(--brand-soft, #e8f0ff), transparent 70%),
+      var(--bg, #f5f7fb);
+    font-family: var(--font, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif);
+  }
+  .ac-card {
+    width: min(440px, 100%); background: var(--surface, #fff);
+    border: 1px solid var(--border, #e6eaf0); border-radius: 18px;
+    padding: 30px 28px 26px; box-shadow: 0 22px 60px rgba(20, 30, 60, .10);
+  }
+  .ac-brand { display: flex; align-items: center; gap: 11px; margin-bottom: 22px; }
+  .ac-logo {
+    width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center;
+    background: linear-gradient(135deg, #2563eb, #4f8bff); color: #fff;
+    font-size: 21px; font-weight: 700; line-height: 1;
+  }
+  .ac-name { font-size: 16px; font-weight: 750; color: var(--text, #1f2328); }
+  .ac-sub { font-size: 12px; color: var(--text-3, #8a939e); margin-top: 2px; }
+
+  .ac-tabs { display: flex; gap: 6px; background: var(--surface-2, #f2f5fa); padding: 4px; border-radius: 11px; margin-bottom: 20px; }
+  .ac-tab {
+    flex: 1; border: 0; background: transparent; cursor: pointer; padding: 9px 8px;
+    border-radius: 8px; font-size: 14px; font-weight: 650; color: var(--text-3, #8a939e);
+    font-family: inherit; transition: .18s;
+  }
+  .ac-tab.on { background: var(--surface, #fff); color: var(--brand, #2563eb); box-shadow: 0 2px 8px rgba(20,30,60,.08); }
+
+  .ac-field { display: block; margin-bottom: 13px; }
+  .ac-field span { display: block; font-size: 12.5px; color: var(--text-3, #8a939e); margin-bottom: 6px; }
+  .ac-field input {
+    width: 100%; box-sizing: border-box; padding: 12px 14px; font-size: 15px;
+    border: 1px solid var(--border, #e6eaf0); border-radius: 10px; background: var(--surface, #fff);
+    color: var(--text, #1f2328); font-family: inherit; outline: none; transition: .18s;
+  }
+  .ac-field input:focus { border-color: var(--brand, #2563eb); box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+  .ac-field input.is-bad { border-color: #e5484d; box-shadow: 0 0 0 3px rgba(229,72,77,.12); }
+
+  .ac-btn {
+    width: 100%; margin-top: 6px; padding: 13px 16px; border: 0; border-radius: 11px;
+    background: linear-gradient(135deg, #2563eb, #4f8bff); color: #fff; font-size: 15px;
+    font-weight: 700; cursor: pointer; font-family: inherit; transition: .18s;
+  }
+  .ac-btn:hover { filter: brightness(1.06); }
+  .ac-btn:disabled { opacity: .6; cursor: not-allowed; filter: none; }
+
+  .ac-hint {
+    font-size: 13px; line-height: 1.7; border-radius: 9px; padding: 0; margin: 12px 0 0;
+    max-height: 0; overflow: hidden; transition: .2s;
+  }
+  .ac-hint.show { padding: 10px 12px; max-height: 160px; }
+  .ac-hint.bad { background: #fff1f1; color: #c02b30; border: 1px solid #ffd7d8; }
+  .ac-hint.good { background: #eefbf2; color: #16794a; border: 1px solid #c9eed8; }
+  .ac-hint.info { background: #eff5ff; color: #1d4ed8; border: 1px solid #d6e4ff; }
+
+  .ac-alt { margin-top: 14px; text-align: center; font-size: 13px; }
+  .ac-alt a { color: var(--brand, #2563eb); text-decoration: none; cursor: pointer; }
+  .ac-alt a:hover { text-decoration: underline; }
+
+  .ac-foot { margin-top: 18px; text-align: center; font-size: 12px; color: var(--text-3, #8a939e); line-height: 1.8; }
+  .ac-code-tip { font-size: 13.5px; line-height: 1.8; color: var(--text-2, #5b6570); margin: 0 0 16px; }
+  .ac-code-tip b { color: var(--text, #1f2328); }
+  .ac-spin {
+    display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.4);
+    border-top-color: #fff; border-radius: 50%; animation: acSpin .7s linear infinite;
+    vertical-align: -2px; margin-right: 6px;
+  }
+  @keyframes acSpin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body class="ac-body">
+<main class="ac-card">
+  <div class="ac-brand">
+    <div class="ac-logo">+</div>
+    <div>
+      <div class="ac-name">MediLearn</div>
+      <div class="ac-sub">医学学习站 · 账号中心</div>
+    </div>
+  </div>
+
+  <div class="ac-tabs" id="tabs">
+    <button type="button" class="ac-tab on" data-mode="login">登录</button>
+    <button type="button" class="ac-tab" data-mode="register">注册</button>
+  </div>
+
+  <div id="pane"></div>
+  <div class="ac-hint" id="hint" role="status" aria-live="polite"></div>
+
+  <div class="ac-foot">
+    密码仅以加盐哈希形式存储，站点不保存明文<br>
+    <a href="login.html" style="color:var(--brand,#2563eb);text-decoration:none">改用访问密钥登录 →</a>
+  </div>
+</main>
+
+<script src="js/auth.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var API = '/api/auth';
+  var pane  = document.getElementById('pane');
+  var hint  = document.getElementById('hint');
+  var tabs  = document.getElementById('tabs');
+
+  var mode = 'login';          // login | register | verify | forgot | reset
+  var pendingEmail = '';       // 待验证/待重置的邮箱
+  var cooldownTimer = 0;
+
+  /* ---------------- 工具 ---------------- */
+  function say(msg, kind) {
+    hint.className = 'ac-hint show ' + (kind || 'info');
+    hint.textContent = msg;
+  }
+  function clearSay() { hint.className = 'ac-hint'; hint.textContent = ''; }
+
+  function api(path, body) {
+    return fetch(API + path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(body || {})
+    }).then(function (r) {
+      return r.json().catch(function () { return { ok: false, error: '服务返回异常（' + r.status + '）' }; })
+        .then(function (j) { j.__status = r.status; return j; });
+    });
+  }
+
+  function saveSession(token, exp, user) {
+    try {
+      localStorage.setItem('medilearn.auth.v1', JSON.stringify({
+        ts: Date.now(),
+        exp: exp || (Date.now() + 30 * 86400000),
+        sig: 'server',
+        uid: user && user.id,
+        nickname: user && user.nickname
+      }));
+    } catch (e) {}
+  }
+
+  function goNext() {
+    var t = (window.WB && WB.auth) ? WB.auth.nextTarget() : 'index.html';
+    location.replace(t);
+  }
+
+  function busy(btn, on, text) {
+    if (on) {
+      btn.dataset.label = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<span class="ac-spin"></span>' + (text || '处理中…');
+    } else {
+      btn.disabled = false;
+      if (btn.dataset.label) btn.innerHTML = btn.dataset.label;
+    }
+  }
+
+  /* ---------------- 各模式渲染 ---------------- */
+  function render() {
+    clearSay();
+    tabs.style.display = (mode === 'login' || mode === 'register') ? '' : 'none';
+
+    Array.prototype.forEach.call(tabs.children, function (b) {
+      b.classList.toggle('on', b.getAttribute('data-mode') === mode);
+    });
+
+    if (mode === 'login')        return renderLogin();
+    if (mode === 'register')     return renderRegister();
+    if (mode === 'verify')       return renderVerify();
+    if (mode === 'forgot')       return renderForgot();
+    if (mode === 'reset')        return renderReset();
+  }
+
+  function field(id, label, type, ph, extra) {
+    return '<label class="ac-field"><span>' + label + '</span>' +
+      '<input id="' + id + '" type="' + type + '" placeholder="' + ph + '" ' + (extra || '') + '></label>';
+  }
+
+  function renderLogin() {
+    pane.innerHTML =
+      field('email', '邮箱', 'email', 'you@example.com', 'autocomplete="username"') +
+      field('pass', '密码', 'password', '输入密码', 'autocomplete="current-password"') +
+      '<button class="ac-btn" id="go">登录</button>' +
+      '<div class="ac-alt"><a id="toForgot">忘记密码？</a></div>';
+
+    document.getElementById('go').onclick = doLogin;
+    document.getElementById('toForgot').onclick = function () { mode = 'forgot'; render(); };
+  }
+
+  function renderRegister() {
+    pane.innerHTML =
+      field('email', '邮箱（用于绑定与找回密码）', 'email', 'you@example.com', 'autocomplete="email"') +
+      field('nick', '昵称（可留空）', 'text', '比如：元泯', 'maxlength="20"') +
+      field('pass', '密码（至少 8 位，不能纯数字/纯字母）', 'password', '设置密码', 'autocomplete="new-password"') +
+      field('pass2', '确认密码', 'password', '再输入一次', 'autocomplete="new-password"') +
+      '<button class="ac-btn" id="go">注册并发送验证码</button>';
+
+    document.getElementById('go').onclick = doRegister;
+  }
+
+  function renderVerify() {
+    pane.innerHTML =
+      '<p class="ac-code-tip">验证码已发送至 <b>' + esc(pendingEmail) + '</b>，' +
+      '10 分钟内有效。请查收邮件（含垃圾箱）。</p>' +
+      field('code', '验证码', 'text', '6 位数字', 'inputmode="numeric" maxlength="6" autocomplete="one-time-code"') +
+      '<button class="ac-btn" id="go">验证并进入</button>' +
+      '<div class="ac-alt"><a id="resend">重新发送验证码</a> · <a id="back">返回登录</a></div>';
+
+    document.getElementById('go').onclick = doVerify;
+    document.getElementById('resend').onclick = function () { resend('register'); };
+    document.getElementById('back').onclick = function () { mode = 'login'; render(); };
+    setTimeout(function () { var c = document.getElementById('code'); if (c) c.focus(); }, 120);
+  }
+
+  function renderForgot() {
+    pane.innerHTML =
+      '<p class="ac-code-tip">输入注册时绑定的邮箱，我们会发送一封验证码用于重置密码。</p>' +
+      field('email', '邮箱', 'email', 'you@example.com', 'autocomplete="email"') +
+      '<button class="ac-btn" id="go">发送验证码</button>' +
+      '<div class="ac-alt"><a id="back">返回登录</a></div>';
+
+    document.getElementById('go').onclick = doForgot;
+    document.getElementById('back').onclick = function () { mode = 'login'; render(); };
+  }
+
+  function renderReset() {
+    pane.innerHTML =
+      '<p class="ac-code-tip">验证码已发送至 <b>' + esc(pendingEmail) + '</b>。' +
+      '请输入验证码并设置新密码。</p>' +
+      field('code', '验证码', 'text', '6 位数字', 'inputmode="numeric" maxlength="6"') +
+      field('pass', '新密码', 'password', '至少 8 位', 'autocomplete="new-password"') +
+      field('pass2', '确认新密码', 'password', '再输入一次', 'autocomplete="new-password"') +
+      '<button class="ac-btn" id="go">重置密码</button>' +
+      '<div class="ac-alt"><a id="back">返回登录</a></div>';
+
+    document.getElementById('go').onclick = doReset;
+    document.getElementById('back').onclick = function () { mode = 'login'; render(); };
+  }
+
+  function esc(s) {
+    return String(s || '').replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+
+  function val(id) { var e = document.getElementById(id); return e ? e.value.trim() : ''; }
+  function mark(id) {
+    var e = document.getElementById(id);
+    if (!e) return;
+    e.classList.add('is-bad');
+    setTimeout(function () { e.classList.remove('is-bad'); }, 1400);
+  }
+
+  /* ---------------- 动作 ---------------- */
+  function doLogin() {
+    var email = val('email'), pass = val('pass');
+    if (!email) { mark('email'); return say('请输入邮箱', 'bad'); }
+    if (!pass)  { mark('pass');  return say('请输入密码', 'bad'); }
+
+    var btn = document.getElementById('go');
+    busy(btn, true, '登录中…');
+    api('/login', { email: email, password: pass }).then(function (j) {
+      busy(btn, false);
+      if (j.ok) {
+        saveSession(j.token, j.exp, j.user);
+        say('登录成功，正在进入…', 'good');
+        setTimeout(goNext, 400);
+        return;
+      }
+      if (j.needVerify) {
+        pendingEmail = j.email || email;
+        mode = 'verify';
+        render();
+        return say('该邮箱尚未验证，请先完成验证', 'info');
+      }
+      mark('pass');
+      say(j.error || '登录失败', 'bad');
+    }).catch(function () { busy(btn, false); say('网络异常，请稍后重试', 'bad'); });
+  }
+
+  function doRegister() {
+    var email = val('email'), nick = val('nick'), pass = val('pass'), pass2 = val('pass2');
+    if (!email) return say('请输入邮箱', 'bad');
+    if (pass.length < 8) { mark('pass'); return say('密码至少 8 位', 'bad'); }
+    if (pass !== pass2) { mark('pass2'); return say('两次输入的密码不一致', 'bad'); }
+
+    var btn = document.getElementById('go');
+    busy(btn, true, '提交中…');
+    api('/register', { email: email, password: pass, nickname: nick }).then(function (j) {
+      busy(btn, false);
+      if (j.ok) {
+        pendingEmail = email;
+        mode = 'verify';
+        render();
+        var extra = j.devCode ? '（本地调试码：' + j.devCode + '）' : '';
+        return say('验证码已发送' + extra, 'good');
+      }
+      say(j.error || '注册失败', 'bad');
+    }).catch(function () { busy(btn, false); say('网络异常，请稍后重试', 'bad'); });
+  }
+
+  function doVerify() {
+    var code = val('code');
+    if (!/^\d{6}$/.test(code)) { mark('code'); return say('请输入 6 位数字验证码', 'bad'); }
+
+    var btn = document.getElementById('go');
+    busy(btn, true, '验证中…');
+    api('/verify-email', { email: pendingEmail, code: code }).then(function (j) {
+      busy(btn, false);
+      if (j.ok) {
+        saveSession(j.token, j.exp, j.user);
+        say('邮箱验证成功，正在进入…', 'good');
+        setTimeout(goNext, 400);
+        return;
+      }
+      mark('code');
+      say(j.error || '验证失败', 'bad');
+    }).catch(function () { busy(btn, false); say('网络异常，请稍后重试', 'bad'); });
+  }
+
+  function doForgot() {
+    var email = val('email');
+    if (!email) { mark('email'); return say('请输入邮箱', 'bad'); }
+
+    var btn = document.getElementById('go');
+    busy(btn, true, '发送中…');
+    api('/send-code', { email: email, purpose: 'reset' }).then(function (j) {
+      busy(btn, false);
+      /* 无论邮箱是否存在都进入下一步，避免暴露账号 */
+      pendingEmail = email;
+      mode = 'reset';
+      render();
+      var extra = j.devCode ? '（本地调试码：' + j.devCode + '）' : '';
+      say('如果该邮箱已注册，验证码已发送' + extra, 'info');
+    }).catch(function () { busy(btn, false); say('网络异常，请稍后重试', 'bad'); });
+  }
+
+  function doReset() {
+    var code = val('code'), pass = val('pass'), pass2 = val('pass2');
+    if (!/^\d{6}$/.test(code)) { mark('code'); return say('请输入 6 位数字验证码', 'bad'); }
+    if (pass.length < 8) { mark('pass'); return say('密码至少 8 位', 'bad'); }
+    if (pass !== pass2) { mark('pass2'); return say('两次输入的密码不一致', 'bad'); }
+
+    var btn = document.getElementById('go');
+    busy(btn, true, '重置中…');
+    api('/reset-password', { email: pendingEmail, code: code, password: pass }).then(function (j) {
+      busy(btn, false);
+      if (j.ok) {
+        mode = 'login';
+        render();
+        return say('密码已重置，请用新密码登录', 'good');
+      }
+      mark('code');
+      say(j.error || '重置失败', 'bad');
+    }).catch(function () { busy(btn, false); say('网络异常，请稍后重试', 'bad'); });
+  }
+
+  function resend(purpose) {
+    if (cooldownTimer) return;
+    api('/send-code', { email: pendingEmail, purpose: purpose }).then(function (j) {
+      if (j.ok) {
+        var extra = j.devCode ? '（本地调试码：' + j.devCode + '）' : '';
+        say('验证码已重新发送' + extra, 'good');
+        var a = document.getElementById('resend');
+        if (a) {
+          var n = 60;
+          cooldownTimer = setInterval(function () {
+            n--;
+            a.textContent = n > 0 ? ('重新发送（' + n + 's）') : '重新发送验证码';
+            if (n <= 0) { clearInterval(cooldownTimer); cooldownTimer = 0; }
+          }, 1000);
+        }
+      } else {
+        say(j.error || '发送失败', 'bad');
+      }
+    }).catch(function () { say('网络异常', 'bad'); });
+  }
+
+  /* ---------------- 初始化 ---------------- */
+  /* 回车提交：只绑一次，避免多次 render 叠加监听导致重复请求 */
+  pane.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    var b = document.getElementById('go');
+    if (b && !b.disabled) b.click();
+  });
+
+  tabs.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-mode]');
+    if (!b) return;
+    mode = b.getAttribute('data-mode');
+    render();
+  });
+
+  /* 已有会话（Cookie）→ 直接放行 */
+  fetch(API + '/me', { credentials: 'include' })
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      if (j && j.user) {
+        saveSession('', j.user.exp || 0, j.user);
+        say('已登录为 ' + (j.user.nickname || j.user.email) + '，正在进入…', 'good');
+        setTimeout(goNext, 500);
+        return;
+      }
+      render();
+    })
+    .catch(function () { render(); });
+})();
+</script>
+</body>
+</html>

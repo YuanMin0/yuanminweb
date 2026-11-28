@@ -1,0 +1,605 @@
+/* ==========================================================================
+   MediLearn Worker 入口
+   --------------------------------------------------------------------------
+   - /api/*  → 账号体系接口（注册 / 邮箱验证 / 登录 / 找回密码）
+   - 其余    → 交给静态资源（env.ASSETS）
+   说明：线上是 Workers 静态资源项目，不是 Pages，
+        所以不能用 functions/ 约定，必须由脚本自行路由。
+   ========================================================================== */
+
+const SESSION_DAYS = 30;
+const COOKIE = 'ml_session';
+const CODE_TTL_SEC = 600;
+const COOLDOWN_SEC = 60;
+const MAIL_PER_HOUR = 5;
+const IP_PER_HOUR = 20;
+const MAX_TRIES = 5;
+
+/* ========================= 通用工具 ========================= */
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+const normEmail = (s) => String(s || '').trim().toLowerCase();
+const isCode = (s) => /^\d{6}$/.test(String(s || ''));
+
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function randHex(bytes = 16) {
+  const a = new Uint8Array(bytes);
+  crypto.getRandomValues(a);
+  return Array.from(a).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function randCode() {
+  const a = new Uint32Array(1);
+  crypto.getRandomValues(a);
+  return String(a[0] % 1000000).padStart(6, '0');
+}
+
+function clientIp(request) {
+  return request.headers.get('CF-Connecting-IP')
+    || (request.headers.get('x-forwarded-for') || '').split(',')[0].trim()
+    || '0.0.0.0';
+}
+
+/* ========================= 响应 / CORS ========================= */
+
+function corsHeaders(request, env) {
+  const origin = request.headers.get('Origin') || '';
+  if (!origin) return {};
+  const allowed = String(env.ALLOWED_ORIGINS || '')
+    .split(',').map((s) => s.trim()).filter(Boolean)
+    .concat(['http://localhost', 'capacitor://localhost']);
+  if (!allowed.includes(origin)) return {};
+  return {
+    'access-control-allow-origin': origin,
+    'access-control-allow-credentials': 'true',
+    'access-control-allow-headers': 'content-type, authorization',
+    'access-control-allow-methods': 'GET, POST, OPTIONS',
+    'vary': 'Origin'
+  };
+}
+
+function jsonRes(data, status, request, env, extra = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+      'cache-control': 'no-store',
+      ...corsHeaders(request, env),
+      ...extra
+    }
+  });
+}
+
+const okRes = (request, env, data = {}) => jsonRes({ ok: true, ...data }, 200, request, env);
+const failRes = (request, env, msg, status = 400) =>
+  jsonRes({ ok: false, error: msg }, status, request, env);
+
+/* ========================= JWT（HS256） ========================= */
+
+function b64url(buf) {
+  let s = '';
+  const b = new Uint8Array(buf);
+  for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function unb64url(str) {
+  const s = str.replace(/-/g, '+').replace(/_/g, '/');
+  const pad = s.length % 4 ? '='.repeat(4 - (s.length % 4)) : '';
+  const bin = atob(s + pad);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+async function hmacKey(secret) {
+  return crypto.subtle.importKey(
+    'raw', new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']
+  );
+}
+
+async function signToken(payload, secret) {
+  const p1 = b64url(new TextEncoder().encode(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));
+  const p2 = b64url(new TextEncoder().encode(JSON.stringify(payload)));
+  const data = p1 + '.' + p2;
+  const sig = await crypto.subtle.sign('HMAC', await hmacKey(secret), new TextEncoder().encode(data));
+  return data + '.' + b64url(sig);
+}
+
+async function verifyToken(token, secret) {
+  if (!token || typeof token !== 'string') return null;
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+  const data = parts[0] + '.' + parts[1];
+  try {
+    const good = await crypto.subtle.verify(
+      'HMAC', await hmacKey(secret), unb64url(parts[2]), new TextEncoder().encode(data)
+    );
+    if (!good) return null;
+    const payload = JSON.parse(new TextDecoder().decode(unb64url(parts[1])));
+    if (payload.exp && Date.now() > payload.exp) return null;
+    return payload;
+  } catch (e) {
+    return null;
+  }
+}
+
+/* ========================= 密码哈希（PBKDF2） ========================= */
+
+const DEFAULT_ITERS = 5000;
+
+const toHex = (buf) => Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+
+function fromHex(s) {
+  const out = new Uint8Array(s.length / 2);
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(s.substr(i * 2, 2), 16);
+  return out;
+}
+
+async function deriveBits(password, salt, iters) {
+  const k = await crypto.subtle.importKey(
+    'raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']
+  );
+  return crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt, iterations: iters, hash: 'SHA-256' }, k, 256
+  );
+}
+
+async function hashPassword(password, env) {
+  const iters = Math.max(1000, parseInt(env.PBKDF2_ITERS || DEFAULT_ITERS, 10) || DEFAULT_ITERS);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const bits = await deriveBits(password, salt, iters);
+  return 'pbkdf2$' + iters + '$' + toHex(salt) + '$' + toHex(bits);
+}
+
+async function checkPassword(password, stored) {
+  if (!stored || typeof stored !== 'string') return false;
+  const p = stored.split('$');
+  if (p.length !== 4 || p[0] !== 'pbkdf2') return false;
+  const iters = parseInt(p[1], 10);
+  if (!iters || iters < 1) return false;
+  const got = toHex(await deriveBits(password, fromHex(p[2]), iters));
+  const expect = p[3];
+  if (got.length !== expect.length) return false;
+  let diff = 0;
+  for (let i = 0; i < got.length; i++) diff |= got.charCodeAt(i) ^ expect.charCodeAt(i);
+  return diff === 0;
+}
+
+function passwordProblem(pw) {
+  const s = String(pw || '');
+  if (s.length < 8) return '密码至少 8 位';
+  if (s.length > 72) return '密码最多 72 位';
+  if (/^\d+$/.test(s)) return '密码不能是纯数字';
+  if (/^[a-zA-Z]+$/.test(s)) return '密码不能是纯字母';
+  return '';
+}
+
+/* ========================= 限流 ========================= */
+
+async function rateLimit(db, key, limit, windowSec) {
+  const now = Date.now();
+  const row = await db.prepare('SELECT n, reset FROM rate WHERE k = ?').bind(key).first();
+  if (!row || now > row.reset) {
+    await db.prepare(
+      'INSERT INTO rate (k, n, reset) VALUES (?, 1, ?) ON CONFLICT(k) DO UPDATE SET n = 1, reset = excluded.reset'
+    ).bind(key, now + windowSec * 1000).run();
+    return { allowed: true };
+  }
+  if (row.n >= limit) return { allowed: false };
+  await db.prepare('UPDATE rate SET n = n + 1 WHERE k = ?').bind(key).run();
+  return { allowed: true };
+}
+
+/* ========================= 会话 ========================= */
+
+function getToken(request) {
+  const h = request.headers.get('Authorization') || '';
+  if (h.startsWith('Bearer ')) return h.slice(7).trim();
+  const c = request.headers.get('Cookie') || '';
+  const m = /(?:^|;\s*)ml_session=([^;]+)/.exec(c);
+  return m ? decodeURIComponent(m[1]) : '';
+}
+
+async function currentUser(request, env) {
+  if (!env.DB || !env.AUTH_SECRET) return null;
+  const token = getToken(request);
+  if (!token) return null;
+  const payload = await verifyToken(token, env.AUTH_SECRET);
+  if (!payload || !payload.sid) return null;
+  const sess = await env.DB.prepare('SELECT sid, uid, exp FROM sessions WHERE sid = ?')
+    .bind(payload.sid).first();
+  if (!sess || Date.now() > sess.exp) return null;
+  const user = await env.DB.prepare(
+    'SELECT id, email, nickname, avatar_key, bio FROM users WHERE id = ?'
+  ).bind(sess.uid).first();
+  if (!user) return null;
+  return { user, sid: sess.sid };
+}
+
+function userView(u) {
+  return {
+    id: u.id,
+    email: u.email,
+    nickname: u.nickname || '',
+    avatar: u.avatar_key ? '/avatars/' + u.avatar_key : '',
+    bio: u.bio || ''
+  };
+}
+
+async function issueSession(db, request, env, uid) {
+  const now = Date.now();
+  const sid = randHex(16);
+  const exp = now + SESSION_DAYS * 86400000;
+  await db.prepare(
+    'INSERT INTO sessions (sid, uid, exp, ua, ip, ts) VALUES (?, ?, ?, ?, ?, ?)'
+  ).bind(sid, uid, exp,
+    (request.headers.get('User-Agent') || '').slice(0, 180), clientIp(request), now).run();
+  const token = await signToken({ sub: uid, sid, exp }, env.AUTH_SECRET);
+  return {
+    token, exp,
+    cookie: `${COOKIE}=${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${SESSION_DAYS * 86400}`
+  };
+}
+
+/* ========================= 邮件（Resend） ========================= */
+
+function mailTemplate(code, ttlMin, siteName) {
+  return `<!DOCTYPE html><html><body style="margin:0;padding:0;background:#f5f7fb">
+<div style="max-width:520px;margin:0 auto;padding:32px 20px;font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif">
+  <div style="background:#fff;border-radius:14px;padding:32px 28px;border:1px solid #e6eaf0">
+    <div style="font-size:17px;font-weight:700;color:#1f2328;margin-bottom:6px">${esc(siteName)} 身份验证</div>
+    <div style="font-size:13px;color:#6b7480;margin-bottom:24px">你正在进行账号操作，请输入下面的验证码</div>
+    <div style="background:#f0f5ff;border:1px solid #d6e4ff;border-radius:10px;padding:18px;text-align:center">
+      <div style="font-size:32px;font-weight:800;letter-spacing:8px;color:#2563eb;font-family:ui-monospace,Menlo,monospace">${esc(code)}</div>
+    </div>
+    <div style="font-size:13px;color:#6b7480;line-height:1.9;margin-top:20px">
+      验证码 <b>${ttlMin} 分钟</b>内有效，只能使用一次。<br>
+      如果这不是你本人的操作，请忽略本邮件，你的账号不会有任何变化。
+    </div>
+  </div>
+  <div style="text-align:center;font-size:12px;color:#98a1ad;margin-top:18px">此邮件由系统自动发送，请勿直接回复。</div>
+</div></body></html>`;
+}
+
+async function sendCodeMail(env, to, code, ttlMin, siteName) {
+  if (env.DEV_ECHO === '1') {
+    console.log('[DEV_ECHO] code=' + code + ' to=' + to);
+    return { provider: 'dev' };
+  }
+  if (!env.RESEND_API_KEY) throw new Error('未配置 RESEND_API_KEY');
+
+  const r = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      'authorization': 'Bearer ' + env.RESEND_API_KEY,
+      'content-type': 'application/json'
+    },
+    body: JSON.stringify({
+      from: env.MAIL_FROM || 'MediLearn <noreply@yuanminstudy.uk>',
+      to: [to],
+      subject: `【${siteName}】验证码 ${code}`,
+      html: mailTemplate(code, ttlMin, siteName)
+    })
+  });
+  if (!r.ok) {
+    const t = await r.text();
+    throw new Error('Resend ' + r.status + ': ' + t.slice(0, 160));
+  }
+  return { provider: 'resend' };
+}
+
+/* ========================= 接口实现 ========================= */
+
+async function readBody(request) {
+  try { return await request.json(); } catch (e) { return null; }
+}
+
+/* 注册：建未激活账号 + 发验证码 */
+async function apiRegister(request, env) {
+  const body = await readBody(request);
+  if (!body) return failRes(request, env, '请求格式错误');
+
+  const email = normEmail(body.email);
+  const password = String(body.password || '');
+  const nickname = String(body.nickname || '').trim().slice(0, 20);
+
+  if (!EMAIL_RE.test(email)) return failRes(request, env, '邮箱格式不正确');
+  const pwErr = passwordProblem(password);
+  if (pwErr) return failRes(request, env, pwErr);
+
+  const ip = clientIp(request);
+  const now = Date.now();
+
+  if (!(await rateLimit(env.DB, 'reg:' + ip, 10, 3600)).allowed) {
+    return failRes(request, env, '注册过于频繁，请稍后再试', 429);
+  }
+
+  const exist = await env.DB.prepare('SELECT id, email_verified FROM users WHERE email = ?')
+    .bind(email).first();
+  if (exist && exist.email_verified) {
+    return failRes(request, env, '该邮箱已注册，请直接登录', 409);
+  }
+
+  const passHash = await hashPassword(password, env);
+  if (exist) {
+    await env.DB.prepare(
+      "UPDATE users SET pass_hash = ?, nickname = COALESCE(NULLIF(?, ''), nickname), updated_at = ? WHERE id = ?"
+    ).bind(passHash, nickname, now, exist.id).run();
+  } else {
+    await env.DB.prepare(
+      'INSERT INTO users (id, email, pass_hash, email_verified, nickname, created_at) VALUES (?, ?, ?, 0, ?, ?)'
+    ).bind('u_' + randHex(12), email, passHash,
+      nickname || email.split('@')[0].slice(0, 20), now).run();
+  }
+
+  const code = randCode();
+  await env.DB.prepare(
+    "INSERT INTO codes (email, purpose, code, exp, tries, sent_at, ip) VALUES (?, 'register', ?, ?, 0, ?, ?) " +
+    'ON CONFLICT(email, purpose) DO UPDATE SET code = excluded.code, exp = excluded.exp, tries = 0, ' +
+    'sent_at = excluded.sent_at, ip = excluded.ip'
+  ).bind(email, code, now + CODE_TTL_SEC * 1000, now, ip).run();
+
+  try {
+    await sendCodeMail(env, email, code, CODE_TTL_SEC / 60, env.SITE_NAME || 'MediLearn');
+  } catch (e) {
+    return failRes(request, env, '验证码发送失败：' + String(e.message || e).slice(0, 120), 502);
+  }
+
+  const out = { ttl: CODE_TTL_SEC };
+  if (env.DEV_ECHO === '1') out.devCode = code;
+  return okRes(request, env, out);
+}
+
+/* 邮箱验证：激活 + 直接登录 */
+async function apiVerifyEmail(request, env) {
+  const body = await readBody(request);
+  if (!body) return failRes(request, env, '请求格式错误');
+
+  const email = normEmail(body.email);
+  const code = String(body.code || '').trim();
+  if (!EMAIL_RE.test(email)) return failRes(request, env, '邮箱格式不正确');
+  if (!isCode(code)) return failRes(request, env, '请输入 6 位数字验证码');
+
+  const ip = clientIp(request);
+  if (!(await rateLimit(env.DB, 'vmail:' + ip, 30, 3600)).allowed) {
+    return failRes(request, env, '尝试过于频繁，请稍后再试', 429);
+  }
+
+  const row = await env.DB.prepare(
+    "SELECT code, exp, tries FROM codes WHERE email = ? AND purpose = 'register'"
+  ).bind(email).first();
+  if (!row) return failRes(request, env, '验证码已失效，请重新获取');
+  if (Date.now() > row.exp) {
+    await env.DB.prepare("DELETE FROM codes WHERE email = ? AND purpose = 'register'").bind(email).run();
+    return failRes(request, env, '验证码已过期，请重新获取');
+  }
+  if (row.tries >= MAX_TRIES) {
+    await env.DB.prepare("DELETE FROM codes WHERE email = ? AND purpose = 'register'").bind(email).run();
+    return failRes(request, env, '尝试次数过多，请重新获取验证码');
+  }
+  if (row.code !== code) {
+    await env.DB.prepare(
+      "UPDATE codes SET tries = tries + 1 WHERE email = ? AND purpose = 'register'"
+    ).bind(email).run();
+    const left = MAX_TRIES - row.tries - 1;
+    return failRes(request, env, left > 0 ? `验证码不正确，还可尝试 ${left} 次` : '验证码不正确，请重新获取');
+  }
+
+  const user = await env.DB.prepare(
+    'SELECT id, email, nickname, avatar_key, bio FROM users WHERE email = ?'
+  ).bind(email).first();
+  if (!user) return failRes(request, env, '账号不存在，请重新注册', 404);
+
+  await env.DB.prepare("DELETE FROM codes WHERE email = ? AND purpose = 'register'").bind(email).run();
+  await env.DB.prepare('UPDATE users SET email_verified = 1, updated_at = ? WHERE id = ?')
+    .bind(Date.now(), user.id).run();
+
+  const s = await issueSession(env.DB, request, env, user.id);
+  return jsonRes({ ok: true, token: s.token, exp: s.exp, user: userView(user) }, 200, request, env,
+    { 'set-cookie': s.cookie });
+}
+
+/* 登录：纯密码，不发验证码 */
+async function apiLogin(request, env) {
+  const body = await readBody(request);
+  if (!body) return failRes(request, env, '请求格式错误');
+
+  const email = normEmail(body.email);
+  const password = String(body.password || '');
+  if (!EMAIL_RE.test(email) || !password) return failRes(request, env, '请输入邮箱和密码');
+
+  const ip = clientIp(request);
+  if (!(await rateLimit(env.DB, 'login:ip:' + ip, 30, 3600)).allowed) {
+    return failRes(request, env, '尝试过于频繁，请稍后再试', 429);
+  }
+  if (!(await rateLimit(env.DB, 'login:mail:' + email, 10, 3600)).allowed) {
+    return failRes(request, env, '该账号尝试过于频繁，请稍后再试', 429);
+  }
+
+  const user = await env.DB.prepare(
+    'SELECT id, email, pass_hash, email_verified, nickname, avatar_key, bio FROM users WHERE email = ?'
+  ).bind(email).first();
+  if (!user) return failRes(request, env, '邮箱或密码不正确', 401);
+
+  const okPw = await checkPassword(password, user.pass_hash);
+  if (!okPw) return failRes(request, env, '邮箱或密码不正确', 401);
+
+  if (!user.email_verified) {
+    return jsonRes({ ok: false, error: '邮箱尚未验证', needVerify: true, email }, 403, request, env);
+  }
+
+  const s = await issueSession(env.DB, request, env, user.id);
+  return jsonRes({ ok: true, token: s.token, exp: s.exp, user: userView(user) }, 200, request, env,
+    { 'set-cookie': s.cookie });
+}
+
+/* 重发验证码：仅 register / reset 两种用途 */
+async function apiSendCode(request, env) {
+  const body = await readBody(request);
+  if (!body) return failRes(request, env, '请求格式错误');
+
+  const email = normEmail(body.email);
+  const purpose = body.purpose === 'reset' ? 'reset' : 'register';
+  if (!EMAIL_RE.test(email)) return failRes(request, env, '邮箱格式不正确');
+
+  const user = await env.DB.prepare('SELECT id, email_verified FROM users WHERE email = ?')
+    .bind(email).first();
+
+  if (purpose === 'register') {
+    if (!user) return failRes(request, env, '该邮箱尚未注册', 404);
+    if (user.email_verified) return failRes(request, env, '该邮箱已激活，请直接登录', 409);
+  } else if (!user || !user.email_verified) {
+    /* 不暴露邮箱是否存在 */
+    return okRes(request, env, { ttl: CODE_TTL_SEC, cooldown: COOLDOWN_SEC });
+  }
+
+  const ip = clientIp(request);
+  const now = Date.now();
+
+  const last = await env.DB.prepare('SELECT sent_at FROM codes WHERE email = ? AND purpose = ?')
+    .bind(email, purpose).first();
+  if (last && now - last.sent_at < COOLDOWN_SEC * 1000) {
+    const wait = Math.ceil((COOLDOWN_SEC * 1000 - (now - last.sent_at)) / 1000);
+    return failRes(request, env, `请 ${wait} 秒后再试`, 429);
+  }
+
+  if (!(await rateLimit(env.DB, 'mail:' + purpose + ':' + email, MAIL_PER_HOUR, 3600)).allowed) {
+    return failRes(request, env, '该邮箱请求过于频繁，请稍后再试', 429);
+  }
+  if (!(await rateLimit(env.DB, 'ip:' + ip, IP_PER_HOUR, 3600)).allowed) {
+    return failRes(request, env, '请求过于频繁，请稍后再试', 429);
+  }
+
+  const code = randCode();
+  await env.DB.prepare(
+    'INSERT INTO codes (email, purpose, code, exp, tries, sent_at, ip) VALUES (?, ?, ?, ?, 0, ?, ?) ' +
+    'ON CONFLICT(email, purpose) DO UPDATE SET code = excluded.code, exp = excluded.exp, tries = 0, ' +
+    'sent_at = excluded.sent_at, ip = excluded.ip'
+  ).bind(email, purpose, code, now + CODE_TTL_SEC * 1000, now, ip).run();
+
+  try {
+    await sendCodeMail(env, email, code, CODE_TTL_SEC / 60, env.SITE_NAME || 'MediLearn');
+  } catch (e) {
+    await env.DB.prepare('DELETE FROM codes WHERE email = ? AND purpose = ?').bind(email, purpose).run();
+    return failRes(request, env, '验证码发送失败：' + String(e.message || e).slice(0, 120), 502);
+  }
+
+  const out = { ttl: CODE_TTL_SEC, cooldown: COOLDOWN_SEC };
+  if (env.DEV_ECHO === '1') out.devCode = code;
+  return okRes(request, env, out);
+}
+
+/* 重置密码：校验 reset 码 → 改密 → 踢掉全部旧会话 */
+async function apiResetPassword(request, env) {
+  const body = await readBody(request);
+  if (!body) return failRes(request, env, '请求格式错误');
+
+  const email = normEmail(body.email);
+  const code = String(body.code || '').trim();
+  const password = String(body.password || '');
+
+  if (!EMAIL_RE.test(email)) return failRes(request, env, '邮箱格式不正确');
+  if (!isCode(code)) return failRes(request, env, '请输入 6 位数字验证码');
+  const pwErr = passwordProblem(password);
+  if (pwErr) return failRes(request, env, pwErr);
+
+  const ip = clientIp(request);
+  if (!(await rateLimit(env.DB, 'reset:' + ip, 20, 3600)).allowed) {
+    return failRes(request, env, '尝试过于频繁，请稍后再试', 429);
+  }
+
+  const row = await env.DB.prepare(
+    "SELECT code, exp, tries FROM codes WHERE email = ? AND purpose = 'reset'"
+  ).bind(email).first();
+  if (!row) return failRes(request, env, '验证码已失效，请重新获取');
+  if (Date.now() > row.exp) {
+    await env.DB.prepare("DELETE FROM codes WHERE email = ? AND purpose = 'reset'").bind(email).run();
+    return failRes(request, env, '验证码已过期，请重新获取');
+  }
+  if (row.tries >= MAX_TRIES) {
+    await env.DB.prepare("DELETE FROM codes WHERE email = ? AND purpose = 'reset'").bind(email).run();
+    return failRes(request, env, '尝试次数过多，请重新获取验证码');
+  }
+  if (row.code !== code) {
+    await env.DB.prepare(
+      "UPDATE codes SET tries = tries + 1 WHERE email = ? AND purpose = 'reset'"
+    ).bind(email).run();
+    return failRes(request, env, '验证码不正确');
+  }
+
+  const user = await env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
+  if (!user) return failRes(request, env, '账号不存在', 404);
+
+  const passHash = await hashPassword(password, env);
+  await env.DB.prepare('UPDATE users SET pass_hash = ?, updated_at = ? WHERE id = ?')
+    .bind(passHash, Date.now(), user.id).run();
+  await env.DB.prepare('DELETE FROM sessions WHERE uid = ?').bind(user.id).run();
+  await env.DB.prepare("DELETE FROM codes WHERE email = ? AND purpose = 'reset'").bind(email).run();
+
+  return okRes(request, env, { reset: true });
+}
+
+/* 当前用户 */
+async function apiMe(request, env) {
+  const me = await currentUser(request, env);
+  return jsonRes({ ok: true, user: me ? userView(me.user) : null }, 200, request, env);
+}
+
+/* 退出 */
+async function apiLogout(request, env) {
+  const me = await currentUser(request, env);
+  if (me) await env.DB.prepare('DELETE FROM sessions WHERE sid = ?').bind(me.sid).run();
+  return jsonRes({ ok: true }, 200, request, env,
+    { 'set-cookie': `${COOKIE}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0` });
+}
+
+/* ========================= 路由 ========================= */
+
+const ROUTES = {
+  '/api/auth/register': { POST: apiRegister },
+  '/api/auth/verify-email': { POST: apiVerifyEmail },
+  '/api/auth/login': { POST: apiLogin },
+  '/api/auth/send-code': { POST: apiSendCode },
+  '/api/auth/reset-password': { POST: apiResetPassword },
+  '/api/auth/me': { GET: apiMe },
+  '/api/auth/logout': { POST: apiLogout }
+};
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+
+    if (!url.pathname.startsWith('/api/')) {
+      return env.ASSETS.fetch(request);
+    }
+
+    /* 预检 */
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: corsHeaders(request, env) });
+    }
+
+    if (!env.DB) return failRes(request, env, '服务未配置数据库', 500);
+    if (!env.AUTH_SECRET) return failRes(request, env, '服务未配置密钥', 500);
+
+    const route = ROUTES[url.pathname.replace(/\/+$/, '')];
+    if (!route) return failRes(request, env, '接口不存在', 404);
+
+    const fn = route[request.method];
+    if (!fn) return failRes(request, env, '方法不允许', 405);
+
+    try {
+      return await fn(request, env);
+    } catch (e) {
+      console.error('[api] ' + url.pathname + ' ' + (e && e.stack || e));
+      return failRes(request, env, '服务器内部错误', 500);
+    }
+  }
+};

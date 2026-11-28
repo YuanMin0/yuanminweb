@@ -1,0 +1,29 @@
+# 不对外发布的文件（Workers 静态资源会跳过这里列出的路径）
+# 目的：源码、构建脚本、备份快照都不该被公网访问
+
+# --- 服务端代码与配置 ---
+worker.js
+wrangler.toml
+schema.sql
+functions/
+api/
+
+# --- 构建与审计工具 ---
+_tools/
+_bak/
+_tmp/
+.wrangler/
+
+# --- 文档与元信息 ---
+README.md
+DESIGN.md
+ACCOUNT.md
+LICENSE
+.gitignore
+.dev.vars
+.nojekyll
+
+# --- 资料库变更备份快照 ---
+data/materials.backup-*.js
+data/materials.before-*.js
+data/materials.dedup-*.js

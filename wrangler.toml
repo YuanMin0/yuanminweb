@@ -1,0 +1,24 @@
+# ==========================================================================
+# MediLearn · Cloudflare Workers 配置
+# 线上是「静态资源 + Worker 脚本」形态：/api/* 走脚本，其余走静态资源
+# ==========================================================================
+
+name = "yuanminweb"
+main = "worker.js"
+compatibility_date = "2026-11-27"
+
+# 静态资源：仓库根目录即站点根目录，源码与工具由 .assetsignore 排除
+[assets]
+directory = "./"
+binding = "ASSETS"
+not_found_handling = "404-page"
+
+# 账号体系数据库
+[[d1_databases]]
+binding = "DB"
+database_name = "medilearn-auth"
+database_id = "5e2ca10f-bcd0-479e-a627-b6f43d5aeccd"
+
+# 公开变量（密钥类请用 wrangler secret put 或面板设置）
+[vars]
+SITE_NAME = "MediLearn"

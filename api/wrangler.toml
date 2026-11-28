@@ -21,5 +21,10 @@ binding = "DB"
 database_name = "medilearn-auth"
 database_id = "5e2ca10f-bcd0-479e-a627-b6f43d5aeccd"
 
+# 头像存储（与资料库共用 study 桶，写入 avatars/ 前缀）
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "study"
+
 [vars]
 SITE_NAME = "MediLearn"

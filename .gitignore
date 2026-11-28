@@ -71,3 +71,4 @@ functions/
 
 # wrangler 本地状态
 .wrangler/
+wrangler.dev.toml

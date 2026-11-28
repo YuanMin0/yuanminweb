@@ -454,6 +454,15 @@
           }
         });
       });
+
+      /* 个人中心菜单：接管右上角按钮（有账号时显示头像与设置项） */
+      (function () {
+        if (WB.userMenu) { WB.userMenu.mount(); return; }
+        var s = document.createElement('script');
+        s.src = B + 'js/user-menu.js';
+        s.onload = function () { if (WB.userMenu) WB.userMenu.mount(); };
+        document.head.appendChild(s);
+      })();
     }
     var ftr = document.querySelector('[data-ftr]');
     if (ftr) {

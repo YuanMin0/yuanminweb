@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS users (
   nickname       TEXT,
   avatar_key     TEXT,                    -- 头像对象键，如 u_7f3a.webp
   bio            TEXT,
+  prefs          TEXT,                    -- 偏好 JSON：{"theme","lang","tz"}
   created_at     INTEGER NOT NULL,
   updated_at     INTEGER
 );

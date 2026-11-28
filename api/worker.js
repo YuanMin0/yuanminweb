@@ -59,7 +59,7 @@ function corsHeaders(request, env) {
     'access-control-allow-origin': origin,
     'access-control-allow-credentials': 'true',
     'access-control-allow-headers': 'content-type, authorization',
-    'access-control-allow-methods': 'GET, POST, OPTIONS',
+    'access-control-allow-methods': 'GET, POST, PATCH, OPTIONS',
     'vary': 'Origin'
   };
 }
@@ -218,19 +218,31 @@ async function currentUser(request, env) {
     .bind(payload.sid).first();
   if (!sess || Date.now() > sess.exp) return null;
   const user = await env.DB.prepare(
-    'SELECT id, email, nickname, avatar_key, bio FROM users WHERE id = ?'
+    'SELECT id, email, nickname, avatar_key, bio, prefs FROM users WHERE id = ?'
   ).bind(sess.uid).first();
   if (!user) return null;
   return { user, sid: sess.sid };
 }
 
-function userView(u) {
+/** 头像公开地址（R2 走 CDN 域名） */
+function avatarUrl(key, env) {
+  if (!key) return '';
+  const base = (env && env.AVATAR_BASE) || 'https://pdf.yuanminstudy.uk/avatars/';
+  return base + key;
+}
+
+function userView(u, env) {
+  let prefs = null;
+  if (u.prefs) {
+    try { prefs = JSON.parse(u.prefs); } catch (e) { prefs = null; }
+  }
   return {
     id: u.id,
     email: u.email,
     nickname: u.nickname || '',
-    avatar: u.avatar_key ? '/avatars/' + u.avatar_key : '',
-    bio: u.bio || ''
+    avatar: avatarUrl(u.avatar_key, env),
+    bio: u.bio || '',
+    prefs: prefs || { theme: 'auto', lang: 'zh-CN', tz: 'Asia/Shanghai' }
   };
 }
 
@@ -403,7 +415,7 @@ async function apiVerifyEmail(request, env) {
     .bind(Date.now(), user.id).run();
 
   const s = await issueSession(env.DB, request, env, user.id);
-  return jsonRes({ ok: true, token: s.token, exp: s.exp, user: userView(user) }, 200, request, env,
+  return jsonRes({ ok: true, token: s.token, exp: s.exp, user: userView(user, env) }, 200, request, env,
     { 'set-cookie': s.cookie });
 }
 
@@ -437,7 +449,7 @@ async function apiLogin(request, env) {
   }
 
   const s = await issueSession(env.DB, request, env, user.id);
-  return jsonRes({ ok: true, token: s.token, exp: s.exp, user: userView(user) }, 200, request, env,
+  return jsonRes({ ok: true, token: s.token, exp: s.exp, user: userView(user, env) }, 200, request, env,
     { 'set-cookie': s.cookie });
 }
 
@@ -550,7 +562,7 @@ async function apiResetPassword(request, env) {
 /* 当前用户 */
 async function apiMe(request, env) {
   const me = await currentUser(request, env);
-  return jsonRes({ ok: true, user: me ? userView(me.user) : null }, 200, request, env);
+  return jsonRes({ ok: true, user: me ? userView(me.user, env) : null }, 200, request, env);
 }
 
 /* 退出 */
@@ -559,6 +571,87 @@ async function apiLogout(request, env) {
   if (me) await env.DB.prepare('DELETE FROM sessions WHERE sid = ?').bind(me.sid).run();
   return jsonRes({ ok: true }, 200, request, env,
     { 'set-cookie': `${COOKIE}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0` });
+}
+
+/* 个人资料：读取 / 修改昵称、签名、偏好（外观、语言、时区） */
+async function apiProfile(request, env) {
+  const me = await currentUser(request, env);
+  if (!me) return failRes(request, env, '未登录', 401);
+
+  if (request.method === 'GET') {
+    return jsonRes({ ok: true, user: userView(me.user, env) }, 200, request, env);
+  }
+
+  const body = await readBody(request);
+  if (!body) return failRes(request, env, '请求格式错误');
+
+  const sets = [];
+  const vals = [];
+
+  if (body.nickname !== undefined) {
+    const nk = String(body.nickname || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 20);
+    if (!nk) return failRes(request, env, '昵称不能为空');
+    sets.push('nickname = ?'); vals.push(nk);
+  }
+
+  if (body.bio !== undefined) {
+    const bio = String(body.bio || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 60);
+    sets.push('bio = ?'); vals.push(bio);
+  }
+
+  if (body.prefs !== undefined) {
+    const p = body.prefs || {};
+    const clean = {
+      theme: ['light', 'dark', 'auto'].indexOf(p.theme) > -1 ? p.theme : 'auto',
+      lang: String(p.lang || 'zh-CN').slice(0, 12),
+      tz: String(p.tz || 'Asia/Shanghai').slice(0, 40)
+    };
+    sets.push('prefs = ?'); vals.push(JSON.stringify(clean));
+  }
+
+  if (!sets.length) return failRes(request, env, '没有需要修改的内容');
+
+  sets.push('updated_at = ?'); vals.push(Date.now());
+  vals.push(me.user.id);
+
+  const stmt = env.DB.prepare('UPDATE users SET ' + sets.join(', ') + ' WHERE id = ?');
+  await stmt.bind.apply(stmt, vals).run();
+
+  const fresh = await env.DB.prepare(
+    'SELECT id, email, nickname, avatar_key, bio, prefs FROM users WHERE id = ?'
+  ).bind(me.user.id).first();
+
+  return jsonRes({ ok: true, user: userView(fresh, env) }, 200, request, env);
+}
+
+/* 头像上传：前端已裁成 256×256 的 WebP，这里只做校验与落盘 */
+async function apiAvatar(request, env) {
+  const me = await currentUser(request, env);
+  if (!me) return failRes(request, env, '未登录', 401);
+  if (!env.BUCKET) return failRes(request, env, '未配置对象存储', 500);
+
+  const ct = (request.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+  if (['image/webp', 'image/jpeg', 'image/png'].indexOf(ct) === -1) {
+    return failRes(request, env, '只支持 WebP / JPEG / PNG');
+  }
+
+  const buf = await request.arrayBuffer();
+  if (buf.byteLength > 200 * 1024) return failRes(request, env, '图片不能超过 200 KB');
+  if (buf.byteLength < 512) return failRes(request, env, '图片内容异常');
+
+  const ext = ct === 'image/png' ? 'png' : (ct === 'image/jpeg' ? 'jpg' : 'webp');
+  const key = me.user.id + '.' + ext;
+
+  await env.BUCKET.put('avatars/' + key, buf, {
+    httpMetadata: { contentType: ct, cacheControl: 'public, max-age=604800' }
+  });
+
+  await env.DB.prepare('UPDATE users SET avatar_key = ?, updated_at = ? WHERE id = ?')
+    .bind(key, Date.now(), me.user.id).run();
+
+  return okRes(request, env, {
+    avatar: avatarUrl(key, env) + '?v=' + Date.now()
+  });
 }
 
 /* ========================= 路由 ========================= */
@@ -570,7 +663,9 @@ const ROUTES = {
   '/api/auth/send-code': { POST: apiSendCode },
   '/api/auth/reset-password': { POST: apiResetPassword },
   '/api/auth/me': { GET: apiMe },
-  '/api/auth/logout': { POST: apiLogout }
+  '/api/auth/logout': { POST: apiLogout },
+  '/api/profile': { GET: apiProfile, PATCH: apiProfile },
+  '/api/avatar': { POST: apiAvatar }
 };
 
 export default {

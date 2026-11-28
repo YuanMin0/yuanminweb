@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>个人设置 · MediLearn</title>
+<meta name="description" content="MediLearn 个人设置：头像、昵称、偏好与账号信息。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M14 7h4v7h7v4h-7v7h-4v-7H7v-4h7z' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+<meta name="theme-color" content="#2563eb">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+  .st-page { display: grid; grid-template-columns: 216px 1fr; gap: 28px; align-items: start; padding: 26px 0 80px; }
+  @media (max-width: 860px) { .st-page { grid-template-columns: 1fr; gap: 16px; } }
+
+  .st-nav { position: sticky; top: 84px; }
+  .st-nav h4 { font-size: 11.5px; color: var(--text-3); letter-spacing: .05em; margin: 0 0 6px 10px; font-weight: 600; }
+  .st-nav + .st-nav { margin-top: 18px; }
+  .st-nav a {
+    display: block; padding: 8px 12px; border-radius: 9px; font-size: 13.5px;
+    color: var(--text-2); text-decoration: none; margin-bottom: 2px;
+  }
+  .st-nav a:hover { background: var(--surface-2); }
+  .st-nav a.on { background: var(--surface-2); color: var(--brand); font-weight: 650; }
+
+  .st-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    padding: 24px 26px; margin-bottom: 18px;
+  }
+  .st-card h3 { font-size: 16px; margin: 0 0 4px; }
+  .st-card .st-desc { font-size: 12.5px; color: var(--text-3); margin: 0 0 18px; line-height: 1.7; }
+
+  .st-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 18px;
+    padding: 13px 0; border-top: 1px solid var(--border); flex-wrap: wrap;
+  }
+  .st-row:first-of-type { border-top: 0; }
+  .st-row-l { min-width: 160px; }
+  .st-row-t { font-size: 13.5px; color: var(--text); }
+  .st-row-d { font-size: 12px; color: var(--text-3); margin-top: 3px; line-height: 1.6; }
+  .st-row-r { flex: 1; display: flex; justify-content: flex-end; align-items: center; gap: 8px; min-width: 200px; }
+
+  .st-input, .st-select {
+    width: 100%; max-width: 320px; padding: 9px 12px; font-size: 13.5px;
+    border: 1px solid var(--border); border-radius: 9px; background: var(--surface);
+    color: var(--text); font-family: inherit; outline: none;
+  }
+  .st-input:focus, .st-select:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(37,99,235,.1); }
+  .st-select { cursor: pointer; max-width: 260px; }
+
+  .st-ava-wrap { display: flex; align-items: center; gap: 16px; }
+  .st-ava {
+    width: 64px; height: 64px; border-radius: 50%; object-fit: cover;
+    border: 1px solid var(--border); background: var(--surface-2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; font-weight: 700; color: #fff;
+    background: linear-gradient(135deg, #2563eb, #4f8bff);
+  }
+  .st-ava img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+
+  .st-badge {
+    font-size: 11px; padding: 2px 7px; border-radius: 20px;
+    background: #e9f9f0; color: #12805c; border: 1px solid #c8efdd;
+  }
+  .st-badge.warn { background: #fff5e8; color: #b45309; border-color: #ffe0b8; }
+
+  .st-toast {
+    position: fixed; left: 50%; bottom: 34px; transform: translateX(-50%) translateY(12px);
+    background: #1f2328; color: #fff; font-size: 13px; padding: 10px 18px; border-radius: 10px;
+    opacity: 0; pointer-events: none; transition: .22s; z-index: 9000;
+  }
+  .st-toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .st-toast.bad { background: #c02b30; }
+</style>
+</head>
+<body>
+
+<header class="hdr" data-hdr></header>
+
+<main class="page">
+  <div class="wrap">
+    <div class="st-page">
+
+      <aside class="st-nav">
+        <h4>用户设置</h4>
+        <a href="#profile" class="on">个人资料</a>
+        <a href="#account">账号信息</a>
+        <a href="#prefs">偏好设置</a>
+        <h4 style="margin-top:18px">其他</h4>
+        <a href="materials.html">资料库</a>
+        <a href="wrongbook.html">错题本</a>
+      </aside>
+
+      <div>
+        <div class="st-card" id="profile">
+          <h3>个人资料</h3>
+          <p class="st-desc">这些信息会显示在站内，其他同学能看到你的昵称和头像。</p>
+
+          <div class="st-row">
+            <div class="st-row-l">
+              <div class="st-row-t">头像</div>
+              <div class="st-row-d">建议正方形，会自动裁成 256×256</div>
+            </div>
+            <div class="st-row-r">
+              <div class="st-ava" id="ava"><span id="avaTxt">·</span></div>
+              <button class="gbtn gbtn-sm" id="pickAva" type="button">更换头像</button>
+              <input type="file" id="avaFile" accept="image/*" hidden>
+            </div>
+          </div>
+
+          <div class="st-row">
+            <div class="st-row-l">
+              <div class="st-row-t">显示名称</div>
+              <div class="st-row-d">最多 20 个字符</div>
+            </div>
+            <div class="st-row-r">
+              <input class="st-input" id="nick" maxlength="20" placeholder="你的昵称">
+            </div>
+          </div>
+
+          <div class="st-row">
+            <div class="st-row-l">
+              <div class="st-row-t">个性签名</div>
+              <div class="st-row-d">最多 60 个字符，可留空</div>
+            </div>
+            <div class="st-row-r">
+              <input class="st-input" id="bio" maxlength="60" placeholder="一句话介绍自己">
+            </div>
+          </div>
+
+          <div class="st-row">
+            <div class="st-row-l"></div>
+            <div class="st-row-r">
+              <button class="gbtn gbtn-primary gbtn-sm" id="saveProfile" type="button">保存资料</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="st-card" id="account">
+          <h3>账号信息</h3>
+          <p class="st-desc">邮箱用于登录、找回密码，以及接收验证码。</p>
+
+          <div class="st-row">
+            <div class="st-row-l"><div class="st-row-t">电子邮件</div></div>
+            <div class="st-row-r">
+              <span id="email" style="font-size:13.5px">—</span>
+              <span class="st-badge" id="emailBadge">已验证</span>
+            </div>
+          </div>
+
+          <div class="st-row">
+            <div class="st-row-l">
+              <div class="st-row-t">帐户 ID</div>
+              <div class="st-row-d">用于问题反馈，不含隐私信息</div>
+            </div>
+            <div class="st-row-r">
+              <code id="uid" style="font-size:12px;color:var(--text-3)">—</code>
+              <button class="gbtn gbtn-sm" id="copyId" type="button">复制</button>
+            </div>
+          </div>
+
+          <div class="st-row">
+            <div class="st-row-l">
+              <div class="st-row-t">密码</div>
+              <div class="st-row-d">忘记密码可用邮箱验证码重置</div>
+            </div>
+            <div class="st-row-r">
+              <a class="gbtn gbtn-sm" href="account.html">去重置</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="st-card" id="prefs">
+          <h3>偏好设置</h3>
+          <p class="st-desc">保存在账号里，换设备登录也会跟着走。</p>
+
+          <div class="st-row">
+            <div class="st-row-l"><div class="st-row-t">外观</div></div>
+            <div class="st-row-r">
+              <select class="st-select" id="theme">
+                <option value="light">浅色模式</option>
+                <option value="dark">深色模式</option>
+                <option value="auto">跟随系统</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="st-row">
+            <div class="st-row-l">
+              <div class="st-row-t">语言</div>
+              <div class="st-row-d">目前站点仅提供简体中文</div>
+            </div>
+            <div class="st-row-r">
+              <select class="st-select" id="lang">
+                <option value="zh-CN">简体中文</option>
+                <option value="zh-TW" disabled>繁體中文（即将支持）</option>
+                <option value="en" disabled>English（即将支持）</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="st-row">
+            <div class="st-row-l"><div class="st-row-t">时区</div></div>
+            <div class="st-row-r">
+              <select class="st-select" id="tz">
+                <option value="Asia/Shanghai">中国标准时间 GMT+8</option>
+                <option value="Asia/Hong_Kong">香港 GMT+8</option>
+                <option value="Asia/Taipei">台北 GMT+8</option>
+                <option value="Asia/Tokyo">东京 GMT+9</option>
+                <option value="Asia/Singapore">新加坡 GMT+8</option>
+                <option value="UTC">协调世界时 UTC</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="st-card">
+          <h3>登录状态</h3>
+          <p class="st-desc">退出后需要重新用邮箱和密码登录。</p>
+          <div class="st-row">
+            <div class="st-row-l"><div class="st-row-t">退出登录</div></div>
+            <div class="st-row-r">
+              <button class="gbtn gbtn-sm" id="logout" type="button" style="color:#d93036">退出登录</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+<footer class="ftr" data-ftr></footer>
+<div class="st-toast" id="toast"></div>
+
+<script src="js/auth.js"></script>
+<script>if (window.WB && WB.auth) WB.auth.guard();</script>
+<script src="js/core.js"></script>
+<script>
+WB.mountChrome('settings');
+</script>
+<script>
+(function () {
+  'use strict';
+  var API = '/api';
+  var me = null;
+  var toastEl = document.getElementById('toast');
+  var toastTimer = 0;
+
+  function toast(msg, bad) {
+    clearTimeout(toastTimer);
+    toastEl.textContent = msg;
+    toastEl.className = 'st-toast on' + (bad ? ' bad' : '');
+    toastTimer = setTimeout(function () { toastEl.className = 'st-toast'; }, 2400);
+  }
+
+  function api(path, opts) {
+    return fetch(API + path, Object.assign({ credentials: 'include' }, opts || {}))
+      .then(function (r) { return r.json(); });
+  }
+
+  function initial(s) {
+    s = String(s || '?').trim();
+    return s.charAt(0).toUpperCase();
+  }
+
+  function paint() {
+    if (!me) return;
+    document.getElementById('email').textContent = me.email;
+    document.getElementById('uid').textContent = me.id;
+    document.getElementById('nick').value = me.nickname || '';
+    document.getElementById('bio').value = me.bio || '';
+
+    var ava = document.getElementById('ava');
+    if (me.avatar) {
+      ava.innerHTML = '<img src="' + me.avatar + '" alt="头像">';
+    } else {
+      ava.innerHTML = '<span id="avaTxt">' + initial(me.nickname || me.email) + '</span>';
+    }
+
+    var p = me.prefs || {};
+    document.getElementById('theme').value = p.theme || 'auto';
+    document.getElementById('lang').value = p.lang || 'zh-CN';
+    document.getElementById('tz').value = p.tz || 'Asia/Shanghai';
+  }
+
+  /* 头像上传：居中裁方形 → 256×256 WebP */
+  document.getElementById('pickAva').addEventListener('click', function () {
+    document.getElementById('avaFile').click();
+  });
+
+  document.getElementById('avaFile').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    if (!f) return;
+    if (f.size > 8 * 1024 * 1024) return toast('图片不要超过 8 MB', true);
+
+    var img = new Image();
+    img.onload = function () {
+      var s = Math.min(img.width, img.height);
+      var c = document.createElement('canvas');
+      c.width = c.height = 256;
+      c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 256, 256);
+
+      c.toBlob(function (blob) {
+        if (!blob) return toast('图片处理失败', true);
+        fetch(API + '/avatar', {
+          method: 'POST', credentials: 'include',
+          headers: { 'content-type': blob.type }, body: blob
+        }).then(function (r) { return r.json(); }).then(function (j) {
+          if (!j.ok) return toast(j.error || '上传失败', true);
+          me.avatar = j.avatar;
+          paint();
+          toast('头像已更新');
+        }).catch(function () { toast('网络异常', true); });
+      }, 'image/webp', 0.88);
+    };
+    img.onerror = function () { toast('无法读取这张图片', true); };
+    img.src = URL.createObjectURL(f);
+  });
+
+  /* 保存资料 */
+  document.getElementById('saveProfile').addEventListener('click', function () {
+    var btn = this;
+    var nick = document.getElementById('nick').value.trim();
+    var bio = document.getElementById('bio').value.trim();
+    if (!nick) return toast('昵称不能为空', true);
+
+    btn.disabled = true;
+    api('/profile', {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ nickname: nick, bio: bio })
+    }).then(function (j) {
+      btn.disabled = false;
+      if (!j.ok) return toast(j.error || '保存失败', true);
+      me = j.user;
+      paint();
+      toast('已保存');
+    }).catch(function () { btn.disabled = false; toast('网络异常', true); });
+  });
+
+  /* 偏好 */
+  function bindPref(id, key) {
+    document.getElementById(id).addEventListener('change', function () {
+      var v = this.value;
+      var p = Object.assign({}, me.prefs || {}, {});
+      p[key] = v;
+      api('/profile', {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ prefs: p })
+      }).then(function (j) {
+        if (!j.ok) return toast(j.error || '保存失败', true);
+        me = j.user;
+        if (key === 'theme' && WB.userMenu) WB.userMenu.applyTheme(v);
+        toast('偏好已保存');
+      });
+    });
+  }
+  bindPref('theme', 'theme');
+  bindPref('lang', 'lang');
+  bindPref('tz', 'tz');
+
+  /* 复制 ID */
+  document.getElementById('copyId').addEventListener('click', function () {
+    if (WB.copy) WB.copy(me.id, '帐户 ID 已复制');
+    else if (navigator.clipboard) navigator.clipboard.writeText(me.id);
+  });
+
+  /* 退出 */
+  document.getElementById('logout').addEventListener('click', function () {
+    WB.confirm({
+      title: '退出登录', desc: '退出后需要重新用邮箱和密码登录。',
+      ok: '退出', cancel: '再想想',
+      onOk: function () {
+        fetch(API + '/auth/logout', { method: 'POST', credentials: 'include' }).catch(function () {});
+        if (WB.auth) WB.auth.logout();
+        location.replace('login.html');
+      }
+    });
+  });
+
+  /* 载入 */
+  api('/auth/me').then(function (j) {
+    if (!j || !j.user) {
+      toast('未检测到账号登录，请先用邮箱登录', true);
+      setTimeout(function () { location.replace('account.html'); }, 1500);
+      return;
+    }
+    me = j.user;
+    paint();
+  }).catch(function () {
+    toast('无法读取账号信息', true);
+  });
+})();
+</script>
+</body>
+</html>

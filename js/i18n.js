@@ -218,9 +218,25 @@
 
   WB.i18n = { t: t, apply: apply, setLang: setLang, lang: lang, dict: EN, ready: ensureDict };
 
+  /* 页面内容是脚本异步渲染的，翻译一次不够，观察一段时间内的 DOM 变化 */
+  function watch() {
+    if (typeof MutationObserver === 'undefined' || !document.body) return;
+    var timer = 0;
+    var mo = new MutationObserver(function () {
+      clearTimeout(timer);
+      timer = setTimeout(function () { doApply(); }, 220);
+    });
+    mo.observe(document.body, { childList: true, subtree: true });
+    /* 20 秒后停止观察，避免长页面持续重扫 */
+    setTimeout(function () { mo.disconnect(); }, 20000);
+  }
+
   function boot() {
     if (lang() !== 'en') return;
-    ensureDict().then(function () { doApply(); });
+    ensureDict().then(function () {
+      doApply();
+      watch();
+    });
   }
 
   if (document.readyState === 'loading') {

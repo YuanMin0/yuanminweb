@@ -288,8 +288,20 @@
       return;
     }
     if (b.hasAttribute('data-lang')) {
-      savePrefs({ lang: b.getAttribute('data-lang') });
-      location.reload();
+      /* 必须等服务端保存成功再刷新：否则请求被中断，重载后又被旧值覆盖回中文 */
+      var code = b.getAttribute('data-lang');
+      var np = prefs();
+      np.lang = code;
+      try { localStorage.setItem(PREFS_KEY, JSON.stringify(np)); } catch (e) {}
+      if (!me) { location.reload(); return; }
+      fetch(API + '/profile', {
+        method: 'PATCH', credentials: 'include',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ prefs: np })
+      }).then(function (r) { return r.json(); })
+        .then(function (j) { if (j && j.user) me = j.user; })
+        .catch(function () {})
+        .then(function () { location.reload(); });
       return;
     }
     if (b.hasAttribute('data-tz')) {

@@ -136,13 +136,39 @@
     return 'zh-CN';
   }
 
+  /* 外部大词典（全站界面）合并进来，内置的优先 */
+  var merged = false;
+  function mergeExt() {
+    if (merged) return;
+    merged = true;
+    var ext = window.I18N_EN;
+    if (!ext) return;
+    Object.keys(ext).forEach(function (k) {
+      if (!EN[k]) EN[k] = ext[k];
+    });
+  }
+
+  var dictPromise = null;
+  function ensureDict() {
+    if (window.I18N_EN) { mergeExt(); return Promise.resolve(); }
+    if (dictPromise) return dictPromise;
+    dictPromise = new Promise(function (res) {
+      var s = document.createElement('script');
+      s.src = (WB.BASE || '') + 'data/i18n-en.js';
+      s.onload = function () { mergeExt(); res(); };
+      s.onerror = function () { res(); };
+      document.head.appendChild(s);
+    });
+    return dictPromise;
+  }
+
   function t(s) {
+    mergeExt();
     if (lang() !== 'en') return s;
     return EN[s] || s;
   }
 
-  /* 遍历文本节点，精确匹配替换 */
-  function apply(root) {
+  function doApply(root) {
     if (lang() !== 'en') return;
     root = root || document.body;
     if (!root) return;
@@ -156,17 +182,29 @@
       var raw = node.nodeValue;
       var key = raw.trim();
       if (!key || !EN[key]) return;
-      /* 保留原有首尾空白，避免影响排版 */
       var lead = raw.match(/^\s*/)[0];
       var tail = raw.match(/\s*$/)[0];
       node.nodeValue = lead + EN[key] + tail;
     });
 
-    /* placeholder 与 aria-label */
     Array.prototype.forEach.call(root.querySelectorAll('[placeholder]'), function (el) {
       var k = el.getAttribute('placeholder');
       if (EN[k]) el.setAttribute('placeholder', EN[k]);
     });
+    Array.prototype.forEach.call(root.querySelectorAll('[title]'), function (el) {
+      var k = el.getAttribute('title');
+      if (EN[k]) el.setAttribute('title', EN[k]);
+    });
+    Array.prototype.forEach.call(root.querySelectorAll('[aria-label]'), function (el) {
+      var k = el.getAttribute('aria-label');
+      if (EN[k]) el.setAttribute('aria-label', EN[k]);
+    });
+  }
+
+  /* 对外：先确保词典加载完，再翻译 */
+  function apply(root) {
+    if (lang() !== 'en') return Promise.resolve();
+    return ensureDict().then(function () { doApply(root); });
   }
 
   function setLang(code) {
@@ -178,11 +216,16 @@
     location.reload();
   }
 
-  WB.i18n = { t: t, apply: apply, setLang: setLang, lang: lang, dict: EN };
+  WB.i18n = { t: t, apply: apply, setLang: setLang, lang: lang, dict: EN, ready: ensureDict };
+
+  function boot() {
+    if (lang() !== 'en') return;
+    ensureDict().then(function () { doApply(); });
+  }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () { apply(); });
+    document.addEventListener('DOMContentLoaded', boot);
   } else {
-    apply();
+    boot();
   }
 })();

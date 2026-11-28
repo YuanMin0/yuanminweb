@@ -455,6 +455,14 @@
         });
       });
 
+      /* 界面国际化：英文时替换全站文案（词典见 data/i18n-en.js） */
+      (function () {
+        if (WB.i18n) { WB.i18n.apply(); return; }
+        var s = document.createElement('script');
+        s.src = B + 'js/i18n.js';
+        document.head.appendChild(s);
+      })();
+
       /* 个人中心菜单：接管右上角按钮（有账号时显示头像与设置项） */
       (function () {
         if (WB.userMenu) { WB.userMenu.mount(); return; }

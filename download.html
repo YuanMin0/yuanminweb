@@ -59,14 +59,18 @@
       <div class="card card-pad rv qr-card">
         <div class="qr-img"><img src="icons/qr-site.png" alt="扫码打开 MediLearn"></div>
         <div class="qr-txt">
-          <h3>手机也能「下载」：装到主屏幕</h3>
+          <h3>手机也能装：安卓 APK 或添加到主屏幕</h3>
           <p>手机不需要 exe 安装包，直接用浏览器「安装」即可：装好后桌面会出现一个独立图标，
              全屏运行、没有地址栏，访问过的内容离线也能看——效果和下载的 App 一样。</p>
           <div class="qr-actions">
-            <button class="gbtn gbtn-primary" type="button" data-pwa-install>⇩ 点击安装到手机</button>
+            <a class="gbtn gbtn-primary" href="files/android/MediLearn-Android.apk" download>⬇ 下载安卓版 APK <span class="dim" style="font-weight:400">1.4 MB</span></a>
+            <button class="gbtn" type="button" data-pwa-install>⇩ 不装包，直接添加到主屏幕</button>
             <button class="gbtn" type="button" id="copySiteLink">⧉ 复制链接发到手机</button>
           </div>
-          <p class="qr-note" id="pwaHint">Android（Chrome / Edge）会直接弹出安装框；iOS 请用 Safari 打开后「分享 → 添加到主屏幕」。</p>
+          <p class="qr-note" id="pwaHint">
+            <b>APK</b>：Android 7.0 及以上；首次安装需在系统提示里允许「安装未知应用」。装好后是独立图标，全屏无地址栏。<br>
+            <b>不装包</b>：Android（Chrome / Edge）点按钮会直接弹安装框；iOS 用 Safari 打开后「分享 → 添加到主屏幕」。
+          </p>
           <ul>
             <li><b>Android</b>：Chrome 菜单 →「安装应用」或「添加到主屏幕」</li>
             <li><b>iOS</b>：Safari 底部「分享」→「添加到主屏幕」</li>

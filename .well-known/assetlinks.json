@@ -1,0 +1,10 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "uk.yuanminstudy.medilearn",
+    "sha256_cert_fingerprints": [
+      "CB:0B:01:96:1C:98:51:CD:7B:02:23:7C:4E:3A:2E:05:0C:BE:AF:A7:03:AD:7E:2A:C5:FC:87:3C:5A:8F:D5:80"
+    ]
+  }
+}]

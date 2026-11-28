@@ -1,5 +1,16 @@
 window.CHANGELOG = [
   {
+    v: 'v1.4.83',
+    date: '2026-11-29',
+    title: '安卓版 APK 上线（1.4 MB）',
+    sub: '用 TWA 封装，独立图标、全屏无地址栏；下载页可直接下载安装。',
+    items: [
+      { t: 'new', text: '新增安卓安装包 files/android/MediLearn-Android.apk（1.4 MB，Android 7.0+），下载页手机版可直接下载。' },
+      { t: 'new', text: '配置 .well-known/assetlinks.json，安装后以 TWA 全屏运行，不显示浏览器地址栏。' },
+      { t: 'opt', text: '手机版区块同时保留「添加到主屏幕」与「复制链接」两种方式，按需选择。' }
+    ]
+  },
+  {
     v: 'v1.4.82',
     date: '2026-11-29',
     title: '注册新增《知情同意书与隐私政策》',

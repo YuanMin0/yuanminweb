@@ -65,3 +65,6 @@ data/materials.dedup-*.js
 
 # 本地开发环境变量（含调试开关，不发布）
 .dev.vars
+
+# Workers/Pages 配置仅本地开发用（线上构建配置在面板里，放仓库会破坏构建）
+wrangler.toml

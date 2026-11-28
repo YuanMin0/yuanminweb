@@ -1,0 +1,25 @@
+# ==========================================================================
+# MediLearn 账号接口 Worker
+# --------------------------------------------------------------------------
+# 独立脚本 Worker，通过 Workers Route 只接管 /api/*
+# 静态资源仍由现有的 yuanminweb 负责，两者互不影响
+# 部署：在本目录执行 wrangler deploy
+# ==========================================================================
+
+name = "medilearn-api"
+main = "worker.js"
+compatibility_date = "2026-11-27"
+
+# 只拦截 /api/*，其余请求继续走原来的静态资源
+routes = [
+  { pattern = "www.yuanminstudy.uk/api/*", zone_name = "yuanminstudy.uk" },
+  { pattern = "yuanminstudy.uk/api/*", zone_name = "yuanminstudy.uk" }
+]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "medilearn-auth"
+database_id = "5e2ca10f-bcd0-479e-a627-b6f43d5aeccd"
+
+[vars]
+SITE_NAME = "MediLearn"

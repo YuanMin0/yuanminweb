@@ -578,7 +578,9 @@ export default {
     const url = new URL(request.url);
 
     if (!url.pathname.startsWith('/api/')) {
-      return env.ASSETS.fetch(request);
+      /* 独立 Worker 部署时没有 ASSETS 绑定，只处理 /api/* */
+      if (env.ASSETS) return env.ASSETS.fetch(request);
+      return new Response('Not Found', { status: 404 });
     }
 
     /* 预检 */

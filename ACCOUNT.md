@@ -1,124 +1,108 @@
-# 账号体系 · 部署说明
+# 账号体系 · 说明与部署
 
-> ## 架构说明
->
-> 本站是 **Cloudflare Workers「脚本 + 静态资源」** 项目（脚本名 `yuanminweb`），**不是 Pages**。
->
-> - `worker.js` 处理 `/api/*`，其余请求交给 `env.ASSETS`
-> - `wrangler.toml` 声明 `main`、`[assets]` 与 D1 绑定
-> - `.assetsignore` 把源码、构建脚本、备份快照挡在公网之外
-> - **不要**再往仓库加 `functions/`：那是 Pages 约定，会让 Workers 构建直接中断（已实测）
->
-> 已通过本地 `wrangler dev` 验证：14 项接口测试 + 前端注册流程全通过。
+## 架构
 
-邮箱用于**注册验证**与**找回密码**；**登录只用密码，不发验证码**。
+本站是 **Cloudflare Workers「静态资源」** 项目（脚本 `yuanminweb`），不是 Pages。
+账号接口以**独立 Worker + Route** 的方式挂在同一域名下：
 
-## 当前状态
+```
+www.yuanminstudy.uk/api/*   →  medilearn-api （脚本 Worker，本目录）
+www.yuanminstudy.uk/其余    →  yuanminweb    （静态资源，保持不变）
+```
 
-| 项 | 状态 |
+好处：同源、Cookie 会话可用、不动现有静态部署。
+
+```
+api/
+  worker.js      接口实现（注册/验证/登录/重发/重置/me/退出）
+  wrangler.toml  Worker 配置 + Route + D1 绑定
+schema.sql        D1 表结构
+account.html      登录 / 注册 / 验证 / 找回密码
+```
+
+> **不要**往仓库加 `functions/`：那是 Pages 约定，会让 Workers 构建直接中断（已实测）。
+
+## 功能
+
+邮箱**只用于注册验证与找回密码**；登录只校验密码，不发验证码。
+
+| 接口 | 说明 |
 |---|---|
-| 后端接口 | ✅ 已实现，本地测试通过 |
-| 前端页面 `account.html` | ✅ 已上线 |
-| D1 数据库 | ✅ 已建（7 张表） |
-| `AUTH_SECRET` | ⏳ 待设置 |
-| `RESEND_API_KEY` | ⏳ **待提供，否则无法发信** |
+| `POST /api/auth/register` | 注册，发验证码 |
+| `POST /api/auth/verify-email` | 验证邮箱，激活并登录 |
+| `POST /api/auth/login` | 邮箱 + 密码登录 |
+| `POST /api/auth/send-code` | 重发验证码（register / reset） |
+| `POST /api/auth/reset-password` | 重置密码，踢掉全部旧会话 |
+| `GET /api/auth/me` | 当前用户 |
+| `POST /api/auth/logout` | 退出 |
 
-**配好这两个变量前，账号页会提示「账号功能尚未启用」；访问密钥登录不受影响。**
+## 安全设计
 
----
-
-## 一、已实现的功能
-
-| 接口 | 作用 |
-|---|---|
-| `POST /api/auth/register` | 注册：邮箱 + 密码 + 昵称，创建未激活账号并发验证码 |
-| `POST /api/auth/verify-email` | 邮箱验证：输入 6 位码激活账号，直接登录 |
-| `POST /api/auth/login` | 登录：邮箱 + 密码 |
-| `POST /api/auth/send-code` | 重发验证码 / 找回密码验证码 |
-| `POST /api/auth/reset-password` | 重置密码（改密后踢掉所有旧设备） |
-| `GET /api/auth/me` | 当前登录用户 |
-| `POST /api/auth/logout` | 退出并撤销会话 |
-
-前端页面：`account.html`（登录 / 注册 / 验证 / 找回密码），
-`login.html` 底部已加入口，原「访问密钥」方式保留可用。
-
-## 二、安全设计
-
-- 密码用 **PBKDF2-SHA256 + 随机盐**哈希，不存明文
-- 会话用 **HS256 JWT + D1 会话表**，可主动撤销
-- 验证码 6 位数字，10 分钟有效，错 5 次作废，一次性
-- 限流：同邮箱 60 秒冷却、每小时 5 封；同 IP 每小时 20 封
+- 密码 **PBKDF2-SHA256 + 随机盐**，不存明文
+- 会话 **HS256 JWT + D1 会话表**，可主动撤销
+- 验证码 6 位、10 分钟有效、错 5 次作废、一次性
+- 限流：同邮箱 60 秒冷却 / 每小时 5 封；同 IP 每小时 20 封；登录 10 次/小时
 - 登录失败统一话术「邮箱或密码不正确」，不暴露邮箱是否注册
 - 找回密码不暴露邮箱是否存在
 
-> **PBKDF2 迭代次数的取舍**：Workers 免费版有 10ms CPU 限制，默认用 5000 次（约 5–8ms）。
-> 升级到付费版（$5/月，30s CPU）后，把 `PBKDF2_ITERS` 调到 `200000` 会显著更安全。
+> PBKDF2 迭代次数默认 5000（Workers 免费版 10ms CPU 限制）。升级付费版后可把
+> 环境变量 `PBKDF2_ITERS` 调到 200000，安全性显著提升。
 
-## 三、上线前必须做的三件事
+## 已完成的验证
 
-### 1. 配置 Pages 环境变量
+本地 `wrangler dev` 下 14 项接口测试全通过：注册 / 验证 / 登录 / 错误密码 / 错误验证码 /
+重复注册 / 弱密码 / 找回密码 / 重置 / 新密码登录 / 退出 / 退出后会话失效。
+前端 `account.html` 的注册→验证→登录流程也用无头浏览器实测通过。
 
-Cloudflare Dashboard → Workers & Pages → 你的 Pages 项目 → **Settings → Variables and Secrets**，添加：
+## 还差一步：配置 Resend
 
-| 变量 | 是否加密 | 值 |
-|---|---|---|
-| `AUTH_SECRET` | ✅ Secret | 随机 32 字节以上，例如用 `openssl rand -hex 32` 生成 |
-| `RESEND_API_KEY` | ✅ Secret | Resend 后台的 API Key（或改用阿里云的两个变量） |
-| `MAIL_FROM` | 普通 | `MediLearn <noreply@yuanminstudy.uk>` |
-| `SITE_NAME` | 普通 | `MediLearn` |
-| `ALLOWED_ORIGINS` | 普通 | `https://www.yuanminstudy.uk,https://yuanminstudy.uk` |
+目前注册会返回 `验证码发送失败：未配置 RESEND_API_KEY`。
 
-**如果改用阿里云邮件推送**（国内邮箱送达更好），替换为：
-
-| 变量 | 值 |
-|---|---|
-| `ALIYUN_AK_ID` | 阿里云 AccessKey ID |
-| `ALIYUN_AK_SECRET` | 阿里云 AccessKey Secret |
-| `ALIYUN_FROM` | 已在 DirectMail 验证的发信地址 |
-| `ALIYUN_REGION` | `cn-hangzhou` |
-
-### 2. 确认 D1 绑定
-
-仓库里的 `wrangler.toml` 已声明：
-
-```toml
-[[d1_databases]]
-binding = "DB"
-database_name = "medilearn-auth"
-database_id = "5e2ca10f-bcd0-479e-a627-b6f43d5aeccd"
-```
-
-部署后到 **Settings → Functions → D1 database bindings** 确认存在 `DB` → `medilearn-auth`。
-若没有，手动添加一次（变量名必须叫 `DB`）。
-
-### 3. 验证发信域名
-
-**Resend**：Domains → Add Domain → 填 `yuanminstudy.uk` → 按提示在 Cloudflare DNS 加 SPF / DKIM 记录 → 等待验证通过。
-
-**阿里云**：邮件推送控制台 → 发信域名 → 新增并验证 → 再设置发信地址。
-
-## 四、本地开发
+1. 注册 <https://resend.com>，进入 **API Keys** 创建一把 Key（`re_` 开头）
+2. 进入 **Domains** → Add Domain → 填 `yuanminstudy.uk`
+3. 按提示在 Cloudflare DNS 添加 SPF / DKIM 记录，等待验证通过（通常几分钟）
+4. 设置密钥：
 
 ```bash
-# 首次：建本地 D1 表
-npx wrangler d1 execute medilearn-auth --file=schema.sql --local
-
-# 启动（读取 .dev.vars，DEV_ECHO=1 时验证码直接回显，不发邮件）
-npx wrangler pages dev . --port 8788
+cd api
+echo "re_你的密钥" | npx wrangler secret put RESEND_API_KEY --name medilearn-api
 ```
 
-打开 <http://127.0.0.1:8788/account.html> 即可注册测试。
-`.dev.vars` 已加入 `.gitignore`，不会提交。
+5. 确认发信地址：默认用 `MediLearn <noreply@yuanminstudy.uk>`。
+   若想换，加一个普通变量：
 
-## 五、尚未做的部分
+```bash
+echo "MediLearn <no-reply@yuanminstudy.uk>" | npx wrangler secret put MAIL_FROM --name medilearn-api
+```
 
-- **个人资料**（昵称/头像编辑）：表字段已预留 `nickname` / `avatar_key` / `bio`，接口未写
-- **学习数据同步**：`progress` / `wrongbook` / `favorites` 三张表已建，接口未写
-- **老用户迁移**：现有「访问密钥」登录不受影响，两条路可并存
+配好后访问 `https://www.yuanminstudy.uk/account.html` 即可注册。
 
-## 六、已知限制
+## 日常部署
 
-- 找回密码走 `send-code(purpose=reset)`，若邮箱不存在也返回成功（防枚举），
-  用户收不到邮件属正常
-- 会话 30 天，改密后全部失效
-- 头像未来存 R2 的 `avatars/` 前缀，公开可读，URL 用随机 ID 防遍历
+```bash
+# 改了接口代码
+cd api && npx wrangler deploy
+
+# 改了表结构
+npx wrangler d1 execute medilearn-auth --file=schema.sql --remote
+
+# 本地开发（验证码直接回显，不发邮件）
+npx wrangler dev
+```
+
+## 环境变量一览
+
+| 变量 | 类型 | 说明 |
+|---|---|---|
+| `AUTH_SECRET` | Secret | ✅ 已设置，会话签名密钥 |
+| `RESEND_API_KEY` | Secret | ⏳ 待设置 |
+| `MAIL_FROM` | Secret | 可选，默认 `MediLearn <noreply@yuanminstudy.uk>` |
+| `SITE_NAME` | 普通 | 已设 `MediLearn`，用于邮件标题与正文 |
+| `PBKDF2_ITERS` | 普通 | 可选，默认 5000 |
+| `DEV_ECHO` | 普通 | **生产不要设**，设为 1 会把验证码回显给前端 |
+
+## 后续可做
+
+- 个人资料（昵称 / 头像）：表字段已预留，接口未写；头像建议存 R2 `avatars/` 前缀
+- 学习数据同步：`progress` / `wrongbook` / `favorites` 三张表已建，接口未写
+- 现有「访问密钥」登录保留，两条路并存

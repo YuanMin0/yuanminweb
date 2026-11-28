@@ -403,9 +403,13 @@
     render();
   });
 
-  /* 已有会话（Cookie）→ 直接放行 */
+  /* 已有会话（Cookie）→ 直接放行；接口未部署则提示降级 */
   fetch(API + '/me', { credentials: 'include' })
-    .then(function (r) { return r.json(); })
+    .then(function (r) {
+      var ct = r.headers.get('content-type') || '';
+      if (!r.ok || ct.indexOf('application/json') === -1) throw new Error('api-offline');
+      return r.json();
+    })
     .then(function (j) {
       if (j && j.user) {
         saveSession('', j.user.exp || 0, j.user);
@@ -415,7 +419,13 @@
       }
       render();
     })
-    .catch(function () { render(); });
+    .catch(function () {
+      /* 后端尚未部署/未配置：提示改用访问密钥，页面其余部分仍可浏览 */
+      render();
+      say('账号功能尚未启用，请改用「访问密钥」登录。', 'info');
+      var b = document.getElementById('go');
+      if (b) b.disabled = true;
+    });
 })();
 </script>
 </body>

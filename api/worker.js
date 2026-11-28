@@ -59,7 +59,7 @@ function corsHeaders(request, env) {
     'access-control-allow-origin': origin,
     'access-control-allow-credentials': 'true',
     'access-control-allow-headers': 'content-type, authorization',
-    'access-control-allow-methods': 'GET, POST, PATCH, OPTIONS',
+    'access-control-allow-methods': 'GET, POST, PUT, PATCH, OPTIONS',
     'vary': 'Origin'
   };
 }
@@ -654,6 +654,47 @@ async function apiAvatar(request, env) {
   });
 }
 
+/* 学习数据同步：整块 JSON 存取（progress / wrong / fav / log / days） */
+const SYNC_KEYS = ['progress', 'wrong', 'fav', 'log', 'days'];
+const SYNC_MAX_BYTES = 2 * 1024 * 1024;
+
+async function apiSync(request, env) {
+  const me = await currentUser(request, env);
+  if (!me) return failRes(request, env, '未登录', 401);
+
+  if (request.method === 'GET') {
+    const rows = await env.DB.prepare('SELECT k, v, ts FROM sync_blobs WHERE uid = ?')
+      .bind(me.user.id).all();
+    const data = {};
+    const ts = {};
+    (rows.results || []).forEach(function (r) {
+      try { data[r.k] = JSON.parse(r.v); } catch (e) { data[r.k] = null; }
+      ts[r.k] = r.ts;
+    });
+    return jsonRes({ ok: true, data: data, ts: ts }, 200, request, env);
+  }
+
+  /* PUT：整块覆盖 */
+  const body = await readBody(request);
+  if (!body || !body.data) return failRes(request, env, '请求格式错误');
+
+  const now = Date.now();
+  const stmts = [];
+  SYNC_KEYS.forEach(function (k) {
+    if (!(k in body.data)) return;
+    const raw = JSON.stringify(body.data[k]);
+    if (raw.length > SYNC_MAX_BYTES) return;
+    stmts.push(env.DB.prepare(
+      'INSERT INTO sync_blobs (uid, k, v, ts) VALUES (?, ?, ?, ?) ' +
+      'ON CONFLICT(uid, k) DO UPDATE SET v = excluded.v, ts = excluded.ts'
+    ).bind(me.user.id, k, raw, now));
+  });
+
+  if (!stmts.length) return failRes(request, env, '没有可同步的数据');
+  await env.DB.batch(stmts);
+  return okRes(request, env, { saved: stmts.length, ts: now });
+}
+
 /* ========================= 路由 ========================= */
 
 const ROUTES = {
@@ -665,7 +706,8 @@ const ROUTES = {
   '/api/auth/me': { GET: apiMe },
   '/api/auth/logout': { POST: apiLogout },
   '/api/profile': { GET: apiProfile, PATCH: apiProfile },
-  '/api/avatar': { POST: apiAvatar }
+  '/api/avatar': { POST: apiAvatar },
+  '/api/sync': { GET: apiSync, PUT: apiSync }
 };
 
 export default {

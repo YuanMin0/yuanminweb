@@ -67,3 +67,13 @@ CREATE TABLE IF NOT EXISTS favorites (
   uid TEXT NOT NULL, mat_key TEXT NOT NULL, ts INTEGER NOT NULL,
   PRIMARY KEY (uid, mat_key)
 );
+
+-- 学习数据整块同步（progress / wrong / fav / log / days）
+-- 用整块 JSON 而非拆表：错题要存题干、选项、解析，拆表会丢内容
+CREATE TABLE IF NOT EXISTS sync_blobs (
+  uid TEXT NOT NULL,
+  k   TEXT NOT NULL,              -- progress | wrong | fav | log | days
+  v   TEXT NOT NULL,              -- JSON 字符串
+  ts  INTEGER NOT NULL,           -- 最后写入时间（毫秒）
+  PRIMARY KEY (uid, k)
+);

@@ -463,6 +463,14 @@
         s.onload = function () { if (WB.userMenu) WB.userMenu.mount(); };
         document.head.appendChild(s);
       })();
+
+      /* 学习数据云端同步：仅对邮箱账号生效 */
+      (function () {
+        if (WB.cloudSync) return;
+        var s = document.createElement('script');
+        s.src = B + 'js/cloud-sync.js';
+        document.head.appendChild(s);
+      })();
     }
     var ftr = document.querySelector('[data-ftr]');
     if (ftr) {

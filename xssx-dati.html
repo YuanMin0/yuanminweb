@@ -292,6 +292,27 @@ main{min-width:0}
   .ex{display:none!important}
   .cat{break-before:auto}
 }
+
+/* ===== 打印：封面 / 水印 / 来源页脚 ===== */
+.pdf-cover,.pdf-wm,.pdf-src{display:none}
+@media print{
+  .pdf-cover{display:flex;flex-direction:column;align-items:center;justify-content:center;
+    height:262mm;page-break-after:always;break-after:page;text-align:center;
+    position:relative;z-index:10001;background:#fff}
+  .pdf-cover img{width:46mm;height:46mm;margin-bottom:12mm}
+  .pdf-cover h1{font:700 20pt/1.5 "SimHei","Microsoft YaHei",sans-serif;margin:0 0 4mm;color:#111}
+  .pdf-cover .pc-kind{font:400 12pt/1.6 "SimSun",serif;color:#5A5347;margin:0 0 8mm}
+  .pdf-cover .pc-rule{width:52mm;border-top:0.6pt solid #C9BFA9;margin:0 0 8mm}
+  .pdf-cover .pc-src{font:8.5pt/1.9 "SimSun",serif;color:#6B6255;margin:0}
+  .pdf-cover .pc-dim{color:#9A9284;margin-top:3mm}
+
+  .pdf-wm{display:block;position:fixed;left:0;right:0;top:0;bottom:0;z-index:9998;
+    pointer-events:none;opacity:.055;background-repeat:repeat;
+    background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='260'%3E%3Ctext x='210' y='130' font-family='Arial' font-size='17' fill='%23151515' text-anchor='middle' transform='rotate(-28 210 130)'%3EMediLearn%20%C2%B7%20yuanminstudy%3C/text%3E%3C/svg%3E")}
+
+  .pdf-src{display:block;position:fixed;left:0;right:0;bottom:5mm;z-index:9999;
+    text-align:center;font:7.4pt/1.6 "SimSun",serif;color:#8C8579}
+}
 </style>
 <style id="print-css">
 @media print{
@@ -332,6 +353,22 @@ main{min-width:0}
 </style>
 </head>
 <body>
+<div class="pdf-cover" aria-hidden="true">
+  <img src="icons/icon-512.png" alt="">
+  <h1>习近平新时代中国特色社会主义思想概论</h1>
+  <p class="pc-kind">考前大题速背 · 2026 秋</p>
+  <div class="pc-rule"></div>
+  <p class="pc-src">来源：MediLearn 医学学习站 · 习近平新时代中国特色社会主义思想概论 · 2026 秋课件</p>
+  <p class="pc-src">整理：元泯　导出日期：<span class="pc-date"></span></p>
+  <p class="pc-src pc-dim">本资料由 MediLearn 整理 · 仅供个人学习</p>
+</div>
+<div class="pdf-wm" aria-hidden="true"></div>
+<div class="pdf-src" aria-hidden="true">
+  <div>来源：MediLearn 医学学习站 · 习近平新时代中国特色社会主义思想概论 · 2026 秋课件</div>
+  <div>整理：元泯　导出日期：<span class="pc-date"></span></div>
+</div>
+<script>document.querySelectorAll('.pc-date').forEach(function(e){var d=new Date();e.textContent=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');});</script>
+
 <div class="pbar" id="pbar" aria-hidden="true"></div>
 <div class="topbar">
   <a href="index.html">MediLearn</a><span class="sep">/</span>

@@ -27,14 +27,14 @@ def subject_names():
 
 def watermark(page, text):
     r = page.rect
-    # 3 列 × 4 行，错位铺满，倾斜 28°
-    for row in range(4):
-        for col in range(3):
-            x = r.width * (0.18 + col * 0.32) + (row % 2) * r.width * 0.12
-            y = r.height * (0.16 + row * 0.24)
+    # 2 列 × 3 行，字号放大，倾斜 28°
+    for row in range(3):
+        for col in range(2):
+            x = r.width * (0.26 + col * 0.46) + (row % 2) * r.width * 0.16
+            y = r.height * (0.20 + row * 0.30)
             morph = (fitz.Point(x, y), fitz.Matrix(1, 1).prerotate(28))
-            page.insert_text((x, y), text, fontsize=11, fontname='helv',
-                             color=(0.15, 0.15, 0.15), fill_opacity=0.07, morph=morph)
+            page.insert_text((x, y), text, fontsize=17, fontname='helv',
+                             color=(0.15, 0.15, 0.15), fill_opacity=0.055, morph=morph)
 
 
 def footer(page, line1, line2):

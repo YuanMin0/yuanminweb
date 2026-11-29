@@ -1,5 +1,15 @@
 window.CHANGELOG = [
   {
+    v: 'v1.4.90',
+    date: '2026-11-29',
+    title: '安卓版 1.0.2：无 Chrome 时改用系统 WebView',
+    sub: '点图标没反应，多半是手机没装 Chrome 且原包没有回退方案；本版已修。',
+    items: [
+      { t: 'fix', text: 'APK 的 fallbackType 由 customtabs 改为 webview：设备缺少 Chrome/Custom Tabs 时，自动用系统 WebView 打开站点，不再毫无反应。' },
+      { t: 'opt', text: '版本 1.0.2（versionCode 3），签名不变，可覆盖安装。' }
+    ]
+  },
+  {
     v: 'v1.4.89',
     date: '2026-11-29',
     title: '管理后台入口放进账户菜单',

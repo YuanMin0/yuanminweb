@@ -33,7 +33,7 @@ class CDP {
     return new Promise((res, rej) => {
       this.p.set(id, { res, rej });
       this.ws.send(JSON.stringify({ id, method, params }));
-      setTimeout(() => { if (this.p.has(id)) { this.p.delete(id); rej(new Error('timeout ' + method)); } }, 180000);
+      setTimeout(() => { if (this.p.has(id)) { this.p.delete(id); rej(new Error('timeout ' + method)); } }, 600000);
     });
   }
 }
@@ -83,6 +83,14 @@ const PRINT_CSS = `
   .fig-svg { min-width:0 !important; width:100% !important; }
   .fig figcaption { font-size:7.5pt !important; color:#666 !important; }
   .ex { display:none !important; }
+
+  /* 水印与来源页脚：position:fixed 在打印时每页重复 */
+  .pdf-wm { position:fixed; left:0; right:0; top:0; bottom:0; z-index:9998; pointer-events:none;
+    opacity:.075; background-repeat:repeat; }
+  .pdf-foot { position:fixed; left:0; right:0; bottom:-3mm; z-index:9999; text-align:center;
+    font:7.4pt/1.55 "SimSun","Songti SC",serif; color:#8C8579; }
+  .pdf-foot .pf-l1 { letter-spacing:.02em; }
+  .pdf-foot .pf-l2 { margin-top:1pt; }
 `;
 
 (async () => {
@@ -96,6 +104,10 @@ const PRINT_CSS = `
   await pg.send('Network.enable');
   await pg.send('Network.setCacheDisabled', { cacheDisabled: true });
   await pg.send('Emulation.setDeviceMetricsOverride', { width: 1000, height: 1400, deviceScaleFactor: 1, mobile: false });
+  /* 本地生成时跳过门禁：先写入一个未过期的令牌 */
+  await pg.send('Page.addScriptToEvaluateOnNewDocument', {
+    source: "try{localStorage.setItem('medilearn.auth.v1',JSON.stringify({ts:Date.now(),exp:Date.now()+86400000}));}catch(e){}"
+  });
   await pg.send('Page.navigate', { url: BASE + 'organ3-dati.html' });
   await new Promise(r => setTimeout(r, 2500));
 
@@ -114,10 +126,34 @@ const PRINT_CSS = `
   await pg.send('Runtime.evaluate', {
     expression: `(function(){var st=document.createElement('style');st.id='print-css';st.textContent=${JSON.stringify(PRINT_CSS)};document.head.appendChild(st);})()`
   });
+
+  // 注入水印与来源页脚（导出日期取生成当天）
+  const WM_SVG = encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="380" height="240">' +
+    '<text x="190" y="120" font-family="Arial,Helvetica,sans-serif" font-size="15" fill="#000" fill-opacity="0.55" ' +
+    'text-anchor="middle" transform="rotate(-24 190 120)">MediLearn · yuanminstudy</text></svg>');
+  const today = new Date();
+  const dateStr = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+  await pg.send('Runtime.evaluate', {
+    expression: `(function(){
+      if(document.querySelector('.pdf-wm')) return;
+      var wm=document.createElement('div'); wm.className='pdf-wm';
+      wm.style.backgroundImage='url("data:image/svg+xml;charset=utf-8,${WM_SVG}")';
+      document.body.appendChild(wm);
+    })()`
+  });
   await new Promise(r => setTimeout(r, 400));
 
   fs.mkdirSync(PARTS, { recursive: true });
-  const pdfOpts = { printBackground: true, paperWidth: 8.27, paperHeight: 11.69, marginTop: 0.4, marginBottom: 0.4, marginLeft: 0.42, marginRight: 0.42 };
+  const footerTpl =
+    '<div style="width:100%;padding:0 12mm;font:7.4pt/1.5 SimSun,serif;color:#8C8579;text-align:center;' +
+    '-webkit-print-color-adjust:exact">' +
+    '<div>来源：MediLearn 医学学习站 · 器官系统基础IV · 2026 秋课件</div>' +
+    '<div style="margin-top:1pt">整理：元泯　导出日期：' + dateStr + '</div>' +
+    '</div>';
+  const pdfOpts = { printBackground: true, paperWidth: 8.27, paperHeight: 11.69,
+    marginTop: 0.4, marginBottom: 0.62, marginLeft: 0.42, marginRight: 0.42,
+    displayHeaderFooter: true, headerTemplate: '<div></div>', footerTemplate: footerTpl };
   const files = [];
   let idx = 0, batchNo = 0;
 

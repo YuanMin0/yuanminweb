@@ -2355,6 +2355,8 @@ body.focus-mode .cat-head{margin-top:8px}
       window.__sideT=setTimeout(function(){
         applySide();
         document.body.classList.remove('side-out');
+        placeFab();
+        setTimeout(placeFab,60);
       },150);
     }else{
       document.body.classList.remove('side-collapsed');
@@ -2373,17 +2375,22 @@ body.focus-mode .cat-head{margin-top:8px}
 
   /* 悬浮按钮跟随正文左边缘，永远落在内容外侧 */
   var fabEl=document.getElementById('sideRestore');
+  var layEl=document.querySelector('.layout');
   function placeFab(){
-    if(!fabEl) return;
-    var m=document.querySelector('.layout main')||document.querySelector('main');
-    if(!m) return;
-    var left=Math.round(m.getBoundingClientRect().left)-44;
+    if(!fabEl||!layEl) return;
+    /* 用 .layout 的左边缘计算：它不受侧栏 transform / 收起动画影响 */
+    var left=Math.round(layEl.getBoundingClientRect().left)-44;
     fabEl.style.left=Math.max(8,left)+'px';
   }
   window.addEventListener('resize',placeFab);
   window.addEventListener('load',placeFab);
+  if(window.ResizeObserver&&layEl){
+    new ResizeObserver(placeFab).observe(layEl);
+  }
   placeFab();
-  setTimeout(placeFab,300);
+  requestAnimationFrame(placeFab);
+  setTimeout(placeFab,320);
+  setTimeout(placeFab,800);
 
   /* 滚过首屏后再显示悬浮按钮，避免压住 hero 标题 */
   var lastScrolled=null;

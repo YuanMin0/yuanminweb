@@ -269,12 +269,30 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 28px 0; }
   font-size: 15px; transition: .16s var(--ease);
 }
 .icon-btn:hover { color: var(--text); border-color: var(--border-2); background: var(--surface-3); }
-.icon-btn.hdr-search { width: auto; padding: 0 12px; display: inline-flex; gap: 6px; align-items: center; }
-.icon-btn.hdr-search span { font-size: 13px; font-weight: 700; letter-spacing: .02em; }
-.icon-btn.hdr-search:hover { color: var(--brand); border-color: var(--brand); background: var(--brand-soft); }
+/* 页头搜索：左侧放大镜输入框 */
+.hdr-find { position: relative; display: flex; align-items: center; flex: 0 1 250px; margin-left: 20px; }
+.hdr-find input {
+  width: 100%; height: 38px; padding: 0 38px 0 14px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text-1);
+  font: 500 13.5px var(--font); outline: none; transition: .18s var(--ease);
+}
+.hdr-find input::placeholder { color: var(--text-3); }
+.hdr-find input:focus { border-color: var(--brand); background: var(--surface); box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+.hdr-find button {
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+  width: 30px; height: 30px; border: 0; border-radius: 8px; background: transparent;
+  color: var(--text-3); font-size: 16px; cursor: pointer; line-height: 1;
+}
+.hdr-find button:hover { color: var(--brand); background: var(--brand-soft); }
+.hdr-find-btn {
+  display: none; width: 40px; height: 40px; margin-left: 10px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text-2);
+  align-items: center; justify-content: center; font-size: 16px; text-decoration: none;
+}
+@media (max-width: 1100px) { .hdr-find { flex-basis: 190px; margin-left: 12px; } }
 @media (max-width: 860px) {
-  .icon-btn.hdr-search { width: 40px; padding: 0; justify-content: center; }
-  .icon-btn.hdr-search span { display: none; }
+  .hdr-find { display: none; }
+  .hdr-find-btn { display: inline-flex; }
 }
 
 .menu-btn { display: none; }

@@ -77,3 +77,12 @@ CREATE TABLE IF NOT EXISTS sync_blobs (
   ts  INTEGER NOT NULL,           -- 最后写入时间（毫秒）
   PRIMARY KEY (uid, k)
 );
+
+-- 每日活跃（每人每天一行，用于统计 DAU / WAU / MAU）
+CREATE TABLE IF NOT EXISTS activity (
+  uid TEXT NOT NULL,
+  day TEXT NOT NULL,              -- 东八区日期 YYYY-MM-DD
+  ts  INTEGER NOT NULL,
+  PRIMARY KEY (uid, day)
+);
+CREATE INDEX IF NOT EXISTS idx_activity_day ON activity(day);

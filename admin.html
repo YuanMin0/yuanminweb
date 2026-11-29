@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>管理后台 · MediLearn</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="仅管理员可见的使用统计。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f172a'/%3E%3Cpath d='M9 22V10h3v5h8v-5h3v12h-3v-4h-8v4z' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+<meta name="theme-color" content="#0f172a">
+<script src="js/auth.js"></script>
+<script>if(window.WB&&WB.auth)WB.auth.guard();</script>
+<style>
+  .ad-wrap{max-width:1080px;margin:0 auto;padding:26px 20px 70px}
+  .ad-head{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:8px}
+  .ad-head h1{margin:0;font-size:24px;letter-spacing:.01em}
+  .ad-badge{padding:3px 10px;border-radius:999px;background:rgba(220,38,38,.10);color:#B91C1C;font:700 11.5px var(--font)}
+  .ad-sp{flex:1}
+  .ad-meta{color:var(--text-3);font-size:12.5px}
+  .ad-btn{padding:8px 14px;border-radius:10px;border:1px solid var(--border);background:var(--surface);
+    color:var(--text-1);font:600 13px var(--font);cursor:pointer}
+  .ad-btn:hover{border-color:var(--brand);color:var(--brand)}
+  .ad-btn[disabled]{opacity:.5;cursor:default}
+
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0 8px}
+  .kpi{padding:14px 16px;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+  .kpi b{display:block;font-size:26px;line-height:1.2;letter-spacing:-.01em}
+  .kpi span{display:block;margin-top:4px;color:var(--text-3);font-size:12.5px}
+  .kpi em{display:block;margin-top:6px;font-style:normal;font-size:11.5px;color:var(--text-3)}
+  .kpi.hi b{color:var(--brand)}
+  .kpi.warn b{color:#B45309}
+
+  .panel{margin-top:22px;padding:18px 18px 8px;border:1px solid var(--border);border-radius:16px;background:var(--surface)}
+  .panel h2{margin:0 0 4px;font-size:15px}
+  .panel .hint{margin:0 0 14px;color:var(--text-3);font-size:12px}
+
+  .chart{display:flex;align-items:flex-end;gap:6px;height:170px;padding:10px 4px 0;border-bottom:1px solid var(--border)}
+  .bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;min-width:0}
+  .bar i{display:block;width:60%;border-radius:3px 3px 0 0;background:var(--brand);opacity:.9}
+  .bar u{display:block;width:60%;border-radius:3px 3px 0 0;background:#F59E0B;opacity:.85}
+  .bar:hover i,.bar:hover u{opacity:1}
+  .axis{display:flex;gap:6px;margin-top:6px}
+  .axis span{flex:1;text-align:center;font-size:10px;color:var(--text-3);white-space:nowrap;overflow:hidden}
+  .legend{display:flex;gap:16px;font-size:12px;color:var(--text-3);margin:0 0 10px}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:0}
+  .legend .a{background:var(--brand)}.legend .b{background:#F59E0B}
+
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:8px 10px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}
+  th{color:var(--text-3);font-weight:600;font-size:12px}
+  td.mail{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
+  tr:last-child td{border-bottom:0}
+  .tag-ok{color:#15803D}.tag-no{color:#B45309}
+
+  .gate{max-width:520px;margin:80px auto;padding:26px;border:1px solid var(--border);border-radius:16px;
+    background:var(--surface);text-align:center}
+  .gate b{display:block;font-size:18px;margin-bottom:8px}
+  .gate p{margin:0 0 16px;color:var(--text-3);font-size:13.5px;line-height:1.8}
+  .gate a{display:inline-block;padding:9px 18px;border-radius:10px;background:var(--brand);color:#fff;
+    text-decoration:none;font:700 13px var(--font)}
+  .hide{display:none!important}
+  @media (max-width:560px){ .ad-wrap{padding:18px 14px 60px} .kpi b{font-size:22px} }
+</style>
+</head>
+<body>
+<header class="hdr" data-hdr></header>
+
+<div class="ad-wrap">
+  <div id="gate" class="gate hide"></div>
+
+  <div id="main" class="hide">
+    <div class="ad-head">
+      <h1>管理后台</h1>
+      <span class="ad-badge">仅管理员</span>
+      <span class="ad-sp"></span>
+      <span class="ad-meta" id="updated"></span>
+      <button class="ad-btn" id="refresh" type="button">刷新</button>
+    </div>
+
+    <div class="kpis" id="kpis"></div>
+
+    <div class="panel">
+      <h2>近 14 天：注册与活跃</h2>
+      <p class="hint">蓝柱 = 当日活跃人数（去重），橙柱 = 当日新注册。活跃自本功能上线起记录。</p>
+      <div class="legend"><span><i class="a"></i>活跃</span><span><i class="b"></i>注册</span></div>
+      <div class="chart" id="chart"></div>
+      <div class="axis" id="axis"></div>
+    </div>
+
+    <div class="panel">
+      <h2>最近注册</h2>
+      <p class="hint">按注册时间倒序，最多 30 条。</p>
+      <div style="overflow:auto"><table id="recentTbl"><thead><tr>
+        <th>邮箱</th><th>昵称</th><th>状态</th><th>注册时间</th>
+      </tr></thead><tbody></tbody></table></div>
+    </div>
+
+    <div class="panel">
+      <h2>最近活跃</h2>
+      <p class="hint">按最后一次活跃日期倒序，最多 30 条。</p>
+      <div style="overflow:auto"><table id="actTbl"><thead><tr>
+        <th>邮箱</th><th>昵称</th><th>最后活跃</th>
+      </tr></thead><tbody></tbody></table></div>
+    </div>
+  </div>
+</div>
+
+<script src="js/core.js"></script>
+<script>
+(function () {
+  'use strict';
+  WB.mountChrome('');
+
+  var ADMIN = '1959940664@qq.com';
+  var gate = document.getElementById('gate');
+  var main = document.getElementById('main');
+
+  function showGate(title, desc, link) {
+    gate.className = 'gate';
+    gate.innerHTML = '<b>' + WB.esc(title) + '</b><p>' + desc + '</p>' +
+      (link ? '<a href="' + link.href + '">' + link.text + '</a>' : '');
+    main.className = 'hide';
+  }
+
+  function fmt(ts) {
+    if (!ts) return '—';
+    var d = new Date(ts);
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' +
+      p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  function num(n) { return (n || 0).toLocaleString('zh-CN'); }
+
+  function renderKPI(t) {
+    var items = [
+      { k: '总用户', v: t.users, s: '已验证 ' + t.verified, hi: true },
+      { k: '今日新增', v: t.newToday, s: '7 日 ' + t.new7 + ' · 30 日 ' + t.new30 },
+      { k: '今日活跃', v: t.dau, s: 'DAU', hi: true },
+      { k: '7 日活跃', v: t.wau, s: 'WAU' },
+      { k: '30 日活跃', v: t.mau, s: 'MAU' },
+      { k: '已同步用户', v: t.synced, s: '有学习记录' },
+      { k: '有效会话', v: t.sessions, s: '未过期登录' }
+    ];
+    document.getElementById('kpis').innerHTML = items.map(function (x) {
+      return '<div class="kpi' + (x.hi ? ' hi' : '') + '"><b>' + num(x.v) + '</b><span>' + x.k + '</span><em>' + x.s + '</em></div>';
+    }).join('');
+  }
+
+  function renderChart(series) {
+    var max = 1;
+    series.forEach(function (s) { max = Math.max(max, s.act, s.reg); });
+    var H = 150;
+    document.getElementById('chart').innerHTML = series.map(function (s) {
+      var ha = Math.round(H * s.act / max), hr = Math.round(H * s.reg / max);
+      return '<div class="bar" title="' + s.d + '　活跃 ' + s.act + ' · 注册 ' + s.reg + '">' +
+        '<u style="height:' + Math.max(hr, s.reg ? 3 : 0) + 'px"></u>' +
+        '<i style="height:' + Math.max(ha, s.act ? 3 : 0) + 'px"></i>' +
+      '</div>';
+    }).join('');
+    document.getElementById('axis').innerHTML = series.map(function (s) {
+      return '<span>' + s.d.slice(5) + '</span>';
+    }).join('');
+  }
+
+  function renderTables(data) {
+    document.querySelector('#recentTbl tbody').innerHTML = data.recent.length
+      ? data.recent.map(function (u) {
+          return '<tr><td class="mail">' + WB.esc(u.email) + '</td><td>' + WB.esc(u.nickname || '—') + '</td>' +
+            '<td class="' + (u.email_verified ? 'tag-ok' : 'tag-no') + '">' + (u.email_verified ? '已验证' : '待验证') + '</td>' +
+            '<td>' + fmt(u.created_at) + '</td></tr>';
+        }).join('')
+      : '<tr><td colspan="4" style="color:var(--text-3)">暂无数据</td></tr>';
+
+    document.querySelector('#actTbl tbody').innerHTML = data.activeUsers.length
+      ? data.activeUsers.map(function (u) {
+          return '<tr><td class="mail">' + WB.esc(u.email) + '</td><td>' + WB.esc(u.nickname || '—') + '</td>' +
+            '<td>' + WB.esc(u.last_day || '—') + '</td></tr>';
+        }).join('')
+      : '<tr><td colspan="3" style="color:var(--text-3)">暂无数据</td></tr>';
+  }
+
+  function load() {
+    var btn = document.getElementById('refresh');
+    btn.disabled = true;
+    fetch('/api/admin/stats', { credentials: 'include', cache: 'no-store' })
+      .then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }); })
+      .then(function (res) {
+        btn.disabled = false;
+        if (res.s === 401) return showGate('请先登录', '这个页面只对管理员开放。', { href: 'account.html', text: '去登录' });
+        if (res.s === 403) return showGate('无权访问', '当前账号不是管理员。', { href: 'index.html', text: '返回首页' });
+        if (!res.j.ok) return showGate('数据读取失败', WB.esc(res.j.error || '未知错误'), { href: 'index.html', text: '返回首页' });
+
+        main.className = '';
+        document.getElementById('updated').textContent = '更新于 ' + fmt(res.j.now);
+        renderKPI(res.j.totals);
+        renderChart(res.j.series || []);
+        renderTables(res.j);
+      })
+      .catch(function () {
+        btn.disabled = false;
+        showGate('网络异常', '无法连接统计接口，请稍后重试。', { href: 'index.html', text: '返回首页' });
+      });
+  }
+
+  document.getElementById('refresh').addEventListener('click', load);
+
+  fetch('/api/auth/me', { credentials: 'include', cache: 'no-store' })
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      var u = j && j.user;
+      if (!u) return showGate('请先登录', '这个页面只对管理员开放。', { href: 'account.html', text: '去登录' });
+      if (String(u.email || '').toLowerCase() !== ADMIN) {
+        return showGate('无权访问', '当前账号（' + WB.esc(u.email) + '）不是管理员。', { href: 'index.html', text: '返回首页' });
+      }
+      load();
+    })
+    .catch(function () { showGate('网络异常', '请稍后重试。', { href: 'index.html', text: '返回首页' }); });
+})();
+</script>
+<script src="data/changelog.js"></script>
+<script src="js/changelog.js"></script>
+</body>
+</html>

@@ -760,6 +760,111 @@ async function apiDownload(request, env) {
 
 /* ========================= 路由 ========================= */
 
+
+/* ========================= 活跃统计 / 管理后台 ========================= */
+
+const ADMIN_DEFAULT = '1959940664@qq.com';
+
+/** 东八区日期键：2026-11-29 */
+function dayKey(ts) {
+  return new Date(ts + 8 * 3600000).toISOString().slice(0, 10);
+}
+
+/** 记录一次活跃（每人每天一行，重复调用只更新时间） */
+async function apiActivity(request, env) {
+  const me = await currentUser(request, env);
+  if (!me) return jsonRes({ ok: false, error: '未登录' }, 401, request, env);
+  if (!env.DB) return jsonRes({ ok: false, error: '服务未就绪' }, 503, request, env);
+  const now = Date.now();
+  const day = dayKey(now);
+  try {
+    await env.DB.prepare(
+      'INSERT INTO activity (uid, day, ts) VALUES (?, ?, ?) ' +
+      'ON CONFLICT(uid, day) DO UPDATE SET ts = excluded.ts'
+    ).bind(me.user.id, day, now).run();
+  } catch (e) {
+    /* 表未建时不要影响页面 */
+    return jsonRes({ ok: false, error: 'activity 表未初始化' }, 500, request, env);
+  }
+  return jsonRes({ ok: true, day }, 200, request, env);
+}
+
+/** 管理后台统计：仅限管理员邮箱 */
+async function apiAdminStats(request, env) {
+  const me = await currentUser(request, env);
+  if (!me) return jsonRes({ ok: false, error: '未登录' }, 401, request, env);
+
+  const admins = String(env.ADMIN_EMAILS || ADMIN_DEFAULT)
+    .split(',').map((s) => normEmail(s)).filter(Boolean);
+  if (!admins.includes(normEmail(me.user.email))) {
+    return jsonRes({ ok: false, error: '无权访问' }, 403, request, env);
+  }
+  if (!env.DB) return jsonRes({ ok: false, error: '服务未就绪' }, 503, request, env);
+
+  const now = Date.now();
+  const DAY = 86400000;
+  const startToday = new Date(dayKey(now) + 'T00:00:00+08:00').getTime();
+
+  const one = async (sql, ...args) => {
+    const r = await env.DB.prepare(sql).bind(...args).first();
+    return r || {};
+  };
+  const many = async (sql, ...args) => {
+    const r = await env.DB.prepare(sql).bind(...args).all();
+    return (r && r.results) || [];
+  };
+
+  const totals = {
+    users: (await one('SELECT COUNT(*) AS n FROM users')).n || 0,
+    verified: (await one('SELECT COUNT(*) AS n FROM users WHERE email_verified = 1')).n || 0,
+    sessions: (await one('SELECT COUNT(*) AS n FROM sessions WHERE exp > ?', now)).n || 0,
+    newToday: (await one('SELECT COUNT(*) AS n FROM users WHERE created_at >= ?', startToday)).n || 0,
+    new7: (await one('SELECT COUNT(*) AS n FROM users WHERE created_at >= ?', now - 7 * DAY)).n || 0,
+    new30: (await one('SELECT COUNT(*) AS n FROM users WHERE created_at >= ?', now - 30 * DAY)).n || 0,
+    dau: (await one('SELECT COUNT(DISTINCT uid) AS n FROM activity WHERE day = ?', dayKey(now))).n || 0,
+    wau: (await one('SELECT COUNT(DISTINCT uid) AS n FROM activity WHERE day >= ?', dayKey(now - 6 * DAY))).n || 0,
+    mau: (await one('SELECT COUNT(DISTINCT uid) AS n FROM activity WHERE day >= ?', dayKey(now - 29 * DAY))).n || 0,
+    synced: (await one("SELECT COUNT(DISTINCT uid) AS n FROM sync_blobs WHERE k = 'progress'")).n || 0
+  };
+
+  /* 近 14 天：注册数 + 活跃数 */
+  const days = [];
+  for (let i = 13; i >= 0; i--) days.push(dayKey(now - i * DAY));
+  const since = days[0];
+
+  const regRows = await many(
+    "SELECT strftime('%Y-%m-%d', created_at / 1000, 'unixepoch', '+8 hours') AS d, COUNT(*) AS n " +
+    'FROM users WHERE created_at >= ? GROUP BY d', new Date(since + 'T00:00:00+08:00').getTime()
+  );
+  const actRows = await many(
+    'SELECT day AS d, COUNT(DISTINCT uid) AS n FROM activity WHERE day >= ? GROUP BY d', since
+  );
+  const regMap = {}, actMap = {};
+  regRows.forEach((r) => { regMap[r.d] = r.n; });
+  actRows.forEach((r) => { actMap[r.d] = r.n; });
+  const series = days.map((d) => ({ d, reg: regMap[d] || 0, act: actMap[d] || 0 }));
+
+  /* 最近注册 */
+  const recent = await many(
+    'SELECT email, nickname, email_verified, created_at FROM users ORDER BY created_at DESC LIMIT 30'
+  );
+
+  /* 活跃用户最近登录（按活动表倒序） */
+  const activeUsers = await many(
+    'SELECT u.email, u.nickname, MAX(a.day) AS last_day FROM activity a ' +
+    'JOIN users u ON u.id = a.uid GROUP BY a.uid ORDER BY last_day DESC LIMIT 30'
+  );
+
+  return jsonRes({
+    ok: true,
+    now,
+    totals,
+    series,
+    recent,
+    activeUsers
+  }, 200, request, env);
+}
+
 const ROUTES = {
   '/api/auth/register': { POST: apiRegister },
   '/api/auth/verify-email': { POST: apiVerifyEmail },
@@ -771,7 +876,9 @@ const ROUTES = {
   '/api/profile': { GET: apiProfile, PATCH: apiProfile },
   '/api/avatar': { POST: apiAvatar },
   '/api/sync': { GET: apiSync, PUT: apiSync },
-  '/api/download': { GET: apiDownloadStatus, POST: apiDownload }
+  '/api/download': { GET: apiDownloadStatus, POST: apiDownload },
+  '/api/activity': { POST: apiActivity },
+  '/api/admin/stats': { GET: apiAdminStats }
 };
 
 export default {

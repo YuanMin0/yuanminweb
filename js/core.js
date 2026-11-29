@@ -361,7 +361,7 @@
     { href: 'subjects.html', label: '学习', key: 'subjects' },
     { href: 'drill.html', label: '刷题', key: 'drill' },
     { href: 'materials.html', label: '资料库', key: 'materials' },
-    { href: 'wrongbook.html', label: '我的', key: 'wrong' },
+    { href: 'wrongbook.html', label: '我的学习', key: 'wrong' },
     { href: 'mn/index.html', label: '考前速记', key: 'mn' }
   ];
   WB.mountChrome = function (active) {
@@ -381,9 +381,13 @@
       hdr.innerHTML =
         '<div class="wrap hdr-in">' +
         '<a class="logo" href="' + B + 'index.html"><span class="logo-mark">✚</span><span>MediLearn</span></a>' +
+        '<form class="hdr-find" action="' + B + 'search.html" method="get" role="search">' +
+          '<input type="search" name="q" placeholder="搜索知识点、章节…" aria-label="搜索知识点" autocomplete="off">' +
+          '<button type="submit" aria-label="搜索">⌕</button>' +
+        '</form>' +
+        '<a class="hdr-find-btn" href="' + B + 'search.html" title="搜索知识点" aria-label="搜索知识点">⌕</a>' +
         '<nav class="nav" id="site-nav" data-nav>' + links + '</nav>' +
         '<div class="hdr-tools">' +
-        '<a class="icon-btn hdr-search" href="' + B + 'search.html" title="检索知识点" aria-label="检索知识点">⌕<span>检索</span></a>' +
         '<button class="icon-btn" data-theme-btn title="切换主题" aria-label="切换主题">◑</button>' +
         '<button class="icon-btn" data-logout-btn title="退出登录" aria-label="退出登录">⏻</button>' +
         '<a class="hdr-dl" href="' + B + 'download.html" data-desktop-dl title="下载 Windows 桌面版（离线可用）" aria-label="下载 Windows 桌面版">' +
@@ -973,4 +977,15 @@
       '<div class="empty-desc">' + WB.esc(desc || '') + '</div>' +
       (actionHtml ? '<div class="empty-act">' + actionHtml + '</div>' : '') + '</div>';
   };
+})();
+/* 每日活跃上报：登录状态下每天一次，失败静默（桌面版 app:// 协议不上报） */
+(function () {
+  try {
+    if (!/^https?:$/.test(location.protocol)) return;
+    var d = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+    if (localStorage.getItem('medilearn.act.v1') === d) return;
+    fetch('/api/activity', { method: 'POST', credentials: 'include' }).then(function (r) {
+      if (r && r.ok) { try { localStorage.setItem('medilearn.act.v1', d); } catch (e) {} }
+    }).catch(function () {});
+  } catch (e) {}
 })();

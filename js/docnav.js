@@ -27,10 +27,12 @@
   var active = cfg.active || 'mn';
 
   var css = ''
-    + '.docnav{position:sticky;top:0;z-index:80;background:rgba(250,246,236,.92);'
+    + '.docnav{position:sticky;top:0;z-index:200;isolation:isolate;background:rgba(250,246,236,.96);'
     + 'backdrop-filter:saturate(180%) blur(12px);border-bottom:1px solid rgba(0,0,0,.07);'
     + 'font:13.5px/1.4 "黑体","SimHei","Microsoft YaHei",sans-serif;color:#5A5347}'
-    + '.docnav-in{max-width:1280px;margin:0 auto;padding:9px 18px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}'
+    + '.docnav-in{max-width:1280px;margin:0 auto;'
++ 'padding:calc(env(safe-area-inset-top,0px) + 9px) 18px 9px;'
++ 'display:flex;align-items:center;gap:8px;flex-wrap:wrap}'
     + '.docnav a{color:inherit;text-decoration:none;transition:color .16s}'
     + '.docnav a:hover{color:#2563EB}'
     + '.docnav .dn-logo{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:#2E2A24}'
@@ -39,10 +41,12 @@
     + '.docnav .dn-sep{color:#C9BFA9}'
     + '.docnav .dn-cur{color:#2E2A24;font-weight:600;max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
     + '.docnav .dn-nav{margin-left:auto;display:flex;align-items:center;gap:2px;flex-wrap:wrap}'
-    + '.docnav .dn-nav a{padding:5px 10px;border-radius:8px;font-size:13px;white-space:nowrap}'
+    + '.docnav .dn-nav a{padding:7px 11px;border-radius:8px;font-size:13px;white-space:nowrap;'
++ 'min-height:34px;display:inline-flex;align-items:center}'
     + '.docnav .dn-nav a:hover{background:rgba(37,99,235,.08)}'
     + '.docnav .dn-nav a.on{background:rgba(37,99,235,.12);color:#1D4ED8;font-weight:700}'
-    + '.docnav .dn-back{padding:5px 10px;border:1px solid rgba(0,0,0,.10);border-radius:8px;'
+    + '.docnav .dn-back{padding:7px 12px;border:1px solid rgba(0,0,0,.10);border-radius:8px;min-height:34px;'
++ 'display:inline-flex;align-items:center;'
     + 'margin-left:6px;background:rgba(255,255,255,.7)}'
     + '.docnav .dn-back:hover{border-color:#2563EB;background:#fff}'
     + '@media(max-width:720px){'
@@ -60,7 +64,10 @@
     return '<a href="' + n[1] + '"' + (n[2] === active ? ' class="on"' : '') + '>' + n[0] + '</a>';
   }).join('');
 
-  var crumbs = '<a class="dn-logo" href="' + base + 'index.html"><span class="dn-mark">✚</span>MediLearn</a>';
+  var crumbs = '<a class="dn-logo" href="' + base + 'index.html">'
+      + '<span class="dn-mark" aria-hidden="true">'
+      + '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'
+      + '</span>MediLearn</a>';
   if (subject) {
     crumbs += '<span class="dn-sep">/</span>';
     crumbs += subjectHref

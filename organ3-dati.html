@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>考前大题速背 · 器官系统基础IV | MediLearn</title>
 <meta name="description" content="器官系统基础IV 考前大题速背：按生理、病生、病理、药理四类整理 85 道大题与名解，标注考频、配通俗解释与示意图，可直接背诵。">
 <script src="js/auth.js"></script><script>if(window.WB&&WB.auth)WB.auth.guard();</script>
@@ -59,16 +59,17 @@ a{color:var(--blueD)}
 .hero-cta em{font:400 12px var(--font-kai);font-style:normal;opacity:.8}
 .layout{display:grid;grid-template-columns:278px minmax(0,1fr);gap:26px;
   width:min(1280px,calc(100% - 36px));margin:26px auto 80px;align-items:start;
-  transition:grid-template-columns .24s cubic-bezier(.4,0,.2,1),gap .24s}
-body.side-collapsed .layout{grid-template-columns:0 minmax(0,1fr);gap:0}
-body.side-collapsed .sidebar{opacity:0;transform:translateX(-100%);pointer-events:none;overflow:hidden}
+  }
+body.side-collapsed .layout{grid-template-columns:0 minmax(0,1fr);gap:0;overflow-x:clip}
+body.side-collapsed .sidebar{pointer-events:none;overflow:hidden;transform:translateX(-100%);opacity:0}
+body.side-out .sidebar{opacity:0;transform:translateX(-100%);pointer-events:none}
 .side-inner{width:250px;max-height:calc(100vh - 120px);overflow:auto;
   scrollbar-width:thin;scrollbar-color:#D9CDB4 transparent}
 .side-inner::-webkit-scrollbar{width:7px}
 .side-inner::-webkit-scrollbar-thumb{background:#DED3BB;border-radius:99px}
 .sidebar{position:sticky;top:64px;max-height:calc(100vh - 84px);overflow:hidden;
   contain:layout paint;
-  transition:opacity .2s ease,transform .24s cubic-bezier(.4,0,.2,1),box-shadow .4s ease;
+  transition:opacity .16s ease,transform .18s cubic-bezier(.4,0,.2,1),box-shadow .4s ease;
   padding:18px 14px 16px;border-radius:16px;
   background:linear-gradient(160deg,rgba(255,255,255,.965),rgba(247,251,254,.93));
   border:1px solid rgba(255,255,255,.92);
@@ -344,7 +345,7 @@ main{min-width:0}
   background:#fff;color:var(--sub);font:600 14px/1 var(--font-head);cursor:pointer;transition:.18s}
 .side-collapse:hover{border-color:var(--gold);color:var(--blueD);background:#FFFDF6}
 /* 左侧悬浮的「展开目录」按钮 */
-.side-fab{position:fixed;left:max(14px,calc(50% - 646px));top:72px;z-index:70;
+.side-fab{position:fixed;left:8px;top:72px;z-index:70;
   display:inline-flex;align-items:center;justify-content:center;
   width:40px;height:40px;padding:0;border:1px solid var(--line);border-radius:12px;
   background:rgba(253,251,244,.97);color:var(--blueD);cursor:pointer;
@@ -352,13 +353,15 @@ main{min-width:0}
   opacity:0;transform:translateX(-10px) scale(.9);pointer-events:none;
   transition:opacity .14s ease,transform .18s cubic-bezier(.34,1.4,.64,1),border-color .16s,background .16s}
 .side-fab:hover{border-color:var(--gold);background:#fff;color:var(--blueD);transform:scale(1.06)}
+body.side-collapsed .layout main{padding-left:0}
 body.side-collapsed.scrolled .side-fab{opacity:1;transform:none;pointer-events:auto}
 body.side-collapsed.scrolled .side-fab:hover{transform:scale(1.06)}
-@media(max-width:760px){ .side-fab{left:10px;top:88px;width:36px;height:36px} }
+@media(max-width:900px){
+  .side-fab{left:8px;top:72px;width:36px;height:36px}
+  body.side-collapsed .layout main{padding-left:44px}
+}
 
 /* 双向过渡：收起快速缩小、展开带回弹的放大（果冻感） */
-body.is-anim.side-collapsed .sidebar{animation:sideOut .14s cubic-bezier(.4,0,.9,.4) both}
-body.is-anim:not(.side-collapsed) .sidebar{animation:sideIn .22s cubic-bezier(.34,1.4,.64,1) both}
 body.is-anim.side-collapsed main{animation:mainOut .14s ease-out both}
 body.is-anim:not(.side-collapsed) main{animation:mainIn .22s cubic-bezier(.34,1.4,.64,1) both}
 body.is-anim.side-collapsed.scrolled .side-fab{animation:fabIn .2s cubic-bezier(.34,1.4,.64,1) both}
@@ -2343,13 +2346,42 @@ body.focus-mode .cat-head{margin-top:8px}
   function setSide(v){
     collapsed=v;
     localStorage.setItem('medilearn.dati.side',v?'0':'1');
-    applySide();
+    /* 两段式：先让侧栏滑出/滑入（只动 transform），再切换列宽，避免逐帧重排 */
+    if(v){
+      document.body.classList.add('side-out');
+      clearTimeout(window.__sideT);
+      window.__sideT=setTimeout(function(){
+        applySide();
+        document.body.classList.remove('side-out');
+      },150);
+    }else{
+      document.body.classList.remove('side-collapsed');
+      document.body.classList.add('side-out');
+      requestAnimationFrame(function(){
+        requestAnimationFrame(function(){ document.body.classList.remove('side-out'); });
+      });
+    }
     /* 一次性过渡：加类 → 动画结束移除，避免重复触发 */
     document.body.classList.add('is-anim');
     clearTimeout(window.__sideAnimT);
     window.__sideAnimT=setTimeout(function(){ document.body.classList.remove('is-anim'); },320);
+    if(typeof placeFab==='function') setTimeout(placeFab,20);
   }
   if(sc) sc.addEventListener('click',function(){ setSide(true); });
+
+  /* 悬浮按钮跟随正文左边缘，永远落在内容外侧 */
+  var fabEl=document.getElementById('sideRestore');
+  function placeFab(){
+    if(!fabEl) return;
+    var m=document.querySelector('.layout main')||document.querySelector('main');
+    if(!m) return;
+    var left=Math.round(m.getBoundingClientRect().left)-46;
+    fabEl.style.left=Math.max(8,left)+'px';
+  }
+  window.addEventListener('resize',placeFab);
+  window.addEventListener('load',placeFab);
+  placeFab();
+  setTimeout(placeFab,300);
 
   /* 滚过首屏后再显示悬浮按钮，避免压住 hero 标题 */
   var lastScrolled=null;

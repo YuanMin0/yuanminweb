@@ -19,7 +19,7 @@
     DAYS: 30,                          // 记住天数
     MAX_FAIL: 5,                       // 连续失败上限
     LOCK_SEC: 60,                      // 锁定时长（秒）
-    LOGIN_PAGE: 'login.html'
+    LOGIN_PAGE: 'account.html'   /* 默认走邮箱登录；访问密钥页降为备选 */
   };
 
   /* ---------------- SHA-256（纯 JS，无依赖，支持 UTF-8） ---------------- */
@@ -211,7 +211,7 @@
   auth.guard = function () {
     if (auth.isAuthed()) return true;
     var here = location.pathname.split('/').pop() || 'index.html';
-    if (here === CFG.LOGIN_PAGE) return true;   /* 已在登录页则不套娃 */
+    if (here === CFG.LOGIN_PAGE || here === 'login.html' || here === 'account.html') return true;
     var next = here + (location.search || '');
     location.replace(CFG.LOGIN_PAGE + '?next=' + encodeURIComponent(next));
     return false;

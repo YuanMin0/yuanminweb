@@ -292,6 +292,35 @@ main{min-width:0}
   .ex{display:none!important}
   .cat{break-before:auto}
 }
+
+/* ===== 药理对照表 ===== */
+.drug-sec{margin:30px 0 0;border:1px solid var(--line);border-radius:16px;background:var(--paper2);
+  box-shadow:var(--shadow);overflow:hidden}
+.drug-sec>header{padding:16px 20px 14px;border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(91,132,168,.14),rgba(91,132,168,0))}
+.drug-sec h3{font-family:var(--font-title);font-size:20px;color:var(--blueD);margin:0}
+.drug-sec .ds-sub{margin:6px 0 0;font-size:13px;color:var(--sub);line-height:1.7}
+.drug-block{padding:4px 0 10px}
+.drug-block>h4{margin:16px 20px 8px;font-family:var(--font-head);font-weight:400;font-size:15.5px;color:var(--red)}
+.drug-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.drug-tb{width:100%;min-width:760px;border-collapse:collapse;font-size:14px}
+.drug-tb th,.drug-tb td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top;
+  text-align:left;line-height:1.68}
+.drug-tb th{background:rgba(91,132,168,.10);font-family:var(--font-head);font-weight:400;
+  color:var(--blueD);white-space:nowrap;font-size:13.5px}
+.drug-tb tr:nth-child(even) td{background:rgba(255,255,255,.5)}
+.drug-tb td:first-child{font-family:var(--font-head);color:var(--blueD);white-space:nowrap}
+.drug-tb .nm{color:var(--sub);font-size:12.8px}
+.drug-tb .em{color:var(--red);font-family:var(--font-head)}
+.drug-tb .tag{display:inline-block;padding:0 6px;border-radius:5px;font-size:11.5px;
+  background:var(--goldL);color:#8A5A16;font-family:var(--font-head)}
+.drug-note{margin:6px 20px 16px;padding:12px 14px;border-left:3px solid var(--gold);
+  background:var(--goldL);border-radius:0 8px 8px 0;font-size:13.5px;color:var(--sub);line-height:1.8}
+.drug-note b{color:var(--blueD)}
+@media(max-width:760px){
+  .drug-tb{font-size:12.8px}
+  .drug-tb th,.drug-tb td{padding:7px 9px}
+}
 </style>
 </head>
 <body>
@@ -2040,6 +2069,58 @@ main{min-width:0}
   </div>
   <div class="ex" id="ex-m21"><div class="ex-inner"><p>抗病毒药难做，因为病毒住在细胞里，杀病毒容易伤细胞，所以它们大多瞄准病毒特有、人没有的靶点。</p><p>阿昔洛韦：在病毒感染的细胞内被病毒胸苷激酶激活，抑制病毒 DNA 聚合酶、终止链延长。用于 HSV、VZV。妙处是只有被感染的细胞才会激活它。</p><p>奥司他韦：抑制流感病毒神经氨酸酶，阻止病毒从感染细胞释放。用于甲型、乙型流感，发病 48 小时内使用效果最好。</p><p>利巴韦林：广谱抗病毒，抑制病毒核酸合成。</p><p>金刚烷胺：阻断流感病毒 M2 离子通道，阻止病毒脱壳；仅对甲型流感有效。</p><p>干扰素：诱导细胞产生抗病毒蛋白，抑制病毒复制，兼有免疫调节。</p><p>打个比方：病毒是入室劫匪——阿昔洛韦只在被劫的房子里引爆，奥司他韦堵住逃生门，金刚烷胺锁住他们的外套拉链。</p><p>易错：奥司他韦是阻止病毒释放，不是直接杀灭。</p></div></div>
 </article>
+  <div class="drug-sec rv">
+    <header>
+      <h3>药理对照表 · 分类速查</h3>
+      <p class="ds-sub">把本讲的利尿药与抗菌药按「分类 → 代表药 → 靶点 → 用途 → 不良反应」横向排开，选择题看到药名先归堆，再想机制与毒性。来源：2026 秋课件 +《药理学》第 9 版。</p>
+    </header>
+
+    <div class="drug-block">
+      <h4>一、利尿药：按作用部位从近端到远端</h4>
+      <div class="drug-scroll"><table class="drug-tb">
+        <thead><tr><th>分类</th><th>代表药</th><th>作用部位 / 靶点</th><th>主要用途</th><th>关键不良反应</th></tr></thead>
+        <tbody>
+          <tr><td>碳酸酐酶抑制剂</td><td>乙酰唑胺</td><td>近端小管碳酸酐酶，减少 HCO₃⁻ 重吸收</td><td>青光眼、急性高山病、碱化尿液</td><td class="em">代谢性酸中毒、低钾、磷酸钙结石</td></tr>
+          <tr><td>袢利尿药<br><span class="nm">高效能</span></td><td>呋塞米、布美他尼、托拉塞米</td><td>髓袢升支粗段 Na⁺-K⁺-2Cl⁻ 同向转运体</td><td>急性肺水肿、心衰、肾衰、高钙血症</td><td class="em">低钾低钠低氯、低血容量、耳毒性、高尿酸</td></tr>
+          <tr><td>噻嗪类<br><span class="nm">中效能</span></td><td>氢氯噻嗪、吲达帕胺</td><td>远曲小管 Na⁺-Cl⁻ 同向转运体</td><td>轻中度水肿、高血压一线</td><td class="em">低钾低钠、高血糖高血脂高尿酸、<b>升高血钙</b></td></tr>
+          <tr><td>保钾利尿药</td><td>螺内酯、氨苯蝶啶、阿米洛利</td><td>集合管：螺内酯拮抗醛固酮受体，另两者阻断钠通道</td><td>与噻嗪/袢剂合用防低钾、心衰、肝硬化腹水</td><td class="em">高钾血症、螺内酯致男性乳房发育</td></tr>
+          <tr><td>渗透性利尿药</td><td>甘露醇</td><td>近端小管与髓袢，提高管液渗透压</td><td>脑水肿、青光眼急性发作、预防急性肾衰</td><td class="em">一过性血容量增加（心衰慎用）、低钠、低温结晶需温水浴</td></tr>
+          <tr><td>V₂ 受体拮抗剂</td><td>托伐普坦</td><td>集合管 V₂ 受体，阻断水重吸收</td><td>低钠血症、心衰</td><td class="em">高钠血症、口渴、肝损伤</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="drug-block">
+      <h4>二、抗菌药：按作用机制归堆</h4>
+      <div class="drug-scroll"><table class="drug-tb">
+        <thead><tr><th>分类</th><th>代表药</th><th>机制 / 靶点</th><th>抗菌谱与特点</th><th>关键不良反应</th></tr></thead>
+        <tbody>
+          <tr><td>青霉素类</td><td>青霉素 G、阿莫西林、哌拉西林</td><td>抑制 PBP，阻断肽聚糖交联（繁殖期杀菌）</td><td>G⁺ 球菌为主；阿莫西林广谱</td><td class="em">过敏（可致过敏性休克）、赫氏反应</td></tr>
+          <tr><td>头孢菌素类</td><td>头孢唑林（1 代）→ 头孢曲松（3 代）→ 头孢吡肟（4 代）</td><td>同 β-内酰胺，抑制细胞壁合成</td><td>代次越高，G⁻ 覆盖越广、对酶越稳定</td><td class="em">过敏、一代肾毒性、头孢哌酮双硫仑样反应</td></tr>
+          <tr><td>碳青霉烯类</td><td>亚胺培南、美罗培南</td><td>超广谱 β-内酰胺</td><td>G⁺/G⁻/厌氧全覆盖，重症首选</td><td class="em">亚胺培南中枢兴奋（癫痫慎用），需配西司他丁</td></tr>
+          <tr><td>糖肽类</td><td>万古霉素</td><td>结合 D-Ala-D-Ala 前体，阻断细胞壁</td><td>MRSA、艰难梭菌肠炎</td><td class="em">肾毒性、耳毒性、红人综合征</td></tr>
+          <tr><td>氨基糖苷类</td><td>庆大霉素、阿米卡星</td><td>30S 亚基，<b>浓度依赖</b>杀菌，PAE 长</td><td>G⁻ 杆菌；每日一次给药</td><td class="em">耳毒性、肾毒性、神经肌肉阻滞</td></tr>
+          <tr><td>大环内酯类</td><td>红霉素、阿奇霉素</td><td>50S 亚基，抑制肽链延长</td><td>支原体、衣原体、军团菌</td><td class="em">胃肠反应、肝损、QT 延长</td></tr>
+          <tr><td>四环素类</td><td>多西环素、米诺环素</td><td>30S 亚基</td><td>立克次体、衣原体、支原体</td><td class="em">牙齿黄染（8 岁以下禁用）、光敏</td></tr>
+          <tr><td>氯霉素类</td><td>氯霉素</td><td>50S 亚基</td><td>伤寒、细菌性脑膜炎（替代）</td><td class="em">骨髓抑制、灰婴综合征</td></tr>
+          <tr><td>林可霉素类</td><td>克林霉素</td><td>50S 亚基</td><td>金葡菌、厌氧菌（骨关节感染）</td><td class="em">伪膜性肠炎</td></tr>
+          <tr><td>喹诺酮类</td><td>左氧氟沙星、环丙沙星</td><td>抑制 DNA 回旋酶与拓扑异构酶Ⅳ</td><td>广谱、口服吸收好、PAE 长</td><td class="em">软骨损害（18 岁以下禁用）、光敏、中枢兴奋、QT 延长</td></tr>
+          <tr><td>磺胺类</td><td>磺胺嘧啶、复方新诺明</td><td>抑制二氢蝶酸合成酶；甲氧苄啶抑制二氢叶酸还原酶，<b>双重阻断</b></td><td>泌尿道感染、流脑（SD）</td><td class="em">结晶尿、过敏、G6PD 溶血、新生儿胆红素脑病</td></tr>
+          <tr><td>抗结核药</td><td>异烟肼、利福平、吡嗪酰胺、乙胺丁醇</td><td>INH 抑制分枝菌酸合成；RFP 抑制 RNA 聚合酶</td><td>结核：早期、联合、适量、规律、全程</td><td class="em">肝毒性；INH 周围神经炎（补 B₆）；RFP 体液橙红、诱导肝药酶；EMB 视神经炎</td></tr>
+          <tr><td>抗真菌药</td><td>两性霉素 B、氟康唑、伊曲康唑</td><td>两性 B 结合麦角固醇；唑类抑制 14α-去甲基化</td><td>深部真菌 / 浅表真菌</td><td class="em">两性 B 肾毒性、低钾；唑类肝损</td></tr>
+          <tr><td>抗病毒药</td><td>阿昔洛韦</td><td>竞争抑制病毒 DNA 聚合酶，需病毒胸苷激酶活化</td><td>HSV、VZV</td><td class="em">肾损害（需充分水化）</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="drug-note">
+      <b>三句口诀：</b>
+      利尿药「近端碳酸酐、髓袢钠钾氯、远曲噻嗪、集合管保钾」；
+      抗菌药「细胞壁看 β-内酰胺与万古，30S 看氨基糖苷与四环素，50S 看大环内酯与氯霉素，DNA 看喹诺酮，叶酸看磺胺」；
+      毒性「氨基糖苷伤耳肾，氯霉素伤骨髓，四环素伤牙，喹诺酮伤软骨，磺胺结晶尿」。
+    </div>
+  </div>
+
 </section>
   <p class="footer">考频来自「生理泌尿泡面往年」「病生泡面往年」「泌尿病理泡面」「药理泡面」的次数标注（一次＝1 次）；<br>
   答案以 2026 秋课件为主、往年题答案为辅整理，已做三轮交叉核对。<br>

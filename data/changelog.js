@@ -1,5 +1,17 @@
 window.CHANGELOG = [
   {
+    v: 'v1.5.19',
+    date: '2026-11-30',
+    title: '全站九轮复审：结构与无障碍修复',
+    sub: '修掉多余 style 标签、空 src、重复 h1、缺失描述，重建 xssx 题目标注。',
+    items: [
+      { t: 'fix', text: 'subjects.html 多出一个 </style>；settings.html 头像 img 缺 src（补透明占位）。' },
+      { t: 'fix', text: 'xssx-dati 存在两个 h1（封面与正文），封面改为 div；account/settings 补隐藏 h1。' },
+      { t: 'fix', text: '11 个速记页缺 description，已按科目名批量补齐。' },
+      { t: 'fix', text: 'xssx 的难度/考频标注长度 212 与 278 题不符，已用 gen_quiz_meta 重建。' }
+    ]
+  },
+  {
     v: 'v1.5.18',
     date: '2026-11-30',
     title: '儿少第三章资料标记为待上传',

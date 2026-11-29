@@ -1,5 +1,15 @@
 window.CHANGELOG = [
   {
+    v: 'v1.4.85',
+    date: '2026-11-29',
+    title: '账户 ID 可自定义（superadmin）',
+    sub: 'users 表新增 public_id，未设置时仍显示内部 ID。',
+    items: [
+      { t: 'new', text: '账户页的「帐户 ID」改为读取 public_id，可自定义；管理员已设为 superadmin。' },
+      { t: 'opt', text: '迁移未执行时自动回退旧查询，不影响登录。' }
+    ]
+  },
+  {
     v: 'v1.4.84',
     date: '2026-11-29',
     title: '管理后台：使用人数与活跃度',

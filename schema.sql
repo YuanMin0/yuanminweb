@@ -6,6 +6,7 @@
 -- 用户
 CREATE TABLE IF NOT EXISTS users (
   id             TEXT PRIMARY KEY,        -- 随机 ID，如 u_7f3a9c2e1b4d，不用自增避免被遍历
+  public_id      TEXT,                    -- 对外展示的账户 ID（可自定义，如 superadmin）
   email          TEXT NOT NULL UNIQUE,
   pass_hash      TEXT NOT NULL,           -- pbkdf2$迭代$salt$hash
   email_verified INTEGER NOT NULL DEFAULT 0,

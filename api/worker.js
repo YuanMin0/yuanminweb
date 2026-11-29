@@ -217,9 +217,17 @@ async function currentUser(request, env) {
   const sess = await env.DB.prepare('SELECT sid, uid, exp FROM sessions WHERE sid = ?')
     .bind(payload.sid).first();
   if (!sess || Date.now() > sess.exp) return null;
-  const user = await env.DB.prepare(
-    'SELECT id, email, nickname, avatar_key, bio, prefs, updated_at FROM users WHERE id = ?'
-  ).bind(sess.uid).first();
+  /* public_id 是 v2 新增列：迁移未执行时回退到旧查询，避免登录直接报错 */
+  let user = null;
+  try {
+    user = await env.DB.prepare(
+      'SELECT id, public_id, email, nickname, avatar_key, bio, prefs, updated_at FROM users WHERE id = ?'
+    ).bind(sess.uid).first();
+  } catch (e) {
+    user = await env.DB.prepare(
+      'SELECT id, email, nickname, avatar_key, bio, prefs, updated_at FROM users WHERE id = ?'
+    ).bind(sess.uid).first();
+  }
   if (!user) return null;
   return { user, sid: sess.sid };
 }
@@ -237,7 +245,8 @@ function userView(u, env) {
     try { prefs = JSON.parse(u.prefs); } catch (e) { prefs = null; }
   }
   return {
-    id: u.id,
+    /* public_id 可自定义（如 superadmin），未设置时回落到内部 ID */
+    id: u.public_id || u.id,
     email: u.email,
     nickname: u.nickname || '',
     /* 带版本号：头像文件会被覆盖写入，不加版本浏览器会一直用旧缓存 */

@@ -855,8 +855,23 @@ async function apiAdminStats(request, env) {
 
   /* 最近注册 */
   const recent = await many(
-    'SELECT email, nickname, email_verified, created_at FROM users ORDER BY created_at DESC LIMIT 30'
+    'SELECT email, nickname, public_id, email_verified, created_at FROM users ORDER BY created_at DESC LIMIT 30'
   );
+
+  /* 全部用户（含账户名 / 昵称 / 最后活跃），上限 500 条 */
+  let users = [];
+  try {
+    users = await many(
+      'SELECT u.email, u.nickname, u.public_id, u.email_verified, u.created_at, ' +
+      '(SELECT MAX(a.day) FROM activity a WHERE a.uid = u.id) AS last_day ' +
+      'FROM users u ORDER BY u.created_at DESC LIMIT 500'
+    );
+  } catch (e) {
+    users = await many(
+      'SELECT email, nickname, email_verified, created_at, NULL AS last_day ' +
+      'FROM users ORDER BY created_at DESC LIMIT 500'
+    );
+  }
 
   /* 活跃用户最近登录（按活动表倒序） */
   const activeUsers = await many(
@@ -870,7 +885,8 @@ async function apiAdminStats(request, env) {
     totals,
     series,
     recent,
-    activeUsers
+    activeUsers,
+    users
   }, 200, request, env);
 }
 

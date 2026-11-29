@@ -53,6 +53,10 @@
   tr:last-child td{border-bottom:0}
   .tag-ok{color:#15803D}.tag-no{color:#B45309}
 
+  .ad-search{width:100%;max-width:320px;height:36px;padding:0 12px;border-radius:9px;
+    border:1px solid var(--border);background:var(--surface-2);color:var(--text-1);
+    font:500 13px var(--font);outline:none}
+  .ad-search:focus{border-color:var(--brand);background:var(--surface)}
   .gate{max-width:520px;margin:80px auto;padding:26px;border:1px solid var(--border);border-radius:16px;
     background:var(--surface);text-align:center}
   .gate b{display:block;font-size:18px;margin-bottom:8px}
@@ -89,18 +93,11 @@
     </div>
 
     <div class="panel">
-      <h2>最近注册</h2>
-      <p class="hint">按注册时间倒序，最多 30 条。</p>
-      <div style="overflow:auto"><table id="recentTbl"><thead><tr>
-        <th>邮箱</th><th>昵称</th><th>状态</th><th>注册时间</th>
-      </tr></thead><tbody></tbody></table></div>
-    </div>
-
-    <div class="panel">
-      <h2>最近活跃</h2>
-      <p class="hint">按最后一次活跃日期倒序，最多 30 条。</p>
-      <div style="overflow:auto"><table id="actTbl"><thead><tr>
-        <th>邮箱</th><th>昵称</th><th>最后活跃</th>
+      <h2>全部用户 <span id="uCount" style="color:var(--text-3);font-weight:400;font-size:13px"></span></h2>
+      <p class="hint">按注册时间倒序，最多 500 条；「最后活跃」来自每日上报。</p>
+      <input id="uq" class="ad-search" type="search" placeholder="筛选邮箱 / 昵称 / 账户 ID" autocomplete="off">
+      <div style="overflow:auto;margin-top:10px"><table id="userTbl"><thead><tr>
+        <th>邮箱</th><th>昵称</th><th>账户 ID</th><th>状态</th><th>注册时间</th><th>最后活跃</th>
       </tr></thead><tbody></tbody></table></div>
     </div>
   </div>
@@ -163,21 +160,30 @@
     }).join('');
   }
 
-  function renderTables(data) {
-    document.querySelector('#recentTbl tbody').innerHTML = data.recent.length
-      ? data.recent.map(function (u) {
-          return '<tr><td class="mail">' + WB.esc(u.email) + '</td><td>' + WB.esc(u.nickname || '—') + '</td>' +
+  var ALL = [];
+  function renderUsers(list) {
+    var tb = document.querySelector('#userTbl tbody');
+    document.getElementById('uCount').textContent = '共 ' + list.length + ' 位';
+    tb.innerHTML = list.length
+      ? list.map(function (u) {
+          return '<tr><td class="mail">' + WB.esc(u.email) + '</td>' +
+            '<td>' + WB.esc(u.nickname || '—') + '</td>' +
+            '<td class="mail">' + WB.esc(u.public_id || '—') + '</td>' +
             '<td class="' + (u.email_verified ? 'tag-ok' : 'tag-no') + '">' + (u.email_verified ? '已验证' : '待验证') + '</td>' +
-            '<td>' + fmt(u.created_at) + '</td></tr>';
+            '<td>' + fmt(u.created_at) + '</td>' +
+            '<td>' + (u.last_day || '—') + '</td></tr>';
         }).join('')
-      : '<tr><td colspan="4" style="color:var(--text-3)">暂无数据</td></tr>';
+      : '<tr><td colspan="6" style="color:var(--text-3)">暂无数据</td></tr>';
+  }
 
-    document.querySelector('#actTbl tbody').innerHTML = data.activeUsers.length
-      ? data.activeUsers.map(function (u) {
-          return '<tr><td class="mail">' + WB.esc(u.email) + '</td><td>' + WB.esc(u.nickname || '—') + '</td>' +
-            '<td>' + WB.esc(u.last_day || '—') + '</td></tr>';
-        }).join('')
-      : '<tr><td colspan="3" style="color:var(--text-3)">暂无数据</td></tr>';
+  function applyFilter() {
+    var q = (document.getElementById('uq').value || '').trim().toLowerCase();
+    if (!q) return renderUsers(ALL);
+    renderUsers(ALL.filter(function (u) {
+      return String(u.email || '').toLowerCase().indexOf(q) > -1 ||
+        String(u.nickname || '').toLowerCase().indexOf(q) > -1 ||
+        String(u.public_id || '').toLowerCase().indexOf(q) > -1;
+    }));
   }
 
   function load() {
@@ -195,7 +201,9 @@
         document.getElementById('updated').textContent = '更新于 ' + fmt(res.j.now);
         renderKPI(res.j.totals);
         renderChart(res.j.series || []);
-        renderTables(res.j);
+        ALL = res.j.users || [];
+        document.getElementById('uq').value = '';
+        renderUsers(ALL);
       })
       .catch(function () {
         btn.disabled = false;
@@ -204,6 +212,7 @@
   }
 
   document.getElementById('refresh').addEventListener('click', load);
+  document.getElementById('uq').addEventListener('input', applyFilter);
 
   fetch('/api/auth/me', { credentials: 'include', cache: 'no-store' })
     .then(function (r) { return r.json(); })

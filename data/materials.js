@@ -3339,7 +3339,8 @@ window.MATERIALS = [
     "s": 37396,
     "c": "第三章 工作坊",
     "key": "ertong/《儿童少年卫生学-第三章-课前预习资料（课前发布）》.docx",
-    "rel": "materials/ertong/《儿童少年卫生学-第三章-课前预习资料（课前发布）》.docx"
+    "rel": "materials/ertong/《儿童少年卫生学-第三章-课前预习资料（课前发布）》.docx",
+    "pending": true
    },
    {
     "n": "《儿童少年卫生学-第三章-学生课堂素材包（实操资料）》.docx",
@@ -3348,7 +3349,8 @@ window.MATERIALS = [
     "s": 35626,
     "c": "第三章 工作坊",
     "key": "ertong/《儿童少年卫生学-第三章-学生课堂素材包（实操资料）》.docx",
-    "rel": "materials/ertong/《儿童少年卫生学-第三章-学生课堂素材包（实操资料）》.docx"
+    "rel": "materials/ertong/《儿童少年卫生学-第三章-学生课堂素材包（实操资料）》.docx",
+    "pending": true
    },
    {
     "n": "《儿童少年卫生学-第三章-学生工作坊任务单（4组）》.docx",
@@ -3357,7 +3359,8 @@ window.MATERIALS = [
     "s": 38513,
     "c": "第三章 工作坊",
     "key": "ertong/《儿童少年卫生学-第三章-学生工作坊任务单（4组）》.docx",
-    "rel": "materials/ertong/《儿童少年卫生学-第三章-学生工作坊任务单（4组）》.docx"
+    "rel": "materials/ertong/《儿童少年卫生学-第三章-学生工作坊任务单（4组）》.docx",
+    "pending": true
    },
    {
     "n": "小方的烦恼-案例+任务.docx",
@@ -3366,7 +3369,8 @@ window.MATERIALS = [
     "s": 14667,
     "c": "案例素材",
     "key": "ertong/小方的烦恼-案例+任务.docx",
-    "rel": "materials/ertong/小方的烦恼-案例+任务.docx"
+    "rel": "materials/ertong/小方的烦恼-案例+任务.docx",
+    "pending": true
    },
    {
     "n": "影响脑力工作能力的因素.pdf",
@@ -3375,7 +3379,8 @@ window.MATERIALS = [
     "s": 1491478,
     "c": "教学卫生",
     "key": "ertong/影响脑力工作能力的因素.pdf",
-    "rel": "materials/ertong/影响脑力工作能力的因素.pdf"
+    "rel": "materials/ertong/影响脑力工作能力的因素.pdf",
+    "pending": true
    }
   ]
  }

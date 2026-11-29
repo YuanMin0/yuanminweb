@@ -302,25 +302,72 @@ main{min-width:0}
 .drug-sec .ds-sub{margin:6px 0 0;font-size:13px;color:var(--sub);line-height:1.7}
 .drug-block{padding:4px 0 10px}
 .drug-block>h4{margin:16px 20px 8px;font-family:var(--font-head);font-weight:400;font-size:15.5px;color:var(--red)}
-.drug-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
-.drug-tb{width:100%;min-width:760px;border-collapse:collapse;font-size:14px}
-.drug-tb th,.drug-tb td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top;
-  text-align:left;line-height:1.68}
-.drug-tb th{background:rgba(91,132,168,.10);font-family:var(--font-head);font-weight:400;
-  color:var(--blueD);white-space:nowrap;font-size:13.5px}
-.drug-tb tr:nth-child(even) td{background:rgba(255,255,255,.5)}
-.drug-tb td:first-child{font-family:var(--font-head);color:var(--blueD);white-space:nowrap}
-.drug-tb .nm{color:var(--sub);font-size:12.8px}
-.drug-tb .em{color:var(--red);font-family:var(--font-head)}
-.drug-tb .tag{display:inline-block;padding:0 6px;border-radius:5px;font-size:11.5px;
-  background:var(--goldL);color:#8A5A16;font-family:var(--font-head)}
+.drug-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:0 0 12px 12px}
+.drug-tb{width:100%;min-width:880px;border-collapse:separate;border-spacing:0;font-size:15.5px}
+.drug-tb th,.drug-tb td{padding:13px 15px;border-bottom:1px solid var(--line);vertical-align:top;
+  text-align:left;line-height:1.78}
+.drug-tb thead th{position:sticky;top:0;z-index:2;background:#E9EFF5;
+  font-family:var(--font-head);font-weight:400;color:var(--blueD);white-space:nowrap;font-size:14.5px;
+  letter-spacing:.02em;border-bottom:1.5px solid #C9D8E5}
+.drug-tb tbody tr:nth-child(even) td{background:rgba(255,255,255,.62)}
+.drug-tb tbody tr:hover td{background:rgba(91,132,168,.07)}
+.drug-tb tbody tr:last-child td{border-bottom:0}
+.drug-tb thead th:first-child{border-left:0}
+.drug-tb td:first-child{font-family:var(--font-head);color:var(--blueD);font-size:15px;
+  white-space:nowrap;border-left:3px solid var(--blueL);padding-left:13px}
+.drug-tb tbody tr:nth-child(4n+1) td:first-child{border-left-color:var(--blue)}
+.drug-tb tbody tr:nth-child(4n+3) td:first-child{border-left-color:var(--violet)}
+.drug-tb .nm{color:var(--sub);font-size:13.5px;display:block;margin-top:2px}
+.drug-tb .em{color:var(--red)}
+.drug-tb b{color:var(--blueD)}
 .drug-note{margin:6px 20px 16px;padding:12px 14px;border-left:3px solid var(--gold);
   background:var(--goldL);border-radius:0 8px 8px 0;font-size:13.5px;color:var(--sub);line-height:1.8}
 .drug-note b{color:var(--blueD)}
 @media(max-width:760px){
-  .drug-tb{font-size:12.8px}
-  .drug-tb th,.drug-tb td{padding:7px 9px}
+  .drug-tb{font-size:14px;min-width:820px}
+  .drug-tb th,.drug-tb td{padding:10px 11px}
+  .drug-tb thead th{font-size:13px}
 }
+
+/* ===== 侧栏收起 / 全屏阅读 ===== */
+.side-head{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+.side-head .side-title{margin:0;flex:1}
+.side-collapse{width:26px;height:26px;padding:0;border:1px solid var(--line);border-radius:7px;
+  background:#fff;color:var(--sub);font:600 14px/1 var(--font-head);cursor:pointer;transition:.18s}
+.side-collapse:hover{border-color:var(--gold);color:var(--blueD);background:#FFFDF6}
+.side-restore{position:fixed;left:14px;top:74px;z-index:60;display:none;
+  padding:8px 13px;border:1px solid var(--line);border-radius:10px;background:rgba(253,251,244,.96);
+  color:var(--blueD);font:600 13px var(--font-head);cursor:pointer;
+  box-shadow:0 8px 22px -12px rgba(62,95,125,.6);backdrop-filter:blur(8px)}
+.side-restore:hover{border-color:var(--gold);background:#fff}
+body.side-collapsed .side-restore{display:block}
+
+.focus-btn{display:inline-flex;align-items:center;gap:5px;margin-left:auto;
+  height:30px;padding:0 11px;border:1px solid var(--line);border-radius:8px;background:#fff;
+  color:var(--sub);font:600 12.5px var(--font-head);cursor:pointer;transition:.18s}
+.focus-btn:hover{border-color:var(--gold);color:var(--blueD);background:#FFFDF6}
+.focus-btn span{letter-spacing:.02em}
+.side-toggle{margin-left:8px}
+
+.focus-exit{position:fixed;right:16px;top:16px;z-index:90;display:none;
+  padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:rgba(253,251,244,.96);
+  color:var(--blueD);font:600 13px var(--font-head);cursor:pointer;
+  box-shadow:0 8px 22px -12px rgba(62,95,125,.6)}
+body.focus-mode .focus-exit{display:block}
+
+/* 全屏背诵：隐藏干扰元素，正文放大居中 */
+body.focus-mode{background:var(--paper)}
+body.focus-mode .topbar,
+body.focus-mode .sidebar,
+body.focus-mode .hero,
+body.focus-mode .to-top,
+body.focus-mode .side-restore,
+body.focus-mode .pbar{display:none!important}
+body.focus-mode .layout{display:block;width:100%;max-width:980px;margin:0 auto;padding:28px 20px 90px}
+body.focus-mode .qcard{box-shadow:0 12px 34px -22px rgba(62,95,125,.5)}
+body.focus-mode .ans{font-size:1.06em}
+body.focus-mode .cat-head{margin-top:8px}
+@media(max-width:760px){ .focus-btn span{display:none} .focus-btn{padding:0 9px} }
 </style>
 </head>
 <body>
@@ -329,6 +376,10 @@ main{min-width:0}
   <a href="index.html">MediLearn</a><span class="sep">/</span>
   <a href="subject.html?s=organ3">器官系统基础IV</a><span class="sep">/</span>
   <span>考前大题速背</span>
+  <button class="focus-btn" id="focusBtn" type="button" aria-label="全屏背诵" title="全屏背诵（Esc 退出）">
+    <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    <span>全屏</span>
+  </button>
   <button class="side-toggle" id="sideToggle" type="button" aria-label="收起侧栏" aria-expanded="true" title="收起 / 展开侧栏">
     <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
   </button>
@@ -350,9 +401,15 @@ main{min-width:0}
   </div>
 </div></header>
 
+<button class="side-restore" id="sideRestore" type="button" title="展开目录">☰ 目录</button>
+<button class="focus-exit" id="focusExit" type="button" title="退出全屏（Esc）">⤢ 退出全屏</button>
+
 <div class="layout">
 <aside class="sidebar">
-  <p class="side-title">分类目录</p>
+  <div class="side-head">
+    <p class="side-title">分类目录</p>
+    <button class="side-collapse" id="sideCollapse" type="button" title="收起目录" aria-label="收起目录">«</button>
+  </div>
   <input class="side-search" id="sideQ" type="search" placeholder="搜索题目 / 关键词…" aria-label="搜索题目">
   <p id="searchHint" style="margin:-4px 0 8px;font:12px var(--font-kai);color:var(--sub)"></p>
   <a class="nav-cat" href="#cat-physio" data-cat="physio" title="一、生理 · 泌尿"><i class="nc-ico" aria-hidden="true">Ⅰ</i><span>一、生理 · 泌尿</span><em>23</em></a><a class="nav-cat" href="#cat-patho" data-cat="patho" title="二、病生 · 水盐酸碱 / 休克 / 应激 / 肾衰"><i class="nc-ico" aria-hidden="true">Ⅱ</i><span>二、病生 · 水电酸碱肾衰</span><em>33</em></a><a class="nav-cat" href="#cat-path" data-cat="path" title="三、病理 · 泌尿系统疾病"><i class="nc-ico" aria-hidden="true">Ⅲ</i><span>三、病理 · 泌尿疾病</span><em>14</em></a><a class="nav-cat" href="#cat-pharm" data-cat="pharm" title="四、药理 · 利尿药与抗菌药"><i class="nc-ico" aria-hidden="true">Ⅳ</i><span>四、药理 · 利尿与抗菌</span><em>21</em></a>
@@ -2077,7 +2134,7 @@ main{min-width:0}
 
     <div class="drug-block">
       <h4>一、利尿药：按作用部位从近端到远端</h4>
-      <div class="drug-scroll"><table class="drug-tb">
+      <div class="drug-scroll"><table class="drug-tb"><colgroup><col style="width:13%"><col style="width:19%"><col style="width:24%"><col style="width:19%"><col style="width:25%"></colgroup>
         <thead><tr><th>分类</th><th>代表药</th><th>作用部位 / 靶点</th><th>主要用途</th><th>关键不良反应</th></tr></thead>
         <tbody>
           <tr><td>碳酸酐酶抑制剂</td><td>乙酰唑胺</td><td>近端小管碳酸酐酶，减少 HCO₃⁻ 重吸收</td><td>青光眼、急性高山病、碱化尿液</td><td class="em">代谢性酸中毒、低钾、磷酸钙结石</td></tr>
@@ -2092,7 +2149,7 @@ main{min-width:0}
 
     <div class="drug-block">
       <h4>二、抗菌药：按作用机制归堆</h4>
-      <div class="drug-scroll"><table class="drug-tb">
+      <div class="drug-scroll"><table class="drug-tb"><colgroup><col style="width:13%"><col style="width:19%"><col style="width:24%"><col style="width:19%"><col style="width:25%"></colgroup>
         <thead><tr><th>分类</th><th>代表药</th><th>机制 / 靶点</th><th>抗菌谱与特点</th><th>关键不良反应</th></tr></thead>
         <tbody>
           <tr><td>青霉素类</td><td>青霉素 G、阿莫西林、哌拉西林</td><td>抑制 PBP，阻断肽聚糖交联（繁殖期杀菌）</td><td>G⁺ 球菌为主；阿莫西林广谱</td><td class="em">过敏（可致过敏性休克）、赫氏反应</td></tr>
@@ -2219,6 +2276,38 @@ main{min-width:0}
     applySide();
   });
   applySide();
+
+  /* 侧栏内的收起按钮 + 浮动展开按钮 */
+  var sc=document.getElementById('sideCollapse');
+  var sr=document.getElementById('sideRestore');
+  function setSide(v){
+    collapsed=v;
+    localStorage.setItem('medilearn.dati.side',v?'0':'1');
+    applySide();
+  }
+  if(sc) sc.addEventListener('click',function(){ setSide(true); });
+  if(sr) sr.addEventListener('click',function(){ setSide(false); });
+
+  /* 全屏背诵：隐藏顶栏与目录，正文居中放大；Esc 退出 */
+  var fb=document.getElementById('focusBtn');
+  var fx=document.getElementById('focusExit');
+  function setFocus(on){
+    document.body.classList.toggle('focus-mode',on);
+    if(fb) fb.setAttribute('aria-pressed',on?'true':'false');
+    try{ document.documentElement.style.scrollBehavior='auto'; }catch(e){}
+  }
+  if(fb) fb.addEventListener('click',function(){
+    setFocus(!document.body.classList.contains('focus-mode'));
+    if(document.body.classList.contains('focus-mode')) window.scrollTo({top:0,behavior:'smooth'});
+  });
+  if(fx) fx.addEventListener('click',function(){ setFocus(false); });
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape' && document.body.classList.contains('focus-mode')) setFocus(false);
+    if(e.key==='f' && !e.metaKey && !e.ctrlKey && document.activeElement.tagName!=='INPUT') {
+      setFocus(!document.body.classList.contains('focus-mode'));
+    }
+  });
+
   /* 搜索 */
   var q=document.getElementById('sideQ');
   if(q){

@@ -27,13 +27,15 @@
   var active = cfg.active || 'mn';
 
   var css = ''
-    + '.docnav{position:sticky;top:0;z-index:200;isolation:isolate;background:rgba(250,246,236,.96);'
+    + '.docnav{position:fixed;top:0;left:0;right:0;z-index:200;isolation:isolate;background:rgba(250,246,236,.96);'
     + 'backdrop-filter:saturate(180%) blur(12px);border-bottom:1px solid rgba(0,0,0,.07);'
++ 'transition:transform .3s cubic-bezier(.4,0,.2,1),box-shadow .3s;will-change:transform'
     + 'font:13.5px/1.4 "黑体","SimHei","Microsoft YaHei",sans-serif;color:#5A5347}'
     + '.docnav-in{max-width:1280px;margin:0 auto;'
 + 'padding:calc(env(safe-area-inset-top,0px) + 9px) 18px 9px;'
 + 'display:flex;align-items:center;gap:8px;flex-wrap:wrap}'
-    + '.docnav a{color:inherit;text-decoration:none;transition:color .16s}'
+    + '.docnav.hide{transform:translateY(-100%);box-shadow:none}'
++ '.docnav a{color:inherit;text-decoration:none;transition:color .16s}'
     + '.docnav a:hover{color:#2563EB}'
     + '.docnav .dn-logo{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:#2E2A24}'
     + '.docnav .dn-mark{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;'
@@ -83,4 +85,49 @@
   bar.innerHTML = '<div class="docnav-in">' + crumbs + '<nav class="dn-nav">' + links + back + '</nav></div>';
 
   document.body.insertBefore(bar, document.body.firstChild);
+
+  /* 固定定位后手动占位，避免遮挡首屏 */
+  function reserve(){
+    var h = bar.offsetHeight || 0;
+    document.body.style.paddingTop = h + 'px';
+  }
+  reserve();
+  window.addEventListener('resize', reserve);
+  window.addEventListener('load', reserve);
+
+  /* 5 秒无操作自动收起；下滑隐藏，上滑 / 回到顶部再出现 */
+  var hidden = false, lastY = window.scrollY, timer = null;
+
+  function showBar(){
+    if (!hidden) return;
+    bar.classList.remove('hide');
+    hidden = false;
+  }
+  function hideBar(){
+    if (hidden) return;
+    bar.classList.add('hide');
+    hidden = true;
+  }
+  function scheduleHide(){
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      if (window.scrollY > 60) hideBar();
+    }, 5000);
+  }
+
+  window.addEventListener('scroll', function () {
+    var y = window.scrollY;
+    if (y <= 40) { showBar(); scheduleHide(); }
+    else if (y > lastY + 4) { hideBar(); }
+    else if (y < lastY - 4) { showBar(); scheduleHide(); }
+    lastY = y;
+  }, { passive: true });
+
+  /* 鼠标靠近顶部或聚焦到导航内时也出现 */
+  document.addEventListener('pointermove', function (e) {
+    if (e.clientY < 72) showBar();
+  }, { passive: true });
+  bar.addEventListener('focusin', showBar);
+
+  scheduleHide();
 })();

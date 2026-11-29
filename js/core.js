@@ -181,11 +181,25 @@
   };
   WB.toast = function (msg, ms) {
     var el = document.querySelector('.toast');
-    if (!el) { el = document.createElement('div'); el.className = 'toast'; document.body.appendChild(el); }
+    if (!el) {
+      el = document.createElement('div'); el.className = 'toast';
+      /* 内联关键样式：部分页面未引入 style.css，避免提示条变成裸文字 */
+      el.style.cssText = 'position:fixed;left:50%;bottom:92px;transform:translate(-50%,22px);' +
+        'background:#0f172a;color:#fff;padding:11px 20px;border-radius:999px;font-size:13.5px;' +
+        'font-weight:650;box-shadow:0 12px 32px rgba(15,23,42,.28);opacity:0;pointer-events:none;' +
+        'z-index:9999;max-width:90vw;text-align:center;transition:opacity .26s ease,transform .34s cubic-bezier(.22,1,.36,1)';
+      document.body.appendChild(el);
+    }
     el.textContent = msg;
     el.classList.add('on');
+    el.style.opacity = '1';
+    el.style.transform = 'translate(-50%, 0)';
     clearTimeout(WB._tt);
-    WB._tt = setTimeout(function () { el.classList.remove('on'); }, ms || 2000);
+    WB._tt = setTimeout(function () {
+      el.classList.remove('on');
+      el.style.opacity = '0';
+      el.style.transform = 'translate(-50%, 22px)';
+    }, ms || 2000);
   };
 
   /* ---------------- 本地存储 ---------------- */

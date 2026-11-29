@@ -1090,6 +1090,11 @@ body.mode-pick .wrap{padding-bottom:40px}
     /* 写入答题日志：drill 此前不记录，导致连续天数与周报统计缺失 */
     WB.store.addLog({ uid: q.uid, subjectId: q.subjectId, kid: q.kid, ok: WB.isCorrect(q, my) });
     save(); render();
+    /* 答题后 2.5 秒把进度推到云端，换设备可接着做 */
+    if (window.WB && WB.cloudSync && WB.cloudSync.kick) {
+      clearTimeout(window.__csKick);
+      window.__csKick = setTimeout(function () { WB.cloudSync.kick(); }, 2500);
+    }
   }
 
   function go(d) {

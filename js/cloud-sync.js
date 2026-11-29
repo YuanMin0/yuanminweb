@@ -21,6 +21,8 @@
     days: 'medilearn.days.v1'
   };
 
+  var DR = 'medilearn.drill.v2|';   /* 刷题页：每科一个键，记录第几题与作答 */
+
   var lastPushed = '';
   var busy = false;
   var enabled = false;
@@ -39,7 +41,22 @@
   function snapshot() {
     var o = {};
     Object.keys(K).forEach(function (k) { o[k] = read(K[k], k === 'log' || k === 'days' ? [] : {}); });
+    o.drill = drillSnapshot();
     return o;
+  }
+
+  /* 收集所有科目的刷题状态 */
+  function drillSnapshot() {
+    var out = {};
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (!k || k.indexOf(DR) !== 0) continue;
+        var v = read(k, null);
+        if (v && typeof v === 'object') out[k.slice(DR.length)] = v;
+      }
+    } catch (e) {}
+    return out;
   }
 
   /* ---------------- 合并 ---------------- */
@@ -93,6 +110,44 @@
     return out;
   }
 
+  /* 刷题状态：作答取并集，「第几题」以答题更多的设备为准 */
+  function mergeDrill(a, b) {
+    var out = {};
+    [a, b].forEach(function (src) {
+      if (!src || typeof src !== 'object') return;
+      Object.keys(src).forEach(function (sid) {
+        var x = src[sid];
+        if (!x || typeof x !== 'object') return;
+        var cur = out[sid];
+        if (!cur) { out[sid] = x; return; }
+        var ans = {}, checked = {};
+        [cur.ans, x.ans].forEach(function (m) {
+          if (!m) return;
+          Object.keys(m).forEach(function (u) { if (!(u in ans)) ans[u] = m[u]; });
+        });
+        [cur.checked, x.checked].forEach(function (m) {
+          if (!m) return;
+          Object.keys(m).forEach(function (u) { checked[u] = 1; });
+        });
+        var nc = Object.keys(cur.checked || {}).length;
+        var nx = Object.keys(x.checked || {}).length;
+        var base = nx > nc ? x : cur;
+        out[sid] = {
+          i: base.i || 0,
+          order: base.order || 'seq',
+          ch: base.ch || '',
+          src: base.src || '',
+          wrongOnly: !!base.wrongOnly,
+          favOnly: !!base.favOnly,
+          ans: ans,
+          checked: checked,
+          ts: Math.max(cur.ts || 0, x.ts || 0) || Date.now()
+        };
+      });
+    });
+    return out;
+  }
+
   function mergeAll(local, remote) {
     return {
       progress: mergeProgress(local.progress, remote.progress),
@@ -100,7 +155,8 @@
       fav: mergeMap(local.fav, remote.fav),
       log: mergeList(local.log, remote.log, function (x) { return x && x.ts ? x.ts : null; }, 300)
         .sort(function (x, y) { return (y.ts || 0) - (x.ts || 0); }),
-      days: mergeList(local.days, remote.days, function (x) { return x; }, 400)
+      days: mergeList(local.days, remote.days, function (x) { return x; }, 400),
+      drill: mergeDrill(local.drill, remote.drill)
     };
   }
 
@@ -150,6 +206,9 @@
       Object.keys(K).forEach(function (k) {
         write(K[k], merged[k]);
       });
+      Object.keys(merged.drill || {}).forEach(function (sid) {
+        write(DR + sid, merged.drill[sid]);
+      });
 
       var sig = JSON.stringify(merged);
       if (sig !== lastPushed) {
@@ -184,6 +243,7 @@
 
   WB.cloudSync = {
     syncNow: syncNow,
+    kick: function () { lastPushed = ''; return syncNow(false); },
     enabled: function () { return enabled; },
     snapshot: snapshot
   };

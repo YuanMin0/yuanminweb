@@ -678,7 +678,7 @@ async function apiAvatar(request, env) {
 }
 
 /* 学习数据同步：整块 JSON 存取（progress / wrong / fav / log / days） */
-const SYNC_KEYS = ['progress', 'wrong', 'fav', 'log', 'days'];
+const SYNC_KEYS = ['progress', 'wrong', 'fav', 'log', 'days', 'drill'];
 const SYNC_MAX_BYTES = 2 * 1024 * 1024;
 
 async function apiSync(request, env) {

@@ -787,5 +787,6 @@ window.I18N_EN = {
   "我已阅读并同意": "I have read and agree to ",
   "，同意为提供学习服务、统计使用人数与活跃度而处理我的相关数据。": ", and consent to processing my data to run the service and measure usage.",
   "请先阅读并同意《用户知情同意书与隐私政策》": "Please read and accept the Consent & Privacy Policy first",
-  "简而言之：我们只收集提供服务所必需的信息（邮箱、学习记录）和用于统计的匿名使用数据；不出售、不交换你的个人信息；你可以随时查询、导出或删除自己的数据。": "In short: we collect only what is needed to run the service (email, study records) plus aggregated usage data; we never sell your data; you can access, export or delete it at any time."
+  "简而言之：我们只收集提供服务所必需的信息（邮箱、学习记录）和用于统计的匿名使用数据；不出售、不交换你的个人信息；你可以随时查询、导出或删除自己的数据。": "In short: we collect only what is needed to run the service (email, study records) plus aggregated usage data; we never sell your data; you can access, export or delete it at any time.",
+  "管理后台": "Admin",
 };

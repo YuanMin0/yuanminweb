@@ -117,6 +117,12 @@
       '</button>';
   }
 
+  /* 仅管理员账号可见的入口（服务端另有校验，这里只控制显示） */
+  var ADMIN_EMAIL = '1959940664@qq.com';
+  function isAdmin() {
+    return !!(me && String(me.email || '').toLowerCase() === ADMIN_EMAIL);
+  }
+
   function buildMenu() {
     var p = prefs();
     var themeLabel = p.theme === 'dark' ? '深色模式' : (p.theme === 'light' ? '浅色模式' : '跟随系统');
@@ -138,7 +144,11 @@
       '<div class="um-group">' +
         item('个人资料', '', { action: 'settings' }) +
         item('复制帐户 ID', '', { action: 'copyid' }) +
-      '</div>';
+      '</div>' +
+      (isAdmin()
+        ? '<div class="um-group"><a class="um-item um-admin" href="' + (WB.BASE || '') + 'admin.html">' +
+            '<span>管理后台</span><span class="um-arrow">›</span></a></div>'
+        : '');
     }
 
     html += '<div class="um-group">' +
@@ -359,6 +369,9 @@
       '  padding:9px 12px;border:0;background:transparent;border-radius:9px;cursor:pointer;',
       '  font-size:13.5px;color:var(--text,#1f2328);font-family:inherit;text-align:left}',
       '.um-item:hover,.um-item.has-open{background:var(--surface-2,#f2f5fa)}',
+      'a.um-item{text-decoration:none;box-sizing:border-box}',
+      '.um-admin{color:#B45309}',
+      '.um-admin:hover{background:rgba(180,83,9,.08)}',
       '.um-danger{color:#d93036}',
       '.um-arrow{color:var(--text-3,#98a1ad);font-size:15px;line-height:1}',
       '.um-sub{position:absolute;right:calc(100% - 1px);left:auto;min-width:186px;max-height:340px;overflow:auto;',

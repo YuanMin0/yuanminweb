@@ -86,11 +86,17 @@ async function gen(pg, id, full, rel) {
   if (id === 'huanjingweisheng' || id === 'laoweisheng') css += '\n*{position:static!important}';
   await pg.send('Runtime.evaluate', { expression: `(function(){var st=document.createElement('style');st.id='pdf-css';st.textContent=${JSON.stringify(css)};document.head.appendChild(st);})()` });
   // 等图片与字体
-  await pg.send('Runtime.evaluate', { expression: `(async function(){
-    if (document.fonts && document.fonts.ready) await document.fonts.ready;
-    const imgs=[...document.images].filter(i=>!i.complete);
-    await Promise.all(imgs.map(i=>new Promise(r=>{i.onload=i.onerror=r;})));
-  })()`, awaitPromise: true });
+  /* 等资源最多 8 秒，避免个别图片卡住整批 */
+  try {
+    await Promise.race([
+      pg.send('Runtime.evaluate', { expression: `(async function(){
+        if (document.fonts && document.fonts.ready) await document.fonts.ready;
+        const imgs=[...document.images].filter(i=>!i.complete);
+        await Promise.all(imgs.map(i=>new Promise(r=>{i.onload=i.onerror=r;})));
+      })()`, awaitPromise: true }),
+      new Promise(r => setTimeout(r, 8000))
+    ]);
+  } catch (e) {}
   await new Promise(r => setTimeout(r, 600));
   const { data } = await pg.send('Page.printToPDF', {
     printBackground: true, paperWidth: 8.27, paperHeight: 11.69,

@@ -1,5 +1,15 @@
 window.CHANGELOG = [
   {
+    v: 'v1.5.08',
+    date: '2026-11-29',
+    title: '全部导出 PDF 加水印与来源',
+    sub: '40 个速记 PDF 统一处理：斜向水印 + 来源/整理人/导出日期页脚。',
+    items: [
+      { t: 'new', text: '新增 _tools/add_pdf_watermark.py：用 PyMuPDF 给每个 PDF 每页铺「MediLearn · yuanminstudy」水印，并在页脚标注来源、整理人与导出日期。' },
+      { t: 'opt', text: '水印采用 7% 透明斜排，不遮挡正文；页脚置于下边距内，不会压到内容。' }
+    ]
+  },
+  {
     v: 'v1.5.07',
     date: '2026-11-29',
     title: 'PDF 加来源水印；目录按钮定位修正',

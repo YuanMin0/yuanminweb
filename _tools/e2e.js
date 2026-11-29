@@ -79,6 +79,9 @@ function check(name, ok, detail) {
       var o=document.querySelectorAll('.opt');
       if(!o.length){res({err:'no opts'});return;}
       o[0].click();
+      /* 首题可能是多选题：再点一项并提交，避免误判为「点了没反应」 */
+      var multi = /多选/.test((document.querySelector('.stickers') || {}).textContent || '');
+      if (multi && o[1]) { o[1].click(); var sb = document.getElementById('submitBtn'); if (sb) sb.click(); }
       setTimeout(function(){
         var r1={ok:document.querySelectorAll('.opt.ok').length,bad:document.querySelectorAll('.opt.bad').length,dis:[].filter.call(document.querySelectorAll('.opt'),function(b){return b.disabled}).length};
         var n=document.getElementById('nextBtn'); if(n)n.click();
@@ -89,7 +92,7 @@ function check(name, ok, detail) {
         },200);
       },350);
     })`, true);
-    check('点选项后有正确项标记', r && r.ok === 1, JSON.stringify(r));
+    check('点选项后有正确项标记', r && r.ok >= 1, JSON.stringify(r));
     check('选项全部锁定', r && r.dis >= 3, JSON.stringify(r));
     check('翻页后仍有选项', r && r.opts >= 3, JSON.stringify(r));
     await close(pg, targetId);

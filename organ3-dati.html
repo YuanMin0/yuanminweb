@@ -413,6 +413,12 @@ body.focus-mode .qcard{box-shadow:0 12px 34px -22px rgba(62,95,125,.5)}
 body.focus-mode .ans{font-size:1.06em}
 body.focus-mode .cat-head{margin-top:8px}
 @media(max-width:760px){ .focus-btn span{display:none} .focus-btn{padding:0 9px} }
+.topbar-nav{margin-left:auto;display:flex;align-items:center;gap:2px}
+.topbar-nav a{padding:5px 10px;border-radius:8px;font-size:12.5px;color:var(--sub);text-decoration:none;
+  transition:color .16s,background .16s}
+.topbar-nav a:hover{color:var(--blueD);background:rgba(91,132,168,.10)}
+.focus-btn{margin-left:10px}
+@media(max-width:900px){ .topbar-nav{display:none} }
 </style>
 </head>
 <body>
@@ -421,6 +427,13 @@ body.focus-mode .cat-head{margin-top:8px}
   <a href="index.html">MediLearn</a><span class="sep">/</span>
   <a href="subject.html?s=organ3">器官系统基础IV</a><span class="sep">/</span>
   <span>考前大题速背</span>
+  <nav class="topbar-nav" aria-label="站内导航">
+    <a href="subjects.html">学习</a>
+    <a href="drill.html">刷题</a>
+    <a href="materials.html">资料库</a>
+    <a href="wrongbook.html">我的学习</a>
+    <a href="mn/index.html">考前速记</a>
+  </nav>
   <button class="focus-btn" id="focusBtn" type="button" aria-label="全屏背诵" title="全屏背诵（Esc 退出）">
     <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
     <span>全屏</span>

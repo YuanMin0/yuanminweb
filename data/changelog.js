@@ -1,5 +1,15 @@
 window.CHANGELOG = [
   {
+    v: 'v1.4.87',
+    date: '2026-11-29',
+    title: '修复安卓版打开后白屏',
+    sub: 'APK 漏了联网权限，已补 INTERNET 并重新打包（1.0.1）。',
+    items: [
+      { t: 'fix', text: '安卓包清单缺少 android.permission.INTERNET，导致安装后打开无法加载网站、白屏或闪退；已补权限并重新构建。' },
+      { t: 'opt', text: '版本号 1.0.1（versionCode 2），签名不变，可直接覆盖安装。' }
+    ]
+  },
+  {
     v: 'v1.4.86',
     date: '2026-11-29',
     title: '登录改为邮箱优先',

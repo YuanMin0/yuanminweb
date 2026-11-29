@@ -1,0 +1,12 @@
+{
+  "name": "medilearn-api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "migrate": "wrangler d1 execute medilearn-auth --file=../schema-migrate-v2.sql --remote"
+  },
+  "devDependencies": {
+    "wrangler": "^4.42.0"
+  }
+}

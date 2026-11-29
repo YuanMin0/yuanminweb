@@ -344,24 +344,24 @@ main{min-width:0}
   background:#fff;color:var(--sub);font:600 14px/1 var(--font-head);cursor:pointer;transition:.18s}
 .side-collapse:hover{border-color:var(--gold);color:var(--blueD);background:#FFFDF6}
 /* 左侧悬浮的「展开目录」按钮 */
-.side-fab{position:fixed;left:14px;top:50%;z-index:70;
+.side-fab{position:fixed;left:max(14px,calc(50% - 646px));top:72px;z-index:70;
   display:inline-flex;align-items:center;justify-content:center;
-  width:42px;height:42px;padding:0;border:1px solid var(--line);border-radius:12px;
+  width:40px;height:40px;padding:0;border:1px solid var(--line);border-radius:12px;
   background:rgba(253,251,244,.97);color:var(--blueD);cursor:pointer;
   box-shadow:0 10px 26px -16px rgba(62,95,125,.75);
-  opacity:0;transform:translateY(-50%) translateX(-14px);pointer-events:none;
-  transition:opacity .2s ease,transform .26s cubic-bezier(.2,.75,.3,1),border-color .18s,background .18s}
-.side-fab:hover{border-color:var(--gold);background:#fff;color:var(--blueD);transform:translateY(-50%) scale(1.06)}
-body.side-collapsed .side-fab{opacity:1;transform:translateY(-50%);pointer-events:auto}
-body.side-collapsed .side-fab:hover{transform:translateY(-50%) scale(1.06)}
-@media(max-width:760px){ .side-fab{left:8px;width:38px;height:38px} }
+  opacity:0;transform:translateX(-10px) scale(.9);pointer-events:none;
+  transition:opacity .14s ease,transform .18s cubic-bezier(.34,1.4,.64,1),border-color .16s,background .16s}
+.side-fab:hover{border-color:var(--gold);background:#fff;color:var(--blueD);transform:scale(1.06)}
+body.side-collapsed.scrolled .side-fab{opacity:1;transform:none;pointer-events:auto}
+body.side-collapsed.scrolled .side-fab:hover{transform:scale(1.06)}
+@media(max-width:760px){ .side-fab{left:10px;top:88px;width:36px;height:36px} }
 
 /* 双向过渡：收起快速缩小、展开带回弹的放大（果冻感） */
-body.is-anim.side-collapsed .sidebar{animation:sideOut .18s cubic-bezier(.4,0,.9,.4) both}
-body.is-anim:not(.side-collapsed) .sidebar{animation:sideIn .34s cubic-bezier(.34,1.56,.64,1) both}
-body.is-anim.side-collapsed main{animation:mainOut .18s ease-out both}
-body.is-anim:not(.side-collapsed) main{animation:mainIn .34s cubic-bezier(.34,1.56,.64,1) both}
-body.is-anim.side-collapsed .side-fab{animation:fabIn .26s cubic-bezier(.34,1.56,.64,1) both}
+body.is-anim.side-collapsed .sidebar{animation:sideOut .14s cubic-bezier(.4,0,.9,.4) both}
+body.is-anim:not(.side-collapsed) .sidebar{animation:sideIn .22s cubic-bezier(.34,1.4,.64,1) both}
+body.is-anim.side-collapsed main{animation:mainOut .14s ease-out both}
+body.is-anim:not(.side-collapsed) main{animation:mainIn .22s cubic-bezier(.34,1.4,.64,1) both}
+body.is-anim.side-collapsed.scrolled .side-fab{animation:fabIn .2s cubic-bezier(.34,1.4,.64,1) both}
 
 @keyframes sideOut{
   from{opacity:1;transform:none}
@@ -369,7 +369,7 @@ body.is-anim.side-collapsed .side-fab{animation:fabIn .26s cubic-bezier(.34,1.56
 }
 @keyframes sideIn{
   0%{opacity:0;transform:translateX(-92%) scale(.92)}
-  60%{opacity:1;transform:translateX(0) scale(1.012)}
+  60%{opacity:1;transform:translateX(0) scale(1.008)}
   100%{opacity:1;transform:none}
 }
 @keyframes mainOut{
@@ -378,13 +378,13 @@ body.is-anim.side-collapsed .side-fab{animation:fabIn .26s cubic-bezier(.34,1.56
 }
 @keyframes mainIn{
   0%{opacity:.5;transform:scale(.982)}
-  65%{opacity:1;transform:scale(1.004)}
+  65%{opacity:1;transform:scale(1.003)}
   100%{opacity:1;transform:none}
 }
 @keyframes fabIn{
-  0%{opacity:0;transform:translateY(-50%) scale(.82)}
-  70%{opacity:1;transform:translateY(-50%) scale(1.06)}
-  100%{opacity:1;transform:translateY(-50%) scale(1)}
+  0%{opacity:0;transform:translateX(-10px) scale(.86)}
+  70%{opacity:1;transform:scale(1.05)}
+  100%{opacity:1;transform:none}
 }
 
 .focus-btn{display:inline-flex;align-items:center;gap:5px;margin-left:auto;
@@ -2337,6 +2337,15 @@ body.focus-mode .cat-head{margin-top:8px}
     window.__sideAnimT=setTimeout(function(){ document.body.classList.remove('is-anim'); },320);
   }
   if(sc) sc.addEventListener('click',function(){ setSide(true); });
+
+  /* 滚过首屏后再显示悬浮按钮，避免压住 hero 标题 */
+  var lastScrolled=null;
+  function syncFab(){
+    var on=window.scrollY>160;
+    if(on!==lastScrolled){ document.body.classList.toggle('scrolled',on); lastScrolled=on; }
+  }
+  window.addEventListener('scroll',syncFab,{passive:true});
+  syncFab();
   if(sr) sr.addEventListener('click',function(){ setSide(false); });
 
   /* 全屏背诵：隐藏顶栏与目录，正文居中放大；Esc 退出 */

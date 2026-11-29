@@ -145,6 +145,8 @@
         item('个人资料', '', { action: 'settings' }) +
         item('复制帐户 ID', '', { action: 'copyid' }) +
       '</div>' +
+      '<div class="um-group"><a class="um-item um-beta" href="' + (WB.BASE || '') + 'beta.html">' +
+        '<span>申请内测资格</span><span class="um-arrow">›</span></a></div>' +
       (isAdmin()
         ? '<div class="um-group"><a class="um-item um-admin" href="' + (WB.BASE || '') + 'admin.html">' +
             '<span>管理后台</span><span class="um-arrow">›</span></a></div>'
@@ -371,6 +373,8 @@
       '.um-item:hover,.um-item.has-open{background:var(--surface-2,#f2f5fa)}',
       'a.um-item{text-decoration:none;box-sizing:border-box}',
       '.um-admin{color:#B45309}',
+      '.um-beta{color:#2563EB}',
+      '.um-beta:hover{background:rgba(37,99,235,.08)}',
       '.um-admin:hover{background:rgba(180,83,9,.08)}',
       '.um-danger{color:#d93036}',
       '.um-arrow{color:var(--text-3,#98a1ad);font-size:15px;line-height:1}',

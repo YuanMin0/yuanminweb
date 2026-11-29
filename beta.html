@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>申请内测资格 · MediLearn</title>
+<meta name="description" content="MediLearn 首批内测：30 个名额，内测成员永久免费使用全部功能。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M14 7h4v7h7v4h-7v7h-4v-7H7v-4h7z' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+<meta name="theme-color" content="#2563eb">
+<link rel="stylesheet" href="css/changelog.css">
+<script src="js/auth.js"></script>
+<script>if(window.WB&&WB.auth)WB.auth.guard();</script>
+<style>
+  .bt-wrap{max-width:760px;margin:0 auto;padding:26px 20px 70px}
+  .bt-hero{text-align:center;padding:18px 0 6px}
+  .bt-hero h1{margin:0;font-size:clamp(24px,3.6vw,32px)}
+  .bt-hero p{margin:10px 0 0;color:var(--text-3);font-size:14px;line-height:1.8}
+  .bt-slot{display:inline-flex;align-items:center;gap:8px;margin-top:16px;padding:7px 16px;border-radius:999px;
+    background:var(--brand-soft);color:var(--brand);font:700 13px var(--font)}
+  .bt-card{margin-top:22px;padding:22px;border:1px solid var(--border);border-radius:16px;background:var(--surface)}
+  .bt-card h2{margin:0 0 12px;font-size:16px}
+  .bt-card h2 .n{display:inline-flex;width:22px;height:22px;margin-right:8px;border-radius:50%;
+    background:var(--brand);color:#fff;font-size:12px;align-items:center;justify-content:center;vertical-align:1px}
+  .bt-list{margin:0;padding-left:20px;color:var(--text-2);font-size:14px;line-height:1.95}
+  .bt-list b{color:var(--text-1)}
+  .bt-form{margin-top:20px;display:flex;gap:10px;flex-wrap:wrap}
+  .bt-input{flex:1;min-width:220px;height:46px;padding:0 14px;border-radius:11px;border:1.5px solid var(--border);
+    background:var(--surface-2);color:var(--text-1);font:600 15px ui-monospace,Menlo,Consolas,monospace;
+    letter-spacing:.08em;text-transform:uppercase;outline:none}
+  .bt-input:focus{border-color:var(--brand);background:var(--surface);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+  .bt-btn{height:46px;padding:0 22px;border:0;border-radius:11px;background:var(--brand);color:#fff;
+    font:700 14px var(--font);cursor:pointer}
+  .bt-btn[disabled]{opacity:.6;cursor:default}
+  .bt-msg{margin-top:12px;font-size:13.5px;min-height:20px}
+  .bt-msg.ok{color:#15803D}.bt-msg.bad{color:#B91C1C}.bt-msg.info{color:var(--text-3)}
+  .bt-done{margin-top:22px;padding:22px;border:1px solid rgba(21,128,61,.35);border-radius:16px;
+    background:rgba(21,128,61,.06)}
+  .bt-done b{display:block;font-size:17px;color:#15803D;margin-bottom:6px}
+  .bt-done p{margin:0;color:var(--text-2);font-size:14px;line-height:1.85}
+  .bt-note{margin-top:18px;font-size:12.5px;color:var(--text-3);line-height:1.8}
+  .hide{display:none!important}
+</style>
+</head>
+<body>
+<header class="hdr" data-hdr></header>
+
+<div class="bt-wrap">
+  <div class="bt-hero">
+    <h1>申请内测资格</h1>
+    <p>首批内测开放 <b>30</b> 个名额。内测成员将<b>永久免费</b>使用 MediLearn 的全部功能。</p>
+    <div class="bt-slot" id="slot">正在读取名额…</div>
+  </div>
+
+  <div class="bt-card">
+    <h2><span class="n">1</span>内测权益</h2>
+    <ul class="bt-list">
+      <li><b>永久免费</b>：题库、速记、视频、资料库全部功能，不限期、不续费。</li>
+      <li><b>后续付费内容免单</b>：将来上线的模拟卷、押题解析、视频课，内测成员直接可用。</li>
+      <li><b>优先反馈</b>：你提的问题和需求，会排在更新队列前面。</li>
+    </ul>
+  </div>
+
+  <div class="bt-card">
+    <h2><span class="n">2</span>内测义务</h2>
+    <ul class="bt-list">
+      <li>遇到报错、页面异常，尽量截图反馈，帮助尽快修复。</li>
+      <li>内测期间功能可能调整，个别页面偶尔不稳定，属正常现象。</li>
+      <li>请勿把内测码转给他人，名额有限，转出后你自己将无法再领。</li>
+    </ul>
+  </div>
+
+  <div class="bt-card" id="formCard">
+    <h2><span class="n">3</span>输入内测码</h2>
+    <p style="margin:0;color:var(--text-3);font-size:13.5px;line-height:1.8">
+      内测码由站长发放，通常为全大写字母。一个账号只能领取一次。
+    </p>
+    <div class="bt-form">
+      <input class="bt-input" id="code" type="text" maxlength="32" placeholder="请输入内测码"
+             autocomplete="off" spellcheck="false" aria-label="内测码">
+      <button class="bt-btn" id="go" type="button">激活资格</button>
+    </div>
+    <div class="bt-msg info" id="msg"></div>
+  </div>
+
+  <div class="bt-done hide" id="done">
+    <b>✓ 内测资格已激活</b>
+    <p>你的账号已获得永久全部功能权限，无需再做任何操作。<br>
+       以后上线的付费内容也会自动对你开放。</p>
+  </div>
+
+  <p class="bt-note">
+    说明：内测名额共 30 个，先到先得，领完即止；资格与账号绑定，不可转让、不可折现。
+    我们仅记录「哪个账号领取了资格」与领取时间，不收集其他信息，详见
+    <a href="privacy.html">《知情同意书与隐私政策》</a>。
+  </p>
+</div>
+
+<script src="js/core.js"></script>
+<script>
+(function () {
+  'use strict';
+  WB.mountChrome('');
+
+  var slot = document.getElementById('slot');
+  var formCard = document.getElementById('formCard');
+  var done = document.getElementById('done');
+  var input = document.getElementById('code');
+  var btn = document.getElementById('go');
+  var msg = document.getElementById('msg');
+
+  function say(text, kind) {
+    msg.className = 'bt-msg ' + (kind || 'info');
+    msg.textContent = text || '';
+  }
+
+  function renderStatus(d) {
+    if (d.entitled) {
+      slot.textContent = '✓ 你已是内测成员';
+      formCard.classList.add('hide');
+      done.classList.remove('hide');
+      return;
+    }
+    var left = d.remaining;
+    slot.textContent = left > 0
+      ? '剩余名额 ' + left + ' / ' + d.total
+      : '名额已满（' + d.total + '/' + d.total + '）';
+    if (left <= 0) {
+      btn.disabled = true;
+      say('本轮内测名额已发放完毕，下一批开放时会站内公告。', 'info');
+    }
+  }
+
+  function loadStatus() {
+    fetch('/api/beta/status', { credentials: 'include', cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j.ok) { slot.textContent = '暂不可用'; return; }
+        renderStatus(j);
+      })
+      .catch(function () { slot.textContent = '网络异常'; });
+  }
+
+  btn.addEventListener('click', function () {
+    var code = (input.value || '').trim();
+    if (!code) { say('请输入内测码', 'bad'); input.focus(); return; }
+    btn.disabled = true;
+    btn.textContent = '激活中…';
+    fetch('/api/beta/redeem', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: code })
+    }).then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }); })
+      .then(function (res) {
+        btn.disabled = false;
+        btn.textContent = '激活资格';
+        if (res.j.ok) {
+          say(res.j.message || '内测资格已激活', 'ok');
+          setTimeout(function () {
+            formCard.classList.add('hide');
+            done.classList.remove('hide');
+            slot.textContent = '✓ 你已是内测成员';
+          }, 600);
+          return;
+        }
+        say(res.j.error || '激活失败', 'bad');
+        loadStatus();
+      })
+      .catch(function () {
+        btn.disabled = false;
+        btn.textContent = '激活资格';
+        say('网络异常，请稍后重试', 'bad');
+      });
+  });
+
+  input.addEventListener('keydown', function (e) { if (e.key === 'Enter') btn.click(); });
+
+  loadStatus();
+  setTimeout(function () {
+    var rv = document.querySelectorAll('.rv');
+    for (var i = 0; i < rv.length; i++) rv[i].classList.add('rv-in');
+  }, 1200);
+})();
+</script>
+<script src="data/changelog.js"></script>
+<script src="js/changelog.js"></script>
+<script src="js/pwa.js"></script>
+</body>
+</html>

@@ -572,7 +572,20 @@ async function apiResetPassword(request, env) {
 /* 当前用户 */
 async function apiMe(request, env) {
   const me = await currentUser(request, env);
-  return jsonRes({ ok: true, user: me ? userView(me.user, env) : null }, 200, request, env);
+  let entitlement = null;
+  if (me && env.DB) {
+    try {
+      const e = await env.DB.prepare(
+        "SELECT sku, exp, source FROM entitlements WHERE uid = ? AND sku = 'all'"
+      ).bind(me.user.id).first();
+      if (e) entitlement = { sku: e.sku, exp: e.exp, source: e.source || '' };
+    } catch (err) { /* 表未迁移时忽略 */ }
+  }
+  return jsonRes({
+    ok: true,
+    user: me ? userView(me.user, env) : null,
+    entitlement
+  }, 200, request, env);
 }
 
 /* 退出 */
@@ -890,6 +903,114 @@ async function apiAdminStats(request, env) {
   }, 200, request, env);
 }
 
+
+/* ========================= 内测名额 ========================= */
+
+const BETA_CODE = 'SUPERADMIN';
+
+/** 内测状态：总名额 / 已用 / 我是否已领 / 我是否有权益 */
+async function apiBetaStatus(request, env) {
+  const me = await currentUser(request, env);
+  if (!me) return jsonRes({ ok: false, error: '未登录' }, 401, request, env);
+  if (!env.DB) return jsonRes({ ok: false, error: '服务未就绪' }, 503, request, env);
+
+  try {
+    const row = await env.DB.prepare(
+      'SELECT max_uses, used FROM beta_codes WHERE code = ?'
+    ).bind(BETA_CODE).first();
+    const mine = await env.DB.prepare(
+      'SELECT at FROM beta_claims WHERE code = ? AND uid = ?'
+    ).bind(BETA_CODE, me.user.id).first();
+    const ent = await env.DB.prepare(
+      "SELECT exp, created_at FROM entitlements WHERE uid = ? AND sku = 'all'"
+    ).bind(me.user.id).first();
+
+    const total = row ? row.max_uses : 0;
+    const used = row ? row.used : 0;
+    return jsonRes({
+      ok: true,
+      total: total,
+      used: used,
+      remaining: Math.max(0, total - used),
+      claimed: !!mine,
+      entitled: !!ent,
+      entitledAt: ent ? ent.created_at : null
+    }, 200, request, env);
+  } catch (e) {
+    return jsonRes({ ok: false, error: '内测表未初始化，请先执行迁移' }, 500, request, env);
+  }
+}
+
+/** 兑换内测码：名额有限，一人一次，成功后写入永久权益 */
+async function apiBetaRedeem(request, env) {
+  const me = await currentUser(request, env);
+  if (!me) return jsonRes({ ok: false, error: '请先登录' }, 401, request, env);
+  if (!env.DB) return jsonRes({ ok: false, error: '服务未就绪' }, 503, request, env);
+
+  let body = {};
+  try { body = await request.json(); } catch (e) { body = {}; }
+  const code = String(body.code || '').trim().toUpperCase();
+  if (!code) return jsonRes({ ok: false, error: '请输入内测码' }, 400, request, env);
+
+  /* 防爆破：每 IP 每小时 10 次 */
+  const rl = await rateLimit(env.DB, 'beta:' + clientIp(request), 10, 3600);
+  if (!rl.allowed) {
+    return jsonRes({ ok: false, error: '尝试过于频繁，请稍后再试' }, 429, request, env);
+  }
+
+  const now = Date.now();
+
+  try {
+    const row = await env.DB.prepare(
+      'SELECT max_uses, used FROM beta_codes WHERE code = ?'
+    ).bind(code).first();
+    if (!row) return jsonRes({ ok: false, error: '内测码无效' }, 404, request, env);
+
+    /* 已领过：直接返回成功（幂等），并补齐权益 */
+    const mine = await env.DB.prepare(
+      'SELECT at FROM beta_claims WHERE code = ? AND uid = ?'
+    ).bind(code, me.user.id).first();
+    if (mine) {
+      await env.DB.prepare(
+        "INSERT OR IGNORE INTO entitlements (uid, sku, exp, source, created_at) VALUES (?, 'all', 0, 'beta', ?)"
+      ).bind(me.user.id, now).run();
+      return jsonRes({ ok: true, already: true, message: '你已领取过内测资格' }, 200, request, env);
+    }
+
+    if (row.used >= row.max_uses) {
+      return jsonRes({ ok: false, error: '内测名额已满（' + row.max_uses + '/' + row.max_uses + '）' }, 409, request, env);
+    }
+
+    /* 先占名额：条件更新，changes=0 说明刚好被抢完 */
+    const upd = await env.DB.prepare(
+      'UPDATE beta_codes SET used = used + 1 WHERE code = ? AND used < max_uses'
+    ).bind(code).run();
+    if (!upd.meta || upd.meta.changes === 0) {
+      return jsonRes({ ok: false, error: '内测名额已满' }, 409, request, env);
+    }
+
+    await env.DB.prepare(
+      'INSERT INTO beta_claims (code, uid, at) VALUES (?, ?, ?)'
+    ).bind(code, me.user.id, now).run();
+
+    await env.DB.prepare(
+      "INSERT OR REPLACE INTO entitlements (uid, sku, exp, source, created_at) VALUES (?, 'all', 0, 'beta', ?)"
+    ).bind(me.user.id, now).run();
+
+    const after = await env.DB.prepare(
+      'SELECT max_uses, used FROM beta_codes WHERE code = ?'
+    ).bind(code).first();
+
+    return jsonRes({
+      ok: true,
+      remaining: Math.max(0, (after.max_uses || 0) - (after.used || 0)),
+      message: '内测资格已激活，永久有效'
+    }, 200, request, env);
+  } catch (e) {
+    return jsonRes({ ok: false, error: '内测表未初始化，请先执行迁移' }, 500, request, env);
+  }
+}
+
 const ROUTES = {
   '/api/auth/register': { POST: apiRegister },
   '/api/auth/verify-email': { POST: apiVerifyEmail },
@@ -903,7 +1024,9 @@ const ROUTES = {
   '/api/sync': { GET: apiSync, PUT: apiSync },
   '/api/download': { GET: apiDownloadStatus, POST: apiDownload },
   '/api/activity': { POST: apiActivity },
-  '/api/admin/stats': { GET: apiAdminStats }
+  '/api/admin/stats': { GET: apiAdminStats },
+  '/api/beta/status': { GET: apiBetaStatus },
+  '/api/beta/redeem': { POST: apiBetaRedeem }
 };
 
 export default {

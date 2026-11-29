@@ -1,5 +1,15 @@
 window.CHANGELOG = [
   {
+    v: 'v1.5.24',
+    date: '2026-11-30',
+    title: '新增 Worker 一键部署脚本',
+    sub: 'api/deploy.ps1 读取本地令牌直接部署，绕开 OAuth 过期问题。',
+    items: [
+      { t: 'new', text: 'api/deploy.ps1：一条命令部署账号/同步接口，令牌存 api/.env（不进仓库）。' },
+      { t: 'fix', text: '同步白名单补 drill，刷题进度已可跨设备同步。' }
+    ]
+  },
+  {
     v: 'v1.5.23',
     date: '2026-11-30',
     title: '刷题进度支持多设备同步',

@@ -59,7 +59,7 @@ a{color:var(--blueD)}
 .hero-cta em{font:400 12px var(--font-kai);font-style:normal;opacity:.8}
 .layout{display:grid;grid-template-columns:278px minmax(0,1fr);gap:26px;
   width:min(1280px,calc(100% - 36px));margin:26px auto 80px;align-items:start;
-  transition:grid-template-columns .34s cubic-bezier(.4,0,.2,1),gap .34s}
+  }
 body.side-collapsed .layout{grid-template-columns:0 minmax(0,1fr);gap:0}
 body.side-collapsed .sidebar{opacity:0;transform:translateX(-18px);pointer-events:none;overflow:hidden}
 .side-inner{width:250px;max-height:calc(100vh - 120px);overflow:auto;
@@ -67,8 +67,7 @@ body.side-collapsed .sidebar{opacity:0;transform:translateX(-18px);pointer-event
 .side-inner::-webkit-scrollbar{width:7px}
 .side-inner::-webkit-scrollbar-thumb{background:#DED3BB;border-radius:99px}
 .sidebar{position:sticky;top:64px;max-height:calc(100vh - 84px);overflow:hidden;
-  will-change:opacity,transform;
-  transition:opacity .24s ease,transform .34s cubic-bezier(.4,0,.2,1),box-shadow .5s ease;
+  transition:box-shadow .4s ease;
   padding:18px 14px 16px;border-radius:16px;
   background:linear-gradient(160deg,rgba(255,255,255,.965),rgba(247,251,254,.93));
   border:1px solid rgba(255,255,255,.92);
@@ -343,14 +342,13 @@ main{min-width:0}
 .side-collapse{width:26px;height:26px;padding:0;border:1px solid var(--line);border-radius:7px;
   background:#fff;color:var(--sub);font:600 14px/1 var(--font-head);cursor:pointer;transition:.18s}
 .side-collapse:hover{border-color:var(--gold);color:var(--blueD);background:#FFFDF6}
-.side-restore{position:fixed;left:18px;bottom:22px;z-index:60;
-  opacity:0;transform:translateY(8px);pointer-events:none;
-  transition:opacity .22s ease,transform .26s cubic-bezier(.4,0,.2,1);
-  padding:8px 13px;border:1px solid var(--line);border-radius:10px;background:rgba(253,251,244,.96);
-  color:var(--blueD);font:600 13px var(--font-head);cursor:pointer;
-  box-shadow:0 8px 22px -12px rgba(62,95,125,.6);backdrop-filter:blur(8px)}
-.side-restore:hover{border-color:var(--gold);background:#fff}
-body.side-collapsed .side-restore{opacity:1;transform:none;pointer-events:auto}
+.side-restore{display:none;align-items:center;gap:5px;margin-left:auto;
+  height:30px;padding:0 11px;border:1px solid var(--line);border-radius:8px;background:#fff;
+  color:var(--blueD);font:600 12.5px var(--font-head);cursor:pointer;transition:.18s}
+.side-restore:hover{border-color:var(--gold);background:#FFFDF6}
+body.side-collapsed .side-restore{display:inline-flex}
+body.side-collapsed .focus-btn{margin-left:8px}
+@media(max-width:760px){ .side-restore span{display:none} .side-restore{padding:0 9px} }
 
 .focus-btn{display:inline-flex;align-items:center;gap:5px;margin-left:auto;
   height:30px;padding:0 11px;border:1px solid var(--line);border-radius:8px;background:#fff;
@@ -386,6 +384,10 @@ body.focus-mode .cat-head{margin-top:8px}
   <a href="index.html">MediLearn</a><span class="sep">/</span>
   <a href="subject.html?s=organ3">器官系统基础IV</a><span class="sep">/</span>
   <span>考前大题速背</span>
+  <button class="side-restore" id="sideRestore" type="button" title="展开目录" aria-label="展开目录">
+    <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    <span>目录</span>
+  </button>
   <button class="focus-btn" id="focusBtn" type="button" aria-label="全屏背诵" title="全屏背诵（Esc 退出）">
     <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
     <span>全屏</span>
@@ -411,7 +413,6 @@ body.focus-mode .cat-head{margin-top:8px}
   </div>
 </div></header>
 
-<button class="side-restore" id="sideRestore" type="button" title="展开目录">☰ 目录</button>
 <button class="focus-exit" id="focusExit" type="button" title="退出全屏（Esc）">⤢ 退出全屏</button>
 
 <div class="layout">

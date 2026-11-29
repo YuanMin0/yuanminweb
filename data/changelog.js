@@ -1,5 +1,16 @@
 window.CHANGELOG = [
   {
+    v: 'v1.4.91',
+    date: '2026-11-29',
+    title: '安卓版 1.1.0：改为独立 WebView 壳',
+    sub: '华为等无 Chrome 设备可直接打开，不再依赖 TWA。',
+    items: [
+      { t: 'new', text: '启动页改为自研 WebView 容器：不依赖 Chrome / Custom Tabs，华为、荣耀等无 Google 服务的机型也能正常打开。' },
+      { t: 'opt', text: '保留站内跳转、返回键回退、外部链接交给系统、文件下载走系统下载器。' },
+      { t: 'opt', text: '版本 1.1.0（versionCode 4），签名不变，可覆盖安装。' }
+    ]
+  },
+  {
     v: 'v1.4.90',
     date: '2026-11-29',
     title: '安卓版 1.0.2：无 Chrome 时改用系统 WebView',

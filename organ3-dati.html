@@ -347,9 +347,9 @@ main{min-width:0}
 /* 左侧悬浮的「展开目录」按钮 */
 .side-fab{position:fixed;left:8px;top:72px;z-index:70;
   display:inline-flex;align-items:center;justify-content:center;
-  width:40px;height:40px;padding:0;border:1px solid var(--line);border-radius:12px;
-  background:rgba(253,251,244,.97);color:var(--blueD);cursor:pointer;
-  box-shadow:0 10px 26px -16px rgba(62,95,125,.75);
+  width:36px;height:36px;padding:0;border:1px solid var(--line);border-radius:11px;
+  background:rgba(253,251,244,.98);color:var(--blueD);cursor:pointer;
+  box-shadow:0 8px 20px -14px rgba(62,95,125,.7);
   opacity:0;transform:translateX(-10px) scale(.9);pointer-events:none;
   transition:opacity .14s ease,transform .18s cubic-bezier(.34,1.4,.64,1),border-color .16s,background .16s}
 .side-fab:hover{border-color:var(--gold);background:#fff;color:var(--blueD);transform:scale(1.06)}
@@ -2375,7 +2375,7 @@ body.focus-mode .cat-head{margin-top:8px}
     if(!fabEl) return;
     var m=document.querySelector('.layout main')||document.querySelector('main');
     if(!m) return;
-    var left=Math.round(m.getBoundingClientRect().left)-46;
+    var left=Math.round(m.getBoundingClientRect().left)-44;
     fabEl.style.left=Math.max(8,left)+'px';
   }
   window.addEventListener('resize',placeFab);

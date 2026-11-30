@@ -65,6 +65,25 @@
     text-decoration:none;font:700 13px var(--font)}
   .hide{display:none!important}
   @media (max-width:560px){ .ad-wrap{padding:18px 14px 60px} .kpi b{font-size:22px} }
+
+  /* 筛选 chips / 工具条 / 表格增强 */
+  .ad-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 2px}
+  .ad-chip{padding:6px 13px;border:1px solid var(--border);border-radius:999px;background:#fff;
+    color:var(--text-2);font:600 12.5px var(--font-head);cursor:pointer;transition:.16s}
+  .ad-chip:hover{border-color:var(--brand);color:var(--brand)}
+  .ad-chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+  .ad-chip b{font-weight:700;opacity:.8;margin-left:4px}
+  .ad-btn{padding:6px 14px;border:1px solid var(--border);border-radius:9px;background:#fff;
+    color:var(--text-2);font:600 12.5px var(--font-head);cursor:pointer}
+  .ad-btn:hover{border-color:var(--brand);color:var(--brand)}
+  #userTbl tbody tr{transition:background .14s}
+  #userTbl tbody tr:hover{background:#F7FAFF}
+  #userTbl th{position:sticky;top:0;background:#fff;z-index:1}
+  .pid{cursor:pointer;border-bottom:1px dashed transparent}
+  .pid:hover{border-bottom-color:var(--brand);color:var(--brand)}
+  .chart .bar{position:relative}
+  .chart .bar b{position:absolute;top:-16px;left:50%;transform:translateX(-50%);
+    font:600 10px var(--font-head);color:var(--text-3)}
 </style>
 </head>
 <body>
@@ -95,6 +114,12 @@
     <div class="panel">
       <h2>全部用户 <span id="uCount" style="color:var(--text-3);font-weight:400;font-size:13px"></span></h2>
       <p class="hint">按注册时间倒序，最多 500 条；「最后活跃」来自每日上报。</p>
+      <div class="ad-tools">
+        <button class="ad-chip on" type="button" data-st="all">全部 <b id="cAll">0</b></button>
+        <button class="ad-chip" type="button" data-st="ok">已验证 <b id="cOk">0</b></button>
+        <button class="ad-chip" type="button" data-st="no">待验证 <b id="cNo">0</b></button>
+        <button class="ad-btn" type="button" id="csvBtn">⇩ 导出 CSV</button>
+      </div>
       <input id="uq" class="ad-search" type="search" placeholder="筛选邮箱 / 昵称 / 账户 ID" autocomplete="off">
       <div style="overflow:auto;margin-top:10px"><table id="userTbl"><thead><tr>
         <th>邮箱</th><th>昵称</th><th>账户 ID</th><th>状态</th><th>注册时间</th><th>最后活跃</th>
@@ -147,12 +172,15 @@
   function renderChart(series) {
     var max = 1;
     series.forEach(function (s) { max = Math.max(max, s.act, s.reg); });
-    var H = 150;
+    var H = 132;
+    /* 平方根缩放：小数值也能看出差别，避免被单日高峰压平 */
+    var sc = function (v) { return v ? Math.max(6, Math.round(H * Math.sqrt(v / max))) : 0; };
     document.getElementById('chart').innerHTML = series.map(function (s) {
-      var ha = Math.round(H * s.act / max), hr = Math.round(H * s.reg / max);
+      var ha = sc(s.act), hr = sc(s.reg);
       return '<div class="bar" title="' + s.d + '　活跃 ' + s.act + ' · 注册 ' + s.reg + '">' +
-        '<u style="height:' + Math.max(hr, s.reg ? 3 : 0) + 'px"></u>' +
-        '<i style="height:' + Math.max(ha, s.act ? 3 : 0) + 'px"></i>' +
+        (s.act ? '<b>' + s.act + '</b>' : '') +
+        '<u style="height:' + hr + 'px"></u>' +
+        '<i style="height:' + ha + 'px"></i>' +
       '</div>';
     }).join('');
     document.getElementById('axis').innerHTML = series.map(function (s) {
@@ -164,11 +192,12 @@
   function renderUsers(list) {
     var tb = document.querySelector('#userTbl tbody');
     document.getElementById('uCount').textContent = '共 ' + list.length + ' 位';
+    counts();
     tb.innerHTML = list.length
       ? list.map(function (u) {
           return '<tr><td class="mail">' + WB.esc(u.email) + '</td>' +
             '<td>' + WB.esc(u.nickname || '—') + '</td>' +
-            '<td class="mail">' + WB.esc(u.public_id || '—') + '</td>' +
+            '<td class="mail"><span class="pid" data-copy="' + WB.esc(u.public_id || '') + '" title="点击复制">' + WB.esc(u.public_id || '—') + '</span></td>' +
             '<td class="' + (u.email_verified ? 'tag-ok' : 'tag-no') + '">' + (u.email_verified ? '已验证' : '待验证') + '</td>' +
             '<td>' + fmt(u.created_at) + '</td>' +
             '<td>' + (u.last_day || '—') + '</td></tr>';
@@ -176,14 +205,44 @@
       : '<tr><td colspan="6" style="color:var(--text-3)">暂无数据</td></tr>';
   }
 
-  function applyFilter() {
+  var ST = 'all';
+
+  function currentList() {
     var q = (document.getElementById('uq').value || '').trim().toLowerCase();
-    if (!q) return renderUsers(ALL);
-    renderUsers(ALL.filter(function (u) {
+    return ALL.filter(function (u) {
+      if (ST === 'ok' && !u.email_verified) return false;
+      if (ST === 'no' && u.email_verified) return false;
+      if (!q) return true;
       return String(u.email || '').toLowerCase().indexOf(q) > -1 ||
         String(u.nickname || '').toLowerCase().indexOf(q) > -1 ||
         String(u.public_id || '').toLowerCase().indexOf(q) > -1;
-    }));
+    });
+  }
+
+  function applyFilter() { renderUsers(currentList()); }
+
+  function counts() {
+    var ok = 0;
+    ALL.forEach(function (u) { if (u.email_verified) ok++; });
+    var el = function (id, v) { var n = document.getElementById(id); if (n) n.textContent = v; };
+    el('cAll', ALL.length); el('cOk', ok); el('cNo', ALL.length - ok);
+  }
+
+  /* CSV 导出（当前筛选结果） */
+  function exportCsv() {
+    var rows = [['账户ID', '邮箱', '昵称', '状态', '注册时间', '最后活跃']];
+    currentList().forEach(function (u) {
+      rows.push([u.public_id || '', u.email || '', u.nickname || '',
+        u.email_verified ? '已验证' : '待验证', fmt(u.created_at), u.last_day || '']);
+    });
+    var csv = '\ufeff' + rows.map(function (r) {
+      return r.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(',');
+    }).join('\r\n');
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'medilearn-users-' + new Date().toISOString().slice(0, 10) + '.csv';
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
   }
 
   function load() {
@@ -213,6 +272,31 @@
 
   document.getElementById('refresh').addEventListener('click', load);
   document.getElementById('uq').addEventListener('input', applyFilter);
+
+  /* 状态筛选 */
+  document.querySelectorAll('.ad-chip').forEach(function (c) {
+    c.addEventListener('click', function () {
+      document.querySelectorAll('.ad-chip').forEach(function (x) { x.classList.remove('on'); });
+      c.classList.add('on');
+      ST = c.getAttribute('data-st') || 'all';
+      applyFilter();
+    });
+  });
+
+  /* 导出 CSV */
+  var csvBtn = document.getElementById('csvBtn');
+  if (csvBtn) csvBtn.addEventListener('click', exportCsv);
+
+  /* 点击账户 ID 复制 */
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest ? e.target.closest('.pid') : null;
+    if (!el) return;
+    var v = el.getAttribute('data-copy') || '';
+    if (!v) return;
+    if (navigator.clipboard) navigator.clipboard.writeText(v).then(function () {
+      if (WB.toast) WB.toast('已复制账户 ID ' + v);
+    });
+  });
 
   fetch('/api/auth/me', { credentials: 'include', cache: 'no-store' })
     .then(function (r) { return r.json(); })

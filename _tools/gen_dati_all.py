@@ -112,15 +112,17 @@ def gen_one(sid, meta, tpl):
     groups, all_ch = [], []
     for idx, ch in enumerate(data['chapters'], 1):
         title = clean(ch.get('title', ''))
-        m = re.match(r'^第([0-9一二三四五六七八九十]+)章[\s:：]*(.*)$', title)
+        m = re.match(r'^第([0-9一二三四五六七八九十]+)([讲章节课])[\s:：]*(.*)$', title)
         if m:
-            no, cname = cn2int(m.group(1)) or idx, (m.group(2) or title)
+            cname = m.group(3) or title
+            label = title                      # 数据里已有编号，原样用
         else:
-            no, cname = idx, title
+            cname = title
+            label = '第%d章 %s' % (idx, title)
         items = [q for k in ch.get('knowledge', []) for q in k.get('quiz', []) if q['type'] in TYPE_CN]
-        all_ch.append((no, cname, len(items)))
+        all_ch.append((idx, label, len(items)))
         if items:
-            groups.append((no, cname, items))
+            groups.append((idx, label, items))
 
     if not groups:
         return None
@@ -153,10 +155,10 @@ def gen_one(sid, meta, tpl):
 
     def nav_item(no, cname, n):
         if n:
-            return ('<a class="nav-cat" href="#cat-c%d" data-cat="c%d" title="第%d章 %s"><i class="nc-ico" aria-hidden="true">%d</i><span>第%d章 %s</span><em>%d</em></a>'
-                    % (no, no, no, esc(cname), no, no, esc(cname), n))
-        return ('<span class="nav-cat nav-off" title="第%d章 %s：暂无主观题"><i class="nc-ico" aria-hidden="true">%d</i><span>第%d章 %s</span><em>—</em></span>'
-                % (no, esc(cname), no, no, esc(cname)))
+            return ('<a class="nav-cat" href="#cat-c%d" data-cat="c%d" title="%s"><i class="nc-ico" aria-hidden="true">%d</i><span>%s</span><em>%d</em></a>'
+                    % (no, no, esc(cname), no, esc(cname), n))
+        return ('<span class="nav-cat nav-off" title="%s：暂无主观题"><i class="nc-ico" aria-hidden="true">%d</i><span>%s</span><em>—</em></span>'
+                % (esc(cname), no, esc(cname)))
     nav = ''.join(nav_item(no, cname, n) for no, cname, n in all_ch)
 
     sidebar = '''<aside class="sidebar"><div class="side-inner">
@@ -176,7 +178,7 @@ def gen_one(sid, meta, tpl):
   <p style="margin:14px 6px 0;font:12px/1.7 var(--font-kai);color:var(--sub)">灰显章节以选择题为主，暂无主观题。</p>
 </div></aside>''' % {'nav': nav}
 
-    span = '、'.join('第%d章 %d 条' % (no, len(items)) for no, _, items in groups)
+    span = '、'.join('%s %d 条' % (label, len(items)) for _, label, items in groups)
     brief = '''<section class="exam-brief" id="exam">
     <div class="eb-head"><span class="eb-icon" aria-hidden="true">📋</span><h2>怎么用这一页</h2>
       <span class="eb-src">来源：2026 秋课件 + 题库主观题</span></div>
@@ -193,11 +195,11 @@ def gen_one(sid, meta, tpl):
         cards = ''.join(card('c%d-%02d' % (no, i), 'c%d' % no, q) for i, q in enumerate(items, 1))
         secs.append('''<section class="cat" id="cat-c%d">
   <header class="cat-head">
-    <div><p class="cat-en"></p><h2>第%d章 %s</h2></div>
+    <div><p class="cat-en"></p><h2>%s</h2></div>
     <p class="cat-desc">共 %d 条主观题：名解 %d · 简答 %d · 论述 %d。</p>
   </header>
   %s
-</section>''' % (no, no, esc(cname), len(items),
+</section>''' % (no, esc(cname), len(items),
                  sum(1 for q in items if q['type'] == 'term'),
                  sum(1 for q in items if q['type'] == 'short'),
                  sum(1 for q in items if q['type'] == 'essay'), cards))

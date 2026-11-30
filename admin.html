@@ -112,8 +112,20 @@
       <h2>近 14 天：注册与活跃</h2>
       <p class="hint">蓝柱 = 当日活跃人数（去重），橙柱 = 当日新注册。活跃自本功能上线起记录。</p>
       <div class="legend"><span><i class="a"></i>活跃</span><span><i class="b"></i>注册</span></div>
+      <p id="chartSum" style="margin:6px 0 10px;color:var(--text-2);font-size:13px"></p>
       <div class="chart" id="chart"></div>
       <div class="axis" id="axis"></div>
+    </div>
+
+    <div class="panel" style="margin-bottom:18px">
+      <h2 style="margin-bottom:12px">快捷入口</h2>
+      <div style="display:flex;flex-wrap:wrap;gap:10px">
+        <a class="ad-btn" href="bank.html" style="text-decoration:none">📚 题库总览</a>
+        <a class="ad-btn" href="subjects.html" style="text-decoration:none">🧭 科目管理</a>
+        <a class="ad-btn" href="materials.html" style="text-decoration:none">🗂 资料库</a>
+        <a class="ad-btn" href="stats.html" style="text-decoration:none">📈 学习统计</a>
+        <a class="ad-btn" href="https://dash.cloudflare.com" target="_blank" rel="noopener" style="text-decoration:none">☁ Cloudflare</a>
+      </div>
     </div>
 
     <div class="panel">
@@ -188,6 +200,10 @@
         '<i style="height:' + ha + 'px"></i>' +
       '</div>';
     }).join('');
+    var sumReg = 0, sumAct = 0;
+    series.forEach(function (s) { sumReg += s.reg; sumAct += s.act; });
+    var sumEl = document.getElementById('chartSum');
+    if (sumEl) sumEl.textContent = '近 14 天：注册 ' + sumReg + ' 人 · 活跃 ' + sumAct + ' 人次';
     document.getElementById('axis').innerHTML = series.map(function (s) {
       return '<span>' + s.d.slice(5) + '</span>';
     }).join('');

@@ -356,7 +356,8 @@ async function apiRegister(request, env) {
       "UPDATE users SET pass_hash = ?, nickname = COALESCE(NULLIF(?, ''), nickname), updated_at = ? WHERE id = ?"
     ).bind(passHash, nickname, now, exist.id).run();
   } else {
-    const pid = await nextPublicId(env);
+    const _admins = String(env.ADMIN_EMAILS || ADMIN_DEFAULT).split(',').map((x) => normEmail(x));
+    const pid = _admins.indexOf(email) > -1 ? 'superadmin' : await nextPublicId(env);
     await env.DB.prepare(
       'INSERT INTO users (id, email, pass_hash, email_verified, nickname, public_id, created_at) VALUES (?, ?, ?, 0, ?, ?, ?)'
     ).bind('u_' + randHex(12), email, passHash,
@@ -816,16 +817,34 @@ async function apiActivity(request, env) {
 
 /* 账户 ID：按注册时间顺序，从 100001 起顺序编号 */
 async function ensurePublicIds(env) {
+  const admins = String(env.ADMIN_EMAILS || ADMIN_DEFAULT)
+    .split(',').map((x) => normEmail(x)).filter(Boolean);
+
+  /* 超级管理员固定显示 superadmin */
+  const stmts = [];
+  for (const mail of admins) {
+    stmts.push(env.DB.prepare(
+      "UPDATE users SET public_id = 'superadmin' WHERE email = ? AND (public_id IS NULL OR public_id <> 'superadmin')"
+    ).bind(mail));
+  }
+  if (stmts.length) await env.DB.batch(stmts);
+
   const miss = await env.DB.prepare(
     "SELECT COUNT(*) AS n FROM users WHERE public_id IS NULL OR public_id = ''"
   ).first();
-  if (!miss || !miss.n) return 0;
-  const rows = await env.DB.prepare('SELECT id FROM users ORDER BY created_at ASC, id ASC').all();
+  if (!miss || !miss.n) return stmts.length;
+
+  const rows = await env.DB.prepare(
+    'SELECT id, email FROM users ORDER BY created_at ASC, id ASC'
+  ).all();
   const list = (rows && rows.results) || [];
-  const stmts = list.map((u, i) =>
-    env.DB.prepare('UPDATE users SET public_id = ? WHERE id = ?').bind(String(100001 + i), u.id));
-  if (stmts.length) await env.DB.batch(stmts);
-  return stmts.length;
+  const rest = list.filter((u) => admins.indexOf(normEmail(u.email)) === -1);
+
+  const more = rest.map((u, i) =>
+    env.DB.prepare('UPDATE users SET public_id = ? WHERE id = ?')
+      .bind(String(100001 + i), u.id));
+  if (more.length) await env.DB.batch(more);
+  return stmts.length + more.length;
 }
 
 async function nextPublicId(env) {

@@ -8,7 +8,7 @@
    缓存版本号跟随发布版本，升级后旧缓存自动清理。
    ========================================================================== */
 
-const VERSION = 'v1.5.34';
+const VERSION = 'v1.5.35';
 const CACHE = 'medilearn-' + VERSION;
 const OFFLINE = '/offline';   // 线上无扩展名地址
 
@@ -61,6 +61,14 @@ self.addEventListener('fetch', (e) => {
 
   const url = new URL(req.url);
   if (!isSameOrigin(url.href)) return;            /* 跨域交给浏览器 */
+
+  /* 页面导航：始终走网络，避免 HTML 被旧缓存顶住 */
+  if (req.mode === 'navigate') {
+    e.respondWith(fetch(req).catch(function () {
+      return caches.match(req).then(function (hit) { return hit || Response.error(); });
+    }));
+    return;
+  }
 
   /* 1) 页面导航 */
   if (req.mode === 'navigate') {

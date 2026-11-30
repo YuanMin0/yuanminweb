@@ -4,6 +4,7 @@
 <title>器官系统基础IV | 考前速记</title>
 <meta name="description" content="器官系统基础IV | 考前速记：MediLearn 医学学习站资料，支持在线阅读、检索与原文下载，配套知识点与练习题。">
 <script src="../js/auth.js"></script><script>if(window.WB&&WB.auth)WB.auth.guard();</script><style>
+    @property --sbw { syntax:'<length>'; inherits:false; initial-value:300px; }
     :root {
       --navy:#5C7A10; --navy-deep:#3D4F08; --blue:#E91379; --blue-soft:#FDE9F2;
       --gray-050:#FBF7E4; --gray-100:#F5EFD2; --gray-200:#E4DDB6; --gray-500:#5E6440;
@@ -28,7 +29,7 @@
     .hero p { max-width:850px; margin:16px 0 0; color:#F2F8E0; }
     .hero-meta { display:flex; flex-wrap:wrap; gap:12px 26px; margin-top:22px; color:#D6E7B4; font:16px var(--font-kai); }
     .mobile-nav { display:none; }
-    .layout { display:grid; grid-template-columns:minmax(266px,300px) minmax(0,1fr); gap:28px; width:min(1440px,calc(100% - 40px)); margin:28px auto 70px; align-items:start; }
+    .layout { display:grid; grid-template-columns:var(--sbw,300px) minmax(0,1fr); gap:28px; width:min(1440px,calc(100% - 40px)); margin:28px auto 70px; align-items:start; }
     .sidebar { position:sticky; top:18px; max-height:calc(100vh - 36px); overflow:auto; padding:18px 14px; background:rgba(255,255,255,.88); border:1px solid rgba(220,229,225,.9); border-radius:10px; box-shadow:var(--shadow); backdrop-filter:blur(22px); }
     .sidebar-title { margin:0 0 12px; padding:0 8px 11px; border-bottom:1px solid var(--gray-200); font:700 16px var(--font-heading); }
     .nav-group { margin-bottom:12px; }
@@ -979,7 +980,7 @@ main p, main li, main td, main th, main dd, main dt,
 
   .layout {
     width:min(1332px,calc(100% - 2 * var(--gutter)));
-    grid-template-columns:minmax(252px,274px) minmax(0,1fr);
+    grid-template-columns:var(--sbw,274px) minmax(0,1fr);
     gap:clamp(20px,3.2vw,48px); margin:clamp(22px,3.9vw,52px) auto 64px;
   }
   .sidebar, .sidebar:hover {
@@ -1557,8 +1558,8 @@ main p, main li, main td, main th, main dd, main dt,
 .side-fab:hover{border-color:var(--gold)}
 body.side-collapsed .side-fab{display:flex}
 
-.layout{transition:grid-template-columns .36s cubic-bezier(.22,.61,.36,1),gap .36s}
-body.side-collapsed .layout{grid-template-columns:0 minmax(0,1fr)!important;gap:0!important}
+.layout{transition:--sbw .36s cubic-bezier(.22,.61,.36,1),gap .36s cubic-bezier(.22,.61,.36,1)}
+body.side-collapsed .layout{--sbw:0px!important;gap:0!important}
 /* 收起目录后正文变宽：行宽跟着放宽，避免右侧大片留白 */
 body.side-collapsed{--measure:68em}
 body.side-collapsed .knowledge-content > p,

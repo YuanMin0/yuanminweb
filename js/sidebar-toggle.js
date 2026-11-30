@@ -62,6 +62,8 @@
       btn.style.display = 'inline-block';
     }
 
+    var handle = document.querySelector('.side-handle');
+
     function apply(collapsed) {
       root.classList.toggle('sb-collapsed', collapsed);
       if (btn.classList.contains('dn-toggle')) {
@@ -81,8 +83,24 @@
     apply(init);
 
     btn.addEventListener('click', function () {
+      if (handle) { handle.click(); syncFromHandle(); return; }
       apply(!root.classList.contains('sb-collapsed'));
     });
+
+    /* 页面自带拉手时，按钮文案跟随它的状态 */
+    function syncFromHandle() {
+      var collapsed = document.body.classList.contains('side-collapsed');
+      if (btn.classList.contains('dn-toggle')) {
+        btn.textContent = collapsed ? '☰ 展开目录' : '☰ 收起目录';
+      }
+      btn.setAttribute('aria-expanded', String(!collapsed));
+    }
+    if (handle) {
+      syncFromHandle();
+      document.body.addEventListener('click', function (e) {
+        if (e.target.closest && e.target.closest('.side-handle')) setTimeout(syncFromHandle, 30);
+      });
+    }
 
     document.addEventListener('keydown', function (e) {
       if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;

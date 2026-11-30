@@ -1,5 +1,16 @@
 window.CHANGELOG = [
   {
+    v: 'v1.5.37',
+    date: '2026-12-01',
+    title: '后台：内容健康检查接入审查脚本',
+    sub: '一键汇总 HTML 结构、题库计数、重复题、死链、元信息五项检查。',
+    items: [
+      { t: 'new', text: '新增 _tools/gen_health.py，跑完审查脚本后生成 data/audit-latest.json。' },
+      { t: 'new', text: '后台「内容健康检查」按 通过/注意/需处理 三色展示，并给出处理提示。' },
+      { t: 'fix', text: '顺带修掉后台快捷入口里指向不存在页面 stats.html 的死链。' }
+    ]
+  },
+  {
     v: 'v1.5.36',
     date: '2026-12-01',
     title: '后台：质量看板、同步总览、登录历史、公告、封禁、导出',

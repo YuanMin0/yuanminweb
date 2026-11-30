@@ -123,7 +123,7 @@
         <a class="ad-btn" href="bank.html" style="text-decoration:none">📚 题库总览</a>
         <a class="ad-btn" href="subjects.html" style="text-decoration:none">🧭 科目管理</a>
         <a class="ad-btn" href="materials.html" style="text-decoration:none">🗂 资料库</a>
-        <a class="ad-btn" href="stats.html" style="text-decoration:none">📈 学习统计</a>
+        <a class="ad-btn" href="drill.html" style="text-decoration:none">📈 刷题页</a>
         <a class="ad-btn" href="https://dash.cloudflare.com" target="_blank" rel="noopener" style="text-decoration:none">☁ Cloudflare</a>
       </div>
     </div>
@@ -381,6 +381,30 @@
     });
   }
 
+
+  /* ---------- 内容健康检查 ---------- */
+  function renderHealth() {
+    var box = document.getElementById('healthBox');
+    if (!box) return;
+    fetch('data/audit-latest.json', { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var map = { ok: ['#E8F5E9', '#2E7D32', '通过'], warn: ['#FFF6E5', '#8A5A00', '注意'], bad: ['#FDECEA', '#B3261E', '需处理'] };
+        box.innerHTML = '<div class="hint" style="margin-bottom:8px">最近检测：' + WB.esc(j.ts || '') + '</div>' +
+          (j.checks || []).map(function (c) {
+            var m = map[c.level] || map.warn;
+            return '<div style="display:flex;gap:12px;align-items:flex-start;padding:9px 12px;border-radius:9px;' +
+              'background:' + m[0] + ';margin-bottom:8px">' +
+              '<span style="flex:none;font:700 11.5px var(--font-head);color:' + m[1] + ';border:1px solid ' + m[1] + ';' +
+              'border-radius:5px;padding:1px 7px;margin-top:2px">' + m[2] + '</span>' +
+              '<span style="flex:1"><b>' + WB.esc(c.name) + '</b>　' + WB.esc(c.value) +
+              (c.note ? '<div class="hint" style="margin-top:2px">' + WB.esc(c.note) + '</div>' : '') +
+              '</span></div>';
+          }).join('');
+      })
+      .catch(function () { box.innerHTML = '<p class="hint">尚未生成检测结果，运行 _tools/gen_health.py</p>'; });
+  }
+
   function bindExtras() {
     var save = document.getElementById('annSave');
     var clear = document.getElementById('annClear');
@@ -553,6 +577,7 @@
     var eq = document.getElementById('expQ'); if (eq) eq.addEventListener('click', exportQ);
     var ej = document.getElementById('expJson'); if (ej) ej.addEventListener('click', exportJson);
   bindExtras();
+  renderHealth();
     })
     .catch(function () { showGate('网络异常', '请稍后重试。', { href: 'index.html', text: '返回首页' }); });
 })();

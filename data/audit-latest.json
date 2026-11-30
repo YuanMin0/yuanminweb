@@ -1,0 +1,59 @@
+{
+ "ts": "2026-11-30 23:49",
+ "ok": false,
+ "checks": [
+  {
+   "name": "HTML 结构",
+   "tool": "audit_r1_html",
+   "ok": false,
+   "value": "51 个文件 / 51 处问题",
+   "detail": [
+    "doc/bigdata/大数据总结.html",
+    "doc/diagnostics/体格检查实践考核-提问by-lx.html",
+    "doc/diagnostics/诊断学001.html",
+    "doc/diagnostics/诊断学002.html",
+    "doc/diagnostics/诊断学003.html",
+    "doc/diagnostics/诊断学004.html",
+    "doc/diagnostics/诊断学005.html",
+    "doc/diagnostics/诊断学006.html"
+   ],
+   "level": "warn",
+   "note": "多为生成页里的空链接占位，不影响阅读"
+  },
+  {
+   "name": "题库计数",
+   "tool": "audit_r2_count",
+   "ok": false,
+   "value": "题 3912 / 选择 2763 / 科目 50",
+   "detail": [
+    "huanjingweisheng"
+   ],
+   "level": "warn",
+   "note": "环境与职业卫生为独立题库页，不参与统一计数"
+  },
+  {
+   "name": "重复题目",
+   "tool": "audit_r2_dup",
+   "ok": true,
+   "value": "0 组重复",
+   "detail": [],
+   "level": "ok"
+  },
+  {
+   "name": "站内链接",
+   "tool": "audit_r3_assets",
+   "ok": true,
+   "value": "死链 0 个",
+   "detail": [],
+   "level": "ok"
+  },
+  {
+   "name": "页面元信息",
+   "tool": "audit_r3_meta",
+   "ok": true,
+   "value": "页面 171 · 缺描述 0 · 缺 h1 0",
+   "detail": [],
+   "level": "ok"
+  }
+ ]
+}

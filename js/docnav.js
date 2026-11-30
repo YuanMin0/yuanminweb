@@ -38,6 +38,8 @@
 + 'padding:calc(env(safe-area-inset-top,0px) + 9px) 18px 9px;'
 + 'display:flex;align-items:center;gap:8px;flex-wrap:wrap}'
     + '.docnav.hide{transform:translateY(-100%);box-shadow:none}'
+    + 'html{scroll-padding-top:calc(var(--dn-h,52px) + 8px)}'
+    + '.sidebar{top:calc(var(--dn-h,52px) + 10px)!important}'
 + '.docnav a{color:inherit;text-decoration:none;transition:color .16s}'
     + '.docnav a:hover{color:var(--dn-accent,#2563EB)}'
     + '.docnav .dn-logo{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:#2E2A24}'
@@ -101,6 +103,15 @@
   bar.innerHTML = '<div class="docnav-in">' + crumbs + '<nav class="dn-nav">' + links + back + '</nav></div>';
 
   document.body.insertBefore(bar, document.body.firstChild);
+
+  /* 记录导航条实际高度，供侧栏吸附与锚点定位使用 */
+  function setNavHeight() {
+    var h = Math.round(bar.getBoundingClientRect().height) || 52;
+    document.documentElement.style.setProperty('--dn-h', h + 'px');
+  }
+  setNavHeight();
+  window.addEventListener('resize', setNavHeight);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(setNavHeight);
 
   var qEl = bar.querySelector('[data-dn-q]');
   if (qEl) {

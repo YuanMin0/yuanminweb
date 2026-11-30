@@ -107,4 +107,30 @@
       if (e.key === '[') { e.preventDefault(); apply(!root.classList.contains('sb-collapsed')); }
     });
   });
+
+    /* 回到顶部：所有速记页统一，自带样式不依赖页面 CSS */
+    (function () {
+      if (document.getElementById('sbToTop')) return;
+      var b = document.createElement('button');
+      b.id = 'sbToTop';
+      b.type = 'button';
+      b.setAttribute('aria-label', '回到顶部');
+      b.title = '回到顶部';
+      b.textContent = '↑';
+      b.style.cssText = 'position:fixed;right:22px;bottom:22px;z-index:900;width:48px;height:48px;' +
+        'border:0;border-radius:50%;cursor:pointer;color:#fff;font:700 18px/1 system-ui;' +
+        'background:linear-gradient(150deg,#7A9C16,#E91379);' +
+        'box-shadow:0 14px 30px -12px rgba(61,79,8,.65);opacity:0;transform:translateY(12px);' +
+        'pointer-events:none;transition:opacity .28s ease,transform .32s cubic-bezier(.22,1,.36,1)';
+      document.body.appendChild(b);
+      function upd() {
+        var on = window.scrollY > 420;
+        b.style.opacity = on ? '1' : '0';
+        b.style.transform = on ? 'none' : 'translateY(12px)';
+        b.style.pointerEvents = on ? 'auto' : 'none';
+      }
+      b.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+      window.addEventListener('scroll', upd, { passive: true });
+      upd();
+    })();
 })();

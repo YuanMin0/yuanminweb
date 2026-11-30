@@ -317,6 +317,12 @@ main{min-width:0}
 .qcard.old .qid{background:#EFE9F4;color:#5D4A73}
 .old-tag{display:inline-block;padding:1px 7px;border-radius:5px;background:#EFE9F4;color:#5D4A73;
   border:1px solid #D5C6E6;font:700 11px var(--font-head);vertical-align:middle}
+
+/* 打印导出：题目标题统一红色，便于与正文区分 */
+@media print{
+  .qcard h3, .qhead h3, .cat-head h2, .chapter-header h2 { color:#C0392B !important; }
+  .qcard .qid, .qcard .qtype { color:#C0392B !important; }
+}
 </style>
 <style id="print-css">
 @media print{

@@ -425,6 +425,18 @@ body.focus-mode .cat-head{margin-top:8px}
 .focus-btn{margin-left:10px}
 @media(max-width:900px){ .topbar-nav{display:none} }
 
+/* 打印导出：题目标题统一红色，便于与正文区分 */
+@media print{
+  .qcard h3, .qhead h3, .cat-head h2, .chapter-header h2 { color:#C0392B !important; }
+  .qcard .qid, .qcard .qtype { color:#C0392B !important; }
+}
+
+/* 打印导出：题目标题统一红色，便于与正文区分 */
+@media print{
+  .qcard h3, .qhead h3, .cat-head h2, .chapter-header h2 { color:#C0392B !important; }
+  .qcard .qid, .qcard .qtype { color:#C0392B !important; }
+}
+
 /* ===== 打印：封面 / 水印 / 来源页脚 ===== */
 .pdf-cover,.pdf-wm,.pdf-src{display:none}
 @media print{
@@ -491,7 +503,7 @@ body.focus-mode .cat-head{margin-top:8px}
   <h1>考前大题速背</h1>
   <p class="lede">按 <b>8 章</b> 编排，只收主观题：<b>名词解释</b>给完整版与简化版，<b>简答</b>按点作答，<b>论述</b>补案例与答题提示。每条标注课件来源与考频，可直接背、按条核对。</p>
   <div class="hero-meta">
-    <span><b>66</b> 条</span><span>名解 <b>33</b></span><span>简答 <b>26</b></span><span>论述 <b>7</b></span><span>覆盖 <b>6</b> 章</span>
+    <span><b>66</b> 条</span><span>名解 <b>33</b></span><span>简答 <b>26</b></span><span>论述 <b>7</b></span><span>大题 <b>6</b> / 10 章</span>
   </div>
   <div class="hero-ctas">
     <a class="hero-cta" href="mn/ertong.html">📖 考前速记<em>知识点版</em></a>
@@ -514,7 +526,7 @@ body.focus-mode .cat-head{margin-top:8px}
   </div>
   <input class="side-search" id="sideQ" type="search" placeholder="搜索题目 / 关键词…" aria-label="搜索题目">
   <p id="searchHint" style="margin:-4px 0 8px;font:12px var(--font-kai);color:var(--sub)"></p>
-  <a class="nav-cat" href="#cat-c4" data-cat="c4" title="第4章 青春期生长发育"><i class="nc-ico" aria-hidden="true">4</i><span>第4章 青春期生长发育</span><em>13</em></a><a class="nav-cat" href="#cat-c6" data-cat="c6" title="第6章 生长发育影响因素"><i class="nc-ico" aria-hidden="true">6</i><span>第6章 生长发育影响因素</span><em>10</em></a><a class="nav-cat" href="#cat-c7" data-cat="c7" title="第7章 儿童少年健康状况"><i class="nc-ico" aria-hidden="true">7</i><span>第7章 儿童少年健康状况</span><em>10</em></a><a class="nav-cat" href="#cat-c8" data-cat="c8" title="第8章 儿童少年心理卫生问题"><i class="nc-ico" aria-hidden="true">8</i><span>第8章 儿童少年心理卫生问题</span><em>13</em></a><a class="nav-cat" href="#cat-c9" data-cat="c9" title="第9章 青少年健康危险行为"><i class="nc-ico" aria-hidden="true">9</i><span>第9章 青少年健康危险行为</span><em>9</em></a><a class="nav-cat" href="#cat-c10" data-cat="c10" title="第10章 教学卫生和学校卫生服务"><i class="nc-ico" aria-hidden="true">10</i><span>第10章 教学卫生和学校卫生服务</span><em>11</em></a>
+  <span class="nav-cat nav-off" title="第1章 绪论：儿童少年卫生学：以选择题为主，无大题"><i class="nc-ico" aria-hidden="true">1</i><span>第1章 绪论：儿童少年卫生学</span><em>—</em></span><span class="nav-cat nav-off" title="第2章 儿童少年生长发育：以选择题为主，无大题"><i class="nc-ico" aria-hidden="true">2</i><span>第2章 儿童少年生长发育</span><em>—</em></span><span class="nav-cat nav-off" title="第3章 讨论课：以选择题为主，无大题"><i class="nc-ico" aria-hidden="true">3</i><span>第3章 讨论课</span><em>—</em></span><a class="nav-cat" href="#cat-c4" data-cat="c4" title="第4章 青春期生长发育"><i class="nc-ico" aria-hidden="true">4</i><span>第4章 青春期生长发育</span><em>13</em></a><span class="nav-cat nav-off" title="第5章 讨论课：以选择题为主，无大题"><i class="nc-ico" aria-hidden="true">5</i><span>第5章 讨论课</span><em>—</em></span><a class="nav-cat" href="#cat-c6" data-cat="c6" title="第6章 生长发育影响因素"><i class="nc-ico" aria-hidden="true">6</i><span>第6章 生长发育影响因素</span><em>10</em></a><a class="nav-cat" href="#cat-c7" data-cat="c7" title="第7章 儿童少年健康状况"><i class="nc-ico" aria-hidden="true">7</i><span>第7章 儿童少年健康状况</span><em>10</em></a><a class="nav-cat" href="#cat-c8" data-cat="c8" title="第8章 儿童少年心理卫生问题"><i class="nc-ico" aria-hidden="true">8</i><span>第8章 儿童少年心理卫生问题</span><em>13</em></a><a class="nav-cat" href="#cat-c9" data-cat="c9" title="第9章 青少年健康危险行为"><i class="nc-ico" aria-hidden="true">9</i><span>第9章 青少年健康危险行为</span><em>9</em></a><a class="nav-cat" href="#cat-c10" data-cat="c10" title="第10章 教学卫生和学校卫生服务"><i class="nc-ico" aria-hidden="true">10</i><span>第10章 教学卫生和学校卫生服务</span><em>11</em></a>
   <div class="nav-legend">
     <div><i style="background:#C0554A"></i>高频</div>
     <div><i style="background:#D9A75E"></i>中频</div>

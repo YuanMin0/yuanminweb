@@ -424,6 +424,12 @@ body.focus-mode .cat-head{margin-top:8px}
 .topbar-nav a:hover{color:var(--blueD);background:rgba(91,132,168,.10)}
 .focus-btn{margin-left:10px}
 @media(max-width:900px){ .topbar-nav{display:none} }
+
+/* 打印导出：题目标题统一红色，便于与正文区分 */
+@media print{
+  .qcard h3, .qhead h3, .cat-head h2, .chapter-header h2 { color:#C0392B !important; }
+  .qcard .qid, .qcard .qtype { color:#C0392B !important; }
+}
 </style>
 </head>
 <body>

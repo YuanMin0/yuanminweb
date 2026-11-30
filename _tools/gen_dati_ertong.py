@@ -75,15 +75,20 @@ def card(cid, cat, q):
 
 def main():
     j = load()
-    groups = []
+    groups, all_ch = [], []
     for ch in j['chapters']:
         items = [q for k in ch['knowledge'] for q in k.get('quiz', []) if q['type'] in TYPE_CN]
-        if not items:
-            continue
         m = re.match(r'第(\d+)章\s*(.*)', ch['title'])
         no = int(m.group(1)) if m else 0
         name = m.group(2) if m else ch['title']
-        groups.append((no, name, items))
+        all_ch.append((no, name, len(items)))
+        if items:
+            groups.append((no, name, items))
+    have = {x[0] for x in all_ch}
+    for _no in (3, 5):
+        if _no not in have:
+            all_ch.append((_no, '讨论课', 0))
+    all_ch.sort(key=lambda x: x[0])
 
     total = sum(len(g[2]) for g in groups)
     cnt = {t: sum(1 for g in groups for q in g[2] if q['type'] == t) for t in TYPE_CN}
@@ -95,7 +100,7 @@ def main():
   <h1>考前大题速背</h1>
   <p class="lede">按 <b>8 章</b> 编排，只收主观题：<b>名词解释</b>给完整版与简化版，<b>简答</b>按点作答，<b>论述</b>补案例与答题提示。每条标注课件来源与考频，可直接背、按条核对。</p>
   <div class="hero-meta">
-    <span><b>%(total)d</b> 条</span><span>名解 <b>%(term)d</b></span><span>简答 <b>%(short)d</b></span><span>论述 <b>%(essay)d</b></span><span>覆盖 <b>%(ch)d</b> 章</span>
+    <span><b>%(total)d</b> 条</span><span>名解 <b>%(term)d</b></span><span>简答 <b>%(short)d</b></span><span>论述 <b>%(essay)d</b></span><span>大题 <b>%(ch)d</b> / %(allch)d 章</span>
   </div>
   <div class="hero-ctas">
     <a class="hero-cta" href="mn/ertong.html">📖 考前速记<em>知识点版</em></a>
@@ -105,14 +110,16 @@ def main():
   </div>
 </div></header>''' % {
         'total': total, 'term': cnt['term'], 'short': cnt['short'],
-        'essay': cnt['essay'], 'ch': len(groups),
+        'essay': cnt['essay'], 'ch': len(groups), 'allch': len(all_ch),
     }
 
-    nav = ''.join(
-        '<a class="nav-cat" href="#cat-c%d" data-cat="c%d" title="第%d章 %s"><i class="nc-ico" aria-hidden="true">%d</i><span>第%d章 %s</span><em>%d</em></a>'
-        % (no, no, no, esc(name), no, no, esc(name), len(items))
-        for no, name, items in groups
-    )
+    def nav_item(no, name, n):
+        if n:
+            return ('<a class="nav-cat" href="#cat-c%d" data-cat="c%d" title="第%d章 %s"><i class="nc-ico" aria-hidden="true">%d</i><span>第%d章 %s</span><em>%d</em></a>'
+                    % (no, no, no, esc(name), no, no, esc(name), n))
+        return ('<span class="nav-cat nav-off" title="第%d章 %s：以选择题为主，无大题"><i class="nc-ico" aria-hidden="true">%d</i><span>第%d章 %s</span><em>—</em></span>'
+                % (no, esc(name), no, no, esc(name)))
+    nav = ''.join(nav_item(no, name, n) for no, name, n in all_ch)
     sidebar = '''<aside class="sidebar"><div class="side-inner">
   <div class="side-head">
     <p class="side-title">章节目录</p>
@@ -158,6 +165,12 @@ def main():
 
     # ---------- 打印封面 / 水印 / 页脚 ----------
     print_css = """
+/* 打印导出：题目标题统一红色，便于与正文区分 */
+@media print{
+  .qcard h3, .qhead h3, .cat-head h2, .chapter-header h2 { color:#C0392B !important; }
+  .qcard .qid, .qcard .qtype { color:#C0392B !important; }
+}
+
 /* ===== 打印：封面 / 水印 / 来源页脚 ===== */
 .pdf-cover,.pdf-wm,.pdf-src{display:none}
 @media print{

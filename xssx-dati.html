@@ -323,6 +323,10 @@ main{min-width:0}
   .qcard h3, .qhead h3, .cat-head h2, .chapter-header h2 { color:#C0392B !important; }
   .qcard .qid, .qcard .qtype { color:#C0392B !important; }
 }
+
+/* 长页面性能：屏幕外的卡片跳过布局与绘制，滚动时再渲染 */
+.cat{content-visibility:auto;contain-intrinsic-size:auto 420px}
+.qcard{content-visibility:auto;contain-intrinsic-size:auto 260px}
 </style>
 <style id="print-css">
 @media print{

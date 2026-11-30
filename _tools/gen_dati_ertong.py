@@ -165,6 +165,10 @@ def main():
 
     # ---------- 打印封面 / 水印 / 页脚 ----------
     print_css = """
+/* 长页面性能：屏幕外的卡片跳过布局与绘制，滚动时再渲染 */
+.cat{content-visibility:auto;contain-intrinsic-size:auto 420px}
+.qcard{content-visibility:auto;contain-intrinsic-size:auto 260px}
+
 /* 打印导出：题目标题统一红色，便于与正文区分 */
 @media print{
   .qcard h3, .qhead h3, .cat-head h2, .chapter-header h2 { color:#C0392B !important; }

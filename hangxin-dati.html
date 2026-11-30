@@ -1,0 +1,940 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>航空航天心理学 · 考前大题速背 | MediLearn</title>
+<meta name="description" content="航空航天心理学考前大题速背：名词解释 8 条、简答 7 条、论述 2 条，按章编排，含课件来源与考频。">
+<script src="js/auth.js"></script><script>if(window.WB&&WB.auth)WB.auth.guard();</script>
+<style>
+@property --sbw { syntax: '<length>'; inherits: false; initial-value: 278px; }
+:root{
+  --paper:#FAF6EC; --paper2:#FDFBF4; --ink:#2E2A24; --sub:#6B6255; --line:#E0D6C0;
+  --blue:#5B84A8; --blueD:#3E5F7D; --blueL:#E3EDF5;
+  --red:#C0554A; --redL:#F8E4E0; --gold:#D9A75E; --goldL:#FBF0DA;
+  --green:#8FA96B; --greenL:#EDF2E2; --violet:#8E7BA8; --violetL:#EFE9F4;
+  --shadow:0 14px 40px -18px rgba(62,95,125,.35);
+  --font-title:"方正小标宋简体","STZhongsong","SimSun",serif;
+  --font-head:"黑体","SimHei","Microsoft YaHei",sans-serif;
+  --font-body:"仿宋_GB2312","FangSong","Microsoft YaHei",serif;
+  --font-kai:"楷体_GB2312","KaiTi",serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;color:var(--ink);background:var(--paper);font:17px/1.78 var(--font-body)}
+h1,h2{font-family:var(--font-title);font-weight:400;margin:0}
+h3{font-family:var(--font-head);margin:0;font-size:1.06em;line-height:1.5}
+b{font-family:var(--font-head);color:var(--blueD)}
+a{color:var(--blueD)}
+.pbar{position:fixed;top:0;left:0;z-index:120;height:2.5px;width:0;
+  background:linear-gradient(90deg,var(--gold),#C0554A);box-shadow:0 0 8px rgba(192,85,74,.5);
+  transition:width .08s linear;pointer-events:none}
+.topbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:14px;
+  padding:10px 22px;background:rgba(250,246,236,.94);border-bottom:1px solid var(--line);
+  backdrop-filter:blur(12px);font:13px var(--font-head)}
+.topbar a{text-decoration:none;color:var(--sub)}
+.topbar a:hover{color:var(--blueD)}
+.topbar .sep{color:var(--line)}
+.side-toggle{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;
+  width:30px;height:30px;padding:0;border:1px solid var(--line);border-radius:8px;background:#fff;
+  color:var(--sub);cursor:pointer;transition:border-color .2s,color .2s,background .2s}
+.side-toggle:hover{border-color:var(--gold);color:var(--blueD);background:#FFFDF6}
+.side-toggle:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.hero{position:relative;overflow:hidden;padding:54px 26px 44px;color:#FFF9EC;
+  background:linear-gradient(135deg,#3E5F7D 0%,#5B84A8 55%,#7FA0BE 100%)}
+.hero::after{content:"";position:absolute;inset:auto -10% -60% -10%;height:220px;
+  background:radial-gradient(closest-side,rgba(217,167,94,.30),transparent 70%);pointer-events:none}
+.hero-inner{position:relative;z-index:1;width:min(1180px,100%);margin:0 auto}
+.eyebrow{margin:0 0 8px;font:13px var(--font-kai);letter-spacing:.18em;color:#F0DCB4}
+.hero h1{font-size:clamp(2rem,4.4vw,3.3rem);letter-spacing:.02em}
+.lede{max-width:820px;margin:14px 0 0;color:#EAF2F8;font-size:1.02em}
+.hero .lede b,.hero-meta b{color:#FFF3D6!important;font-family:var(--font-head)}
+.hero-meta{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:18px;color:#D9E6F0;font:14px var(--font-kai)}
+.hero-meta b{color:#FFF3D6;font-family:var(--font-head)}
+.hero-ctas{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.hero-cta{display:inline-flex;align-items:center;gap:8px;padding:9px 18px;border-radius:999px;
+  text-decoration:none;font:700 14px var(--font-head);color:#3A2A12;
+  background:linear-gradient(180deg,#F4D79F,#D9A75E);border:1px solid #FFEBC8;
+  box-shadow:0 10px 22px -14px rgba(0,0,0,.5)}
+.hero-cta.ghost{background:rgba(255,255,255,.10);color:#FFF6E2;border-color:rgba(255,235,200,.55)}
+.hero-cta em{font:400 12px var(--font-kai);font-style:normal;opacity:.8}
+.layout{display:grid;grid-template-columns:var(--sbw,278px) minmax(0,1fr);gap:26px;transition:--sbw .36s cubic-bezier(.4,0,.2,1),gap .36s cubic-bezier(.4,0,.2,1);
+  width:min(1280px,calc(100% - 36px));margin:26px auto 80px;align-items:start;
+  }
+body.side-collapsed .layout{--sbw:0px;gap:0;overflow-x:clip}
+body.side-collapsed .sidebar{pointer-events:none;overflow:hidden;transform:translateX(-18px);opacity:0}
+body.side-out .sidebar{opacity:0;transform:translateX(-100%);pointer-events:none}
+.side-inner{width:250px;max-height:calc(100vh - 120px);overflow:auto;
+  scrollbar-width:thin;scrollbar-color:#D9CDB4 transparent}
+.side-inner::-webkit-scrollbar{width:7px}
+.side-inner::-webkit-scrollbar-thumb{background:#DED3BB;border-radius:99px}
+.sidebar{position:sticky;top:64px;max-height:calc(100vh - 84px);overflow:hidden;
+  contain:layout paint;
+  transition:opacity .16s ease,transform .18s cubic-bezier(.4,0,.2,1),box-shadow .4s ease;
+  padding:18px 14px 16px;border-radius:16px;
+  background:linear-gradient(160deg,rgba(255,255,255,.965),rgba(247,251,254,.93));
+  border:1px solid rgba(255,255,255,.92);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.92),0 26px 64px -30px rgba(62,95,125,.46);
+  scrollbar-width:thin;scrollbar-color:#D9CDB4 transparent}
+.sidebar:hover{box-shadow:inset 0 1px 0 rgba(255,255,255,.92),0 34px 78px -32px rgba(62,95,125,.55)}
+.sidebar::-webkit-scrollbar{width:7px}
+.sidebar::-webkit-scrollbar-thumb{background:#DED3BB;border-radius:99px}
+.sidebar::-webkit-scrollbar-thumb:hover{background:#C9BB9C}
+.sidebar::-webkit-scrollbar-track{background:transparent}
+.side-title{display:flex;align-items:center;gap:7px;margin:0 0 12px;padding:0 4px 10px;
+  border-bottom:1px solid #EADFC9;font:700 12.5px var(--font-head);color:#8A7A5E;letter-spacing:.14em}
+.side-title{position:relative}
+.side-title::before{content:"";width:3px;height:13px;border-radius:2px;
+  background:linear-gradient(180deg,var(--gold),var(--red))}
+.side-title::after{content:"";position:absolute;left:4px;bottom:0;height:2px;width:0;border-radius:2px;
+  background:linear-gradient(90deg,var(--gold),var(--red) 58%,rgba(192,85,74,0));
+  animation:navGrowInset 1.1s cubic-bezier(.16,1,.3,1) .25s forwards}
+.side-search{width:100%;margin-bottom:10px;padding:9px 12px 9px 32px;border:1px solid #E4D9C1;border-radius:10px;
+  background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23A99C82' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") no-repeat 10px center;
+  font:14px var(--font-body);color:var(--ink);transition:border-color .22s,box-shadow .22s}
+.side-search::placeholder{color:#B3A78D}
+.side-search:focus{outline:0;border-color:var(--gold);box-shadow:0 0 0 3px rgba(217,167,94,.18)}
+.nav-cat{position:relative;display:flex;align-items:center;gap:9px;
+  margin-bottom:4px;padding:9px 8px 9px 11px;border-radius:10px;border:1px solid transparent;
+  text-decoration:none;color:var(--ink);font:600 12.8px var(--font-head);
+  transition:background .2s,transform .2s,border-color .2s,box-shadow .2s}
+.nav-cat::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);
+  width:3px;height:16px;border-radius:2px;background:#DDD2B9;transition:height .22s,background .22s}
+.nav-cat .nc-ico{flex:none;width:13px;text-align:center;font:400 12px var(--font-title);
+  color:#A99C82;font-style:normal;transition:color .2s}
+.nav-cat span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav-cat em{flex:none;min-width:22px;padding:1px 6px;border-radius:99px;background:#F1EADA;
+  color:#8A7A5E;font:700 11px var(--font-head);font-style:normal;text-align:center;
+  transition:background .2s,color .2s}
+.nav-cat:hover{background:#fff;border-color:#EBE0C9;
+  box-shadow:0 10px 24px -20px rgba(0,0,0,.5)}
+.nav-cat:hover::before{background:var(--gold);height:20px}
+.nav-cat[data-cat="physio"]::before{background:rgba(91,132,168,.35)}
+.nav-cat[data-cat="patho"]::before{background:rgba(192,85,74,.32)}
+.nav-cat[data-cat="path"]::before{background:rgba(142,123,168,.35)}
+.nav-cat[data-cat="pharm"]::before{background:rgba(143,169,107,.38)}
+.nav-cat[data-cat="physio"].active .nc-ico,.nav-cat[data-cat="physio"]:hover .nc-ico{color:var(--blue)}
+.nav-cat[data-cat="patho"].active .nc-ico,.nav-cat[data-cat="patho"]:hover .nc-ico{color:var(--red)}
+.nav-cat[data-cat="path"].active .nc-ico,.nav-cat[data-cat="path"]:hover .nc-ico{color:var(--violet)}
+.nav-cat[data-cat="pharm"].active .nc-ico,.nav-cat[data-cat="pharm"]:hover .nc-ico{color:var(--green)}
+.nav-cat[data-cat="physio"].active::before,.nav-cat[data-cat="physio"]:hover::before{background:var(--blue)}
+.nav-cat[data-cat="patho"].active::before,.nav-cat[data-cat="patho"]:hover::before{background:var(--red)}
+.nav-cat[data-cat="path"].active::before,.nav-cat[data-cat="path"]:hover::before{background:var(--violet)}
+.nav-cat[data-cat="pharm"].active::before,.nav-cat[data-cat="pharm"]:hover::before{background:var(--green)}
+.nav-cat.active{background:#fff;border-color:#E7D8B6;box-shadow:0 8px 22px -18px rgba(0,0,0,.55)}
+.nav-cat.active::after{content:"";position:absolute;left:12px;right:10px;bottom:2px;height:2px;
+  border-radius:2px;background:linear-gradient(90deg,var(--gold),transparent);
+  animation:none}
+.nav-cat.active::before{height:26px}
+.nav-cat.active span{color:var(--blueD)}
+.nav-cat.active em{background:var(--blueD);color:#fff}
+.nav-hot{position:relative;display:flex;align-items:center;gap:7px;margin-top:6px;padding:10px 12px;
+  border-radius:10px;text-decoration:none;color:#A8413A;font:700 12.5px var(--font-head);
+  background:linear-gradient(135deg,#FDEEE9,#FBE3DC);border:1px solid #F0CFC7;
+  transition:transform .2s,box-shadow .2s,border-color .2s}
+.nav-hot + .nav-hot{margin-top:7px}
+.nav-hot:hover{transform:translateY(-1px);border-color:#E3A79C;box-shadow:0 10px 22px -18px rgba(168,65,58,.8)}
+.nav-hot.gold{color:#7A4E12;background:linear-gradient(135deg,#FDF6E6,#F8EBCE);border-color:#EBD3A6}
+.nav-hot.gold:hover{border-color:#D9B877}
+.nav-legend{margin-top:16px;padding-top:14px;border-top:1px dashed #E2D7BF;
+  font:11.5px/1.9 var(--font-kai);color:#8A7A5E}
+.nav-legend{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}
+.nav-legend div{display:flex;align-items:center;gap:5px}
+.nav-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none;
+  box-shadow:0 0 0 2px rgba(255,255,255,.9)}
+main{min-width:0}
+.hotbox{margin-bottom:30px;padding:20px 22px;background:var(--redL);border:1px solid #EBC3BB;border-radius:14px}
+.hotbox h2{font-size:1.35rem;color:var(--red);margin-bottom:4px}
+.hotbox p{margin:0 0 14px;font:13px var(--font-kai);color:#8A4A42}
+.hot-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:9px}
+.hot-link{display:flex;align-items:baseline;gap:8px;padding:8px 11px;border-radius:8px;
+  background:#FFF9F7;border:1px solid #EFD3CD;text-decoration:none;color:var(--ink);font-size:13.5px}
+.hot-link:hover{border-color:var(--red)}
+.hot-link b{color:var(--red);font-size:11.5px;flex:none}
+.hot-link span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hot-link em{flex:none;font:400 12px var(--font-kai);color:var(--red);font-style:normal}
+.cat{margin-bottom:44px}
+.cat-head{margin-bottom:18px;padding-bottom:12px;border-bottom:2px solid var(--line)}
+.cat-en{margin:0 0 4px;font:12px var(--font-kai);letter-spacing:.16em;color:var(--gold);text-transform:uppercase}
+.cat-head h2{font-size:clamp(1.5rem,2.6vw,2rem);color:var(--blueD)}
+.cat-desc{max-width:860px;margin:10px 0 0;font:600 15px/1.78 var(--font-head);color:#45505C;letter-spacing:.005em}
+.qcard{position:relative;margin-bottom:18px;padding:20px 22px 16px;background:#fff;
+  border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:12px;
+  box-shadow:0 6px 20px -16px rgba(0,0,0,.35);
+  transition:box-shadow .26s ease,transform .26s ease,border-color .26s ease}
+.qcard:hover{box-shadow:0 18px 42px -26px rgba(62,95,125,.55);transform:translateY(-2px);
+  border-color:#DCD2BB}
+.qcard.hot:hover{box-shadow:0 18px 42px -26px rgba(192,85,74,.55)}
+.qcard.hot{border-left-color:var(--red);background:linear-gradient(180deg,#FFF9F7,#fff 120px)}
+.qhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:12px}
+.qid{flex:none;padding:2px 7px;border-radius:5px;background:var(--blueL);color:var(--blueD);
+  font:700 11.5px var(--font-head);letter-spacing:.05em}
+.qcard.hot .qid{background:var(--redL);color:var(--red)}
+.qhead h3{flex:1 1 320px;min-width:0}
+.star{display:inline-block;margin-right:7px;padding:1px 7px 2px;border-radius:5px;
+  background:var(--goldL);border:1px solid #E3C48C;color:#8A5B18;
+  font:700 11px/1.5 var(--font-head);letter-spacing:1.5px;vertical-align:2px}
+.star.hot{background:var(--red);border-color:#A8413A;color:#FFF4EE}
+.star.low{background:#F2EEE3;border-color:#DCD3BE;color:#8A8375}
+.tipbox{margin-top:12px;padding:11px 14px;border-radius:9px;background:#F1F5E9;
+  border-left:4px solid var(--green);font:14.5px/1.75 var(--font-body);color:#43502F}
+.tipbox b{color:var(--red);font-family:var(--font-head);margin-right:2px}
+/* 考试情报 */
+.exam-brief{margin-bottom:24px;padding:20px 22px;border-radius:14px;
+  background:linear-gradient(180deg,#FFFDF6,#FFF8E8);border:1px solid #E8D5A8}
+.eb-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:14px}
+.eb-head h2{font-size:1.25rem;color:#8A5B18}
+.eb-icon{font-size:1.05em}
+.eb-src{margin-left:auto;font:11.5px var(--font-kai);color:var(--sub)}
+.eb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px}
+.eb-cell{padding:10px 12px;border-radius:9px;background:#fff;border:1px solid #EFE2C6}
+.eb-cell b{display:block;margin-bottom:3px;color:var(--red);font:700 12.5px var(--font-head)}
+.eb-cell p{margin:0;font:13px/1.65 var(--font-body);color:#4A4234}
+.eb-cell strong{color:var(--red)}
+/* 历年真题 */
+.realbox{margin-bottom:22px;padding:14px 20px;border-radius:12px;background:#F2F6FA;border:1px solid #C9D8E6}
+.realbox summary{cursor:pointer;list-style:none;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;
+  font:700 14.5px var(--font-head);color:var(--blueD)}
+.realbox summary::-webkit-details-marker{display:none}
+.realbox summary em{font:400 12px var(--font-kai);color:var(--sub);font-style:normal;margin-left:auto}
+.rb-ico{font-size:1em}
+.rb-body{margin-top:12px}
+.rb-lead{margin:0 0 12px;font:13px/1.7 var(--font-body);color:#3C4A57}
+.rb-lead strong{color:var(--blueD)}
+.rb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:9px}
+.rb-cell{padding:9px 11px;border-radius:8px;background:#fff;border:1px solid #D5E1EC}
+.rb-cell b{display:block;margin-bottom:2px;color:var(--blueD);font:700 12px var(--font-head)}
+.rb-cell p{margin:0;font:12.5px/1.6 var(--font-body);color:#46525E}
+/* 真题徽章 */
+.real{flex:none;padding:2px 7px;border-radius:5px;background:#EAF1F8;border:1px solid #B9CDE0;
+  color:#3E5F7D;font:700 10.5px var(--font-head);white-space:nowrap}
+@keyframes navGrowFull{from{width:0}to{width:100%}}
+@keyframes navGrowInset{from{width:0}to{width:calc(100% - 16px)}}
+/* 本次必背 */
+.mustbox{margin-bottom:28px;padding:18px 22px;border-radius:14px;background:#FFF4F0;border:1px solid #EBC3BB}
+.mb-head h2{font-size:1.25rem;color:var(--red)}
+.mb-head p{margin:3px 0 13px;font:12.5px var(--font-kai);color:#8A4A42}
+.must-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.must-link{display:flex;align-items:baseline;gap:8px;padding:8px 11px;border-radius:8px;
+  background:#fff;border:1px solid #EFD3CD;text-decoration:none;color:var(--ink);font-size:13.5px}
+.must-link:hover{border-color:var(--red)}
+.must-link em{flex:none;font-style:normal;font:700 10.5px var(--font-head);padding:1px 5px;border-radius:4px}
+.must-link.mn em{background:var(--red);color:#fff}
+.must-link.ln em{background:var(--violet);color:#fff}
+.must-link b{flex:none;color:var(--sub);font-size:11px}
+.must-link span{flex:1;min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;
+  -webkit-box-orient:vertical;line-height:1.45}
+/* 本次考法徽章 */
+.exam{flex:none;padding:2px 8px;border-radius:999px;font:700 11px var(--font-head);white-space:nowrap}
+.exam.mn{background:var(--red);color:#fff}
+.exam.mn2{background:var(--redL);color:var(--red);border:1px solid #E0B0A8}
+.exam.ln{background:var(--violet);color:#fff}
+.exam.ln2{background:var(--violetL);color:var(--violet);border:1px solid #C9BBD8}
+.exam.sel{background:#F2EEE3;color:#6B6255;border:1px solid var(--line)}
+.exam.ign{background:transparent;color:#A79E8C;border:1px dashed #D6CDB8}
+/* 分类考法行 */
+.cat-exam{margin:10px 0 0;padding:9px 13px;border-radius:7px;background:#FFF6E4;
+  border-left:3px solid var(--gold);font:600 13.5px/1.7 var(--font-head);color:#6B4A1E}
+.qtype{flex:none;padding:2px 8px;border-radius:999px;border:1px solid var(--line);
+  color:var(--sub);font:12px var(--font-kai)}
+.freq{flex:none;padding:2px 9px;border-radius:999px;font:700 11.5px var(--font-head);white-space:nowrap}
+.freq.hot{background:var(--red);color:#fff}
+.freq.mid{background:var(--goldL);color:#8A5B18;border:1px solid var(--gold)}
+.freq.low{background:var(--greenL);color:#4F6634;border:1px solid var(--green)}
+.freq.none{background:#F2EEE3;color:var(--sub);border:1px solid var(--line)}
+.ans{margin:0;padding-left:24px;list-style:none;counter-reset:q}
+.ans li{margin:5px 0;padding-left:5px;position:relative;counter-increment:q}
+.ans li::before{content:counter(q) ".";position:absolute;left:-24px;width:18px;
+  color:var(--blue);font-weight:700;text-align:right}
+.ans li.sec{counter-increment:none;list-style:none;margin:14px 0 4px -24px;padding:3px 0 3px 10px;
+  border-left:3px solid var(--blue);font:700 1.02em var(--font-head);color:var(--blueD);background:var(--blueL);border-radius:0 5px 5px 0}
+.ans li.sec::before{content:none}
+.qcard.hot .ans li.sec{border-left-color:var(--red);background:var(--redL);color:var(--red)}
+.qcard.hot .ans li::before{color:var(--red)}
+.qfoot{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px;padding-top:10px;border-top:1px dashed var(--line)}
+.ex-btn{display:inline-flex;align-items:center;gap:7px;padding:7px 16px;border-radius:999px;
+  border:1px solid var(--gold);background:var(--goldL);color:#7A4E12;
+  font:700 12.5px var(--font-head);cursor:pointer}
+.ex-btn:hover{background:#F7E7C4}
+.ex-btn[aria-expanded="true"]{background:var(--gold);color:#3A2A12}
+.ex-btn .bulb{font-size:13px}
+.src{flex:1 1 240px;min-width:0;font:12px/1.55 var(--font-kai);color:var(--sub);text-align:right}
+.ex{display:grid;grid-template-rows:0fr;opacity:0;margin-top:0;
+  border-radius:12px;background:linear-gradient(180deg,#FDF5E4,#FBF0DA);
+  border:0 solid #EBD3A6;border-left-width:0;
+  transition:grid-template-rows .36s cubic-bezier(.22,.61,.36,1),opacity .26s ease,
+    margin-top .32s ease,border-width .32s ease}
+.ex.open{grid-template-rows:1fr;opacity:1;margin-top:13px;border-width:1px;border-left-width:4px}
+.ex > .ex-inner{overflow:hidden;min-height:0;padding:0 16px;transition:padding .32s ease}
+.ex.open > .ex-inner{padding:14px 16px 15px}
+.ex-inner{font:15.5px/1.82 var(--font-body);color:#4A3A22}
+.ex-inner p{margin:0 0 9px}
+.ex-inner p:last-child{margin-bottom:0}
+.ex-inner b{color:#8A5B18}
+.ex-inner b{color:#8A5B18}
+.fig{margin:14px 0 2px;padding:10px;background:var(--paper2);border:1px solid var(--line);border-radius:10px;
+  max-width:100%;overflow-x:auto}
+.fig-svg{display:block;width:100%;min-width:520px;height:auto}
+.fig figcaption{margin-top:6px;font:12px var(--font-kai);color:var(--sub);text-align:center}
+.empty{padding:40px;text-align:center;color:var(--sub);font:14px var(--font-kai)}
+.to-top{position:fixed;right:20px;bottom:22px;z-index:60;display:flex;align-items:center;justify-content:center;width:46px;height:46px;border:0;border-radius:50%;
+  background:var(--blueD);color:#fff;font:700 18px/1 var(--font-head);cursor:pointer;
+  opacity:0;transform:translateY(10px);pointer-events:none;transition:.24s ease;box-shadow:0 12px 26px -12px rgba(62,95,125,.8)}
+.to-top.show{opacity:1;transform:none;pointer-events:auto}
+.footer{padding:30px 20px 50px;text-align:center;color:var(--sub);font:13px var(--font-kai)}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr;width:calc(100% - 24px)}
+  .sidebar{position:static;max-height:none;order:-1}
+  .nav-cat{display:inline-flex;margin:2px 4px 2px 0;padding:6px 10px;background:var(--blueL)}
+  .side-search{max-width:100%}
+  .src{text-align:left}
+}
+@media print{
+  .topbar,.sidebar,.hero-ctas,.ex-btn,.to-top,.hotbox{display:none!important}
+  body{background:#fff;font-size:11pt}
+  .layout{display:block;width:100%;margin:0}
+  .hero{background:#fff!important;color:#000;padding:0 0 12px;border-bottom:2px solid #000}
+  .hero h1{font-size:20pt}.lede,.hero-meta{color:#000}
+  .qcard{break-inside:avoid;page-break-inside:avoid;box-shadow:none;border:1px solid #999;margin-bottom:10px}
+  .ex{display:none!important}
+  .cat{break-before:auto}
+}
+
+/* ===== 药理对照表 ===== */
+.drug-sec{margin:30px 0 0;border:1px solid var(--line);border-radius:16px;background:var(--paper2);
+  box-shadow:var(--shadow);overflow:hidden}
+.drug-sec>header{padding:16px 20px 14px;border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(91,132,168,.14),rgba(91,132,168,0))}
+.drug-sec h3{font-family:var(--font-title);font-size:20px;color:var(--blueD);margin:0}
+.drug-sec .ds-sub{margin:6px 0 0;font-size:13px;color:var(--sub);line-height:1.7}
+.drug-block{padding:4px 0 10px}
+.drug-block>h4{margin:16px 20px 8px;font-family:var(--font-head);font-weight:400;font-size:15.5px;color:var(--red)}
+.drug-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:0 0 12px 12px}
+.drug-tb{width:100%;min-width:880px;border-collapse:separate;border-spacing:0;
+  font:15px/1.75 var(--font-head);letter-spacing:0}
+.drug-tb th,.drug-tb td{padding:13px 15px;border-bottom:1px solid var(--line);vertical-align:top;
+  text-align:left;font-family:inherit;letter-spacing:0}
+.drug-tb thead th{position:sticky;top:0;z-index:2;background:#E9EFF5;
+  font-weight:600;color:var(--blueD);white-space:nowrap;font-size:14px;
+  border-bottom:1.5px solid #C9D8E5}
+.drug-tb tbody tr:nth-child(even) td{background:rgba(255,255,255,.62)}
+.drug-tb tbody tr:hover td{background:rgba(91,132,168,.07)}
+.drug-tb tbody tr:last-child td{border-bottom:0}
+.drug-tb thead th:first-child{border-left:0}
+.drug-tb td:first-child{color:var(--blueD);font-weight:600;font-size:15px;
+  white-space:nowrap;border-left:3px solid var(--blueL);padding-left:13px}
+.drug-tb tbody tr:nth-child(4n+1) td:first-child{border-left-color:var(--blue)}
+.drug-tb tbody tr:nth-child(4n+3) td:first-child{border-left-color:var(--violet)}
+.drug-tb .nm{color:var(--sub);font-size:13.5px;display:block;margin-top:2px}
+.drug-tb .em{color:#B23A2F;font-weight:500}
+.drug-tb .em b{color:inherit;font-weight:700}
+.drug-tb b{color:var(--blueD);font-weight:600}
+.drug-note{margin:6px 20px 16px;padding:12px 14px;border-left:3px solid var(--gold);
+  background:var(--goldL);border-radius:0 8px 8px 0;font-size:13.5px;color:var(--sub);line-height:1.8}
+.drug-note b{color:var(--blueD)}
+@media(max-width:760px){
+  .drug-tb{font-size:14px;min-width:820px}
+  .drug-tb th,.drug-tb td{padding:10px 11px}
+  .drug-tb thead th{font-size:13px}
+  .drug-tb td:first-child{font-size:14px}
+}
+
+/* ===== 侧栏收起 / 全屏阅读 ===== */
+.side-head{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+.side-head .side-title{margin:0;flex:1}
+.sidebar{transition:opacity .24s ease,transform .36s cubic-bezier(.4,0,.2,1);will-change:transform,opacity;min-width:0}
+.side-collapse{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border:1px solid var(--line);border-radius:50%;
+  background:#fff;color:var(--sub);font:600 14px/1 var(--font-head);cursor:pointer;transition:.18s}
+.side-collapse:hover{border-color:var(--gold);color:var(--blueD);background:#FFFDF6}
+/* 左侧悬浮的「展开目录」按钮 */
+.side-fab{position:fixed;left:8px;top:72px;z-index:70;
+  display:inline-flex;align-items:center;justify-content:center;
+  width:36px;height:36px;padding:0;border:1px solid var(--line);border-radius:11px;
+  background:rgba(253,251,244,.98);color:var(--blueD);cursor:pointer;
+  box-shadow:0 8px 20px -14px rgba(62,95,125,.7);
+  opacity:0;transform:translateX(-10px) scale(.9);pointer-events:none;
+  transition:opacity .14s ease,transform .18s cubic-bezier(.34,1.4,.64,1),border-color .16s,background .16s}
+.side-fab:hover{border-color:var(--gold);background:#fff;color:var(--blueD);transform:scale(1.06)}
+body.side-collapsed .layout main{padding-left:0}
+body.side-collapsed.scrolled .side-fab{opacity:1;transform:none;pointer-events:auto}
+body.side-collapsed.scrolled .side-fab:hover{transform:scale(1.06)}
+@media(max-width:900px){
+  .side-fab{left:8px;top:72px;width:36px;height:36px}
+  body.side-collapsed .layout main{padding-left:44px}
+}
+
+/* 双向过渡：收起快速缩小、展开带回弹的放大（果冻感） */
+body.is-anim.side-collapsed main{animation:mainOut .14s ease-out both}
+body.is-anim:not(.side-collapsed) main{animation:mainIn .22s cubic-bezier(.34,1.4,.64,1) both}
+body.is-anim.side-collapsed.scrolled .side-fab{animation:fabIn .2s cubic-bezier(.34,1.4,.64,1) both}
+
+@keyframes sideOut{
+  from{opacity:1;transform:none}
+  to{opacity:0;transform:translateX(-92%) scale(.92)}
+}
+@keyframes sideIn{
+  0%{opacity:0;transform:translateX(-92%) scale(.92)}
+  60%{opacity:1;transform:translateX(0) scale(1.008)}
+  100%{opacity:1;transform:none}
+}
+@keyframes mainOut{
+  from{opacity:1;transform:none}
+  to{opacity:.75;transform:scale(.988)}
+}
+@keyframes mainIn{
+  0%{opacity:.5;transform:scale(.982)}
+  65%{opacity:1;transform:scale(1.003)}
+  100%{opacity:1;transform:none}
+}
+@keyframes fabIn{
+  0%{opacity:0;transform:translateX(-10px) scale(.86)}
+  70%{opacity:1;transform:scale(1.05)}
+  100%{opacity:1;transform:none}
+}
+
+.focus-btn{display:inline-flex;align-items:center;gap:5px;margin-left:auto;
+  height:30px;padding:0 11px;border:1px solid var(--line);border-radius:8px;background:#fff;
+  color:var(--sub);font:600 12.5px var(--font-head);cursor:pointer;transition:.18s}
+.focus-btn:hover{border-color:var(--gold);color:var(--blueD);background:#FFFDF6}
+.focus-btn span{letter-spacing:.02em}
+.side-toggle{margin-left:8px}
+
+.focus-exit{position:fixed;right:16px;top:16px;z-index:90;display:none;
+  padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:rgba(253,251,244,.96);
+  color:var(--blueD);font:600 13px var(--font-head);cursor:pointer;
+  box-shadow:0 8px 22px -12px rgba(62,95,125,.6)}
+body.focus-mode .focus-exit{display:block}
+
+/* 全屏背诵：隐藏干扰元素，正文放大居中 */
+body.focus-mode{background:var(--paper)}
+body.focus-mode .topbar,
+body.focus-mode .sidebar,
+body.focus-mode .hero,
+body.focus-mode .to-top,
+body.focus-mode .side-restore,
+body.focus-mode .pbar{display:none!important}
+body.focus-mode .layout{display:block;width:100%;max-width:980px;margin:0 auto;padding:28px 20px 90px}
+body.focus-mode .qcard{box-shadow:0 12px 34px -22px rgba(62,95,125,.5)}
+body.focus-mode .ans{font-size:1.06em}
+body.focus-mode .cat-head{margin-top:8px}
+@media(max-width:760px){ .focus-btn span{display:none} .focus-btn{padding:0 9px} }
+.topbar-nav{margin-left:auto;display:flex;align-items:center;gap:2px}
+.topbar-nav a{padding:5px 10px;border-radius:8px;font-size:12.5px;color:var(--sub);text-decoration:none;
+  transition:color .16s,background .16s}
+.topbar-nav a:hover{color:var(--blueD);background:rgba(91,132,168,.10)}
+.focus-btn{margin-left:10px}
+@media(max-width:900px){ .topbar-nav{display:none} }
+
+/* 打印导出：题目标题统一红色，便于与正文区分 */
+@media print{
+  .qcard h3, .qhead h3, .cat-head h2, .chapter-header h2 { color:#C0392B !important; }
+  .qcard .qid, .qcard .qtype { color:#C0392B !important; }
+}
+
+/* 长页面性能：屏幕外的卡片跳过布局与绘制，滚动时再渲染 */
+.cat{content-visibility:auto;contain-intrinsic-size:auto 420px}
+.qcard{content-visibility:auto;contain-intrinsic-size:auto 260px}
+
+/* 长页面性能：屏幕外的卡片跳过布局与绘制 */
+.cat{content-visibility:auto;contain-intrinsic-size:auto 420px}
+.qcard{content-visibility:auto;contain-intrinsic-size:auto 260px}
+
+/* 打印导出：题目标题统一红色 */
+@media print{
+  .qcard h3, .qhead h3, .cat-head h2, .chapter-header h2 { color:#C0392B !important; }
+  .qcard .qid, .qcard .qtype { color:#C0392B !important; }
+}
+
+/* ===== 打印：封面 / 水印 / 来源页脚 ===== */
+.pdf-cover,.pdf-wm,.pdf-src{display:none}
+@media print{
+  .pdf-cover{display:flex;flex-direction:column;align-items:center;justify-content:center;
+    height:246mm;page-break-after:always;break-after:page;text-align:center;
+    position:relative;z-index:10001;background:#fff}
+  .pdf-cover img{width:44mm;height:44mm;margin-bottom:12mm}
+  .pdf-cover .pc-title{font:700 20pt/1.5 "SimHei","Microsoft YaHei",sans-serif;color:#111;margin-bottom:4mm}
+  .pdf-cover .pc-kind{font:400 12pt/1.6 "SimSun",serif;color:#5A5347;margin:0 0 8mm}
+  .pdf-cover .pc-rule{width:52mm;border-top:.6pt solid #C9BFA9;margin:0 0 8mm}
+  .pdf-cover .pc-src{font:8.5pt/1.9 "SimSun",serif;color:#6B6255;margin:0}
+  .pdf-cover .pc-dim{color:#9A9284;margin-top:3mm}
+  .pdf-wm{display:block;position:fixed;left:0;right:0;top:0;bottom:0;z-index:9998;pointer-events:none;
+    opacity:.055;background-repeat:repeat;
+    background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='260'%3E%3Ctext x='210' y='130' font-family='Arial' font-size='17' fill='%23151515' text-anchor='middle' transform='rotate(-28 210 130)'%3EMediLearn%20%C2%B7%20yuanminstudy%3C/text%3E%3C/svg%3E")}
+  .pdf-src{display:block;position:fixed;left:0;right:0;bottom:5mm;z-index:9999;text-align:center;
+    font:7.4pt/1.6 "SimSun",serif;color:#8C8579}
+  .hero,.hero *{animation:none!important;opacity:1!important;transform:none!important;visibility:visible!important}
+  .hero p,.hero .lede,.hero .hero-meta,.hero .hero-meta b,.hero .lede b,.hero .eyebrow{color:#222!important}
+  .hero h1{color:#000!important}
+}
+</style>
+</head>
+<body>
+<div class="pdf-cover" aria-hidden="true">
+  <img src="icons/icon-512.png" alt="">
+  <div class="pc-title">航空航天心理学</div>
+  <p class="pc-kind">考前大题速背 · 2026 秋</p>
+  <div class="pc-rule"></div>
+  <p class="pc-src">来源：MediLearn 医学学习站 · 航空航天心理学 · 2026 秋课件</p>
+  <p class="pc-src">整理：元泯　导出日期：<span class="pc-date"></span></p>
+  <p class="pc-src pc-dim">本资料由 MediLearn 整理 · 仅供个人学习</p>
+</div>
+<div class="pdf-wm" aria-hidden="true"></div>
+<div class="pdf-src" aria-hidden="true">
+  <div>来源：MediLearn 医学学习站 · 航空航天心理学 · 2026 秋课件</div>
+  <div>整理：元泯　导出日期：<span class="pc-date"></span></div>
+</div>
+<script>document.querySelectorAll('.pc-date').forEach(function(e){var d=new Date();e.textContent=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');});</script>
+
+<div class="pbar" id="pbar" aria-hidden="true"></div>
+<div class="topbar">
+  <a href="index.html">MediLearn</a><span class="sep">/</span>
+  <a href="subject.html?s=hangxin">航空航天心理学</a><span class="sep">/</span>
+  <span>考前大题速背</span>
+  <nav class="topbar-nav" aria-label="站内导航">
+    <a href="subjects.html">学习</a>
+    <a href="drill.html">刷题</a>
+    <a href="materials.html">资料库</a>
+    <a href="wrongbook.html">我的学习</a>
+    <a href="mn/index.html">考前速记</a>
+  </nav>
+  <button class="focus-btn" id="focusBtn" type="button" aria-label="全屏背诵" title="全屏背诵（Esc 退出）">
+    <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    <span>全屏</span>
+  </button>
+  <button class="side-toggle" id="sideToggle" type="button" aria-label="收起侧栏" aria-expanded="true" title="收起 / 展开侧栏">
+    <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+  </button>
+</div>
+<header class="hero"><div class="hero-inner">
+  <p class="eyebrow">AEROSPACE PSYCHOLOGY · 2026 秋</p>
+  <h1>考前大题速背</h1>
+  <p class="lede">按 <b>4 章</b> 编排，只收主观题：<b>名词解释</b>给完整版与简化版，<b>简答</b>按点作答，<b>论述</b>补案例与答题提示。每条标注课件来源与考频，可直接背、按条核对。</p>
+  <div class="hero-meta">
+    <span><b>17</b> 条</span><span>名解 <b>8</b></span><span>简答 <b>7</b></span><span>论述 <b>2</b></span><span>大题 <b>4</b> / 4 章</span>
+  </div>
+  <div class="hero-ctas">
+    <a class="hero-cta" href="mn/hangxin.html">📖 考前速记<em>知识点版</em></a>
+    <a class="hero-cta ghost" href="drill.html?s=hangxin">✎ 刷题<em>29 题</em></a>
+    <a class="hero-cta ghost" href="quiz.html?s=hangxin">🎯 主观题自测<em>先答后看</em></a>
+    <button class="hero-cta ghost" type="button" onclick="window.print()" title="按 A4 排版导出，含封面与水印">⇩ 导出大题速背<em>A4 · 打印版</em></button>
+    <a class="hero-cta ghost" href="pdf/hangxin.pdf" download>⇩ 速记 PDF<em>知识点版</em></a>
+  </div>
+</div></header>
+
+<button class="focus-exit" id="focusExit" type="button" title="退出全屏（Esc）">⤢ 退出全屏</button>
+
+<div class="layout">
+<button class="side-fab" id="sideRestore" type="button" title="展开目录" aria-label="展开目录">
+  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+</button>
+<aside class="sidebar"><div class="side-inner">
+  <div class="side-head">
+    <p class="side-title">章节目录</p>
+    <button class="side-collapse" id="sideCollapse" type="button" title="收起目录" aria-label="收起目录">«</button>
+  </div>
+  <input class="side-search" id="sideQ" type="search" placeholder="搜索题目 / 关键词…" aria-label="搜索题目">
+  <p id="searchHint" style="margin:-4px 0 8px;font:12px var(--font-kai);color:var(--sub)"></p>
+  <a class="nav-cat" href="#cat-c1" data-cat="c1" title="第1章 航空航天环境与应激"><i class="nc-ico" aria-hidden="true">1</i><span>第1章 航空航天环境与应激</span><em>5</em></a><a class="nav-cat" href="#cat-c2" data-cat="c2" title="第2章 飞行空间定向与错觉"><i class="nc-ico" aria-hidden="true">2</i><span>第2章 飞行空间定向与错觉</span><em>7</em></a><a class="nav-cat" href="#cat-c3" data-cat="c3" title="第3章 飞行失误与飞行安全"><i class="nc-ico" aria-hidden="true">3</i><span>第3章 飞行失误与飞行安全</span><em>4</em></a><a class="nav-cat" href="#cat-c4" data-cat="c4" title="第4章 心理选拔与心理训练"><i class="nc-ico" aria-hidden="true">4</i><span>第4章 心理选拔与心理训练</span><em>1</em></a>
+  <div class="nav-legend">
+    <div><i style="background:#C0554A"></i>高频</div>
+    <div><i style="background:#D9A75E"></i>中频</div>
+    <div><i style="background:#8FA96B"></i>低频</div>
+    <div><i style="background:#E0D6C0"></i>未标</div>
+  </div>
+  <p style="margin:14px 6px 0;font:12px/1.7 var(--font-kai);color:var(--sub)">灰显章节以选择题为主，暂无主观题。</p>
+</div></aside>
+<main>
+<section class="exam-brief" id="exam">
+    <div class="eb-head"><span class="eb-icon" aria-hidden="true">📋</span><h2>怎么用这一页</h2>
+      <span class="eb-src">来源：2026 秋课件 + 题库主观题</span></div>
+    <div class="eb-grid">
+      <div class="eb-cell"><b>覆盖范围</b><p>第1章 5 条、第2章 7 条、第3章 4 条、第4章 1 条，共 17 条。</p></div>
+      <div class="eb-cell"><b>名词解释</b><p>先背简化版抓骨架，再补完整版的限定词，两版都在同一条里。</p></div>
+      <div class="eb-cell"><b>简答与论述</b><p>按点作答，加粗处是采分关键词；论述补一条案例，结尾回扣题干。</p></div>
+      <div class="eb-cell"><b>考频标记</b><p>红为高频、金为中频、绿为低频；未标的是课件新增、暂无往年统计。</p></div>
+    </div>
+  </section>
+<section class="cat" id="cat-c1">
+  <header class="cat-head">
+    <div><p class="cat-en"></p><h2>第1章 航空航天环境与应激</h2></div>
+    <p class="cat-desc">共 5 条主观题：名解 3 · 简答 2 · 论述 0。</p>
+  </header>
+  
+  <article class="qcard" id="c1-01" data-cat="c1" data-freq="2" data-type="term" data-text="航空航天心理学 完整版：广义上指研究所有与航空航天领域有密切关系的人员心理与行为规律的科学，是一门分别隶属航空航天科学与心理学的交叉学科。其任务是揭示航空航天活动中飞行人员与航天员心理活动的规律和机制，采用各种心理学方法提高飞行与航天活动效率、充分发挥飞行器技术性能、保障活动安全、维护心理健康。 简化版：研究航空航天相关人员心理与行为规律的交叉学科；任务是揭示心理活动规律与机制，用心理学方法提高活动效率、保障安全、维护心理健康。">
+  <header class="qhead">
+    <span class="qid">C1-01</span>
+    <h3>航空航天心理学</h3>
+    <span class="qtype">名解</span>
+    <span class="freq mid">中频</span>
+  </header>
+  <ul class="ans"><li><b>完整版</b>：广义上指研究所有与航空航天领域有密切关系的人员心理与行为规律的科学，是一门分别隶属航空航天科学与心理学的交叉学科。其任务是揭示航空航天活动中飞行人员与航天员心理活动的规律和机制，采用各种心理学方法提高飞行与航天活动效率、充分发挥飞行器技术性能、保障活动安全、维护心理健康。</li><li><b>简化版</b>：研究航空航天相关人员心理与行为规律的交叉学科；任务是揭示心理活动规律与机制，用心理学方法提高活动效率、保障安全、维护心理健康。</li></ul>
+  <div class="qfoot"><span class="src">《航空航天心理学》复习总结（陈醋坊），P1–P15</span></div>
+</article>
+  <article class="qcard" id="c1-02" data-cat="c1" data-freq="2" data-type="term" data-text="机组资源管理（CRM） 完整版：指有效地利用所有可以利用的资源（包括硬件、软件环境与人力资源），以达到安全、高效、舒适飞行的目的。通过培养机组成员的交流技巧、协作、任务分配和决策能力，减少人因失误、提高团队绩效、确保飞行安全。主要包括 Crew（飞行组、乘务组、维护组）、Resource（人力与设备等硬件资源、操作手册等软件资源）、Management（管理）三部分。 简化版：有效利用硬件、软件与人力资源以实现安全高效舒适飞行；通过培养交流、协作、任务分配与决策能力减少人因失误；含 Crew、Resource、Management 三部分。">
+  <header class="qhead">
+    <span class="qid">C1-02</span>
+    <h3>机组资源管理（CRM）</h3>
+    <span class="qtype">名解</span>
+    <span class="freq mid">中频</span>
+  </header>
+  <ul class="ans"><li><b>完整版</b>：指有效地利用所有可以利用的资源（包括硬件、软件环境与人力资源），以达到安全、高效、舒适飞行的目的。通过培养机组成员的交流技巧、协作、任务分配和决策能力，减少人因失误、提高团队绩效、确保飞行安全。主要包括 Crew（飞行组、乘务组、维护组）、Resource（人力与设备等硬件资源、操作手册等软件资源）、Management（管理）三部分。</li><li><b>简化版</b>：有效利用硬件、软件与人力资源以实现安全高效舒适飞行；通过培养交流、协作、任务分配与决策能力减少人因失误；含 Crew、Resource、Management 三部分。</li></ul>
+  <div class="qfoot"><span class="src">《航空航天心理学》复习总结（陈醋坊），P1–P15</span></div>
+</article>
+  <article class="qcard" id="c1-03" data-cat="c1" data-freq="2" data-type="short" data-text="简述航空航天活动的特点及其对心理品质的要求。 高过载与高过载增长率：对循环系统与意识水平构成严峻考验 高角加速度：前庭器官受到强烈刺激，易诱发空间定向障碍与飞行错觉 高认知负荷：信息量大、决策窗口短，对注意分配与信息加工速度要求高 高危险性：失误后果严重，对情绪稳定性与应激耐受能力要求高 长航程：长时间飞行与跨时区飞行易致疲劳、昼夜节律紊乱 人的心理活动发展滞后于飞行器的发展，生理活动变化有限而心理活动变化「无限」 结论：职业对飞行人员、航天员的心理品质有特殊要求，需通过选拔与训练保障 答题提示：航空航天活动的「四高一长」决定了心理选拔与心理训练的必要性——装备性能越先进，人的因素占比反而越高。">
+  <header class="qhead">
+    <span class="qid">C1-03</span>
+    <h3>简述航空航天活动的特点及其对心理品质的要求。</h3>
+    <span class="qtype">简答</span>
+    <span class="freq mid">中频</span>
+  </header>
+  <ul class="ans"><li>高过载与高过载增长率：对循环系统与意识水平构成严峻考验</li><li>高角加速度：前庭器官受到强烈刺激，易诱发空间定向障碍与飞行错觉</li><li>高认知负荷：信息量大、决策窗口短，对注意分配与信息加工速度要求高</li><li>高危险性：失误后果严重，对情绪稳定性与应激耐受能力要求高</li><li>长航程：长时间飞行与跨时区飞行易致疲劳、昼夜节律紊乱</li><li>人的心理活动发展滞后于飞行器的发展，生理活动变化有限而心理活动变化「无限」</li><li>结论：职业对飞行人员、航天员的心理品质有特殊要求，需通过选拔与训练保障</li><li><b>答题提示</b>：航空航天活动的「四高一长」决定了心理选拔与心理训练的必要性——装备性能越先进，人的因素占比反而越高。</li></ul>
+  <div class="qfoot"><span class="src">《航空航天心理学》复习总结（陈醋坊），P1–P15</span></div>
+</article>
+  <article class="qcard" id="c1-04" data-cat="c1" data-freq="2" data-type="term" data-text="应激 完整版：个体在应对内外环境刺激时所产生的非特异性适应反应。适度的应激可提高警觉水平与作业效率，过度或长期的应激则导致认知狭窄、判断力下降、情绪障碍与生理功能紊乱。航空航天应激源包括物理环境、作业环境与人际环境三类。 简化版：个体应对内外环境刺激时的非特异性适应反应；适度提高警觉与效率，过度则致认知狭窄、判断下降、情绪与生理紊乱。">
+  <header class="qhead">
+    <span class="qid">C1-04</span>
+    <h3>应激</h3>
+    <span class="qtype">名解</span>
+    <span class="freq mid">中频</span>
+  </header>
+  <ul class="ans"><li><b>完整版</b>：个体在应对内外环境刺激时所产生的非特异性适应反应。适度的应激可提高警觉水平与作业效率，过度或长期的应激则导致认知狭窄、判断力下降、情绪障碍与生理功能紊乱。航空航天应激源包括物理环境、作业环境与人际环境三类。</li><li><b>简化版</b>：个体应对内外环境刺激时的非特异性适应反应；适度提高警觉与效率，过度则致认知狭窄、判断下降、情绪与生理紊乱。</li></ul>
+  <div class="qfoot"><span class="src">《航空航天心理学》复习总结（陈醋坊），P1–P15</span></div>
+</article>
+  <article class="qcard" id="c1-05" data-cat="c1" data-freq="2" data-type="short" data-text="简述航空航天应激源与应激的对抗措施。 物理环境应激源：空间定向改变、冷热负荷、高空缺氧、噪声、加速度、振动、放射线 作业环境应激源：飞行中意外事件（发动机停车、通讯障碍、浓云失定向）、特殊情况飞行、长时间与跨时区飞行 人际环境应激源：机组配合不良、驾驶舱职权梯度失衡、人际关系冲突 航天特有应激源：狭小空间限制、与外界隔离、缺少独处空间 个体层面对抗：心理选拔筛除易感者、应激接种训练、放松与生物反馈训练、合理作息与体能训练 组织层面对抗：优化人机界面、完善程序与检查单、加强机组资源管理训练、建立社会支持系统 答题提示：应激对抗的核心是「选拔—训练—保障」三层防线：选拔降低易感性，训练提高耐受性，保障减少应激源。">
+  <header class="qhead">
+    <span class="qid">C1-05</span>
+    <h3>简述航空航天应激源与应激的对抗措施。</h3>
+    <span class="qtype">简答</span>
+    <span class="freq mid">中频</span>
+  </header>
+  <ul class="ans"><li>物理环境应激源：空间定向改变、冷热负荷、高空缺氧、噪声、加速度、振动、放射线</li><li>作业环境应激源：飞行中意外事件（发动机停车、通讯障碍、浓云失定向）、特殊情况飞行、长时间与跨时区飞行</li><li>人际环境应激源：机组配合不良、驾驶舱职权梯度失衡、人际关系冲突</li><li>航天特有应激源：狭小空间限制、与外界隔离、缺少独处空间</li><li>个体层面对抗：心理选拔筛除易感者、应激接种训练、放松与生物反馈训练、合理作息与体能训练</li><li>组织层面对抗：优化人机界面、完善程序与检查单、加强机组资源管理训练、建立社会支持系统</li><li><b>答题提示</b>：应激对抗的核心是「选拔—训练—保障」三层防线：选拔降低易感性，训练提高耐受性，保障减少应激源。</li></ul>
+  <div class="qfoot"><span class="src">《航空航天心理学》复习总结（陈醋坊），P1–P15</span></div>
+</article>
+</section>
+<section class="cat" id="cat-c2">
+  <header class="cat-head">
+    <div><p class="cat-en"></p><h2>第2章 飞行空间定向与错觉</h2></div>
+    <p class="cat-desc">共 7 条主观题：名解 4 · 简答 2 · 论述 1。</p>
+  </header>
+  
+  <article class="qcard" id="c2-01" data-cat="c2" data-freq="2" data-type="term" data-text="飞行空间定向 完整版：飞行人员对地空目标、飞行状态、位置以及自身与环境之间空间关系进行识别和判断的一种认知过程。 简化版：飞行人员对地空目标、飞行状态、位置及自身与环境空间关系进行识别判断的认知过程。">
+  <header class="qhead">
+    <span class="qid">C2-01</span>
+    <h3>飞行空间定向</h3>
+    <span class="qtype">名解</span>
+    <span class="freq mid">中频</span>
+  </header>
+  <ul class="ans"><li><b>完整版</b>：飞行人员对地空目标、飞行状态、位置以及自身与环境之间空间关系进行识别和判断的一种认知过程。</li><li><b>简化版</b>：飞行人员对地空目标、飞行状态、位置及自身与环境空间关系进行识别判断的认知过程。</li></ul>
+  <div class="qfoot"><span class="src">《航空航天心理学》复习总结（陈醋坊），P1–P15</span></div>
+</article>
+  <article class="qcard" id="c2-02" data-cat="c2" data-freq="2" data-type="term" data-text="飞行空间定向障碍 完整版：指飞行员在实际飞行过程中空间定向认知过程出现错误或失误，从而不能正确、有效地进行空间定向。它是人类正常的生理心理现象，某些病理性因素可加剧障碍程度，属于典型的人因失误。 简化版：飞行中空间定向认知过程出现错误或失误，不能正确有效定向；属正常生理心理现象，病理性因素可加剧，是典型人因失误。">
+  <header class="qhead">
+    <span class="qid">C2-02</span>
+    <h3>飞行空间定向障碍</h3>
+    <span class="qtype">名解</span>
+    <span class="freq mid">中频</span>
+  </header>
+  <ul class="ans"><li><b>完整版</b>：指飞行员在实际飞行过程中空间定向认知过程出现错误或失误，从而不能正确、有效地进行空间定向。它是人类正常的生理心理现象，某些病理性因素可加剧障碍程度，属于典型的人因失误。</li><li><b>简化版</b>：飞行中空间定向认知过程出现错误或失误，不能正确有效定向；属正常生理心理现象，病理性因素可加剧，是典型人因失误。</li></ul>
+  <div class="qfoot"><span class="src">《航空航天心理学》复习总结（陈醋坊），P1–P15</span></div>
+</article>
+  <article class="qcard" id="c2-03" data-cat="c2" data-freq="2" data-type="short" data-text="简述飞行空间定向障碍的通道分类。 前庭本体性错觉：发生于各种加速度作用时或作用后，前庭本体信息一时成为主导性认知而引发，如矫正性倾斜错觉、躯体重力错觉 前庭视性错觉：前庭受加速度作用后发送错误空间信息，飞行员在视觉上「看到」与实际不符的飞机状态或外界变化，如眼旋动错觉、眼重力错觉 视性错觉：视觉功能在飞行因素作用下改变、正确空间信息不足，片面视觉信息与已有空间知觉条件错误匹配，如天地线错觉、视性距离错觉 认知水平分类：Ⅰ型认知不到型（情景意识丧失，最易发生可控飞行撞地）、Ⅱ型可认知型、Ⅲ型不可抵御型 答题提示：通道分类的价值在于定位错觉来源：前庭来源靠仪表信任克服，视觉来源靠参照物与仪表交叉验证。">
+  <header class="qhead">
+    <span class="qid">C2-03</span>
+    <h3>简述飞行空间定向障碍的通道分类。</h3>
+    <span class="qtype">简答</span>
+    <span class="freq mid">中频</span>
+  </header>
+  <ul class="ans"><li>前庭本体性错觉：发生于各种加速度作用时或作用后，前庭本体信息一时成为主导性认知而引发，如矫正性倾斜错觉、躯体重力错觉</li><li>前庭视性错觉：前庭受加速度作用后发送错误空间信息，飞行员在视觉上「看到」与实际不符的飞机状态或外界变化，如眼旋动错觉、眼重力错觉</li><li>视性错觉：视觉功能在飞行因素作用下改变、正确空间信息不足，片面视觉信息与已有空间知觉条件错误匹配，如天地线错觉、视性距离错觉</li><li>认知水平分类：Ⅰ型认知不到型（情景意识丧失，最易发生可控飞行撞地）、Ⅱ型可认知型、Ⅲ型不可抵御型</li><li><b>答题提示</b>：通道分类的价值在于定位错觉来源：前庭来源靠仪表信任克服，视觉来源靠参照物与仪表交叉验证。</li></ul>
+  <div class="qfoot"><span class="src">《航空航天心理学》复习总结（陈醋坊），P1–P15</span></div>
+</article>
+  <article class="qcard" id="c2-04" data-cat="c2" data-freq="2" data-type="term" data-text="飞行错觉 完整版：在飞行中，飞行人员因视觉信息受到限制而前庭本体觉的错误信息异常突出，所产生的错误知觉。分为前庭本体性错觉、视性错觉与前庭视性错觉三类。 简化版：飞行中视觉信息受限、前庭本体觉错误信息突出所致的错误知觉；分前庭本体性、视性与前庭视性三类。">
+  <header class="qhead">
+    <span class="qid">C2-04</span>
+    <h3>飞行错觉</h3>
+    <span class="qtype">名解</span>
+    <span class="freq mid">中频</span>
+  </header>
+  <ul class="ans"><li><b>完整版</b>：在飞行中，飞行人员因视觉信息受到限制而前庭本体觉的错误信息异常突出，所产生的错误知觉。分为前庭本体性错觉、视性错觉与前庭视性错觉三类。</li><li><b>简化版</b>：飞行中视觉信息受限、前庭本体觉错误信息突出所致的错误知觉；分前庭本体性、视性与前庭视性三类。</li></ul>
+  <div class="qfoot"><span class="src">《航空航天心理学》复习总结（陈醋坊），P1–P15</span></div>
+</article>
+  <article class="qcard" id="c2-05" data-cat="c2" data-freq="2" data-type="term" data-text="科里奥利错觉 完整版：当人体绕垂直轴（Z 轴）旋转的同时头部绕纵轴（X 轴）倾动，可产生绕第三轴即横轴（Y 轴）的滚转知觉，称为科里奥利错觉，又称交叉力偶旋转错觉。其产生与半规管有关，是严重的飞行错觉，发生突然、强度大。 简化版：绕 Z 轴旋转同时头绕 X 轴倾动，产生绕 Y 轴的滚转知觉，又称交叉力偶旋转错觉；与半规管有关，发生突然、强度大，属严重错觉。">
+  <header class="qhead">
+    <span class="qid">C2-05</span>
+    <h3>科里奥利错觉</h3>
+    <span class="qtype">名解</span>
+    <span class="freq mid">中频</span>
+  </header>
+  <ul class="ans"><li><b>完整版</b>：当人体绕垂直轴（Z 轴）旋转的同时头部绕纵轴（X 轴）倾动，可产生绕第三轴即横轴（Y 轴）的滚转知觉，称为科里奥利错觉，又称交叉力偶旋转错觉。其产生与半规管有关，是严重的飞行错觉，发生突然、强度大。</li><li><b>简化版</b>：绕 Z 轴旋转同时头绕 X 轴倾动，产生绕 Y 轴的滚转知觉，又称交叉力偶旋转错觉；与半规管有关，发生突然、强度大，属严重错觉。</li></ul>
+  <div class="qfoot"><span class="src">《航空航天心理学》复习总结（陈醋坊），P1–P15</span></div>
+</article>
+  <article class="qcard" id="c2-06" data-cat="c2" data-freq="2" data-type="short" data-text="简述飞行错觉的临时停飞指征。 因发生飞行错觉而影响任务完成者 怀疑具有某种功能性障碍或病理性飞行错觉者 所发生的飞行错觉属正常生理心理性，但本人缺乏克服信心者 所发生的飞行错觉与躯体状况有关者 处理原则：出现错觉时立即转入仪表飞行、相信仪表、保持杆舵中立，避免按错误知觉操纵 预防措施：加强仪表飞行训练、提高情景意识、避免不必要的头部运动、合理分配注意力 答题提示：临时停飞指征的核心是「是否影响安全」——生理性错觉本身不是停飞理由，缺乏克服信心与病理性因素才是。">
+  <header class="qhead">
+    <span class="qid">C2-06</span>
+    <h3>简述飞行错觉的临时停飞指征。</h3>
+    <span class="qtype">简答</span>
+    <span class="freq mid">中频</span>
+  </header>
+  <ul class="ans"><li>因发生飞行错觉而影响任务完成者</li><li>怀疑具有某种功能性障碍或病理性飞行错觉者</li><li>所发生的飞行错觉属正常生理心理性，但本人缺乏克服信心者</li><li>所发生的飞行错觉与躯体状况有关者</li><li>处理原则：出现错觉时立即转入仪表飞行、相信仪表、保持杆舵中立，避免按错误知觉操纵</li><li>预防措施：加强仪表飞行训练、提高情景意识、避免不必要的头部运动、合理分配注意力</li><li><b>答题提示</b>：临时停飞指征的核心是「是否影响安全」——生理性错觉本身不是停飞理由，缺乏克服信心与病理性因素才是。</li></ul>
+  <div class="qfoot"><span class="src">《航空航天心理学》复习总结（陈醋坊），P1–P15</span></div>
+</article>
+  <article class="qcard" id="c2-07" data-cat="c2" data-freq="2" data-type="essay" data-text="论述飞行错觉的成因、分类与处置预防。 成因：飞行中视觉信息受限，前庭本体觉的错误信息异常突出并成为主导认知；加速度作用、云中飞行、夜间飞行是常见诱因 前庭本体性错觉：矫正性倾斜错觉、躯体旋动错觉、躯体重力错觉、科里奥利错觉 视性错觉：天地线错觉、光线引起的错觉、视性距离（高度）错觉、自动运动性错觉、相对运动错觉、辨认错觉 前庭视性错觉：眼旋动错觉、眼重力错觉、压力性眩晕引起的错觉 认知水平分型：Ⅰ型认知不到型最危险，易发生可控飞行撞地；Ⅱ型可认知型；Ⅲ型不可抵御型 处置：立即转为仪表飞行、相信仪表数据、保持杆舵中立、避免按错误知觉修正，待错觉消失后恢复目视飞行 预防：强化仪表飞行训练与情景意识训练、减少不必要的头部运动、合理分配注意力、避免疲劳飞行 停飞判定：影响任务完成、疑有功能性或病理性因素、缺乏克服信心、与躯体状况有关者应临时停飞 案例：例如，飞行员在夜间云中飞行时，因缺乏天地线参照">
+  <header class="qhead">
+    <span class="qid">C2-07</span>
+    <h3>论述飞行错觉的成因、分类与处置预防。</h3>
+    <span class="qtype">论述</span>
+    <span class="freq mid">中频</span>
+  </header>
+  <ul class="ans"><li>成因：飞行中视觉信息受限，前庭本体觉的错误信息异常突出并成为主导认知；加速度作用、云中飞行、夜间飞行是常见诱因</li><li>前庭本体性错觉：矫正性倾斜错觉、躯体旋动错觉、躯体重力错觉、科里奥利错觉</li><li>视性错觉：天地线错觉、光线引起的错觉、视性距离（高度）错觉、自动运动性错觉、相对运动错觉、辨认错觉</li><li>前庭视性错觉：眼旋动错觉、眼重力错觉、压力性眩晕引起的错觉</li><li>认知水平分型：Ⅰ型认知不到型最危险，易发生可控飞行撞地；Ⅱ型可认知型；Ⅲ型不可抵御型</li><li>处置：立即转为仪表飞行、相信仪表数据、保持杆舵中立、避免按错误知觉修正，待错觉消失后恢复目视飞行</li><li>预防：强化仪表飞行训练与情景意识训练、减少不必要的头部运动、合理分配注意力、避免疲劳飞行</li><li>停飞判定：影响任务完成、疑有功能性或病理性因素、缺乏克服信心、与躯体状况有关者应临时停飞</li><li><b>案例</b>：例如，飞行员在夜间云中飞行时，因缺乏天地线参照，前庭系统将爬升误判为平飞，产生「矫正性倾斜错觉」，下意识压杆修正，导致飞机实际进入下降。此时应立即扫视仪表、以地平仪为准保持杆舵中立，待改出云层、恢复目视参照后错觉自然消失。若该飞行员多次出现且缺乏克服信心，应按临时停飞指征暂停飞行并做前庭功能评估。</li><li><b>答题提示</b>：飞行错觉的本质是「感觉通道之间的冲突」，处置的关键是切断对错误知觉的依赖、无条件相信仪表；预防的关键是训练与情景意识。</li></ul>
+  <div class="qfoot"><span class="src">《航空航天心理学》复习总结（陈醋坊），P1–P15</span></div>
+</article>
+</section>
+<section class="cat" id="cat-c3">
+  <header class="cat-head">
+    <div><p class="cat-en"></p><h2>第3章 飞行失误与飞行安全</h2></div>
+    <p class="cat-desc">共 4 条主观题：名解 1 · 简答 2 · 论述 1。</p>
+  </header>
+  
+  <article class="qcard" id="c3-01" data-cat="c3" data-freq="2" data-type="term" data-text="飞行失误 完整版：指在飞行中由于各种因素的影响而导致的飞行错误，包含信息接收、信息判断与决策以及操纵动作等方面的错误，其结果为飞行质量下降、飞行效率降低、威胁飞行安全，甚至发生飞行事故或飞行事故征候。 简化版：飞行中因各种因素导致的错误，含信息接收、判断决策与操纵动作错误；后果为质量效率下降、威胁安全，甚至事故或事故征候。">
+  <header class="qhead">
+    <span class="qid">C3-01</span>
+    <h3>飞行失误</h3>
+    <span class="qtype">名解</span>
+    <span class="freq mid">中频</span>
+  </header>
+  <ul class="ans"><li><b>完整版</b>：指在飞行中由于各种因素的影响而导致的飞行错误，包含信息接收、信息判断与决策以及操纵动作等方面的错误，其结果为飞行质量下降、飞行效率降低、威胁飞行安全，甚至发生飞行事故或飞行事故征候。</li><li><b>简化版</b>：飞行中因各种因素导致的错误，含信息接收、判断决策与操纵动作错误；后果为质量效率下降、威胁安全，甚至事故或事故征候。</li></ul>
+  <div class="qfoot"><span class="src">《航空航天心理学》复习总结（陈醋坊），P1–P15</span></div>
+</article>
+  <article class="qcard" id="c3-02" data-cat="c3" data-freq="2" data-type="short" data-text="简述飞行失误的基本特征。 人的因素起决定性作用：人机界面设计不合理、机械故障、恶劣气候、航空管制、飞行员自身因素均可致误 与飞行储备能力密切相关：储备能力不足时失误率升高 与飞行员的过度应激密切相关 与飞行员的年龄、飞行时数和飞行经验有关 通过飞行训练与心理训练可以降低飞行失误的发生率 主要表现：信息接收的失误、信息处理的失误、反应动作的失误 答题提示：飞行失误的五个特征中，「人的因素决定性」与「可通过训练降低」是最具实践意义的两条。">
+  <header class="qhead">
+    <span class="qid">C3-02</span>
+    <h3>简述飞行失误的基本特征。</h3>
+    <span class="qtype">简答</span>
+    <span class="freq mid">中频</span>
+  </header>
+  <ul class="ans"><li>人的因素起决定性作用：人机界面设计不合理、机械故障、恶劣气候、航空管制、飞行员自身因素均可致误</li><li>与飞行储备能力密切相关：储备能力不足时失误率升高</li><li>与飞行员的过度应激密切相关</li><li>与飞行员的年龄、飞行时数和飞行经验有关</li><li>通过飞行训练与心理训练可以降低飞行失误的发生率</li><li>主要表现：信息接收的失误、信息处理的失误、反应动作的失误</li><li><b>答题提示</b>：飞行失误的五个特征中，「人的因素决定性」与「可通过训练降低」是最具实践意义的两条。</li></ul>
+  <div class="qfoot"><span class="src">《航空航天心理学》复习总结（陈醋坊），P1–P15</span></div>
+</article>
+  <article class="qcard" id="c3-03" data-cat="c3" data-freq="2" data-type="short" data-text="简述飞行失误的 SHEL 模型。 SHEL 模型是描述飞行中人的因素的概念模型，由 Software（软件）、Hardware（硬件）、Environment（环境）、Liveware（人）首字母组成 Software（软件）：程序及规定 Hardware（硬件）：飞机及其系统设备 Environment（环境）：操作环境 Liveware（人）：飞行员及与其相关人员 四个界面：人—硬件（L-H）、人—软件（L-S）、人—环境（L-E）、人—人（L-L） 人—人界面涉及驾驶舱职权梯度、标准语言与非语言交流、人际冲突 答题提示：SHEL 模型的价值在于把「人的失误」从个人归因扩展到界面匹配——失误往往发生在人与其他四要素的交接面上。">
+  <header class="qhead">
+    <span class="qid">C3-03</span>
+    <h3>简述飞行失误的 SHEL 模型。</h3>
+    <span class="qtype">简答</span>
+    <span class="freq mid">中频</span>
+  </header>
+  <ul class="ans"><li>SHEL 模型是描述飞行中人的因素的概念模型，由 Software（软件）、Hardware（硬件）、Environment（环境）、Liveware（人）首字母组成</li><li>Software（软件）：程序及规定</li><li>Hardware（硬件）：飞机及其系统设备</li><li>Environment（环境）：操作环境</li><li>Liveware（人）：飞行员及与其相关人员</li><li>四个界面：人—硬件（L-H）、人—软件（L-S）、人—环境（L-E）、人—人（L-L）</li><li>人—人界面涉及驾驶舱职权梯度、标准语言与非语言交流、人际冲突</li><li><b>答题提示</b>：SHEL 模型的价值在于把「人的失误」从个人归因扩展到界面匹配——失误往往发生在人与其他四要素的交接面上。</li></ul>
+  <div class="qfoot"><span class="src">《航空航天心理学》复习总结（陈醋坊），P1–P15</span></div>
+</article>
+  <article class="qcard" id="c3-04" data-cat="c3" data-freq="2" data-type="essay" data-text="论述飞行失误的预防策略。 减少错误来源：加强飞行员的心理选拔，筛除不适合飞行职业者 减少错误来源：熟练掌握航空理论知识是减少人的错误的基础 减少错误来源：提高飞行训练质量是减少人的错误的关键与核心环节 改善软硬件界面与人的相容性：按人的信息收集、觉察、加工、决策与行为特点设计人机界面 人机能力互补：机器在觉察预期事件的微小变化上优于人，人在对异常与意外情况的感觉、决策上优于机器 降低错误后果：采用余度设计，防止人的错误发展到不可逆转的地步 降低错误后果：机载设备设计与交互监视，使错误能被及时发现与纠正 组织管理：完善标准操作程序与检查单、加强机组资源管理训练、建立非惩罚性自愿报告文化 案例：例如，某航班在进近阶段因机组对高度指令的复诵偏差未及时纠正，导致高度偏离。事后调查发现，若驾驶舱严格执行标准喊话与交叉检查（L-L 界面），并在高度选择器上增加余度提示（L-H 界面），该失误可在早期被">
+  <header class="qhead">
+    <span class="qid">C3-04</span>
+    <h3>论述飞行失误的预防策略。</h3>
+    <span class="qtype">论述</span>
+    <span class="freq mid">中频</span>
+  </header>
+  <ul class="ans"><li>减少错误来源：加强飞行员的心理选拔，筛除不适合飞行职业者</li><li>减少错误来源：熟练掌握航空理论知识是减少人的错误的基础</li><li>减少错误来源：提高飞行训练质量是减少人的错误的关键与核心环节</li><li>改善软硬件界面与人的相容性：按人的信息收集、觉察、加工、决策与行为特点设计人机界面</li><li>人机能力互补：机器在觉察预期事件的微小变化上优于人，人在对异常与意外情况的感觉、决策上优于机器</li><li>降低错误后果：采用余度设计，防止人的错误发展到不可逆转的地步</li><li>降低错误后果：机载设备设计与交互监视，使错误能被及时发现与纠正</li><li>组织管理：完善标准操作程序与检查单、加强机组资源管理训练、建立非惩罚性自愿报告文化</li><li><b>案例</b>：例如，某航班在进近阶段因机组对高度指令的复诵偏差未及时纠正，导致高度偏离。事后调查发现，若驾驶舱严格执行标准喊话与交叉检查（L-L 界面），并在高度选择器上增加余度提示（L-H 界面），该失误可在早期被拦截。据此，公司强化了机组资源管理训练与标准喊话考核，并在该机型上加装了高度偏离告警。</li><li><b>答题提示</b>：飞行失误预防的四个层次是「选拔—训练—界面—余度」，前两者减少错误来源，后两者降低错误后果，共同构成安全防线。</li></ul>
+  <div class="qfoot"><span class="src">《航空航天心理学》复习总结（陈醋坊），P1–P15</span></div>
+</article>
+</section>
+<section class="cat" id="cat-c4">
+  <header class="cat-head">
+    <div><p class="cat-en"></p><h2>第4章 心理选拔与心理训练</h2></div>
+    <p class="cat-desc">共 1 条主观题：名解 0 · 简答 1 · 论述 0。</p>
+  </header>
+  
+  <article class="qcard" id="c4-01" data-cat="c4" data-freq="2" data-type="short" data-text="简述飞行人员心理选拔的主要内容。 认知能力：知觉速度、空间定向能力、注意分配与转移、记忆与信息加工速度 人格特征：情绪稳定性、冒险倾向、抗压能力、团队协作倾向 心理健康：筛查焦虑、抑郁、睡眠障碍等精神心理问题 飞行动机与职业适应性：对飞行职业的认同度与长期适应潜力 特殊能力：前庭功能稳定性、抗加速度能力、应激下的操作稳定性 方法：纸笔测验、仪器测定（如空间定向能力测试）、模拟机飞行评定、临床心理访谈 答题提示：心理选拔的核心逻辑是「预测飞行训练成功率与飞行安全风险」，因此既看能力上限，也看情绪与人格的稳定性。">
+  <header class="qhead">
+    <span class="qid">C4-01</span>
+    <h3>简述飞行人员心理选拔的主要内容。</h3>
+    <span class="qtype">简答</span>
+    <span class="freq mid">中频</span>
+  </header>
+  <ul class="ans"><li>认知能力：知觉速度、空间定向能力、注意分配与转移、记忆与信息加工速度</li><li>人格特征：情绪稳定性、冒险倾向、抗压能力、团队协作倾向</li><li>心理健康：筛查焦虑、抑郁、睡眠障碍等精神心理问题</li><li>飞行动机与职业适应性：对飞行职业的认同度与长期适应潜力</li><li>特殊能力：前庭功能稳定性、抗加速度能力、应激下的操作稳定性</li><li>方法：纸笔测验、仪器测定（如空间定向能力测试）、模拟机飞行评定、临床心理访谈</li><li><b>答题提示</b>：心理选拔的核心逻辑是「预测飞行训练成功率与飞行安全风险」，因此既看能力上限，也看情绪与人格的稳定性。</li></ul>
+  <div class="qfoot"><span class="src">《航空航天心理学》复习总结（陈醋坊），P1–P15</span></div>
+</article>
+</section>
+</main>
+
+</div>
+<button class="to-top" type="button" aria-label="回到顶部"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 19V6M12 6l-6 6M12 6l6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<script>
+(function(){
+  var cards=[].slice.call(document.querySelectorAll('.qcard'));
+  /* 通俗解释折叠：class 控制，高度平滑过渡 */
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('.ex-btn'); if(!b) return;
+    var id=b.getAttribute('aria-controls'); var box=document.getElementById(id);
+    var open=b.getAttribute('aria-expanded')==='true';
+    b.setAttribute('aria-expanded',open?'false':'true');
+    b.querySelector('.bulb').textContent=open?'💡':'🔽';
+    if(box) box.classList.toggle('open',!open);
+    /* 展开后若内容超出视口，平滑滚到可见位置 */
+    if(!open && box){
+      setTimeout(function(){
+        var r=box.getBoundingClientRect();
+        if(r.bottom>window.innerHeight-24){
+          box.scrollIntoView({block:'nearest',behavior:'smooth'});
+        }
+      },380);
+    }
+  });
+
+  /* 滚动监听：高亮当前分类 + 侧栏跟随 + 阅读进度 */
+  var pbar=document.getElementById('pbar');
+  var cats=[].slice.call(document.querySelectorAll('.cat'));
+  var navLinks=[].slice.call(document.querySelectorAll('.nav-cat'));
+  var sbSide=document.querySelector('.sidebar');
+  var lastCat=null, sbHold=0, ticking=false;
+  if(sbSide){
+    ['wheel','touchstart','pointerdown'].forEach(function(ev){
+      sbSide.addEventListener(ev, function(){ sbHold=Date.now(); }, {passive:true});
+    });
+  }
+  function followCat(link){
+    if(!link || !sbSide) return;
+    if(document.body.classList.contains('side-collapsed')) return;
+    if(Date.now()-sbHold < 1600) return;
+    var lr=link.getBoundingClientRect(), sr=sbSide.getBoundingClientRect();
+    var pad=Math.min(90, sbSide.clientHeight*0.24);
+    if(lr.top < sr.top+pad || lr.bottom > sr.bottom-pad){
+      var target=sbSide.scrollTop + (lr.top-sr.top) - sbSide.clientHeight/2 + lr.height/2;
+      sbSide.scrollTo({top:Math.max(0,target), behavior:'smooth'});
+    }
+  }
+  function onScroll(){
+    if(ticking) return;
+    ticking=true;
+    requestAnimationFrame(function(){
+      var y=window.scrollY+150, cur=null;
+      cats.forEach(function(c){
+        if(c.style.display==='none') return;
+        if(c.offsetTop<=y) cur=c;
+      });
+      var activeLink=null;
+      navLinks.forEach(function(a){
+        var on=!!cur && a.getAttribute('href')==='#'+cur.id;
+        a.classList.toggle('active', on);
+        if(on) activeLink=a;
+      });
+      /* 内容到哪，侧栏跟到哪：仅在分类变化时跟随 */
+      if(cur && cur.id!==lastCat){
+        var isFirst = lastCat===null;
+        lastCat=cur.id;
+        if(!isFirst) followCat(activeLink);
+      }
+      if(pbar){
+        var h=document.documentElement.scrollHeight-window.innerHeight;
+        pbar.style.width=(h>0?Math.min(100,Math.max(0,window.scrollY/h*100)):0)+'%';
+      }
+      ticking=false;
+    });
+  }
+  window.addEventListener('scroll',onScroll,{passive:true});
+  window.addEventListener('resize',onScroll);
+  onScroll();
+
+  /* 侧栏折叠（记忆状态） */
+  var st=document.getElementById('sideToggle');
+  var collapsed=localStorage.getItem('medilearn.dati.side')==='0';
+  function applySide(){
+    document.body.classList.toggle('side-collapsed',collapsed);
+    st.setAttribute('aria-expanded',collapsed?'false':'true');
+    st.setAttribute('aria-label',collapsed?'展开侧栏':'收起侧栏');
+    st.title=collapsed?'展开侧栏':'收起侧栏';
+  }
+  st.addEventListener('click',function(){
+    collapsed=!collapsed;
+    localStorage.setItem('medilearn.dati.side',collapsed?'0':'1');
+    applySide();
+  });
+  applySide();
+
+  /* 侧栏内的收起按钮 + 浮动展开按钮 */
+  var sc=document.getElementById('sideCollapse');
+  var sr=document.getElementById('sideRestore');
+  function setSide(v){
+    collapsed=v;
+    localStorage.setItem('medilearn.dati.side',v?'0':'1');
+    applySide();
+    if(typeof placeFab==='function'){ placeFab(); setTimeout(placeFab,120); }
+  }
+  if(sc) sc.addEventListener('click',function(){ setSide(true); });
+
+  /* 悬浮按钮跟随正文左边缘，永远落在内容外侧 */
+  var fabEl=document.getElementById('sideRestore');
+  var layEl=document.querySelector('.layout');
+  function placeFab(){
+    if(!fabEl||!layEl) return;
+    /* 用 .layout 的左边缘计算：它不受侧栏 transform / 收起动画影响 */
+    var left=Math.round(layEl.getBoundingClientRect().left)-44;
+    fabEl.style.left=Math.max(8,left)+'px';
+  }
+  window.addEventListener('resize',placeFab);
+  window.addEventListener('load',placeFab);
+  if(window.ResizeObserver&&layEl){
+    new ResizeObserver(placeFab).observe(layEl);
+  }
+  placeFab();
+  requestAnimationFrame(placeFab);
+  setTimeout(placeFab,320);
+  setTimeout(placeFab,800);
+
+  /* 滚过首屏后再显示悬浮按钮，避免压住 hero 标题 */
+  var lastScrolled=null;
+  function syncFab(){
+    var on=window.scrollY>160;
+    if(on!==lastScrolled){ document.body.classList.toggle('scrolled',on); lastScrolled=on; }
+  }
+  window.addEventListener('scroll',syncFab,{passive:true});
+  syncFab();
+  if(sr) sr.addEventListener('click',function(){ setSide(false); });
+
+  /* 全屏背诵：隐藏顶栏与目录，正文居中放大；Esc 退出 */
+  var fb=document.getElementById('focusBtn');
+  var fx=document.getElementById('focusExit');
+  function setFocus(on){
+    document.body.classList.toggle('focus-mode',on);
+    if(fb) fb.setAttribute('aria-pressed',on?'true':'false');
+    try{ document.documentElement.style.scrollBehavior='auto'; }catch(e){}
+  }
+  if(fb) fb.addEventListener('click',function(){
+    setFocus(!document.body.classList.contains('focus-mode'));
+    if(document.body.classList.contains('focus-mode')) window.scrollTo({top:0,behavior:'smooth'});
+  });
+  if(fx) fx.addEventListener('click',function(){ setFocus(false); });
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape' && document.body.classList.contains('focus-mode')) setFocus(false);
+    if(e.key==='f' && !e.metaKey && !e.ctrlKey && document.activeElement.tagName!=='INPUT') {
+      setFocus(!document.body.classList.contains('focus-mode'));
+    }
+  });
+
+  /* 搜索 */
+  var q=document.getElementById('sideQ');
+  if(q){
+    q.addEventListener('input',function(){
+      var v=q.value.trim().toLowerCase();
+      var shown=0;
+      cards.forEach(function(c){
+        var hit=!v||(c.dataset.text||'').toLowerCase().indexOf(v)>=0;
+        c.style.display=hit?'':'none';
+        if(hit) shown++;
+      });
+      document.querySelectorAll('.cat').forEach(function(sec){
+        var any=sec.querySelectorAll('.qcard:not([style*="display: none"])').length;
+        sec.style.display=any?'':'none';
+      });
+      var em=document.getElementById('searchHint');
+      if(em) em.textContent=v?('匹配 '+shown+' 条'):'';
+    });
+  }
+  /* 回到顶部 */
+  var t=document.querySelector('.to-top');
+  window.addEventListener('scroll',function(){
+    t.classList.toggle('show',window.scrollY>600);
+  },{passive:true});
+  t.addEventListener('click',function(){window.scrollTo({top:0,behavior:'smooth'});});
+})();
+</script>
+<script src="js/sidebar-toggle.js"></script>
+</body>
+</html>

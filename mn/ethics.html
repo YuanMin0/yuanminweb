@@ -1403,12 +1403,35 @@ main p, main li, main td, main th, main dd, main dt,
 
     /* 题库卡片直接可见：避免依赖 IntersectionObserver，滚动前也不留白 */
     #question-bank .qa-card, #question-bank .reveal { opacity:1 !important; transform:none !important; }
+
+    /* 英雄区按钮组（与器官速记页同一套） */
+    .hero-ctas{grid-column:1;grid-row:4;justify-self:start;display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin-top:16px;max-width:100%}
+    .hero-cta{display:inline-flex;align-items:center;gap:9px;padding:10px 22px;color:#3A2A12;
+      background:linear-gradient(180deg,#F4D79F,#D9A75E);border:1px solid #FFEBC8;border-radius:999px;
+      box-shadow:0 12px 26px -14px rgba(0,0,0,.55);font:700 15px var(--font-heading,sans-serif);
+      text-decoration:none;letter-spacing:.02em;
+      transition:filter .25s ease,transform .34s cubic-bezier(.16,1,.3,1)}
+    .hero-cta:hover{filter:brightness(1.06);transform:translateY(-2px)}
+    .hero-cta:focus-visible{outline:3px solid #FFEBC8;outline-offset:3px}
+    .hero-cta-ico{font-size:15px;line-height:1}
+    .hero-cta em{font:400 13px var(--font-kai,serif);font-style:normal;color:#6B4A1E}
+    .hero-cta-exam{background:linear-gradient(180deg,#FFFFFF,#E4EDF7);color:#1E3A5F;border-color:#FFFFFF}
+    .hero-cta-exam em{color:#4A6684}
+    .hero-cta-dati{background:linear-gradient(180deg,#C9695E,#B34C41);color:#FFF6EE;border-color:#E8A99F}
+    .hero-cta-dati em{color:#FFE0D8}
+    .hero-cta-pdf{background:linear-gradient(180deg,#FFFFFF,#E4EDF7);color:#1E3A5F;border-color:#FFFFFF}
+    .hero-cta-pdf em{color:#4A6684}
+    .hero-cta-tip{flex:1 1 100%;margin-top:2px;color:#EAF3D0;font:14px/1.7 var(--font-kai,serif)}
+    @media (max-width:640px){.hero-cta{padding:9px 16px;font-size:14px}.hero-cta em{font-size:12px}
+      .hero-cta-tip{font-size:13px}}
+    @media print{.hero-ctas{display:none!important}}
 </style></head>
 <body><script>window.DOCNAV={subject:"医学伦理学",subjectId:"ethics",page:"考前速记",base:"../",active:"mn",theme:{bg:"rgba(255,255,255,.86)",ink:"#232A16",accent:"#E91379"}};</script><script src="../js/docnav.js"></script>
 <header class="hero"><div class="hero-inner">
 <h1>医学伦理学 · 考前速记</h1>
 <p>四大原则、四大范畴、医患与医际关系、临床与科研伦理，附口诀与案例分析。</p>
 <div class="hero-meta"><span>大三上</span><span>共 7 讲 · 19 个知识点</span></div>
+<div class="hero-ctas"><a class="hero-cta" href="../drill.html?s=ethics"><span class="hero-cta-ico" aria-hidden="true">✎</span>刷题<em>113 题 · 即时判分</em></a><a class="hero-cta hero-cta-dati" href="../ethics-dati.html" title="考前大题速背：12 条主观题，含考频与来源"><span class="hero-cta-ico" aria-hidden="true">📝</span>考前大题速背<em>12 条</em></a><a class="hero-cta hero-cta-pdf" href="../pdf/ethics.pdf" download="医学伦理学-考前速记.pdf" title="导出为 PDF（A4，含知识点与图示）"><span class="hero-cta-ico" aria-hidden="true">⇩</span>导出 PDF</a></div>
 </div></header>
 <div class="layout">
 <aside class="sidebar"><h2 class="sidebar-title">章节目录</h2><div class="nav-group"><a class="nav-chapter" href="#chapter-01">医学伦理学基本概念</a></div><div class="nav-group"><a class="nav-chapter" href="#chapter-02">医学伦理学的原则与范畴</a></div><div class="nav-group"><a class="nav-chapter" href="#chapter-03">医疗人际关系伦理</a></div><div class="nav-group"><a class="nav-chapter" href="#chapter-04">临床诊疗伦理</a></div><div class="nav-group"><a class="nav-chapter" href="#chapter-05">公共卫生伦理与战争灾害伦理</a></div><div class="nav-group"><a class="nav-chapter" href="#chapter-06">医学科研伦理</a></div><div class="nav-group"><a class="nav-chapter" href="#chapter-07">生命伦理前沿</a></div></aside>

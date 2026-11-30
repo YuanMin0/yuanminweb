@@ -84,6 +84,11 @@
   .chart .bar{position:relative}
   .chart .bar b{position:absolute;top:-16px;left:50%;transform:translateX(-50%);
     font:600 10px var(--font-head);color:var(--text-3)}
+
+  .badge-admin{display:inline-block;padding:1px 8px;border-radius:6px;background:#FFF3D6;color:#8A5A00;
+    font:700 11.5px var(--font-head);border:1px solid #E8CFA0}
+  .badge-user{color:var(--text-3);font-size:12px}
+  #userTbl tr.row-admin{background:#FFFBF0}
 </style>
 </head>
 <body>
@@ -122,7 +127,7 @@
       </div>
       <input id="uq" class="ad-search" type="search" placeholder="筛选邮箱 / 昵称 / 账户 ID" autocomplete="off">
       <div style="overflow:auto;margin-top:10px"><table id="userTbl"><thead><tr>
-        <th>邮箱</th><th>昵称</th><th>账户 ID</th><th>状态</th><th>注册时间</th><th>最后活跃</th>
+        <th>邮箱</th><th>昵称</th><th>账户 ID</th><th>角色</th><th>状态</th><th>同步</th><th>注册时间</th><th>最后活跃</th>
       </tr></thead><tbody></tbody></table></div>
     </div>
   </div>
@@ -189,16 +194,22 @@
   }
 
   var ALL = [];
+  var ADMINS = [];
+  var SYNC = {};
   function renderUsers(list) {
     var tb = document.querySelector('#userTbl tbody');
     document.getElementById('uCount').textContent = '共 ' + list.length + ' 位';
     counts();
     tb.innerHTML = list.length
       ? list.map(function (u) {
-          return '<tr><td class="mail">' + WB.esc(u.email) + '</td>' +
+          var isAdmin = ADMINS.indexOf(String(u.email || '').toLowerCase()) > -1;
+          var sc = SYNC[String(u.email || '').toLowerCase()] || 0;
+          return '<tr' + (isAdmin ? ' class="row-admin"' : '') + '><td class="mail">' + WB.esc(u.email) + '</td>' +
             '<td>' + WB.esc(u.nickname || '—') + '</td>' +
             '<td class="mail"><span class="pid" data-copy="' + WB.esc(u.public_id || '') + '" title="点击复制">' + WB.esc(u.public_id || '—') + '</span></td>' +
+            '<td>' + (isAdmin ? '<span class="badge-admin">超级管理员</span>' : '<span class="badge-user">普通</span>') + '</td>' +
             '<td class="' + (u.email_verified ? 'tag-ok' : 'tag-no') + '">' + (u.email_verified ? '已验证' : '待验证') + '</td>' +
+            '<td>' + (sc ? sc + ' 项' : '—') + '</td>' +
             '<td>' + fmt(u.created_at) + '</td>' +
             '<td>' + (u.last_day || '—') + '</td></tr>';
         }).join('')
@@ -259,6 +270,9 @@
         main.className = '';
         document.getElementById('updated').textContent = '更新于 ' + fmt(res.j.now);
         renderKPI(res.j.totals);
+        ADMINS = (res.j.admins || []).map(function (x) { return String(x).toLowerCase(); });
+        SYNC = {};
+        (res.j.syncCounts || []).forEach(function (r) { SYNC[String(r.email || '').toLowerCase()] = r.n; });
         renderChart(res.j.series || []);
         ALL = res.j.users || [];
         document.getElementById('uq').value = '';

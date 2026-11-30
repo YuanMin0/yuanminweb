@@ -120,6 +120,9 @@
       document.head.appendChild(st);
 
       links.forEach(function (a) {
+        /* 页面已自带知识点子项（如器官速记页）就不再重复注入 */
+        var nx = a.nextElementSibling;
+        if (nx && nx.classList && nx.classList.contains('nav-sub')) return;
         var sec = document.querySelector(a.getAttribute('href'));
         if (!sec) return;
         var hs = sec.querySelectorAll('.knowledge-block > h3, .kc-h');

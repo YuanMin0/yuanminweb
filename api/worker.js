@@ -912,6 +912,12 @@ async function apiAdminStats(request, env) {
     );
   }
 
+  /* 每用户云端同步条数 */
+  let syncRows = [];
+  try {
+    syncRows = await many('SELECT u.email AS email, COUNT(*) AS n FROM sync_blobs s JOIN users u ON u.id = s.uid GROUP BY s.uid');
+  } catch (e) {}
+
   /* 活跃用户最近登录（按活动表倒序） */
   const activeUsers = await many(
     'SELECT u.email, u.nickname, MAX(a.day) AS last_day FROM activity a ' +
@@ -923,6 +929,8 @@ async function apiAdminStats(request, env) {
     now,
     totals,
     series,
+    admins: admins,
+    syncCounts: syncRows,
     recent,
     activeUsers,
     users

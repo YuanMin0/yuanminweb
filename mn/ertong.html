@@ -1405,12 +1405,25 @@ main p, main li, main td, main th, main dd, main dt,
     h4.kc-h { font-size:1.05em; }
     h5.kc-h { font-size:1em; }
     @media print { .kc-h { break-after:avoid; page-break-after:avoid; } }
+
+    /* 顶部入口按钮（干草金，与封面配色统一） */
+    .mn-ctas { display:flex; flex-wrap:wrap; gap:12px; margin-top:22px; grid-column:1 / -1; }
+    .mn-cta { display:inline-flex; align-items:center; gap:9px; padding:11px 20px; border-radius:999px;
+      background:#D9A75E; color:#3A2A12; font:700 15px var(--font-heading); text-decoration:none;
+      box-shadow:0 8px 22px rgba(0,0,0,.18); transition:transform .18s ease, box-shadow .18s ease; }
+    .mn-cta:hover { transform:translateY(-2px); box-shadow:0 12px 28px rgba(0,0,0,.24); }
+    .mn-cta em { font:400 12.5px var(--font-kai); font-style:normal; opacity:.78; }
+    .mn-cta.dati { background:#F2F8E0; color:#3D4F08; }
 </style></head>
 <body><script>window.DOCNAV={subject:"儿童少年卫生学",subjectId:"ertong",page:"考前速记",base:"../",active:"mn",theme:{bg:"rgba(255,255,255,.86)",ink:"#232A16",accent:"#E91379"}};</script><script src="../js/docnav.js"></script>
 <header class="hero"><div class="hero-inner">
 <h1>儿童少年卫生学 · 考前速记</h1>
 <p>按 2026 秋课件章序编排：绪论、儿童少年生长发育、青春期生长发育、生长发育影响因素、儿童少年健康状况、心理卫生问题、青少年健康危险行为、教学卫生与学校卫生服务 8 章，第 3、5 章课件未到，暂未收录。</p>
 <div class="hero-meta"><span>大三上</span><span>共 8 讲 · 61 个知识点</span></div>
+<div class="mn-ctas">
+  <a class="mn-cta" href="../drill.html?s=ertong"><span aria-hidden="true">✎</span>刷题<em>234 题 · 即时判分</em></a>
+  <a class="mn-cta dati" href="../ertong-dati.html"><span aria-hidden="true">📝</span>考前大题速背<em>66 条</em></a>
+</div>
 </div></header>
 <div class="layout">
 <aside class="sidebar"><h2 class="sidebar-title">章节目录</h2><p class="nav-note">第 3、5 章为<b>讨论课</b>，无讲义，按课堂任务单准备。</p><div class="nav-group"><a class="nav-chapter" href="#chapter-01">第1章 绪论：儿童少年卫生学</a></div><div class="nav-group"><a class="nav-chapter" href="#chapter-02">第2章 儿童少年生长发育</a></div><div class="nav-group"><span class="nav-chapter nav-muted">第3章 讨论课</span></div><div class="nav-group"><a class="nav-chapter" href="#chapter-03">第4章 青春期生长发育</a></div><div class="nav-group"><span class="nav-chapter nav-muted">第5章 讨论课</span></div><div class="nav-group"><a class="nav-chapter" href="#chapter-04">第6章 生长发育影响因素</a></div><div class="nav-group"><a class="nav-chapter" href="#chapter-05">第7章 儿童少年健康状况</a></div><div class="nav-group"><a class="nav-chapter" href="#chapter-06">第8章 儿童少年心理卫生问题</a></div><div class="nav-group"><a class="nav-chapter" href="#chapter-07">第9章 青少年健康危险行为</a></div><div class="nav-group"><a class="nav-chapter" href="#chapter-08">第10章 教学卫生和学校卫生服务</a></div></aside>

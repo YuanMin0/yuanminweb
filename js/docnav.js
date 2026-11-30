@@ -160,3 +160,18 @@
 
   function scheduleNoop(){}
 })();
+
+/* 侧边栏收起按钮：有 .sidebar 的页面自动加载 */
+(function () {
+  function load() {
+    if (window.__sbToggle || document.querySelector('script[data-sb-toggle]')) return;
+    if (!document.querySelector('.sidebar')) return;
+    var src = (window.DOCNAV && window.DOCNAV.base || '') + 'js/sidebar-toggle.js';
+    var el = document.createElement('script');
+    el.src = src;
+    el.setAttribute('data-sb-toggle', '1');
+    document.head.appendChild(el);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', load);
+  else load();
+})();

@@ -1,0 +1,88 @@
+/* ==========================================================================
+   侧边栏收起 / 展开
+   --------------------------------------------------------------------------
+   - 按钮放在顶部文档导航条（.dn-nav）里，不占正文、不会被裁切
+   - 没有导航条时退回左上角浮动按钮
+   - 收起后正文占满整行，状态记在 localStorage，刷新后保持
+   - 快捷键 [ 切换
+   ========================================================================== */
+(function () {
+  'use strict';
+  if (window.__sbToggle) return;
+  window.__sbToggle = 1;
+
+  var KEY = 'medilearn.sidebar.collapsed';
+  var root = document.documentElement;
+
+  function ready(fn) {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn);
+    else fn();
+  }
+
+  ready(function () {
+    var sb = document.querySelector('.sidebar');
+    var layout = document.querySelector('.layout');
+    if (!sb || !layout) return;
+
+    var css = document.createElement('style');
+    css.id = 'sb-toggle-css';
+    css.textContent =
+      'html.sb-collapsed .layout{grid-template-columns:minmax(0,1fr)!important}' +
+      'html.sb-collapsed .sidebar{display:none!important}' +
+      '.dn-toggle{margin-left:6px;padding:5px 11px;border:1px solid rgba(0,0,0,.12);border-radius:999px;' +
+      'background:transparent;color:inherit;font:inherit;font-size:12.5px;cursor:pointer;line-height:1.5}' +
+      '.dn-toggle:hover{background:rgba(0,0,0,.05)}' +
+      '.dn-toggle[aria-expanded="false"]{background:var(--dn-on-bg,rgba(37,99,235,.12));' +
+      'color:var(--dn-accent,#1D4ED8);border-color:transparent;font-weight:700}' +
+      '#sbFloat{position:fixed;left:10px;bottom:18px;z-index:900;display:none;padding:8px 14px;' +
+      'border:1px solid rgba(120,110,90,.28);border-radius:999px;background:rgba(255,255,255,.94);' +
+      'color:#3E5F7D;font:700 13px system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(70,60,40,.16)}' +
+      '@media (max-width:900px){.dn-toggle,#sbFloat{display:none!important}}' +
+      '@media print{.dn-toggle,#sbFloat{display:none!important}}';
+    document.head.appendChild(css);
+
+    var nav = document.querySelector('.dn-nav');
+    var btn;
+
+    if (nav) {
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'dn-toggle';
+      nav.appendChild(btn);
+    } else {
+      btn = document.createElement('button');
+      btn.id = 'sbFloat';
+      btn.type = 'button';
+      btn.textContent = '目录';
+      document.body.appendChild(btn);
+      btn.style.display = 'inline-block';
+    }
+
+    function apply(collapsed) {
+      root.classList.toggle('sb-collapsed', collapsed);
+      if (btn.classList.contains('dn-toggle')) {
+        btn.textContent = collapsed ? '☰ 展开目录' : '☰ 收起目录';
+      } else {
+        btn.textContent = '☰ 展开目录';
+        btn.style.display = collapsed ? 'inline-block' : 'none';
+      }
+      btn.title = collapsed ? '展开侧边栏' : '收起侧边栏，正文占满全屏';
+      btn.setAttribute('aria-label', btn.title);
+      btn.setAttribute('aria-expanded', String(!collapsed));
+      try { localStorage.setItem(KEY, collapsed ? '1' : '0'); } catch (e) {}
+    }
+
+    var init = false;
+    try { init = localStorage.getItem(KEY) === '1'; } catch (e) {}
+    apply(init);
+
+    btn.addEventListener('click', function () {
+      apply(!root.classList.contains('sb-collapsed'));
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+      if (e.key === '[') { e.preventDefault(); apply(!root.classList.contains('sb-collapsed')); }
+    });
+  });
+})();

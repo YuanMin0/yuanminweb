@@ -134,7 +134,8 @@
       <div class="ad-tools">
         <button class="ad-chip on" type="button" data-st="all">全部 <b id="cAll">0</b></button>
         <button class="ad-chip" type="button" data-st="ok">已验证 <b id="cOk">0</b></button>
-        <button class="ad-chip" type="button" data-st="no">待验证 <b id="cNo">0</b></button>
+        <button class="ad-chip" type="button" data-st="no">未激活 <b id="cNo">0</b></button>
+        <button class="ad-btn" type="button" id="purgeBtn" title="删除 7 天前注册但未激活的账号">🧹 清理未激活</button>
         <button class="ad-btn" type="button" id="csvBtn">⇩ 导出 CSV</button>
       </div>
       <input id="uq" class="ad-search" type="search" placeholder="筛选邮箱 / 昵称 / 账户 ID" autocomplete="off">
@@ -142,7 +143,65 @@
         <th>邮箱</th><th>昵称</th><th>账户 ID</th><th>角色</th><th>状态</th><th>同步</th><th>注册时间</th><th>最后活跃</th>
       </tr></thead><tbody></tbody></table></div>
     </div>
+
+    <div class="panel" style="margin-top:18px">
+      <h2>同步总览 <span class="hint" style="font-weight:400" id="syncSum"></span></h2>
+      <div id="syncBars" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:10px"></div>
+    </div>
+
+    <div class="panel" style="margin-top:18px">
+      <h2>题目质量看板 <span class="hint" style="font-weight:400">按作答次数排序，错误率高的优先复核</span></h2>
+      <div style="overflow:auto;margin-top:8px;max-height:360px">
+        <table id="qTbl"><thead><tr><th>题目 UID</th><th>科目</th><th>作答</th><th>错</th><th>错误率</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:18px">
+      <h2>登录历史 <span class="hint" style="font-weight:400">最近 60 次</span></h2>
+      <div id="loginList" style="max-height:280px;overflow:auto;margin-top:8px;font-size:13px;line-height:1.9"></div>
+    </div>
+
+
+    <div class="panel" style="margin-top:18px">
+      <h2>数据导出中心</h2>
+      <div class="ad-tools">
+        <button class="ad-btn" type="button" id="expUsers">⇩ 用户 CSV</button>
+        <button class="ad-btn" type="button" id="expQ">⇩ 题目质量 CSV</button>
+        <button class="ad-btn" type="button" id="expJson">⇩ 统计快照 JSON</button>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:18px">
+      <h2>内容健康检查</h2>
+      <p class="hint">最近一次全站审查结果（由本地脚本生成，随代码提交）。</p>
+      <div id="healthBox" style="margin-top:8px;font-size:13.5px;line-height:1.9"></div>
+    </div>
+
+    <div class="panel" style="margin-top:18px">
+      <h2>公告推送</h2>
+      <p class="hint">发布后首页顶部显示；留空并点「清除」可撤下。</p>
+      <textarea id="annBody" rows="3" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;font:14px/1.7 inherit;resize:vertical" placeholder="例如：12 月 3 日期末模拟卷上线"></textarea>
+      <div class="ad-tools"><button class="ad-btn" type="button" id="annSave">发布公告</button><button class="ad-btn" type="button" id="annClear">清除</button><span id="annTip" class="hint"></span></div>
+    </div>
   </div>
+</div>
+
+
+<div id="uDrawer" style="position:fixed;inset:0;z-index:900;display:none">
+  <div id="uMask" style="position:absolute;inset:0;background:rgba(15,23,42,.35)"></div>
+  <aside id="uPanel" style="position:absolute;right:0;top:0;bottom:0;width:min(420px,92vw);background:#fff;
+    box-shadow:-20px 0 60px rgba(15,23,42,.18);padding:22px 22px 28px;overflow:auto">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <h2 style="margin:0;font-size:17px">用户详情</h2>
+      <button class="ad-btn" type="button" id="uClose">关闭</button>
+    </div>
+    <div id="uBody" style="font-size:14px;line-height:2"></div>
+    <div class="ad-tools" style="margin-top:18px">
+      <button class="ad-btn" type="button" id="uBan">封禁</button>
+      <button class="ad-btn" type="button" id="uUnban">解封</button>
+    </div>
+    <p class="hint" id="uTip" style="margin-top:10px"></p>
+  </aside>
 </div>
 
 <script src="js/core.js"></script>
@@ -211,6 +270,7 @@
 
   var ALL = [];
   var ADMINS = [];
+  var LAST = {};
   var SYNC = {};
   function renderUsers(list) {
     var tb = document.querySelector('#userTbl tbody');
@@ -224,7 +284,7 @@
             '<td>' + WB.esc(u.nickname || '—') + '</td>' +
             '<td class="mail"><span class="pid" data-copy="' + WB.esc(u.public_id || '') + '" title="点击复制">' + WB.esc(u.public_id || '—') + '</span></td>' +
             '<td>' + (isAdmin ? '<span class="badge-admin">超级管理员</span>' : '<span class="badge-user">普通</span>') + '</td>' +
-            '<td class="' + (u.email_verified ? 'tag-ok' : 'tag-no') + '">' + (u.email_verified ? '已验证' : '待验证') + '</td>' +
+            '<td class="' + (u.email_verified ? 'tag-ok' : 'tag-no') + '">' + (u.email_verified ? '已验证' : '未激活') + '</td>' +
             '<td>' + (sc ? sc + ' 项' : '—') + '</td>' +
             '<td>' + fmt(u.created_at) + '</td>' +
             '<td>' + (u.last_day || '—') + '</td></tr>';
@@ -245,6 +305,127 @@
         String(u.public_id || '').toLowerCase().indexOf(q) > -1;
     });
   }
+
+
+  /* ---------- 同步总览 / 质量看板 / 登录历史 / 公告 ---------- */
+  function renderExtras(j) {
+    var sb = document.getElementById('syncBars');
+    var sum = document.getElementById('syncSum');
+    if (sb) {
+      var label = { progress: '学习进度', wrong: '错题本', fav: '收藏', log: '答题日志', days: '打卡', drill: '刷题进度' };
+      var arr = j.syncByKey || [];
+      sb.innerHTML = arr.length ? arr.map(function (r) {
+        return '<div style="min-width:104px;padding:10px 14px;border:1px solid var(--border);border-radius:10px">' +
+          '<div style="font:700 13px var(--font-head);color:var(--text-2)">' + (label[r.k] || r.k) + '</div>' +
+          '<div style="font:700 20px var(--font-head);margin-top:2px">' + r.n + '</div>' +
+          '<div class="hint" style="font-size:11.5px">' + r.u + ' 人</div></div>';
+      }).join('') : '<p class="hint">暂无同步数据</p>';
+      if (sum) sum.textContent = '共 ' + (j.syncUsers || 0) + ' 个账号在使用多设备同步';
+    }
+
+    var qt = document.querySelector('#qTbl tbody');
+    if (qt) {
+      var qs = j.qstats || [];
+      qt.innerHTML = qs.length ? qs.map(function (q) {
+        var rate = q.n ? Math.round(q.w / q.n * 100) : 0;
+        var color = rate >= 60 ? '#C0392B' : (rate >= 35 ? '#D9A75E' : '#5B84A8');
+        return '<tr><td class="mail" style="font-size:12px">' + WB.esc(q.uid) + '</td>' +
+          '<td>' + WB.esc(q.sid || '—') + '</td><td>' + q.n + '</td><td>' + q.w + '</td>' +
+          '<td style="color:' + color + ';font-weight:700">' + rate + '%</td></tr>';
+      }).join('') : '<tr><td colspan="5" class="hint">还没有足够的作答记录（每题至少 2 次）</td></tr>';
+    }
+
+    var ll = document.getElementById('loginList');
+    if (ll) {
+      var ls = j.logins || [];
+      ll.innerHTML = ls.length ? ls.map(function (x) {
+        return '<div style="display:flex;gap:12px;border-bottom:1px dashed var(--border);padding:4px 0">' +
+          '<span style="min-width:170px;color:var(--text-2)">' + WB.esc(x.email) + '</span>' +
+          '<span style="min-width:150px;color:var(--text-3)">' + fmt(x.ts) + '</span>' +
+          '<span style="color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + WB.esc((x.ua || '').slice(0, 60)) + '</span></div>';
+      }).join('') : '<p class="hint">暂无登录记录</p>';
+    }
+  }
+
+
+  /* ---------- 用户抽屉 ---------- */
+  var CUR = null;
+  function openUser(u) {
+    CUR = u;
+    var isAdmin = ADMINS.indexOf(String(u.email || '').toLowerCase()) > -1;
+    var sc = SYNC[String(u.email || '').toLowerCase()] || 0;
+    var days = u.created_at ? Math.max(1, Math.round((Date.now() - u.created_at) / 86400000)) : 0;
+    document.getElementById('uBody').innerHTML =
+      '<div><b>邮箱</b>　' + WB.esc(u.email) + '</div>' +
+      '<div><b>昵称</b>　' + WB.esc(u.nickname || '—') + '</div>' +
+      '<div><b>账户 ID</b>　' + WB.esc(u.public_id || '—') + '</div>' +
+      '<div><b>角色</b>　' + (isAdmin ? '超级管理员' : '普通用户') + '</div>' +
+      '<div><b>状态</b>　' + (u.status === 1 ? '<span style="color:#C0392B">已封禁</span>' : (u.email_verified ? '已验证' : '待验证')) + '</div>' +
+      '<div><b>注册</b>　' + fmt(u.created_at) + '（第 ' + days + ' 天）</div>' +
+      '<div><b>最后活跃</b>　' + (u.last_day || '—') + '</div>' +
+      '<div><b>同步数据</b>　' + (sc ? sc + ' 项' : '未同步') + '</div>';
+    document.getElementById('uDrawer').style.display = 'block';
+    document.getElementById('uTip').textContent = '';
+  }
+  function closeUser() { document.getElementById('uDrawer').style.display = 'none'; }
+
+  function userAction(action) {
+    if (!CUR) return;
+    fetch('/api/admin/user', {
+      method: 'POST', credentials: 'include',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: CUR.email, action: action })
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      document.getElementById('uTip').textContent = j && j.ok ? (action === 'ban' ? '已封禁' : '已解封') : ((j && j.error) || '操作失败');
+      if (j && j.ok) { CUR.status = action === 'ban' ? 1 : 0; load(); }
+    });
+  }
+
+  function bindExtras() {
+    var save = document.getElementById('annSave');
+    var clear = document.getElementById('annClear');
+    function post(body) {
+      return fetch('/api/announce', {
+        method: 'POST', credentials: 'include',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ body: body })
+      }).then(function (r) { return r.json(); });
+    }
+    if (save) save.addEventListener('click', function () {
+      var v = document.getElementById('annBody').value.trim();
+      post(v).then(function (j) {
+        document.getElementById('annTip').textContent = j && j.ok ? '已发布' : '发布失败';
+      });
+    });
+    if (clear) clear.addEventListener('click', function () {
+      document.getElementById('annBody').value = '';
+      post('').then(function (j) {
+        document.getElementById('annTip').textContent = j && j.ok ? '已清除' : '操作失败';
+      });
+    });
+    fetch('/api/announce', { credentials: 'include' }).then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j && j.body) document.getElementById('annBody').value = j.body;
+      }).catch(function () {});
+  }
+
+
+  function download(name, text, type) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: type || 'text/plain;charset=utf-8' }));
+    a.download = name; a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  }
+  function exportQ() {
+    var rows = [['题目UID', '科目', '作答次数', '错误次数', '错误率']];
+    (LAST.qstats || []).forEach(function (q) {
+      rows.push([q.uid, q.sid || '', q.n, q.w, (q.n ? Math.round(q.w / q.n * 100) : 0) + '%']);
+    });
+    download('medilearn-qstats.csv', '\ufeff' + rows.map(function (r) {
+      return r.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(',');
+    }).join('\r\n'), 'text/csv;charset=utf-8');
+  }
+  function exportJson() { download('medilearn-stats.json', JSON.stringify(LAST, null, 2), 'application/json'); }
 
   function applyFilter() { renderUsers(currentList()); }
 
@@ -286,10 +467,12 @@
         main.className = '';
         document.getElementById('updated').textContent = '更新于 ' + fmt(res.j.now);
         renderKPI(res.j.totals);
+        LAST = res.j || {};
         ADMINS = (res.j.admins || []).map(function (x) { return String(x).toLowerCase(); });
         SYNC = {};
         (res.j.syncCounts || []).forEach(function (r) { SYNC[String(r.email || '').toLowerCase()] = r.n; });
         renderChart(res.j.series || []);
+        renderExtras(res.j);
         ALL = res.j.users || [];
         document.getElementById('uq').value = '';
         renderUsers(ALL);
@@ -337,6 +520,39 @@
         return showGate('无权访问', '当前账号（' + WB.esc(u.email) + '）不是管理员。', { href: 'index.html', text: '返回首页' });
       }
       load();
+
+    var tb = document.querySelector('#userTbl tbody');
+    if (tb) tb.addEventListener('click', function (e) {
+      var tr = e.target.closest('tr');
+      if (!tr) return;
+      var mail = tr.querySelector('td');
+      if (!mail) return;
+      var email = mail.textContent.trim();
+      var u = ALL.filter(function (x) { return x.email === email; })[0];
+      if (u) openUser(u);
+    });
+    var c1 = document.getElementById('uClose'); if (c1) c1.addEventListener('click', closeUser);
+    var m1 = document.getElementById('uMask'); if (m1) m1.addEventListener('click', closeUser);
+    var b1 = document.getElementById('uBan'); if (b1) b1.addEventListener('click', function () { userAction('ban'); });
+    var b2 = document.getElementById('uUnban'); if (b2) b2.addEventListener('click', function () { userAction('unban'); });
+
+    var pg = document.getElementById('purgeBtn');
+    if (pg) pg.addEventListener('click', function () {
+      if (!confirm('删除 7 天前注册、且从未激活的账号？此操作不可恢复。')) return;
+      fetch('/api/admin/user', {
+        method: 'POST', credentials: 'include',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ action: 'purge' })
+      }).then(function (r) { return r.json(); }).then(function (j) {
+        if (WB.toast) WB.toast(j && j.ok ? ('已清理 ' + (j.purged || 0) + ' 个账号') : '清理失败');
+        load();
+      });
+    });
+
+    var eu = document.getElementById('expUsers'); if (eu) eu.addEventListener('click', exportCsv);
+    var eq = document.getElementById('expQ'); if (eq) eq.addEventListener('click', exportQ);
+    var ej = document.getElementById('expJson'); if (ej) ej.addEventListener('click', exportJson);
+  bindExtras();
     })
     .catch(function () { showGate('网络异常', '请稍后重试。', { href: 'index.html', text: '返回首页' }); });
 })();

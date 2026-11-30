@@ -456,6 +456,14 @@ async function apiLogin(request, env) {
   const okPw = await checkPassword(password, user.pass_hash);
   if (!okPw) return failRes(request, env, '邮箱或密码不正确', 401);
 
+  try {
+    await ensureAdminSchema(env);
+    const st = await env.DB.prepare('SELECT status FROM users WHERE id = ?').bind(user.id).first();
+    if (st && st.status === 1) return failRes(request, env, '该账号已被封禁，请联系管理员', 403);
+    await env.DB.prepare('INSERT INTO login_log (uid, ts, ua) VALUES (?, ?, ?)')
+      .bind(user.id, Date.now(), String(request.headers.get('user-agent') || '').slice(0, 180)).run();
+  } catch (e) {}
+
   if (!user.email_verified) {
     return jsonRes({ ok: false, error: '邮箱尚未验证', needVerify: true, email }, 403, request, env);
   }
@@ -855,6 +863,69 @@ async function nextPublicId(env) {
   return String(Math.max(100001, m + 1));
 }
 
+
+/* 后台相关表：登录日志、公告、用户状态（首次调用时建） */
+let __adminSchemaReady = false;
+async function ensureAdminSchema(env) {
+  if (__adminSchemaReady) return;
+  try {
+    await env.DB.prepare('CREATE TABLE IF NOT EXISTS login_log (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT, ts INTEGER, ua TEXT)').run();
+    await env.DB.prepare('CREATE TABLE IF NOT EXISTS announcements (id INTEGER PRIMARY KEY AUTOINCREMENT, body TEXT, active INTEGER DEFAULT 1, ts INTEGER)').run();
+  } catch (e) {}
+  try { await env.DB.prepare('ALTER TABLE users ADD COLUMN status INTEGER DEFAULT 0').run(); } catch (e) {}
+  __adminSchemaReady = true;
+}
+
+
+/* 封禁 / 解封 */
+async function apiAdminUser(request, env) {
+  const me = await currentUser(request, env);
+  if (!me) return failRes(request, env, '未登录', 401);
+  const admins = String(env.ADMIN_EMAILS || ADMIN_DEFAULT).split(',').map((x) => normEmail(x));
+  if (!admins.includes(normEmail(me.user.email))) return failRes(request, env, '无权访问', 403);
+
+  const body = await readBody(request);
+  if (!body) return failRes(request, env, '请求格式错误');
+  const email = normEmail(body.email);
+  const action = ['ban', 'unban', 'purge'].indexOf(body.action) > -1 ? body.action : '';
+  if (!action) return failRes(request, env, '参数不完整');
+  if (action !== 'purge' && !email) return failRes(request, env, '参数不完整');
+  if (admins.includes(email)) return failRes(request, env, '不能封禁管理员');
+
+  await ensureAdminSchema(env);
+
+  /* 清理：删除 7 天前注册但从未激活的账号 */
+  if (action === 'purge') {
+    const cut = Date.now() - 7 * 86400000;
+    const r = await env.DB.prepare('DELETE FROM users WHERE email_verified = 0 AND created_at < ?').bind(cut).run();
+    return okRes(request, env, { purged: (r && r.meta && r.meta.changes) || 0 });
+  }
+
+  const u = await env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
+  if (!u) return failRes(request, env, '用户不存在', 404);
+  await env.DB.prepare('UPDATE users SET status = ? WHERE id = ?').bind(action === 'ban' ? 1 : 0, u.id).run();
+  return okRes(request, env, { email, status: action === 'ban' ? 1 : 0 });
+}
+
+/* 公告：GET 公开读取，POST 管理员设置 */
+async function apiAnnounce(request, env) {
+  await ensureAdminSchema(env);
+  if (request.method === 'GET') {
+    const r = await env.DB.prepare('SELECT body, ts FROM announcements WHERE active = 1 ORDER BY id DESC LIMIT 1').first();
+    return jsonRes({ ok: true, body: (r && r.body) || '', ts: (r && r.ts) || 0 }, 200, request, env);
+  }
+  const me = await currentUser(request, env);
+  if (!me) return failRes(request, env, '未登录', 401);
+  const admins = String(env.ADMIN_EMAILS || ADMIN_DEFAULT).split(',').map((x) => normEmail(x));
+  if (!admins.includes(normEmail(me.user.email))) return failRes(request, env, '无权访问', 403);
+  const body = await readBody(request);
+  if (!body) return failRes(request, env, '请求格式错误');
+  const text = String(body.body || '').slice(0, 300);
+  await env.DB.prepare('UPDATE announcements SET active = 0').run();
+  if (text) await env.DB.prepare('INSERT INTO announcements (body, active, ts) VALUES (?, 1, ?)').bind(text, Date.now()).run();
+  return okRes(request, env, { body: text });
+}
+
 async function apiAdminStats(request, env) {
   const me = await currentUser(request, env);
   if (!me) return jsonRes({ ok: false, error: '未登录' }, 401, request, env);
@@ -883,6 +954,7 @@ async function apiAdminStats(request, env) {
 
   const totals = {
     users: (await one('SELECT COUNT(*) AS n FROM users')).n || 0,
+    banned: await (async function () { try { const r = await one('SELECT COUNT(*) AS n FROM users WHERE status = 1'); return r.n || 0; } catch (e) { return 0; } })(),
     verified: (await one('SELECT COUNT(*) AS n FROM users WHERE email_verified = 1')).n || 0,
     sessions: (await one('SELECT COUNT(*) AS n FROM sessions WHERE exp > ?', now)).n || 0,
     newToday: (await one('SELECT COUNT(*) AS n FROM users WHERE created_at >= ?', startToday)).n || 0,
@@ -931,6 +1003,43 @@ async function apiAdminStats(request, env) {
     );
   }
 
+  /* 登录日志（最近 60 条） */
+  let logins = [];
+  try {
+    logins = await many(
+      'SELECT u.email AS email, l.ts AS ts, l.ua AS ua FROM login_log l JOIN users u ON u.id = l.uid ' +
+      'ORDER BY l.ts DESC LIMIT 60'
+    );
+  } catch (e) {}
+
+  /* 同步数据分布 + 题目作答聚合（来自 log blob） */
+  let syncByKey = [], qstats = [], syncUsers = 0;
+  try {
+    syncByKey = await many('SELECT k, COUNT(*) AS n, COUNT(DISTINCT uid) AS u FROM sync_blobs GROUP BY k');
+    const one2 = await one('SELECT COUNT(DISTINCT uid) AS n FROM sync_blobs');
+    syncUsers = (one2 && one2.n) || 0;
+
+    const logs = await many(
+      "SELECT s.v AS v FROM sync_blobs s WHERE s.k = 'log'"
+    );
+    const agg = {};
+    logs.forEach(function (row) {
+      let arr = [];
+      try { arr = JSON.parse(row.v) || []; } catch (e) { return; }
+      arr.forEach(function (x) {
+        if (!x || !x.uid) return;
+        const k = x.uid;
+        const a = agg[k] || (agg[k] = { uid: k, sid: x.subjectId || '', n: 0, w: 0 });
+        a.n++;
+        if (x.ok === false || x.ok === 0) a.w++;
+      });
+    });
+    qstats = Object.keys(agg).map(function (k) { return agg[k]; })
+      .filter(function (a) { return a.n >= 2; })
+      .sort(function (a, b) { return b.n - a.n; })
+      .slice(0, 40);
+  } catch (e) {}
+
   /* 每用户云端同步条数 */
   let syncRows = [];
   try {
@@ -950,6 +1059,11 @@ async function apiAdminStats(request, env) {
     series,
     admins: admins,
     syncCounts: syncRows,
+    syncByKey: syncByKey,
+    syncUsers: syncUsers,
+    qstats: qstats,
+    logins: logins,
+    banned: (totals.banned || 0),
     recent,
     activeUsers,
     users
@@ -1078,6 +1192,8 @@ const ROUTES = {
   '/api/download': { GET: apiDownloadStatus, POST: apiDownload },
   '/api/activity': { POST: apiActivity },
   '/api/admin/stats': { GET: apiAdminStats },
+  '/api/admin/user': { POST: apiAdminUser },
+  '/api/announce': { GET: apiAnnounce, POST: apiAnnounce },
   '/api/beta/status': { GET: apiBetaStatus },
   '/api/beta/redeem': { POST: apiBetaRedeem }
 };

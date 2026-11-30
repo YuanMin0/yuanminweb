@@ -24,7 +24,7 @@
 
   function greet() {
     var h = new Date().getHours();
-    if (h < 5) return '夜深了，还在坚持';
+    if (h < 5) return '夜深了';
     if (h < 9) return '早上好';
     if (h < 12) return '上午好';
     if (h < 14) return '中午好';

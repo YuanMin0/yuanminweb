@@ -39,7 +39,8 @@
 + 'display:flex;align-items:center;gap:8px;flex-wrap:wrap}'
     + '.docnav.hide{transform:translateY(-100%);box-shadow:none}'
     + 'html{scroll-padding-top:calc(var(--dn-h,52px) + 8px)}'
-    + '.sidebar{top:calc(var(--dn-h,52px) + 10px)!important}'
+    + '.sidebar{top:calc(var(--dn-h,52px) + 10px)!important;' +
+       'max-height:calc(100vh - var(--dn-h,52px) - 20px)!important}'
 + '.docnav a{color:inherit;text-decoration:none;transition:color .16s}'
     + '.docnav a:hover{color:var(--dn-accent,#2563EB)}'
     + '.docnav .dn-logo{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:#2E2A24}'

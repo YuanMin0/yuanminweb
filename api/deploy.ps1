@@ -5,6 +5,15 @@
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 
+# 本机若开着代理（Clash/V2Ray 等），wrangler 会走代理并报 fetch failed
+# 这里临时清空，仅影响本次进程
+$env:HTTP_PROXY = ''
+$env:HTTPS_PROXY = ''
+$env:http_proxy = ''
+$env:https_proxy = ''
+$env:ALL_PROXY = ''
+$env:all_proxy = ''
+
 $envFile = Join-Path $root '.env'
 if (-not (Test-Path $envFile)) {
     Write-Host 'Missing .env (need CLOUDFLARE_API_TOKEN=...)' -ForegroundColor Red

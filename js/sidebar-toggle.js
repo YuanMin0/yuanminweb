@@ -112,24 +112,41 @@
 
     /* 回到顶部：所有速记页统一，自带样式不依赖页面 CSS */
     (function () {
-      if (document.getElementById('sbToTop')) return;
+      if (document.querySelector('.to-top') || document.getElementById('sbToTop')) return;
+      var st = document.createElement('style');
+      st.textContent =
+        '#sbToTop{position:fixed;right:22px;bottom:22px;z-index:900;width:54px;height:54px;display:grid;' +
+        'place-items:center;padding:0;border:1px solid rgba(255,255,255,.22);border-radius:50%;cursor:pointer;' +
+        'color:#fff;background:linear-gradient(150deg,rgba(122,156,22,.92),rgba(233,19,121,.86));' +
+        'box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 18px 40px -16px rgba(61,79,8,.7);' +
+        'opacity:0;transform:translateY(18px) scale(.88);pointer-events:none;' +
+        'transition:opacity .4s ease,transform .45s cubic-bezier(.22,1,.36,1)}' +
+        '#sbToTop.show{opacity:1;transform:none;pointer-events:auto}' +
+        '#sbToTop svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}' +
+        '#sbToTop circle{fill:none;stroke-width:3}' +
+        '#sbToTop .ring-bg{stroke:rgba(255,255,255,.2)}' +
+        '#sbToTop .ring-fg{stroke:#fff;stroke-linecap:round;stroke-dasharray:151;stroke-dashoffset:151}' +
+        '#sbToTop .arrow{font:700 18px/1 var(--font-heading,system-ui)}' +
+        '@media print{#sbToTop{display:none!important}}';
+      document.head.appendChild(st);
+
       var b = document.createElement('button');
       b.id = 'sbToTop';
       b.type = 'button';
       b.setAttribute('aria-label', '回到顶部');
       b.title = '回到顶部';
-      b.textContent = '↑';
-      b.style.cssText = 'position:fixed;right:22px;bottom:22px;z-index:900;width:48px;height:48px;' +
-        'border:0;border-radius:50%;cursor:pointer;color:#fff;font:700 18px/1 system-ui;' +
-        'background:linear-gradient(150deg,#7A9C16,#E91379);' +
-        'box-shadow:0 14px 30px -12px rgba(61,79,8,.65);opacity:0;transform:translateY(12px);' +
-        'pointer-events:none;transition:opacity .28s ease,transform .32s cubic-bezier(.22,1,.36,1)';
+      b.innerHTML = '<svg viewBox="0 0 54 54" aria-hidden="true">' +
+        '<circle class="ring-bg" cx="27" cy="27" r="24"></circle>' +
+        '<circle class="ring-fg" cx="27" cy="27" r="24"></circle></svg>' +
+        '<span class="arrow">↑</span>';
       document.body.appendChild(b);
+
+      var ring = b.querySelector('.ring-fg');
       function upd() {
-        var on = window.scrollY > 420;
-        b.style.opacity = on ? '1' : '0';
-        b.style.transform = on ? 'none' : 'translateY(12px)';
-        b.style.pointerEvents = on ? 'auto' : 'none';
+        var h = document.documentElement.scrollHeight - window.innerHeight;
+        var p = h > 0 ? Math.min(1, window.scrollY / h) : 0;
+        b.classList.toggle('show', window.scrollY > 360);
+        if (ring) ring.style.strokeDashoffset = String(151 - 151 * p);
       }
       b.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
       window.addEventListener('scroll', upd, { passive: true });

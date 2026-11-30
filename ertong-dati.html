@@ -7,6 +7,7 @@
 <meta name="description" content="儿童少年卫生学考前大题速背：名词解释 33 条、简答 26 条、论述 7 条，按章编排，含课件来源与考频。">
 <script src="js/auth.js"></script><script>if(window.WB&&WB.auth)WB.auth.guard();</script>
 <style>
+@property --sbw { syntax: '<length>'; inherits: false; initial-value: 278px; }
 :root{
   --paper:#FAF6EC; --paper2:#FDFBF4; --ink:#2E2A24; --sub:#6B6255; --line:#E0D6C0;
   --blue:#5B84A8; --blueD:#3E5F7D; --blueL:#E3EDF5;
@@ -57,11 +58,11 @@ a{color:var(--blueD)}
   box-shadow:0 10px 22px -14px rgba(0,0,0,.5)}
 .hero-cta.ghost{background:rgba(255,255,255,.10);color:#FFF6E2;border-color:rgba(255,235,200,.55)}
 .hero-cta em{font:400 12px var(--font-kai);font-style:normal;opacity:.8}
-.layout{display:grid;grid-template-columns:278px minmax(0,1fr);gap:26px;
+.layout{display:grid;grid-template-columns:var(--sbw,278px) minmax(0,1fr);gap:26px;transition:--sbw .36s cubic-bezier(.4,0,.2,1),gap .36s cubic-bezier(.4,0,.2,1);
   width:min(1280px,calc(100% - 36px));margin:26px auto 80px;align-items:start;
   }
-body.side-collapsed .layout{grid-template-columns:0 minmax(0,1fr);gap:0;overflow-x:clip}
-body.side-collapsed .sidebar{pointer-events:none;overflow:hidden;transform:translateX(-100%);opacity:0}
+body.side-collapsed .layout{--sbw:0px;gap:0;overflow-x:clip}
+body.side-collapsed .sidebar{pointer-events:none;overflow:hidden;transform:translateX(-18px);opacity:0}
 body.side-out .sidebar{opacity:0;transform:translateX(-100%);pointer-events:none}
 .side-inner{width:250px;max-height:calc(100vh - 120px);overflow:auto;
   scrollbar-width:thin;scrollbar-color:#D9CDB4 transparent}
@@ -341,7 +342,8 @@ main{min-width:0}
 /* ===== 侧栏收起 / 全屏阅读 ===== */
 .side-head{display:flex;align-items:center;gap:8px;margin:0 0 10px}
 .side-head .side-title{margin:0;flex:1}
-.side-collapse{width:26px;height:26px;padding:0;border:1px solid var(--line);border-radius:7px;
+.sidebar{transition:opacity .24s ease,transform .36s cubic-bezier(.4,0,.2,1);will-change:transform,opacity;min-width:0}
+.side-collapse{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border:1px solid var(--line);border-radius:50%;
   background:#fff;color:var(--sub);font:600 14px/1 var(--font-head);cursor:pointer;transition:.18s}
 .side-collapse:hover{border-color:var(--gold);color:var(--blueD);background:#FFFDF6}
 /* 左侧悬浮的「展开目录」按钮 */
@@ -1335,28 +1337,8 @@ body.focus-mode .cat-head{margin-top:8px}
   function setSide(v){
     collapsed=v;
     localStorage.setItem('medilearn.dati.side',v?'0':'1');
-    /* 两段式：先让侧栏滑出/滑入（只动 transform），再切换列宽，避免逐帧重排 */
-    if(v){
-      document.body.classList.add('side-out');
-      clearTimeout(window.__sideT);
-      window.__sideT=setTimeout(function(){
-        applySide();
-        document.body.classList.remove('side-out');
-        placeFab();
-        setTimeout(placeFab,60);
-      },150);
-    }else{
-      document.body.classList.remove('side-collapsed');
-      document.body.classList.add('side-out');
-      requestAnimationFrame(function(){
-        requestAnimationFrame(function(){ document.body.classList.remove('side-out'); });
-      });
-    }
-    /* 一次性过渡：加类 → 动画结束移除，避免重复触发 */
-    document.body.classList.add('is-anim');
-    clearTimeout(window.__sideAnimT);
-    window.__sideAnimT=setTimeout(function(){ document.body.classList.remove('is-anim'); },320);
-    if(typeof placeFab==='function') setTimeout(placeFab,20);
+    applySide();
+    if(typeof placeFab==='function'){ placeFab(); setTimeout(placeFab,120); }
   }
   if(sc) sc.addEventListener('click',function(){ setSide(true); });
 

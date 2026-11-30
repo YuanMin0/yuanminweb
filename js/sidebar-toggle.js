@@ -27,8 +27,12 @@
     var css = document.createElement('style');
     css.id = 'sb-toggle-css';
     css.textContent =
-      'html.sb-collapsed .layout{grid-template-columns:minmax(0,1fr)!important}' +
-      'html.sb-collapsed .sidebar{display:none!important}' +
+      '@property --sbw{syntax:"<length>";inherits:false;initial-value:290px}' +
+      '.layout{grid-template-columns:var(--sbw,290px) minmax(0,1fr)!important;' +
+      'transition:--sbw .34s cubic-bezier(.4,0,.2,1),gap .34s cubic-bezier(.4,0,.2,1)}' +
+      'html.sb-collapsed .layout{--sbw:0px!important;gap:0!important}' +
+      '.sidebar{transition:opacity .24s ease,transform .34s cubic-bezier(.4,0,.2,1);will-change:transform,opacity}' +
+      'html.sb-collapsed .sidebar{opacity:0;transform:translateX(-16px);pointer-events:none;overflow:hidden}' +
       '.dn-toggle{margin-left:6px;padding:5px 11px;border:1px solid rgba(0,0,0,.12);border-radius:999px;' +
       'background:transparent;color:inherit;font:inherit;font-size:12.5px;cursor:pointer;line-height:1.5}' +
       '.dn-toggle:hover{background:rgba(0,0,0,.05)}' +

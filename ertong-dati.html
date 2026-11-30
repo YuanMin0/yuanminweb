@@ -1,86 +1,433 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>儿童少年卫生学 · 考前大题速背 | MediLearn</title>
-<meta name="description" content="儿童少年卫生学考前大题速背：名词解释、简答、论述共 66 条，按章编排，含来源与考频。">
+<meta name="description" content="儿童少年卫生学考前大题速背：名词解释 33 条、简答 26 条、论述 7 条，按章编排，含课件来源与考频。">
+<script src="js/auth.js"></script><script>if(window.WB&&WB.auth)WB.auth.guard();</script>
 <style>
-:root{--paper:#FAF6EC;--ink:#2E2A24;--ink2:#5A5347;--ink3:#8C8579;--line:#E4DCCB;
-  --blue:#5B84A8;--deep:#3E5F7D;--violet:#8E7BA8;--red:#C0554A;--gold:#D9A75E;--green:#8FA96B;
-  --font-head:"Noto Serif SC","Songti SC",serif;--font-kai:"Kaiti SC","KaiTi",serif;}
+:root{
+  --paper:#FAF6EC; --paper2:#FDFBF4; --ink:#2E2A24; --sub:#6B6255; --line:#E0D6C0;
+  --blue:#5B84A8; --blueD:#3E5F7D; --blueL:#E3EDF5;
+  --red:#C0554A; --redL:#F8E4E0; --gold:#D9A75E; --goldL:#FBF0DA;
+  --green:#8FA96B; --greenL:#EDF2E2; --violet:#8E7BA8; --violetL:#EFE9F4;
+  --shadow:0 14px 40px -18px rgba(62,95,125,.35);
+  --font-title:"方正小标宋简体","STZhongsong","SimSun",serif;
+  --font-head:"黑体","SimHei","Microsoft YaHei",sans-serif;
+  --font-body:"仿宋_GB2312","FangSong","Microsoft YaHei",serif;
+  --font-kai:"楷体_GB2312","KaiTi",serif;
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);
-  font:16px/1.85 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
-a{color:var(--deep);text-decoration:none}
-.hero{background:linear-gradient(135deg,#5B84A8,#3E5F7D);color:#fff;padding:64px 0 52px}
-.hero-inner{width:min(1180px,calc(100% - 40px));margin:0 auto}
-.hero h1{margin:0;font:700 clamp(2rem,3.6vw,3rem)/1.3 var(--font-head)}
-.hero .lede{max-width:820px;margin:16px 0 0;color:#E8F0F7;font-size:15.5px}
-.hero-meta{display:flex;flex-wrap:wrap;gap:10px 24px;margin-top:18px;color:#D6E4F0;font:14.5px var(--font-kai)}
-.hero-meta b{color:#FFF3D6}
-.hero-ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
-.hero-cta{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border-radius:999px;
-  background:var(--gold);color:#3A2A12;font:700 14.5px var(--font-head)}
-.hero-cta.ghost{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.32)}
-.hero-cta em{font:400 12.5px var(--font-kai);font-style:normal;opacity:.8}
-.layout{display:grid;grid-template-columns:250px minmax(0,1fr);gap:32px;
-  width:min(1180px,calc(100% - 40px));margin:36px auto 72px;align-items:start}
-.sidebar{position:sticky;top:18px;background:#fff;border:1px solid var(--line);border-radius:14px;
-  padding:16px 14px;box-shadow:0 6px 20px rgba(70,60,40,.06);max-height:calc(100vh - 36px);overflow:auto}
-.sidebar h2{margin:0 0 10px;padding-bottom:10px;border-bottom:1px solid var(--line);
-  font:700 15px var(--font-head);color:var(--ink)}
-.nav-ch{display:flex;justify-content:space-between;gap:8px;padding:7px 8px;border-radius:8px;
-  color:var(--ink2);font-size:13.5px;line-height:1.5}
-.nav-ch:hover{background:#F3EEE1;color:var(--deep)}
-.nav-ch em{font-style:normal;color:var(--ink3);font-size:12px}
-.nav-note{margin:12px 4px 0;color:var(--ink3);font-size:12px;line-height:1.7}
-.chapter{margin-bottom:44px;scroll-margin-top:18px}
-.ch-head{display:flex;align-items:baseline;gap:12px;margin:0 0 18px;padding-bottom:12px;
-  border-bottom:2px solid var(--line)}
-.ch-no{font:700 13px var(--font-head);color:#fff;background:var(--blue);border-radius:6px;padding:2px 8px}
-.ch-head h2{margin:0;font:700 22px var(--font-head);color:var(--deep)}
-.ch-n{margin-left:auto;color:var(--ink3);font-size:13px}
-.qcard{background:#fff;border:1px solid var(--line);border-left:4px solid var(--blue);
-  border-radius:12px;padding:18px 20px;margin-bottom:16px;box-shadow:0 3px 12px rgba(70,60,40,.05)}
-.qcard.t-term{border-left-color:var(--violet)}
-.qcard.t-essay{border-left-color:var(--red)}
-.qhead{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px}
-.qid{flex:none;font:700 11.5px var(--font-head);color:var(--deep);background:#EDF2F7;
-  border-radius:5px;padding:2px 7px;margin-top:3px}
-.qhead h3{margin:0;font:700 17px/1.6 var(--font-head);color:var(--ink);flex:1}
-.qtype{flex:none;font:700 11.5px var(--font-head);color:#fff;background:var(--blue);
-  border-radius:5px;padding:2px 8px;margin-top:3px}
-.t-term .qtype{background:var(--violet)}
-.t-essay .qtype{background:var(--red)}
-.ans-block{margin:0 0 10px}
-.ans-block .lab,.case .lab{display:inline-block;font:700 11.5px var(--font-head);color:var(--deep);
-  background:#EDF2F7;border-radius:5px;padding:1px 7px;margin-bottom:4px}
-.ans-block p{margin:0;color:var(--ink2);font-size:14.5px;line-height:1.9}
-.ans-block.brief p{color:var(--ink3)}
-ol.ans{margin:6px 0 10px;padding-left:22px}
-ol.ans li{margin:5px 0;color:var(--ink2);font-size:14.5px;line-height:1.85}
-ol.ans li b{color:var(--deep)}
-.case{background:#FBF3EC;border:1px dashed #E0C6B4;border-radius:9px;padding:10px 13px;margin:10px 0}
-.case p{margin:0;font-size:14px;color:#7A5546;line-height:1.85}
-.tip{margin:8px 0 0;color:var(--ink3);font-size:13px;line-height:1.8}
-.qfoot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;padding-top:10px;
-  border-top:1px dashed var(--line)}
-.chip{font:700 11px var(--font-head);border-radius:4px;padding:1px 6px}
-.freq-high{background:#F7E3E0;color:#A2443B}
-.freq-mid{background:#F5EEDC;color:#8A6A2F}
-.src{color:var(--ink3);font-size:11.5px}
-.footer{border-top:1px solid var(--line);padding:26px 0 40px;text-align:center;color:var(--ink3);font-size:13px}
-@media (max-width:900px){.layout{grid-template-columns:1fr}.sidebar{position:static;max-height:none}}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;color:var(--ink);background:var(--paper);font:17px/1.78 var(--font-body)}
+h1,h2{font-family:var(--font-title);font-weight:400;margin:0}
+h3{font-family:var(--font-head);margin:0;font-size:1.06em;line-height:1.5}
+b{font-family:var(--font-head);color:var(--blueD)}
+a{color:var(--blueD)}
+.pbar{position:fixed;top:0;left:0;z-index:120;height:2.5px;width:0;
+  background:linear-gradient(90deg,var(--gold),#C0554A);box-shadow:0 0 8px rgba(192,85,74,.5);
+  transition:width .08s linear;pointer-events:none}
+.topbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:14px;
+  padding:10px 22px;background:rgba(250,246,236,.94);border-bottom:1px solid var(--line);
+  backdrop-filter:blur(12px);font:13px var(--font-head)}
+.topbar a{text-decoration:none;color:var(--sub)}
+.topbar a:hover{color:var(--blueD)}
+.topbar .sep{color:var(--line)}
+.side-toggle{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;
+  width:30px;height:30px;padding:0;border:1px solid var(--line);border-radius:8px;background:#fff;
+  color:var(--sub);cursor:pointer;transition:border-color .2s,color .2s,background .2s}
+.side-toggle:hover{border-color:var(--gold);color:var(--blueD);background:#FFFDF6}
+.side-toggle:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.hero{position:relative;overflow:hidden;padding:54px 26px 44px;color:#FFF9EC;
+  background:linear-gradient(135deg,#3E5F7D 0%,#5B84A8 55%,#7FA0BE 100%)}
+.hero::after{content:"";position:absolute;inset:auto -10% -60% -10%;height:220px;
+  background:radial-gradient(closest-side,rgba(217,167,94,.30),transparent 70%);pointer-events:none}
+.hero-inner{position:relative;z-index:1;width:min(1180px,100%);margin:0 auto}
+.eyebrow{margin:0 0 8px;font:13px var(--font-kai);letter-spacing:.18em;color:#F0DCB4}
+.hero h1{font-size:clamp(2rem,4.4vw,3.3rem);letter-spacing:.02em}
+.lede{max-width:820px;margin:14px 0 0;color:#EAF2F8;font-size:1.02em}
+.hero .lede b,.hero-meta b{color:#FFF3D6!important;font-family:var(--font-head)}
+.hero-meta{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:18px;color:#D9E6F0;font:14px var(--font-kai)}
+.hero-meta b{color:#FFF3D6;font-family:var(--font-head)}
+.hero-ctas{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.hero-cta{display:inline-flex;align-items:center;gap:8px;padding:9px 18px;border-radius:999px;
+  text-decoration:none;font:700 14px var(--font-head);color:#3A2A12;
+  background:linear-gradient(180deg,#F4D79F,#D9A75E);border:1px solid #FFEBC8;
+  box-shadow:0 10px 22px -14px rgba(0,0,0,.5)}
+.hero-cta.ghost{background:rgba(255,255,255,.10);color:#FFF6E2;border-color:rgba(255,235,200,.55)}
+.hero-cta em{font:400 12px var(--font-kai);font-style:normal;opacity:.8}
+.layout{display:grid;grid-template-columns:278px minmax(0,1fr);gap:26px;
+  width:min(1280px,calc(100% - 36px));margin:26px auto 80px;align-items:start;
+  }
+body.side-collapsed .layout{grid-template-columns:0 minmax(0,1fr);gap:0;overflow-x:clip}
+body.side-collapsed .sidebar{pointer-events:none;overflow:hidden;transform:translateX(-100%);opacity:0}
+body.side-out .sidebar{opacity:0;transform:translateX(-100%);pointer-events:none}
+.side-inner{width:250px;max-height:calc(100vh - 120px);overflow:auto;
+  scrollbar-width:thin;scrollbar-color:#D9CDB4 transparent}
+.side-inner::-webkit-scrollbar{width:7px}
+.side-inner::-webkit-scrollbar-thumb{background:#DED3BB;border-radius:99px}
+.sidebar{position:sticky;top:64px;max-height:calc(100vh - 84px);overflow:hidden;
+  contain:layout paint;
+  transition:opacity .16s ease,transform .18s cubic-bezier(.4,0,.2,1),box-shadow .4s ease;
+  padding:18px 14px 16px;border-radius:16px;
+  background:linear-gradient(160deg,rgba(255,255,255,.965),rgba(247,251,254,.93));
+  border:1px solid rgba(255,255,255,.92);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.92),0 26px 64px -30px rgba(62,95,125,.46);
+  scrollbar-width:thin;scrollbar-color:#D9CDB4 transparent}
+.sidebar:hover{box-shadow:inset 0 1px 0 rgba(255,255,255,.92),0 34px 78px -32px rgba(62,95,125,.55)}
+.sidebar::-webkit-scrollbar{width:7px}
+.sidebar::-webkit-scrollbar-thumb{background:#DED3BB;border-radius:99px}
+.sidebar::-webkit-scrollbar-thumb:hover{background:#C9BB9C}
+.sidebar::-webkit-scrollbar-track{background:transparent}
+.side-title{display:flex;align-items:center;gap:7px;margin:0 0 12px;padding:0 4px 10px;
+  border-bottom:1px solid #EADFC9;font:700 12.5px var(--font-head);color:#8A7A5E;letter-spacing:.14em}
+.side-title{position:relative}
+.side-title::before{content:"";width:3px;height:13px;border-radius:2px;
+  background:linear-gradient(180deg,var(--gold),var(--red))}
+.side-title::after{content:"";position:absolute;left:4px;bottom:0;height:2px;width:0;border-radius:2px;
+  background:linear-gradient(90deg,var(--gold),var(--red) 58%,rgba(192,85,74,0));
+  animation:navGrowInset 1.1s cubic-bezier(.16,1,.3,1) .25s forwards}
+.side-search{width:100%;margin-bottom:10px;padding:9px 12px 9px 32px;border:1px solid #E4D9C1;border-radius:10px;
+  background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23A99C82' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") no-repeat 10px center;
+  font:14px var(--font-body);color:var(--ink);transition:border-color .22s,box-shadow .22s}
+.side-search::placeholder{color:#B3A78D}
+.side-search:focus{outline:0;border-color:var(--gold);box-shadow:0 0 0 3px rgba(217,167,94,.18)}
+.nav-cat{position:relative;display:flex;align-items:center;gap:9px;
+  margin-bottom:4px;padding:9px 8px 9px 11px;border-radius:10px;border:1px solid transparent;
+  text-decoration:none;color:var(--ink);font:600 12.8px var(--font-head);
+  transition:background .2s,transform .2s,border-color .2s,box-shadow .2s}
+.nav-cat::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);
+  width:3px;height:16px;border-radius:2px;background:#DDD2B9;transition:height .22s,background .22s}
+.nav-cat .nc-ico{flex:none;width:13px;text-align:center;font:400 12px var(--font-title);
+  color:#A99C82;font-style:normal;transition:color .2s}
+.nav-cat span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav-cat em{flex:none;min-width:22px;padding:1px 6px;border-radius:99px;background:#F1EADA;
+  color:#8A7A5E;font:700 11px var(--font-head);font-style:normal;text-align:center;
+  transition:background .2s,color .2s}
+.nav-cat:hover{background:#fff;border-color:#EBE0C9;
+  box-shadow:0 10px 24px -20px rgba(0,0,0,.5)}
+.nav-cat:hover::before{background:var(--gold);height:20px}
+.nav-cat[data-cat="physio"]::before{background:rgba(91,132,168,.35)}
+.nav-cat[data-cat="patho"]::before{background:rgba(192,85,74,.32)}
+.nav-cat[data-cat="path"]::before{background:rgba(142,123,168,.35)}
+.nav-cat[data-cat="pharm"]::before{background:rgba(143,169,107,.38)}
+.nav-cat[data-cat="physio"].active .nc-ico,.nav-cat[data-cat="physio"]:hover .nc-ico{color:var(--blue)}
+.nav-cat[data-cat="patho"].active .nc-ico,.nav-cat[data-cat="patho"]:hover .nc-ico{color:var(--red)}
+.nav-cat[data-cat="path"].active .nc-ico,.nav-cat[data-cat="path"]:hover .nc-ico{color:var(--violet)}
+.nav-cat[data-cat="pharm"].active .nc-ico,.nav-cat[data-cat="pharm"]:hover .nc-ico{color:var(--green)}
+.nav-cat[data-cat="physio"].active::before,.nav-cat[data-cat="physio"]:hover::before{background:var(--blue)}
+.nav-cat[data-cat="patho"].active::before,.nav-cat[data-cat="patho"]:hover::before{background:var(--red)}
+.nav-cat[data-cat="path"].active::before,.nav-cat[data-cat="path"]:hover::before{background:var(--violet)}
+.nav-cat[data-cat="pharm"].active::before,.nav-cat[data-cat="pharm"]:hover::before{background:var(--green)}
+.nav-cat.active{background:#fff;border-color:#E7D8B6;box-shadow:0 8px 22px -18px rgba(0,0,0,.55)}
+.nav-cat.active::after{content:"";position:absolute;left:12px;right:10px;bottom:2px;height:2px;
+  border-radius:2px;background:linear-gradient(90deg,var(--gold),transparent);
+  animation:none}
+.nav-cat.active::before{height:26px}
+.nav-cat.active span{color:var(--blueD)}
+.nav-cat.active em{background:var(--blueD);color:#fff}
+.nav-hot{position:relative;display:flex;align-items:center;gap:7px;margin-top:6px;padding:10px 12px;
+  border-radius:10px;text-decoration:none;color:#A8413A;font:700 12.5px var(--font-head);
+  background:linear-gradient(135deg,#FDEEE9,#FBE3DC);border:1px solid #F0CFC7;
+  transition:transform .2s,box-shadow .2s,border-color .2s}
+.nav-hot + .nav-hot{margin-top:7px}
+.nav-hot:hover{transform:translateY(-1px);border-color:#E3A79C;box-shadow:0 10px 22px -18px rgba(168,65,58,.8)}
+.nav-hot.gold{color:#7A4E12;background:linear-gradient(135deg,#FDF6E6,#F8EBCE);border-color:#EBD3A6}
+.nav-hot.gold:hover{border-color:#D9B877}
+.nav-legend{margin-top:16px;padding-top:14px;border-top:1px dashed #E2D7BF;
+  font:11.5px/1.9 var(--font-kai);color:#8A7A5E}
+.nav-legend{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}
+.nav-legend div{display:flex;align-items:center;gap:5px}
+.nav-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none;
+  box-shadow:0 0 0 2px rgba(255,255,255,.9)}
+main{min-width:0}
+.hotbox{margin-bottom:30px;padding:20px 22px;background:var(--redL);border:1px solid #EBC3BB;border-radius:14px}
+.hotbox h2{font-size:1.35rem;color:var(--red);margin-bottom:4px}
+.hotbox p{margin:0 0 14px;font:13px var(--font-kai);color:#8A4A42}
+.hot-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:9px}
+.hot-link{display:flex;align-items:baseline;gap:8px;padding:8px 11px;border-radius:8px;
+  background:#FFF9F7;border:1px solid #EFD3CD;text-decoration:none;color:var(--ink);font-size:13.5px}
+.hot-link:hover{border-color:var(--red)}
+.hot-link b{color:var(--red);font-size:11.5px;flex:none}
+.hot-link span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hot-link em{flex:none;font:400 12px var(--font-kai);color:var(--red);font-style:normal}
+.cat{margin-bottom:44px}
+.cat-head{margin-bottom:18px;padding-bottom:12px;border-bottom:2px solid var(--line)}
+.cat-en{margin:0 0 4px;font:12px var(--font-kai);letter-spacing:.16em;color:var(--gold);text-transform:uppercase}
+.cat-head h2{font-size:clamp(1.5rem,2.6vw,2rem);color:var(--blueD)}
+.cat-desc{max-width:860px;margin:10px 0 0;font:600 15px/1.78 var(--font-head);color:#45505C;letter-spacing:.005em}
+.qcard{position:relative;margin-bottom:18px;padding:20px 22px 16px;background:#fff;
+  border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:12px;
+  box-shadow:0 6px 20px -16px rgba(0,0,0,.35);
+  transition:box-shadow .26s ease,transform .26s ease,border-color .26s ease}
+.qcard:hover{box-shadow:0 18px 42px -26px rgba(62,95,125,.55);transform:translateY(-2px);
+  border-color:#DCD2BB}
+.qcard.hot:hover{box-shadow:0 18px 42px -26px rgba(192,85,74,.55)}
+.qcard.hot{border-left-color:var(--red);background:linear-gradient(180deg,#FFF9F7,#fff 120px)}
+.qhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:12px}
+.qid{flex:none;padding:2px 7px;border-radius:5px;background:var(--blueL);color:var(--blueD);
+  font:700 11.5px var(--font-head);letter-spacing:.05em}
+.qcard.hot .qid{background:var(--redL);color:var(--red)}
+.qhead h3{flex:1 1 320px;min-width:0}
+.star{display:inline-block;margin-right:7px;padding:1px 7px 2px;border-radius:5px;
+  background:var(--goldL);border:1px solid #E3C48C;color:#8A5B18;
+  font:700 11px/1.5 var(--font-head);letter-spacing:1.5px;vertical-align:2px}
+.star.hot{background:var(--red);border-color:#A8413A;color:#FFF4EE}
+.star.low{background:#F2EEE3;border-color:#DCD3BE;color:#8A8375}
+.tipbox{margin-top:12px;padding:11px 14px;border-radius:9px;background:#F1F5E9;
+  border-left:4px solid var(--green);font:14.5px/1.75 var(--font-body);color:#43502F}
+.tipbox b{color:var(--red);font-family:var(--font-head);margin-right:2px}
+/* 考试情报 */
+.exam-brief{margin-bottom:24px;padding:20px 22px;border-radius:14px;
+  background:linear-gradient(180deg,#FFFDF6,#FFF8E8);border:1px solid #E8D5A8}
+.eb-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:14px}
+.eb-head h2{font-size:1.25rem;color:#8A5B18}
+.eb-icon{font-size:1.05em}
+.eb-src{margin-left:auto;font:11.5px var(--font-kai);color:var(--sub)}
+.eb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px}
+.eb-cell{padding:10px 12px;border-radius:9px;background:#fff;border:1px solid #EFE2C6}
+.eb-cell b{display:block;margin-bottom:3px;color:var(--red);font:700 12.5px var(--font-head)}
+.eb-cell p{margin:0;font:13px/1.65 var(--font-body);color:#4A4234}
+.eb-cell strong{color:var(--red)}
+/* 历年真题 */
+.realbox{margin-bottom:22px;padding:14px 20px;border-radius:12px;background:#F2F6FA;border:1px solid #C9D8E6}
+.realbox summary{cursor:pointer;list-style:none;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;
+  font:700 14.5px var(--font-head);color:var(--blueD)}
+.realbox summary::-webkit-details-marker{display:none}
+.realbox summary em{font:400 12px var(--font-kai);color:var(--sub);font-style:normal;margin-left:auto}
+.rb-ico{font-size:1em}
+.rb-body{margin-top:12px}
+.rb-lead{margin:0 0 12px;font:13px/1.7 var(--font-body);color:#3C4A57}
+.rb-lead strong{color:var(--blueD)}
+.rb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:9px}
+.rb-cell{padding:9px 11px;border-radius:8px;background:#fff;border:1px solid #D5E1EC}
+.rb-cell b{display:block;margin-bottom:2px;color:var(--blueD);font:700 12px var(--font-head)}
+.rb-cell p{margin:0;font:12.5px/1.6 var(--font-body);color:#46525E}
+/* 真题徽章 */
+.real{flex:none;padding:2px 7px;border-radius:5px;background:#EAF1F8;border:1px solid #B9CDE0;
+  color:#3E5F7D;font:700 10.5px var(--font-head);white-space:nowrap}
+@keyframes navGrowFull{from{width:0}to{width:100%}}
+@keyframes navGrowInset{from{width:0}to{width:calc(100% - 16px)}}
+/* 本次必背 */
+.mustbox{margin-bottom:28px;padding:18px 22px;border-radius:14px;background:#FFF4F0;border:1px solid #EBC3BB}
+.mb-head h2{font-size:1.25rem;color:var(--red)}
+.mb-head p{margin:3px 0 13px;font:12.5px var(--font-kai);color:#8A4A42}
+.must-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.must-link{display:flex;align-items:baseline;gap:8px;padding:8px 11px;border-radius:8px;
+  background:#fff;border:1px solid #EFD3CD;text-decoration:none;color:var(--ink);font-size:13.5px}
+.must-link:hover{border-color:var(--red)}
+.must-link em{flex:none;font-style:normal;font:700 10.5px var(--font-head);padding:1px 5px;border-radius:4px}
+.must-link.mn em{background:var(--red);color:#fff}
+.must-link.ln em{background:var(--violet);color:#fff}
+.must-link b{flex:none;color:var(--sub);font-size:11px}
+.must-link span{flex:1;min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;
+  -webkit-box-orient:vertical;line-height:1.45}
+/* 本次考法徽章 */
+.exam{flex:none;padding:2px 8px;border-radius:999px;font:700 11px var(--font-head);white-space:nowrap}
+.exam.mn{background:var(--red);color:#fff}
+.exam.mn2{background:var(--redL);color:var(--red);border:1px solid #E0B0A8}
+.exam.ln{background:var(--violet);color:#fff}
+.exam.ln2{background:var(--violetL);color:var(--violet);border:1px solid #C9BBD8}
+.exam.sel{background:#F2EEE3;color:#6B6255;border:1px solid var(--line)}
+.exam.ign{background:transparent;color:#A79E8C;border:1px dashed #D6CDB8}
+/* 分类考法行 */
+.cat-exam{margin:10px 0 0;padding:9px 13px;border-radius:7px;background:#FFF6E4;
+  border-left:3px solid var(--gold);font:600 13.5px/1.7 var(--font-head);color:#6B4A1E}
+.qtype{flex:none;padding:2px 8px;border-radius:999px;border:1px solid var(--line);
+  color:var(--sub);font:12px var(--font-kai)}
+.freq{flex:none;padding:2px 9px;border-radius:999px;font:700 11.5px var(--font-head);white-space:nowrap}
+.freq.hot{background:var(--red);color:#fff}
+.freq.mid{background:var(--goldL);color:#8A5B18;border:1px solid var(--gold)}
+.freq.low{background:var(--greenL);color:#4F6634;border:1px solid var(--green)}
+.freq.none{background:#F2EEE3;color:var(--sub);border:1px solid var(--line)}
+.ans{margin:0;padding-left:24px;list-style:none;counter-reset:q}
+.ans li{margin:5px 0;padding-left:5px;position:relative;counter-increment:q}
+.ans li::before{content:counter(q) ".";position:absolute;left:-24px;width:18px;
+  color:var(--blue);font-weight:700;text-align:right}
+.ans li.sec{counter-increment:none;list-style:none;margin:14px 0 4px -24px;padding:3px 0 3px 10px;
+  border-left:3px solid var(--blue);font:700 1.02em var(--font-head);color:var(--blueD);background:var(--blueL);border-radius:0 5px 5px 0}
+.ans li.sec::before{content:none}
+.qcard.hot .ans li.sec{border-left-color:var(--red);background:var(--redL);color:var(--red)}
+.qcard.hot .ans li::before{color:var(--red)}
+.qfoot{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px;padding-top:10px;border-top:1px dashed var(--line)}
+.ex-btn{display:inline-flex;align-items:center;gap:7px;padding:7px 16px;border-radius:999px;
+  border:1px solid var(--gold);background:var(--goldL);color:#7A4E12;
+  font:700 12.5px var(--font-head);cursor:pointer}
+.ex-btn:hover{background:#F7E7C4}
+.ex-btn[aria-expanded="true"]{background:var(--gold);color:#3A2A12}
+.ex-btn .bulb{font-size:13px}
+.src{flex:1 1 240px;min-width:0;font:12px/1.55 var(--font-kai);color:var(--sub);text-align:right}
+.ex{display:grid;grid-template-rows:0fr;opacity:0;margin-top:0;
+  border-radius:12px;background:linear-gradient(180deg,#FDF5E4,#FBF0DA);
+  border:0 solid #EBD3A6;border-left-width:0;
+  transition:grid-template-rows .36s cubic-bezier(.22,.61,.36,1),opacity .26s ease,
+    margin-top .32s ease,border-width .32s ease}
+.ex.open{grid-template-rows:1fr;opacity:1;margin-top:13px;border-width:1px;border-left-width:4px}
+.ex > .ex-inner{overflow:hidden;min-height:0;padding:0 16px;transition:padding .32s ease}
+.ex.open > .ex-inner{padding:14px 16px 15px}
+.ex-inner{font:15.5px/1.82 var(--font-body);color:#4A3A22}
+.ex-inner p{margin:0 0 9px}
+.ex-inner p:last-child{margin-bottom:0}
+.ex-inner b{color:#8A5B18}
+.ex-inner b{color:#8A5B18}
+.fig{margin:14px 0 2px;padding:10px;background:var(--paper2);border:1px solid var(--line);border-radius:10px;
+  max-width:100%;overflow-x:auto}
+.fig-svg{display:block;width:100%;min-width:520px;height:auto}
+.fig figcaption{margin-top:6px;font:12px var(--font-kai);color:var(--sub);text-align:center}
+.empty{padding:40px;text-align:center;color:var(--sub);font:14px var(--font-kai)}
+.to-top{position:fixed;right:20px;bottom:22px;z-index:60;display:flex;align-items:center;justify-content:center;width:46px;height:46px;border:0;border-radius:50%;
+  background:var(--blueD);color:#fff;font:700 18px/1 var(--font-head);cursor:pointer;
+  opacity:0;transform:translateY(10px);pointer-events:none;transition:.24s ease;box-shadow:0 12px 26px -12px rgba(62,95,125,.8)}
+.to-top.show{opacity:1;transform:none;pointer-events:auto}
+.footer{padding:30px 20px 50px;text-align:center;color:var(--sub);font:13px var(--font-kai)}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr;width:calc(100% - 24px)}
+  .sidebar{position:static;max-height:none;order:-1}
+  .nav-cat{display:inline-flex;margin:2px 4px 2px 0;padding:6px 10px;background:var(--blueL)}
+  .side-search{max-width:100%}
+  .src{text-align:left}
+}
+@media print{
+  .topbar,.sidebar,.hero-ctas,.ex-btn,.to-top,.hotbox{display:none!important}
+  body{background:#fff;font-size:11pt}
+  .layout{display:block;width:100%;margin:0}
+  .hero{background:#fff!important;color:#000;padding:0 0 12px;border-bottom:2px solid #000}
+  .hero h1{font-size:20pt}.lede,.hero-meta{color:#000}
+  .qcard{break-inside:avoid;page-break-inside:avoid;box-shadow:none;border:1px solid #999;margin-bottom:10px}
+  .ex{display:none!important}
+  .cat{break-before:auto}
+}
 
-/* ===== 打印：封面 / 水印 / 页脚 ===== */
+/* ===== 药理对照表 ===== */
+.drug-sec{margin:30px 0 0;border:1px solid var(--line);border-radius:16px;background:var(--paper2);
+  box-shadow:var(--shadow);overflow:hidden}
+.drug-sec>header{padding:16px 20px 14px;border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(91,132,168,.14),rgba(91,132,168,0))}
+.drug-sec h3{font-family:var(--font-title);font-size:20px;color:var(--blueD);margin:0}
+.drug-sec .ds-sub{margin:6px 0 0;font-size:13px;color:var(--sub);line-height:1.7}
+.drug-block{padding:4px 0 10px}
+.drug-block>h4{margin:16px 20px 8px;font-family:var(--font-head);font-weight:400;font-size:15.5px;color:var(--red)}
+.drug-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:0 0 12px 12px}
+.drug-tb{width:100%;min-width:880px;border-collapse:separate;border-spacing:0;
+  font:15px/1.75 var(--font-head);letter-spacing:0}
+.drug-tb th,.drug-tb td{padding:13px 15px;border-bottom:1px solid var(--line);vertical-align:top;
+  text-align:left;font-family:inherit;letter-spacing:0}
+.drug-tb thead th{position:sticky;top:0;z-index:2;background:#E9EFF5;
+  font-weight:600;color:var(--blueD);white-space:nowrap;font-size:14px;
+  border-bottom:1.5px solid #C9D8E5}
+.drug-tb tbody tr:nth-child(even) td{background:rgba(255,255,255,.62)}
+.drug-tb tbody tr:hover td{background:rgba(91,132,168,.07)}
+.drug-tb tbody tr:last-child td{border-bottom:0}
+.drug-tb thead th:first-child{border-left:0}
+.drug-tb td:first-child{color:var(--blueD);font-weight:600;font-size:15px;
+  white-space:nowrap;border-left:3px solid var(--blueL);padding-left:13px}
+.drug-tb tbody tr:nth-child(4n+1) td:first-child{border-left-color:var(--blue)}
+.drug-tb tbody tr:nth-child(4n+3) td:first-child{border-left-color:var(--violet)}
+.drug-tb .nm{color:var(--sub);font-size:13.5px;display:block;margin-top:2px}
+.drug-tb .em{color:#B23A2F;font-weight:500}
+.drug-tb .em b{color:inherit;font-weight:700}
+.drug-tb b{color:var(--blueD);font-weight:600}
+.drug-note{margin:6px 20px 16px;padding:12px 14px;border-left:3px solid var(--gold);
+  background:var(--goldL);border-radius:0 8px 8px 0;font-size:13.5px;color:var(--sub);line-height:1.8}
+.drug-note b{color:var(--blueD)}
+@media(max-width:760px){
+  .drug-tb{font-size:14px;min-width:820px}
+  .drug-tb th,.drug-tb td{padding:10px 11px}
+  .drug-tb thead th{font-size:13px}
+  .drug-tb td:first-child{font-size:14px}
+}
+
+/* ===== 侧栏收起 / 全屏阅读 ===== */
+.side-head{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+.side-head .side-title{margin:0;flex:1}
+.side-collapse{width:26px;height:26px;padding:0;border:1px solid var(--line);border-radius:7px;
+  background:#fff;color:var(--sub);font:600 14px/1 var(--font-head);cursor:pointer;transition:.18s}
+.side-collapse:hover{border-color:var(--gold);color:var(--blueD);background:#FFFDF6}
+/* 左侧悬浮的「展开目录」按钮 */
+.side-fab{position:fixed;left:8px;top:72px;z-index:70;
+  display:inline-flex;align-items:center;justify-content:center;
+  width:36px;height:36px;padding:0;border:1px solid var(--line);border-radius:11px;
+  background:rgba(253,251,244,.98);color:var(--blueD);cursor:pointer;
+  box-shadow:0 8px 20px -14px rgba(62,95,125,.7);
+  opacity:0;transform:translateX(-10px) scale(.9);pointer-events:none;
+  transition:opacity .14s ease,transform .18s cubic-bezier(.34,1.4,.64,1),border-color .16s,background .16s}
+.side-fab:hover{border-color:var(--gold);background:#fff;color:var(--blueD);transform:scale(1.06)}
+body.side-collapsed .layout main{padding-left:0}
+body.side-collapsed.scrolled .side-fab{opacity:1;transform:none;pointer-events:auto}
+body.side-collapsed.scrolled .side-fab:hover{transform:scale(1.06)}
+@media(max-width:900px){
+  .side-fab{left:8px;top:72px;width:36px;height:36px}
+  body.side-collapsed .layout main{padding-left:44px}
+}
+
+/* 双向过渡：收起快速缩小、展开带回弹的放大（果冻感） */
+body.is-anim.side-collapsed main{animation:mainOut .14s ease-out both}
+body.is-anim:not(.side-collapsed) main{animation:mainIn .22s cubic-bezier(.34,1.4,.64,1) both}
+body.is-anim.side-collapsed.scrolled .side-fab{animation:fabIn .2s cubic-bezier(.34,1.4,.64,1) both}
+
+@keyframes sideOut{
+  from{opacity:1;transform:none}
+  to{opacity:0;transform:translateX(-92%) scale(.92)}
+}
+@keyframes sideIn{
+  0%{opacity:0;transform:translateX(-92%) scale(.92)}
+  60%{opacity:1;transform:translateX(0) scale(1.008)}
+  100%{opacity:1;transform:none}
+}
+@keyframes mainOut{
+  from{opacity:1;transform:none}
+  to{opacity:.75;transform:scale(.988)}
+}
+@keyframes mainIn{
+  0%{opacity:.5;transform:scale(.982)}
+  65%{opacity:1;transform:scale(1.003)}
+  100%{opacity:1;transform:none}
+}
+@keyframes fabIn{
+  0%{opacity:0;transform:translateX(-10px) scale(.86)}
+  70%{opacity:1;transform:scale(1.05)}
+  100%{opacity:1;transform:none}
+}
+
+.focus-btn{display:inline-flex;align-items:center;gap:5px;margin-left:auto;
+  height:30px;padding:0 11px;border:1px solid var(--line);border-radius:8px;background:#fff;
+  color:var(--sub);font:600 12.5px var(--font-head);cursor:pointer;transition:.18s}
+.focus-btn:hover{border-color:var(--gold);color:var(--blueD);background:#FFFDF6}
+.focus-btn span{letter-spacing:.02em}
+.side-toggle{margin-left:8px}
+
+.focus-exit{position:fixed;right:16px;top:16px;z-index:90;display:none;
+  padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:rgba(253,251,244,.96);
+  color:var(--blueD);font:600 13px var(--font-head);cursor:pointer;
+  box-shadow:0 8px 22px -12px rgba(62,95,125,.6)}
+body.focus-mode .focus-exit{display:block}
+
+/* 全屏背诵：隐藏干扰元素，正文放大居中 */
+body.focus-mode{background:var(--paper)}
+body.focus-mode .topbar,
+body.focus-mode .sidebar,
+body.focus-mode .hero,
+body.focus-mode .to-top,
+body.focus-mode .side-restore,
+body.focus-mode .pbar{display:none!important}
+body.focus-mode .layout{display:block;width:100%;max-width:980px;margin:0 auto;padding:28px 20px 90px}
+body.focus-mode .qcard{box-shadow:0 12px 34px -22px rgba(62,95,125,.5)}
+body.focus-mode .ans{font-size:1.06em}
+body.focus-mode .cat-head{margin-top:8px}
+@media(max-width:760px){ .focus-btn span{display:none} .focus-btn{padding:0 9px} }
+.topbar-nav{margin-left:auto;display:flex;align-items:center;gap:2px}
+.topbar-nav a{padding:5px 10px;border-radius:8px;font-size:12.5px;color:var(--sub);text-decoration:none;
+  transition:color .16s,background .16s}
+.topbar-nav a:hover{color:var(--blueD);background:rgba(91,132,168,.10)}
+.focus-btn{margin-left:10px}
+@media(max-width:900px){ .topbar-nav{display:none} }
+
+/* ===== 打印：封面 / 水印 / 来源页脚 ===== */
 .pdf-cover,.pdf-wm,.pdf-src{display:none}
 @media print{
-  @page{size:A4;margin:14mm 12mm 16mm}
-  body{background:#fff}
-  .sidebar,.hero-ctas{display:none!important}
   .pdf-cover{display:flex;flex-direction:column;align-items:center;justify-content:center;
-    height:262mm;page-break-after:always;break-after:page;text-align:center;
+    height:246mm;page-break-after:always;break-after:page;text-align:center;
     position:relative;z-index:10001;background:#fff}
   .pdf-cover img{width:44mm;height:44mm;margin-bottom:12mm}
   .pdf-cover .pc-title{font:700 20pt/1.5 "SimHei","Microsoft YaHei",sans-serif;color:#111;margin-bottom:4mm}
@@ -93,650 +440,14 @@ ol.ans li b{color:var(--deep)}
     background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='260'%3E%3Ctext x='210' y='130' font-family='Arial' font-size='17' fill='%23151515' text-anchor='middle' transform='rotate(-28 210 130)'%3EMediLearn%20%C2%B7%20yuanminstudy%3C/text%3E%3C/svg%3E")}
   .pdf-src{display:block;position:fixed;left:0;right:0;bottom:5mm;z-index:9999;text-align:center;
     font:7.4pt/1.6 "SimSun",serif;color:#8C8579}
-  .qcard{break-inside:avoid;page-break-inside:avoid;box-shadow:none}
+  /* 打印时冻结入场动画，避免文字停在半透明状态 */
+  .hero,.hero *{animation:none!important;opacity:1!important;transform:none!important;visibility:visible!important}
+  .hero p,.hero .lede,.hero .hero-meta,.hero .hero-meta b,.hero .lede b,.hero .eyebrow{color:#222!important}
+  .hero h1{color:#000!important}
 }
 </style>
 </head>
 <body>
-<script>window.DOCNAV={subject:"儿童少年卫生学",subjectId:"ertong",page:"考前大题速背",base:"",active:"mn"};</script>
-<script src="js/docnav.js"></script>
-
-<header class="hero"><div class="hero-inner">
-  <h1>儿童少年卫生学 · 考前大题速背</h1>
-  <p class="lede">按章整理主观题：名词解释给「完整版 + 简化版」，简答与论述给分点，论述附案例。每条标注课件来源与考频，可直接背、按条核对。</p>
-  <div class="hero-meta"><span><b>66</b> 条</span><span>名词解释 <b>33</b></span><span>简答 <b>26</b></span><span>论述 <b>7</b></span><span>覆盖 <b>6</b> 章</span></div>
-  <div class="hero-ctas">
-    <a class="hero-cta" href="drill.html?s=ertong">✎ 刷题<em>234 题 · 即时判分</em></a>
-    <a class="hero-cta ghost" href="mn/ertong.html">📖 考前速记<em>61 个知识点</em></a>
-    <button class="hero-cta ghost" type="button" onclick="window.print()">⇩ 导出 PDF<em>A4 · 打印排版</em></button>
-  </div>
-</div></header>
-
-<div class="layout">
-  <aside class="sidebar"><h2>章节目录</h2><a class="nav-ch" href="#c1"><span>第4章 青春期生长发育</span><em>13</em></a><a class="nav-ch" href="#c2"><span>第6章 生长发育影响因素</span><em>10</em></a><a class="nav-ch" href="#c3"><span>第7章 儿童少年健康状况</span><em>10</em></a><a class="nav-ch" href="#c4"><span>第8章 儿童少年心理卫生问题</span><em>13</em></a><a class="nav-ch" href="#c5"><span>第9章 青少年健康危险行为</span><em>9</em></a><a class="nav-ch" href="#c6"><span>第10章 教学卫生和学校卫生服务</span><em>11</em></a><p class="nav-note">第1、2章以选择题为主，无大题；第3、5章为讨论课。</p></aside>
-  <main>
-<section class="chapter" id="c1">
-  <div class="ch-head"><span class="ch-no">4</span><h2>第4章 青春期生长发育</h2><span class="ch-n">13 条</span></div>
-  
-  <article class="qcard t-term" id="q1-01">
-    <header class="qhead">
-      <span class="qid">01</span>
-      <h3>青春发动时相（puberty timing）</h3>
-      <span class="qtype">名词解释</span>
-    </header>
-    <div class="qbody"><div class="ans-block"><span class="lab">完整版</span><p>指在青春发动期，生殖系统发育的各种事件（生长突增、乳房发育、阴毛生长、腋毛生长、月经初潮等）初现的时间模式。各种事件初现时间存在明显个体差异，与群体平均水平比较可表现为提前（early）、适时（on-time）和推迟（delay）三类。青春发动时相受遗传、营养、种族、环境内分泌干扰物及心理社会应激等因素影响，并与成年期身材、BMI 及部分疾病风险相关。</p></div><div class="ans-block brief"><span class="lab">简化版</span><p>青春发动期各事件（生长突增、乳房发育、阴毛腋毛、初潮）初现的时间模式；与群体均值比较分提前、适时、推迟三类，受遗传、营养、环境等因素影响。</p></div></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第05章 青春期生长发育（杜可军），P17–P22</span></footer>
-  </article>
-  <article class="qcard t-term" id="q1-02">
-    <header class="qhead">
-      <span class="qid">02</span>
-      <h3>青春发动期（puberty）</h3>
-      <span class="qtype">名词解释</span>
-    </header>
-    <div class="qbody"><div class="ans-block"><span class="lab">完整版</span><p>指在青春期，生殖系统发育与成熟的生物学变化过程，是青春期的早期阶段，时间跨度平均约 4.5 年（1.5～6 年）。此期个体生理变化明显，包括体格生长突增、性腺和生殖器发育、第二性征出现等，其启动受下丘脑-垂体-性腺轴调控。</p></div><div class="ans-block brief"><span class="lab">简化版</span><p>青春期早期生殖系统发育与成熟的生物学过程，平均约 4.5 年（1.5～6 年），表现为生长突增、性腺生殖器发育与第二性征出现。</p></div></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第05章 青春期生长发育（杜可军），P16</span></footer>
-  </article>
-  <article class="qcard t-short" id="q1-03">
-    <header class="qhead">
-      <span class="qid">03</span>
-      <h3>简述青春期发育的主要特点。</h3>
-      <span class="qtype">简答</span>
-    </header>
-    <div class="qbody"><ol class="ans"><li>体格生长加速：出现人生第二次生长突增，身高体重快速增长。</li><li>脏器体积增大、重量增加：心、肺、肝、肾等内脏同步增长，功能增强。</li><li>内分泌趋于活跃：下丘脑-垂体-性腺轴启动，生长激素、性激素等分泌增加。</li><li>生殖系统发育：性腺、内生殖器迅速发育，逐步获得繁殖后代的能力。</li><li>外生殖器与第二性征发育：男女出现各自性别特征。</li><li>心理发展加速：认知、情绪、社会性迅速发展，出现该年龄特有的心理行为问题。</li></ol><p class="tip">答题按「形态—脏器—内分泌—生殖—性征—心理」六条线展开，每条一句话点明关键变化。常见失分：把第一次生长突增误写在青春期；漏掉心理发展这一条。</p></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第05章 青春期生长发育（杜可军），P13</span></footer>
-  </article>
-  <article class="qcard t-term" id="q1-04">
-    <header class="qhead">
-      <span class="qid">04</span>
-      <h3>身高速度高峰（PHV）与身高速度高峰年龄（PHA）</h3>
-      <span class="qtype">名词解释</span>
-    </header>
-    <div class="qbody"><div class="ans-block"><span class="lab">完整版</span><p>生长突增过程中，以身高为例，生长速度在童年期每年 4～5 cm 的平稳基础上出现快速增长，1～2 年后达到的高峰称身高速度高峰（peak height velocity，PHV），女性约 9～10 cm/年、男性约 10～12 cm/年。PHV 发生时对应的年龄称身高速度高峰年龄（age at peak height，PHA），女性通常 11～13 岁、男性 13～15 岁。由于 PHA 个体变异大，研究突增规律须逐人计算 PHA 后归组分析。</p></div><div class="ans-block brief"><span class="lab">简化版</span><p>PHV 指生长突增中身高增长速度达到的高峰（女 9～10、男 10～12 cm/年）；PHA 指 PHV 发生时的年龄（女 11～13、男 13～15 岁）。PHA 个体变异大，须逐人计算。</p></div></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第05章 青春期生长发育（杜可军），P28–P29</span></footer>
-  </article>
-  <article class="qcard t-short" id="q1-05">
-    <header class="qhead">
-      <span class="qid">05</span>
-      <h3>简述青春期生长突增的阶段性评价指标及其含义。</h3>
-      <span class="qtype">简答</span>
-    </header>
-    <div class="qbody"><ol class="ans"><li>突增开始年龄（TOA）：突增高峰前生长速度最低的年龄。</li><li>突增开始速度（TOV）：TOA 时的生长速度。</li><li>身高速度高峰（PHV）与高峰年龄（PHA）：突增过程中生长速度的最高值及其对应年龄。</li><li>突增结束年龄（EA）：PHV 后生长速度降至 ≤1.0 cm/年时的年龄。</li><li>突增结束时速度（EV）：EA 时的生长速度。</li><li>应用意义：用上述指标可把「突增开始—高峰—结束」量化，比较不同个体或群体的发育进程，避免仅用年龄别均值掩盖个体差异。</li></ol><p class="tip">按「开始（TOA/TOV）—高峰（PHV/PHA）—结束（EA/EV）」三组记忆，最后一句话点出为什么需要这些指标（个体变异大）。常见失分：把 EA 的界值写成 0.5 或 2.0 cm/年。</p></div>
-    <footer class="qfoot"><span class="chip freq-mid">中频</span><span class="src">2026 秋课件·第05章 青春期生长发育（杜可军），P34</span></footer>
-  </article>
-  <article class="qcard t-term" id="q1-06">
-    <header class="qhead">
-      <span class="qid">06</span>
-      <h3>Tanner 分期</h3>
-      <span class="qtype">名词解释</span>
-    </header>
-    <div class="qbody"><div class="ans-block"><span class="lab">完整版</span><p>即青春期性征发育分期，由 Tanner 提出，依据外生殖器（男性）或乳房（女性）发育程度与阴毛分布，将青春期性发育划分为 1～5 期：1 期为青春前期幼稚型，2 期出现早期生长与阴毛初现，3 期性器官与性征进一步发育，4 期接近成人但未完全成熟，5 期为成人型。该分期用于判断个体青春发育进程（pubertal procession），是评价青春发动时相与性早熟的重要工具。</p></div><div class="ans-block brief"><span class="lab">简化版</span><p>按外生殖器（男）或乳房（女）发育程度与阴毛分布，把青春期性发育分为 1～5 期，用于判断青春发育进程、评价性早熟。</p></div></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第05章 青春期生长发育（杜可军），P45、P48</span></footer>
-  </article>
-  <article class="qcard t-short" id="q1-07">
-    <header class="qhead">
-      <span class="qid">07</span>
-      <h3>简述女性青春期性发育的顺序及其时间特点。</h3>
-      <span class="qtype">简答</span>
-    </header>
-    <div class="qbody"><ol class="ans"><li>乳房发育：第一个信号，平均 11 岁开始（8～13 岁），乳芽期可触到乳核。</li><li>阴毛：乳房发育后 6 个月至 1 年出现，逐渐变粗弯曲、呈倒三角形分布。</li><li>腋毛：阴毛出现后 6 个月至 1 年出现。</li><li>身高突增：几乎与乳房发育同时或稍早开始，PHV 通常在乳房发育后约 1 年。</li><li>月经初潮：生殖功能发育最重要的指标，多集中在 12～14 岁（11～18 岁），多发生在夏天；初潮后存在生理不孕期，此期为不排卵月经。</li><li>意义：上述顺序用于判断青春发育进程、识别性早熟或性发育延迟。</li></ol><p class="tip">按「乳房→阴毛→腋毛→身高突增高峰→初潮」顺序作答，并写清各事件的时间关系（不是孤立年龄）。最后补一句临床意义。常见失分：把初潮写在最前面（误以为初潮是第一个信号）。</p></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第05章 青春期生长发育（杜可军），P46–P48</span></footer>
-  </article>
-  <article class="qcard t-short" id="q1-08">
-    <header class="qhead">
-      <span class="qid">08</span>
-      <h3>简述青春期性心理发展的阶段及主要矛盾，并说明其教育意义。</h3>
-      <span class="qtype">简答</span>
-    </header>
-    <div class="qbody"><ol class="ans"><li>异性疏远期：内心慌乱不安，对性抵触反感，男女相互疏远排斥。</li><li>异性爱慕期：渴望了解异性、主动接近，萌发对异性的向往与憧憬。</li><li>两性初恋期：性意识趋于成熟，情感浪漫幻想，不稳定且有占有心理，逐渐趋于专一。</li><li>三大矛盾：性生理成熟与性心理幼稚；自我意识迅猛发展与社会成熟迟缓；情感激荡释放与外部表露内隐。</li><li>教育意义：心理与生理发育不同步，恋爱受挫易致心理问题，应及早发现、正确引导、给予关怀；性教育须兼顾生理知识与心理适应。</li></ol><p class="tip">三段 + 三矛盾 + 一句教育启示。常见失分：只背三阶段名称不写表现；漏掉「心理与生理不同步」这一核心判断。</p></div>
-    <footer class="qfoot"><span class="chip freq-mid">中频</span><span class="src">2026 秋课件·第05章 青春期生长发育（杜可军），P57–P59</span></footer>
-  </article>
-  <article class="qcard t-term" id="q1-09">
-    <header class="qhead">
-      <span class="qid">09</span>
-      <h3>性腺功能初现（gonadarche）</h3>
-      <span class="qtype">名词解释</span>
-    </header>
-    <div class="qbody"><div class="ans-block"><span class="lab">完整版</span><p>指由下丘脑分泌的促性腺激素释放激素（GnRH）发动、垂体分泌 FSH 与 LH 促使性腺发育成熟的过程，是青春发动期两个重要的内分泌变化现象之一。女童主要表现为乳房发育，男童主要表现为睾丸体积增大。其发生标志着 HPG 轴从「青春期前静息期」被激活。</p></div><div class="ans-block brief"><span class="lab">简化版</span><p>由下丘脑 GnRH 发动、FSH/LH 促使性腺发育的过程；女童表现为乳房发育，男童表现为睾丸体积增大，标志 HPG 轴被激活。</p></div></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第05章 青春期生长发育（杜可军），P74</span></footer>
-  </article>
-  <article class="qcard t-term" id="q1-10">
-    <header class="qhead">
-      <span class="qid">10</span>
-      <h3>肾上腺皮质功能初现（adrenarche）</h3>
-      <span class="qtype">名词解释</span>
-    </header>
-    <div class="qbody"><div class="ans-block"><span class="lab">完整版</span><p>指由肾上腺分泌的肾上腺雄激素（以脱氢表雄酮为主）发动的过程，出现时间较早，约在 6～8 岁时肾上腺雄激素分泌开始程序性增加。主要发育特征为初现成人身体特征、身体生长加快、阴毛腋毛生长。肾上腺雄激素活性比睾酮弱，对男童作用更弱，但对女童第二性征发育作用明显。</p></div><div class="ans-block brief"><span class="lab">简化版</span><p>肾上腺雄激素（脱氢表雄酮为主）发动，约 6～8 岁开始；表现为生长加快、阴毛腋毛生长，对女童第二性征作用明显。</p></div></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第05章 青春期生长发育（杜可军），P75</span></footer>
-  </article>
-  <article class="qcard t-short" id="q1-11">
-    <header class="qhead">
-      <span class="qid">11</span>
-      <h3>简述参与青春期发育的主要内分泌器官及其主要激素。</h3>
-      <span class="qtype">简答</span>
-    </header>
-    <div class="qbody"><ol class="ans"><li>下丘脑：分泌 SRH、TRH、CRH、FSH-RH、LH-RH、MRF、PRF 及生长抑素等释放（抑制）激素，是神经-内分泌调控中枢。</li><li>腺垂体：分泌 GH、PRL、TSH、ACTH、FSH、LH、MSH 七种激素，其中 GH 是控制生长发育最重要的激素。</li><li>性腺：睾丸分泌睾酮，卵巢分泌雌激素与黄体酮，促进性器官与第二性征发育。</li><li>甲状腺：分泌甲状腺素，调节物质代谢、促进生长发育、维持神经与心血管功能。</li><li>肾上腺皮质：分泌以脱氢表雄酮为主的雄激素，调节性器官与第二性征，对女性阴毛腋毛作用明显。</li><li>胰岛：β 细胞分泌胰岛素，与 GH 协同经 IGF-1 受体刺激生长。</li><li>松果体：分泌褪黑素，抑制生殖系统发育。</li></ol><p class="tip">按「下丘脑—垂体—靶腺（性腺/甲状腺/肾上腺/胰岛）—松果体」七类展开，每类只写核心激素与核心作用。常见失分：把 GnRH 说成腺垂体分泌（应为下丘脑）；漏掉松果体的抑制作用。</p></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第05章 青春期生长发育（杜可军），P61–P72</span></footer>
-  </article>
-  <article class="qcard t-term" id="q1-12">
-    <header class="qhead">
-      <span class="qid">12</span>
-      <h3>性早熟</h3>
-      <span class="qtype">名词解释</span>
-    </header>
-    <div class="qbody"><div class="ans-block"><span class="lab">完整版</span><p>指儿童在青春期以前，即与年龄不相称地过早出现第二性征并促进体格发育。判定标准：女孩 8 岁以前出现乳房发育、9 岁以前出现生长高峰、10 岁以前出现月经初潮；男孩 9 岁以前出现第二性征并伴体格过速发育、11 岁之前出现生长高峰。其危害包括骨骺过早闭合导致最终身高受损，以及性发育成熟与心理成熟不一致造成心理障碍。</p></div><div class="ans-block brief"><span class="lab">简化版</span><p>青春期前过早出现第二性征并加速体格发育；女 8 岁前乳房发育、男 9 岁前第二性征。危害为骨骺早闭损身高、心理发育不匹配。</p></div></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第05章 青春期生长发育（杜可军），P19</span></footer>
-  </article>
-  <article class="qcard t-essay" id="q1-13">
-    <header class="qhead">
-      <span class="qid">13</span>
-      <h3>论述青春期发动的神经-内分泌调控机制，并说明其在性早熟防治中的意义。</h3>
-      <span class="qtype">论述</span>
-    </header>
-    <div class="qbody"><ol class="ans"><li>HPG 轴的基本构成：下丘脑 GnRH → 腺垂体 FSH/LH → 性腺分泌性激素 → 作用于靶器官，同时性激素对下丘脑-垂体形成负反馈。</li><li>青春期前静息期：HPG 轴已具备与成人类似的分泌调节功能，但受中枢抑制，激素水平处于较低而可检测的动态平衡状态。</li><li>假说一——中枢神经抑制机制减弱：儿童期中枢对 GnRH 的持续抑制在青春期减弱，GnRH 脉冲释放增加；MKRN3 等印记基因是重要抑制因子，其功能缺失可致中枢性性早熟。</li><li>假说二——HPG 轴对性激素负反馈敏感性下降：儿童期极低水平性激素即可抑制 GnRH；青春期下丘脑对同水平性激素的负反馈敏感性下降，「刹车松开」使 GnRH 释放增加。</li><li>两个功能初现：性腺功能初现（GnRH 发动，女乳房发育、男睾丸增大）与肾上腺皮质功能初现（肾上腺雄激素发动，约 6～8 岁，出现阴毛腋毛）。</li><li>防治意义：①识别性早熟——女孩 8 岁前乳房发育、男孩 9 岁前第二性征应筛查骨龄与 GnRH 激发试验；②区分中枢性与外周性，前者可用 GnRH 类似物抑制 HPG 轴、延缓骨骺闭合以保住成年身高；③减少环境内分泌干扰物暴露、控制肥胖，降低发动提前的风险；④关注心理适应，避免「身体成熟、心理幼稚」带来的心理障碍。</li></ol><div class="case"><span class="lab">案例</span><p>例如一名 7 岁 6 个月女孩因乳房增大就诊，骨龄相当于 10 岁、GnRH 激发试验呈中枢性反应，诊断为中枢性性早熟。其机制是中枢抑制减弱使 GnRH 脉冲提前激活，性激素升高加速骨骺成熟；若不干预，骨骺早闭将使成年身高明显受损，故采用 GnRH 类似物治疗并同时进行心理疏导。</p></div><p class="tip">答题框架为「轴的结构—静息期—两假说—两初现—防治」。核心是把「抑制减弱」和「负反馈敏感性下降」讲成同一件事的两个环节（刹车松开、油门变灵敏）。常见失分：只说 GnRH 升高不解释为什么升高；把肾上腺皮质功能初现与性腺功能初现的时间顺序写反。</p></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第05章 青春期生长发育（杜可军），P73–P79</span></footer>
-  </article>
-</section>
-<section class="chapter" id="c2">
-  <div class="ch-head"><span class="ch-no">6</span><h2>第6章 生长发育影响因素</h2><span class="ch-n">10 条</span></div>
-  
-  <article class="qcard t-short" id="q2-01">
-    <header class="qhead">
-      <span class="qid">01</span>
-      <h3>简述遗传与环境因素在生长发育中的辩证关系。</h3>
-      <span class="qtype">简答</span>
-    </header>
-    <div class="qbody"><ol class="ans"><li>生长发育是内因（遗传）与外因（环境）共同作用的结果。</li><li>遗传决定可能性：决定个体生长发育所能达到的范围（上限与下限）。</li><li>环境决定现实性：决定个体在遗传允许范围内最终达到的水平（落点）。</li><li>二者相互依存：没有良好的遗传基础，环境改善的作用有限；没有适宜的环境，遗传潜力无法实现。</li><li>实践意义：遗传不可改变，环境可以干预，故卫生工作的着力点在可改变的环境与生活方式因素。</li></ol><p class="tip">核心是「遗传定范围、环境定落点」这一句话，再补相互依存与实践意义。常见失分：把两者说成「各占 50%」的简单相加，忽略范围与落点的层次关系。</p></div>
-    <footer class="qfoot"><span class="chip freq-mid">中频</span><span class="src">2026 秋课件·第06章 生长发育影响因素（陈筱鸣），P2–P3</span></footer>
-  </article>
-  <article class="qcard t-term" id="q2-02">
-    <header class="qhead">
-      <span class="qid">02</span>
-      <h3>遗传度（heritability）</h3>
-      <span class="qtype">名词解释</span>
-    </header>
-    <div class="qbody"><div class="ans-block"><span class="lab">完整版</span><p>又称遗传力，指遗传性状与多因子遗传病易感性受遗传因素和环境因素共同影响时，其中遗传因素在决定该性状或疾病中所起作用的大小，一般用百分率表示。遗传度是对群体而言的方差分解比例，不能直接用于个体归因。常用双生子法估算，如身高遗传度 0.75、坐高 0.95、骨龄 0.80、BMI 0.84、智商 0.44。</p></div><div class="ans-block brief"><span class="lab">简化版</span><p>遗传因素在决定某性状或疾病中所起作用的大小，用百分率表示；为群体指标，常用双生子法估算（身高 0.75、坐高 0.95、BMI 0.84、智商 0.44）。</p></div></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第06章 生长发育影响因素（陈筱鸣），P6–P8</span></footer>
-  </article>
-  <article class="qcard t-term" id="q2-03">
-    <header class="qhead">
-      <span class="qid">03</span>
-      <h3>生长发育的家族聚集性</h3>
-      <span class="qtype">名词解释</span>
-    </header>
-    <div class="qbody"><div class="ans-block"><span class="lab">完整版</span><p>指子代生长发育水平与亲代高度相关、在家族内呈现聚集的现象。其规律是：遗传因素在个体越接近成熟的阶段表现得越充分，子代与父母身高、智力的相关系数随年龄增长而上升（Wilson 效应）。如成年人身高遗传度约 0.75，生长突增模式、性成熟早晚、月经初潮年龄均与遗传密切相关。</p></div><div class="ans-block brief"><span class="lab">简化版</span><p>子代生长发育与亲代高度相关、家族内聚集；遗传在越接近成熟阶段表现越充分，子代与父母身高智力相关性随年龄上升（Wilson 效应）。</p></div></div>
-    <footer class="qfoot"><span class="chip freq-mid">中频</span><span class="src">2026 秋课件·儿童少年卫生学（2026 秋）·第06章，P5–P6</span></footer>
-  </article>
-  <article class="qcard t-essay" id="q2-04">
-    <header class="qhead">
-      <span class="qid">04</span>
-      <h3>论述遗传与环境在儿童少年生长发育中的相互作用，并说明儿童少年卫生工作的着力点。</h3>
-      <span class="qtype">论述</span>
-    </header>
-    <div class="qbody"><ol class="ans"><li>辩证关系：生长发育是内因（遗传）与外因（环境）共同作用的结果；遗传决定可能性与范围，环境决定现实性与落点。</li><li>遗传的作用：成年人身高遗传度 0.75，坐高 0.95、瘦体重 0.90、BMI 0.84、骨龄 0.80；生长突增模式、性成熟早晚、初潮年龄均受遗传影响；家族聚集性随年龄增强（Wilson 效应）。</li><li>遗传的研究方法：双生子法（MZ 基因完全相同、DZ 50% 相同），Holzinger 公式 h²=(C_MZ−C_DZ)/(1−C_DZ)；基因-环境交互体现为低 SES 家庭 IQ 遗传度约 5%、高 SES 家庭约 50%。</li><li>环境的作用：物质环境（地理气候、化学与物理污染）、社会决定因素（经济医疗、家庭、文化教育、媒体）、生活方式（饮食、运动、睡眠）；如血铅每升 100 μg/L 使 IQ 降 6～8，噪声致听觉损伤，EEDs 致性早熟。</li><li>相互作用机制：表观遗传（DNA 甲基化、组蛋白修饰、非编码 RNA）是环境与遗传物质交互的分子基础，生命早期调控异常可致肥胖、糖尿病、肿瘤等。</li><li>卫生工作着力点：①遗传不可改，故以可改变的环境与生活方式为干预重点；②抓关键窗口（孕期、生命最初 1000 天、青春期）；③控制环境污染（尤其铅与 EEDs）；④改善家庭与学校环境、保证营养运动睡眠；⑤通过健康教育与政策（HiAP）实现全人群与重点人群策略。</li></ol><div class="case"><span class="lab">案例</span><p>例如两名遗传身高预测均为 172 cm 的男孩，一人长期在铅污染环境生活、睡眠不足 7 小时、几乎不运动，另一人营养均衡、每天户外运动 1 小时、睡眠 9 小时。前者血铅升高使 IQ 下降、生长速度减慢，成年身高可能低于遗传预测；后者遗传潜力得以充分实现。这说明「遗传定范围、环境定落点」，卫生工作的价值正在于把落点推向范围的上限。</p></div><p class="tip">答题按「辩证关系—遗传证据—研究方法—环境证据—交互机制—工作着力点」六段。核心句是「遗传定范围、环境定落点」。常见失分：把遗传度误解为个体归因；只罗列因素而不给干预结论。</p></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·儿童少年卫生学（2026 秋）·第06章，P2–P41</span></footer>
-  </article>
-  <article class="qcard t-short" id="q2-05">
-    <header class="qhead">
-      <span class="qid">05</span>
-      <h3>简述双生子研究的设计原理及 Holzinger 公式的含义。</h3>
-      <span class="qtype">简答</span>
-    </header>
-    <div class="qbody"><ol class="ans"><li>原理：同卵双生子（MZ）由同一受精卵发育而来，基因完全相同，其性状差异完全来自环境；异卵双生子（DZ）基因仅 50% 相同，差异来自遗传与环境两方面。</li><li>比较两类双生子的一致率，即可把遗传与环境的相对作用分开。</li><li>一致率计算：C = 共同患病对数 /（共同患病对数 + 单一患病对数）。</li><li>Holzinger 公式：h² =（C_MZ − C_DZ）/（1 − C_DZ）。</li><li>含义：分子反映遗传造成的额外一致，分母把环境造成的一致扣除，结果即遗传度；C_MZ = C_DZ 时 h² = 0。</li><li>局限：要求样本量大、同卵/异卵判定准确，且假定两类双生子的环境相似性相同。</li></ol><p class="tip">按「MZ/DZ 差异来源→一致率→公式→含义→局限」五步写。常见失分：公式分母写成 1 − C_MZ；把一致率定义写反（应为共同患病/合计）。</p></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第06章 生长发育影响因素（陈筱鸣），P6–P8</span></footer>
-  </article>
-  <article class="qcard t-term" id="q2-06">
-    <header class="qhead">
-      <span class="qid">06</span>
-      <h3>Wilson 效应</h3>
-      <span class="qtype">名词解释</span>
-    </header>
-    <div class="qbody"><div class="ans-block"><span class="lab">完整版</span><p>指遗传因素在个体越接近成熟的阶段表现得越充分，表现为子代与父母身高、智力的相关系数随年龄增长而上升的现象。它是生长发育家族聚集性的重要表现，说明遗传的作用需要生长发育的时间过程才能充分显现，也提示儿童期表型预测成年结局存在不确定性。</p></div><div class="ans-block brief"><span class="lab">简化版</span><p>遗传在越接近成熟阶段表现越充分，子代与父母身高、智力的相关性随年龄增长而上升。</p></div></div>
-    <footer class="qfoot"><span class="chip freq-mid">中频</span><span class="src">2026 秋课件·儿童少年卫生学（2026 秋）·第06章，P6</span></footer>
-  </article>
-  <article class="qcard t-term" id="q2-07">
-    <header class="qhead">
-      <span class="qid">07</span>
-      <h3>表观遗传学</h3>
-      <span class="qtype">名词解释</span>
-    </header>
-    <div class="qbody"><div class="ans-block"><span class="lab">完整版</span><p>主要研究不涉及基因核苷酸序列改变的基因表达和调控的可遗传修饰，具有可遗传性、可逆性、不遵循孟德尔遗传定律等特点，是环境因素与遗传物质交互作用的结果。其机制包括染色质高级结构调控、DNA 甲基化与组蛋白修饰、可变剪接与非编码 RNA、蛋白质磷酸化与泛素化等层面。生命早期表观遗传调控异常参与肥胖、糖尿病、心血管疾病、精神疾病、肿瘤等发生。</p></div><div class="ans-block brief"><span class="lab">简化版</span><p>研究不改变 DNA 序列的可遗传表达修饰，具可遗传、可逆、不遵循孟德尔定律三特点；机制含 DNA 甲基化、组蛋白修饰、非编码 RNA 等。</p></div></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第06章 生长发育影响因素（陈筱鸣），P14–P15</span></footer>
-  </article>
-  <article class="qcard t-term" id="q2-08">
-    <header class="qhead">
-      <span class="qid">08</span>
-      <h3>环境内分泌干扰物（EEDs）</h3>
-      <span class="qtype">名词解释</span>
-    </header>
-    <div class="qbody"><div class="ans-block"><span class="lab">完整版</span><p>指对机体内天然激素的产生、释放、运输、代谢、消除、结合、功能发挥产生干扰作用，从而破坏机体内环境平衡稳定状态的维持，并对个体机能和发育造成影响的外源性环境化学物质。可分为模拟/干扰雌激素、干扰睾酮、干扰甲状腺素及干扰其他内分泌的环境化学物四类，主要来源于工业生产化学排放、杀虫剂与除草剂、个人护理产品与药品、合成与自然荷尔蒙。其生殖毒性表现为性早熟，是青春发动时相提前的重要环境因素。</p></div><div class="ans-block brief"><span class="lab">简化版</span><p>干扰体内天然激素产生、释放、运输、代谢与作用的外源性化学物；分雌激素/睾酮/甲状腺素干扰等类，可致性早熟。</p></div></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第06章 生长发育影响因素（陈筱鸣），P24–P25</span></footer>
-  </article>
-  <article class="qcard t-short" id="q2-09">
-    <header class="qhead">
-      <span class="qid">09</span>
-      <h3>简述家庭生活质量影响儿童生长发育的主要方面。</h3>
-      <span class="qtype">简答</span>
-    </header>
-    <div class="qbody"><ol class="ans"><li>家庭经济状况：通过居住环境、膳食营养、社交活动、智力投资影响体格与智力发育。</li><li>父母受教育程度：影响儿童智力发育与学习成绩。</li><li>家庭结构：独生子女与头胎子女具有诸多相似特征，家庭结构变化影响资源分配与教养方式。</li><li>家庭氛围与亲子关系：亲密度、情感表达、矛盾性等维度影响儿童心理行为。</li><li>教养方式：民主型有利于社会适应，专制或放任型增加行为问题风险。</li><li>测量工具：家庭环境量表从亲密度、情感表达、矛盾性、独立性、成功性、知识性、娱乐性、道德宗教观、组织性、控制性十个维度评价。</li></ol><p class="tip">按「经济—教育—结构—氛围—教养—测量」六条写。常见失分：只写「家庭条件好」不具体到机制；漏掉家庭环境十维度这一可考的工具性知识。</p></div>
-    <footer class="qfoot"><span class="chip freq-mid">中频</span><span class="src">2026 秋课件·第06章 生长发育影响因素（陈筱鸣），P30–P33</span></footer>
-  </article>
-  <article class="qcard t-short" id="q2-10">
-    <header class="qhead">
-      <span class="qid">10</span>
-      <h3>简述影响儿童少年生长发育的环境因素（按三个层次）。</h3>
-      <span class="qtype">简答</span>
-    </header>
-    <div class="qbody"><ol class="ans"><li>物质环境因素——自然地理：日照时数、气温年均差与身高正相关，年降水量负相关，我国身高呈北高南低；高原低氧延迟粗大运动发育；季节影响身高（春快）与体重（秋快）增长。</li><li>物质环境因素——环境污染：化学性（空气污染、铅污染、环境内分泌干扰物）与物理性（噪声、电磁辐射、放射性）。</li><li>社会决定因素：社会经济与医疗卫生保健、家庭生活质量（经济、父母教育、家庭结构、氛围与教养方式）、文化与教育、现代媒体和娱乐方式。</li><li>生活方式因素：饮食行为（均衡六大营养素）、体育锻炼（合成代谢与超限恢复）、睡眠行为（时长与规律性）。</li><li>综合认识：环境决定遗传潜力的实现程度（现实性与落点），是卫生干预的主要着力点。</li></ol><p class="tip">按「自然地理—环境污染—社会决定—生活方式」四组展开，最后落到「环境可干预」。常见失分：把「社会经济」归入物质环境；漏掉生活方式这一完全可控的层面。</p></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·儿童少年卫生学（2026 秋）·第06章，P16–P41</span></footer>
-  </article>
-</section>
-<section class="chapter" id="c3">
-  <div class="ch-head"><span class="ch-no">7</span><h2>第7章 儿童少年健康状况</h2><span class="ch-n">10 条</span></div>
-  
-  <article class="qcard t-short" id="q3-01">
-    <header class="qhead">
-      <span class="qid">01</span>
-      <h3>简述健康的多维概念及儿童少年健康的评价维度。</h3>
-      <span class="qtype">简答</span>
-    </header>
-    <div class="qbody"><ol class="ans"><li>WHO 1948 年提出健康是身体、心理、社会适应三方面的完好状态，而非仅仅没有疾病。</li><li>WHO 1989 年增加道德健康，形成身体、心理、社会适应、道德健康四维概念。</li><li>身体健康：体格发育、生理功能、运动能力、生活自理。</li><li>心理健康：心理/精神症状（MHS-CA、Conners）、认知功能（ASQ、CDSC）、智力和个性（WISC、BSID、SPM）、主观幸福度（EPOCH）。</li><li>社会适应：人际关系、学习适应、日常适应、挫折耐受。</li><li>道德健康：道德认知、道德情感、道德行为、道德意志。</li><li>基于疾病的评价：身心完好—亚健康—发病/患病/死亡；以及医疗服务、生活满意度、因病缺勤、疾病负担。</li></ol><p class="tip">按「概念演变（3→4 维）—四个维度各自要素—基于疾病的补充」组织。常见失分：只答「身体、心理、社会适应」漏掉道德健康；把评价量表张冠李戴。</p></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第07章 儿童少年健康状况，P6–P13</span></footer>
-  </article>
-  <article class="qcard t-term" id="q3-02">
-    <header class="qhead">
-      <span class="qid">02</span>
-      <h3>伤残调整生命年（DALY）</h3>
-      <span class="qtype">名词解释</span>
-    </header>
-    <div class="qbody"><div class="ans-block"><span class="lab">完整版</span><p>指一种疾病让一个人总共损失了多少健康寿命，是衡量疾病负担的核心指标。DALY = YLL（早死损失生命年）+ YLD（伤残损失生命年），其中 YLL 为因病提前死亡损失的年数，YLD = 患病年数 × 伤残权重。该指标把早死与带病生存折算为同一单位，可用于不同疾病、地区之间疾病负担的直接排序与比较。</p></div><div class="ans-block brief"><span class="lab">简化版</span><p>衡量疾病负担的核心指标，DALY = YLL（早死损失年）+ YLD（患病年数×伤残权重），把早死与带病生存折算到同一尺度。</p></div></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第07章 儿童少年健康状况，P14</span></footer>
-  </article>
-  <article class="qcard t-term" id="q3-03">
-    <header class="qhead">
-      <span class="qid">03</span>
-      <h3>肥胖（obesity）</h3>
-      <span class="qtype">名词解释</span>
-    </header>
-    <div class="qbody"><div class="ans-block"><span class="lab">完整版</span><p>指在遗传、环境因素交互作用下，因能量摄入超过能量消耗，导致体内脂肪堆积过多，从而危害健康的慢性代谢性疾病。常用体质指数（BMI = 体重 kg / 身高 m²）判定，成人 BMI＞28.0 为肥胖、24.0～27.9 为超重；儿童青少年按年龄性别的 BMI 筛查标准及腰围界值判定。肥胖与儿童期高血压、血脂异常及成年期 2 型糖尿病、代谢综合征密切相关。</p></div><div class="ans-block brief"><span class="lab">简化版</span><p>遗传与环境交互作用下能量摄入超消耗、脂肪堆积过多而危害健康的慢性代谢性疾病；用 BMI 判定，成人＞28.0 为肥胖，儿童按年龄性别标准。</p></div></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第07章 儿童少年健康状况，P20–P21</span></footer>
-  </article>
-  <article class="qcard t-essay" id="q3-04">
-    <header class="qhead">
-      <span class="qid">04</span>
-      <h3>论述我国儿童青少年肥胖的流行特征、健康危害及防控策略。</h3>
-      <span class="qtype">论述</span>
-    </header>
-    <div class="qbody"><ol class="ans"><li>定义与判定：肥胖是能量摄入超过消耗致脂肪堆积过多的慢性代谢性疾病；用 BMI（体重/身高²）判定，儿童按年龄性别 BMI 筛查标准，并可用腰围界值判断中心性肥胖。</li><li>流行特征：地区差异明显，高流行 12 省（京、津、沪、冀、晋、蒙、辽、吉、黑、苏、鲁、陕）、中流行 11 省、低流行 8 省；6～17 岁超重肥胖率由 2015 年约 16% 升至 2020 年 19%，预计 2030 年学龄儿童青少年达 31.8%、学龄前 15.6%。</li><li>流行原因：饮食习惯不合理、运动行为不足、生活现代化进程加快、静态活动增多。</li><li>儿童期危害：超重/肥胖儿童高血压风险为 2.6/4.4 倍，高甘油三酯血症 3.3/3.9 倍；可致血脂异常、非酒精性脂肪肝、呼吸睡眠暂停综合征、心理障碍。</li><li>成年期危害：肥胖儿童成年后 2 型糖尿病风险 2.7 倍；持续肥胖者成年后 2 型糖尿病 4.3 倍、代谢综合征 9.5 倍，呈「危险度长期累积」。</li><li>三级预防：普遍性预防（政策、支持环境、健康教育、健康咨询）；针对性预防（平衡膳食、食物多样化、积极体育活动、减少静态活动）；干预性预防（针对超重儿童，以学校为场所、专业人员指导下的综合干预）。</li><li>政策与社会层面：落实「五健」促进行动，将健康融入所有政策，创建支持性环境，家庭—学校—社区—医疗协同。</li></ol><div class="case"><span class="lab">案例</span><p>例如某小学筛查发现 12 岁男生 BMI 23.1 kg/m²（身高 1.5 m、体重 52 kg），对照年龄性别标准属超重。学校据此建立档案，实施针对性预防（调整午餐结构、每天保证 1 小时体育活动、减少屏幕时间），并与家长签订「家庭运动打卡」，一学期后 BMI 回落至正常区间——这正是以学校为场所的干预性预防的典型路径。</p></div><p class="tip">答题按「定义判定—流行特征（数据）—原因—危害（儿童期/成年期）—三级预防—政策」六段。核心数据：16%→19%、2030 年 31.8%、高血压 2.6/4.4 倍、MS 9.5 倍。常见失分：只写「少吃多动」不写三级预防的层级差异；漏掉「以学校为实施场所」。</p></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第07章 儿童少年健康状况，P20–P28</span></footer>
-  </article>
-  <article class="qcard t-term" id="q3-05">
-    <header class="qhead">
-      <span class="qid">05</span>
-      <h3>视力不良</h3>
-      <span class="qtype">名词解释</span>
-    </header>
-    <div class="qbody"><div class="ans-block"><span class="lab">完整版</span><p>指裸眼远视力低于正常的一类视力异常状态，包括近视、远视和散光三类，其中以近视占比最高。我国儿童青少年视力不良率 2018—2024 年由 53.60% 降至 51.20%，但仍处高位；呈女生高于男生、城市高于农村（差距缩小）、随学段升高而递增的特点，高中阶段达 80.5%。防控需从眼轴长度、角膜曲率、照明环境和用眼习惯四条主线入手。</p></div><div class="ans-block brief"><span class="lab">简化版</span><p>裸眼远视力低于正常，含近视、远视、散光三类，以近视为主；我国 2024 年检出率 51.2%，随学段升高而递增。</p></div></div>
-    <footer class="qfoot"><span class="chip freq-mid">中频</span><span class="src">2026 秋课件·第07章 儿童少年健康状况，P29–P30</span></footer>
-  </article>
-  <article class="qcard t-short" id="q3-06">
-    <header class="qhead">
-      <span class="qid">06</span>
-      <h3>简述儿童青少年近视的预防措施。</h3>
-      <span class="qtype">简答</span>
-    </header>
-    <div class="qbody"><ol class="ans"><li>眼轴长度监测：出生约 16.5 mm、6～7 岁约 22.5 mm、18 岁约 24 mm；0～3 岁不推荐使用电子产品，3～6 岁尽量避免，7 岁以后定期监测。</li><li>角膜曲率与光学干预：角膜塑形镜夜间佩戴、暂时改变角膜形态，减少度数并控制进展。</li><li>照明环境：国标推荐 300～500 lx，白天自然光加灯光、夜间顶灯加台灯。</li><li>用眼习惯：三个「一」（一尺、一拳、一寸）与三个「20」（20 分钟、20 秒、20 尺）。</li><li>户外活动：每天充足户外活动，＞1000 lux 强光经光照-多巴胺途径抑制眼轴异常增长。</li><li>药物干预：低浓度阿托品通过抑制睫状肌调节、抑制巩膜重塑、减少周边视网膜离焦控制近视。</li><li>政策与筛查：建立视力档案，对远视储备不足、父母高度近视者重点随访，落实「五健」行动早筛早干预。</li></ol><p class="tip">按「眼轴—角膜—照明—习惯—户外—药物—筛查」七条写，每条给出具体数值或做法。常见失分：只写「少看手机多户外」而无量化指标；把三个「一」与三个「20」内容混淆。</p></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第07章 儿童少年健康状况，P31–P38</span></footer>
-  </article>
-  <article class="qcard t-short" id="q3-07">
-    <header class="qhead">
-      <span class="qid">07</span>
-      <h3>简述流动儿童与留守儿童的主要健康问题及解决思路。</h3>
-      <span class="qtype">简答</span>
-    </header>
-    <div class="qbody"><ol class="ans"><li>定义：流动儿童为随父母离开户籍地、跨县域居住 6 个月以上、不满 16 周岁者；留守儿童为父母双方外出务工或一方外出另一方无监护能力、不满 16 周岁者。</li><li>规模：2020 年流动儿童 7109 万、留守儿童 6693 万，受影响儿童占儿童总人口 46.4%。</li><li>心理健康：流动儿童以融入困难、学业压力、同伴排斥为主；留守儿童以亲子分离、缺乏安全感、情绪疏导不足、校园暴力为主。</li><li>身体健康：流动儿童健康知识不足、饮食高热量致肥胖风险高；留守儿童饮食单一、营养不良、发育迟缓。</li><li>医疗服务：流动儿童资源可及但受户籍与经济限制；留守儿童资源匮乏、就医延迟、疫苗接种率低。</li><li>解决思路：户籍与教育政策改革、教育资源均衡分配、心理关怀与情感支持、社区与医疗保障、科技赋能；落实《加强流动儿童关爱保护行动方案》。</li></ol><p class="tip">按「定义—规模—心理—身体—医疗—对策」六段，注意两类儿童的差异对照。常见失分：把两者的医疗问题写反。</p></div>
-    <footer class="qfoot"><span class="chip freq-mid">中频</span><span class="src">2026 秋课件·第07章 儿童少年健康状况，P45–P50</span></footer>
-  </article>
-  <article class="qcard t-term" id="q3-08">
-    <header class="qhead">
-      <span class="qid">08</span>
-      <h3>生命历程观（life course perspective）</h3>
-      <span class="qtype">名词解释</span>
-    </header>
-    <div class="qbody"><div class="ans-block"><span class="lab">完整版</span><p>指在多学科、多维度的原则下，观察个体所生活的物质和社会历史环境，考察各种社会经济、社会组织和制度、公共卫生以及社区和家庭环境因素对个体身心健康影响的理论视角。其三个核心特征为时间连续性（生命是连续各阶段的相互关联）、关键转折点（生命事件与健康决定因素交互）、路径依赖性（早期经历影响后续发展轨迹）。该理论强调健康是可变化的能力，主张在生命全程中维持尽可能高的功能水平，并通过降低残疾阈值减少失能。</p></div><div class="ans-block brief"><span class="lab">简化版</span><p>从生命全程考察环境因素对健康影响的理论；三特征为时间连续性、关键转折点、路径依赖性，强调早期经历影响后续轨迹。</p></div></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第07章 儿童少年健康状况，P54–P56</span></footer>
-  </article>
-  <article class="qcard t-term" id="q3-09">
-    <header class="qhead">
-      <span class="qid">09</span>
-      <h3>健康和疾病的发育起源（DOHaD）</h3>
-      <span class="qtype">名词解释</span>
-    </header>
-    <div class="qbody"><div class="ans-block"><span class="lab">完整版</span><p>指早期发育过程中（包括胎儿、婴幼儿时期）经历不利因素，如营养不良或营养过剩，人体组织器官在结构和功能上发生永久性或程序性改变，导致成年期慢性非传染性疾病的发生和发展。其理论基础源自 Barker 的「成人疾病的胎儿起源」（FOAD）假说，机制包括发育可塑性与「错配」、节俭表型假说、表观遗传与代谢编程。预防窗口覆盖孕前、孕期、出生后与儿童青少年期。</p></div><div class="ans-block brief"><span class="lab">简化版</span><p>早期发育（胎儿、婴幼儿期）经历营养不良或过剩，使组织器官发生永久性程序改变，导致成年期慢病；机制为发育可塑性/错配、节俭表型、表观遗传编程。</p></div></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第07章 儿童少年健康状况，P60–P67</span></footer>
-  </article>
-  <article class="qcard t-essay" id="q3-10">
-    <header class="qhead">
-      <span class="qid">10</span>
-      <h3>运用生命历程观和 DOHaD 学说，论述为什么儿童青少年期是健康促进的「关键窗口期」，并结合肥胖或近视加以说明。</h3>
-      <span class="qtype">论述</span>
-    </header>
-    <div class="qbody"><ol class="ans"><li>生命历程观的三特征：时间连续性（各阶段相互关联）、关键转折点（生命事件与健康决定因素交互）、路径依赖性（早期经历影响后续轨迹）。</li><li>DOHaD 的核心：早期发育经历营养不良或营养过剩，使组织器官发生永久性或程序性改变，导致成年期慢病；Barker 的 FOAD 假说与荷兰冬日饥荒、中国大饥荒研究提供了流行病学证据。</li><li>机制一——发育可塑性与错配：胎儿据宫内信号预测出生后环境，若预测与实际不符（宫内营养不良→出生后营养过剩），疾病风险显著增加。</li><li>机制二——节俭表型：胎儿优先保障脑发育、牺牲代谢器官，形成节俭设定，成年后易胰岛素抵抗、肥胖、糖尿病。</li><li>机制三——表观遗传编程：父母高脂高糖经 DNA 甲基化影响后代，肠道微生物亦参与。</li><li>以肥胖为例：儿童期肥胖者高血压风险 2.6/4.4 倍，持续肥胖成年后 2 型糖尿病 4.3 倍、代谢综合征 9.5 倍，呈危险度长期累积；儿童期是建立饮食运动习惯的关键转折点。</li><li>以近视为例：眼轴出生 16.5 mm、6～7 岁 22.5 mm、18 岁 24 mm，7 岁后定期监测、保证户外＞1000 lux 光照经多巴胺途径抑制眼轴增长，可在不可逆的器质改变前干预。</li><li>结论与策略：全生命周期保健、生命最初 1000 天、全人群与重点人群策略、将健康融入所有政策（HiAP）、落实「五健」行动。</li></ol><div class="case"><span class="lab">案例</span><p>例如一名出生体重 2.3 kg 的低出生体重儿，宫内营养不良使其代谢系统被「节俭编程」，出生后若过度喂养、体重快速追赶，则「预测—实际」错配，成年后 2 型糖尿病与代谢综合征风险显著升高（研究显示胎儿期饥荒暴露者高血压检出率 24.30%，远高于非暴露组 13.17%）。因此干预必须前移到孕期营养与出生后生长监测，而非等到成年后降糖降压。</p></div><p class="tip">答题按「生命历程观三特征—DOHaD 概念与证据—三大机制—举例（肥胖/近视）—策略」组织。得分点在于把「错配」「节俭表型」「表观遗传编程」三个机制说清，并用具体数值支撑。常见失分：只写「早期很重要」而无机制；把 DOHaD 与生命历程观混为一谈（前者是机制学说，后者是观察框架）。</p></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第07章 儿童少年健康状况，P54–P68、P84（思考题）</span></footer>
-  </article>
-</section>
-<section class="chapter" id="c4">
-  <div class="ch-head"><span class="ch-no">8</span><h2>第8章 儿童少年心理卫生问题</h2><span class="ch-n">13 条</span></div>
-  
-  <article class="qcard t-term" id="q4-01">
-    <header class="qhead">
-      <span class="qid">01</span>
-      <h3>心理卫生问题（mental health problem）</h3>
-      <span class="qtype">名词解释</span>
-    </header>
-    <div class="qbody"><div class="ans-block"><span class="lab">完整版</span><p>指正常心理活动中的局部异常状态，不存在心理状态的病理性变化，具有偶发性和暂时性特点，若这种状况持续加重则可发展为心理障碍。它常与一定的情境相联系、由一定情境诱发，脱离该情境个体的心理活动则完全正常。与心理障碍的区别在于严重程度与持续时间未超过相应年龄的允许范围、无病理性改变。</p></div><div class="ans-block brief"><span class="lab">简化版</span><p>正常心理活动的局部异常，无病理性变化、偶发暂时、与情境相关，脱离情境即正常；持续加重可发展为心理障碍。</p></div></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第08章 儿童少年心理卫生问题（卢环宇），P8</span></footer>
-  </article>
-  <article class="qcard t-term" id="q4-02">
-    <header class="qhead">
-      <span class="qid">02</span>
-      <h3>心理障碍（mental disorder）</h3>
-      <span class="qtype">名词解释</span>
-    </header>
-    <div class="qbody"><div class="ans-block"><span class="lab">完整版</span><p>指心理卫生问题的严重程度、持续时间超过相应年龄的允许范围。判定线索有三：①个体自身忍受不同程度的痛苦体验（恐惧、焦虑、悲伤）；②个体在躯体、情感、认知上受到功能损害，通过情绪和行为表现出来；③上述困难若得不到及时疏解和治疗会进一步加重，导致身心痛苦、伤残、死亡。</p></div><div class="ans-block brief"><span class="lab">简化版</span><p>心理卫生问题在严重程度与持续时间上超过相应年龄允许范围，伴痛苦体验与功能损害，未及时治疗可致伤残甚至死亡。</p></div></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第08章 儿童少年心理卫生问题（卢环宇），P9</span></footer>
-  </article>
-  <article class="qcard t-term" id="q4-03">
-    <header class="qhead">
-      <span class="qid">03</span>
-      <h3>心理健康（mental health）</h3>
-      <span class="qtype">名词解释</span>
-    </header>
-    <div class="qbody"><div class="ans-block"><span class="lab">完整版</span><p>指情感上、心理上和社会适应上的良好状态，是一个人整体健康的组成部分，是健康生活的基础。对儿童青少年而言，其判定标准包括智力发育正常、情绪稳定且反应适度、心理行为特点与年龄相符、人际关系的心理适应、个性稳定和健全五条。心理健康不等于没有心理问题，而是能保持良好适应与潜能发挥的状态。</p></div><div class="ans-block brief"><span class="lab">简化版</span><p>情感、心理与社会适应上的良好状态，是整体健康的组成部分与健康生活的基础；儿少以五条标准判定。</p></div></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·儿童少年卫生学（2026 秋）·第08章，P7、P10</span></footer>
-  </article>
-  <article class="qcard t-short" id="q4-04">
-    <header class="qhead">
-      <span class="qid">04</span>
-      <h3>简述儿童少年常见心理问题的分类及各类代表性问题。</h3>
-      <span class="qtype">简答</span>
-    </header>
-    <div class="qbody"><ol class="ans"><li>发育性问题：智力障碍（智力与适应功能两方面缺陷）、发育障碍（孤独症谱系障碍，以社交沟通障碍和重复刻板行为为特征）。</li><li>行为问题：对立违抗障碍与品行障碍（多见于男童，攻击、暴力斗殴、偷窃）、注意缺陷多动障碍（注意不集中、活动过度、情绪冲动、学习困难）。</li><li>身心相关问题：身心疾病（神经性厌食、神经性呕吐）、忽视与虐待。</li><li>情绪问题：情绪障碍（患病率约 10%），以焦虑障碍（无明显客观原因的不安恐惧伴自主神经异常）和抑郁障碍（不愉快弥散性心境，4～18 岁患病率 2%～8%）最常见。</li><li>转归：任一维度出现问题并通过情绪行为表现、未及时疏解，可发展为心理障碍。</li></ol><p class="tip">按「发育—行为—身心—情绪」四类作答，每类举 1～2 个代表问题。常见失分：把 ASD 归入情绪问题（应为发育性障碍）；漏掉「身心相关」这一类。</p></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·儿童少年卫生学（2026 秋）·第08章，P28–P49</span></footer>
-  </article>
-  <article class="qcard t-essay" id="q4-05">
-    <header class="qhead">
-      <span class="qid">05</span>
-      <h3>论述学校心理卫生工作的三级预防体系，并结合学校实际说明如何落实。</h3>
-      <span class="qtype">论述</span>
-    </header>
-    <div class="qbody"><ol class="ans"><li>理论基础：儿少心理卫生问题具有普遍性（约 17%～20%）、累积性（约 20% 持续至成年）、可逆性（早期干预有效），故学校是最具成本效益的干预场所，是主阵地。</li><li>一级预防（病因预防）：根本消除产生心理卫生问题的原因、提高人群心理素质；措施含社会宣传教育、优生优育、学校健康教育。落实：开设心理健康课程、营造支持性校园氛围、开展家长学校、减少校园欺凌与过度竞争。</li><li>二级预防（三早预防）：早期发现、早期干预，把问题消灭在萌芽期；措施含心理健康教育、心理咨询与评估、行为矫正指导、筛查建档。落实：新生心理测评建档、班主任识别培训、心理咨询室常态开放、对学业衔接阶段重点监测。</li><li>三级预防（临床预防）：治疗心理障碍、减轻伤害、促进身心健康；措施含药物治疗、心理治疗、转介专业机构与康复。落实：与精神卫生机构建立转介绿色通道、复学支持与随访、危机干预预案。</li><li>工作目标与任务：六目标（认识自己、适应环境、解决问题、消除不适症状、自主选择、了解生活意义）；四任务（心理健康教育、学习生活指导、心理咨询评估、行为矫正指导）。</li><li>保障条件：师资培训、课时保障、家校医社联动、隐私保护与伦理规范（保密、限时、自愿、情感自限、延期决定、遵守伦理）。</li></ol><div class="case"><span class="lab">案例</span><p>例如某中学在新生入学时用 ASQ 与 Conners 量表筛查建档（二级预防），发现一名学生持续注意力不集中、成绩骤降，经评估为 ADHD，学校为其调整座位与作业量、开展行为矫正指导，并转介专科医院规范治疗（三级预防）；同时对全年级开设「学业衔接适应」课程、培训班主任识别早期信号（一级预防）——三级预防同时落地，才形成完整闭环。</p></div><p class="tip">答题必须写清三级各自的「目标—措施—学校落地做法」，并补目标与任务、保障条件。常见失分：把三级预防写成「治疗—康复—随访」（那是临床分期而非公共卫生分级）；只写理论不写学校场景。</p></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·儿童少年卫生学（2026 秋）·第08章，P20–P22、P52–P69</span></footer>
-  </article>
-  <article class="qcard t-short" id="q4-06">
-    <header class="qhead">
-      <span class="qid">06</span>
-      <h3>简述儿童青少年心理健康的五条标准。</h3>
-      <span class="qtype">简答</span>
-    </header>
-    <div class="qbody"><ol class="ans"><li>智力发育正常：正常智力水平是心理健康的基础，是生活、学习的基本心理条件。</li><li>情绪稳定且反应适度：通常显示乐观、愉快、积极进取，是判定心理健康的核心。</li><li>心理行为特点与年龄相符：在心理发展各阶段表现出相应特征，如学龄期能集中注意力、青春期心理协调能力发展。</li><li>人际关系的心理适应：能与人和睦相处，悦纳自己、认同他人，与父母、老师、同学建立良好关系。</li><li>个性稳定和健全：健康的精神风貌，客观积极的自我意识，行为符合社会道德规范，能适度耐受压力应激。</li></ol><p class="tip">按「智、情、龄、人、性」顺序作答，每条补一句解释。常见失分：把「智力超常」当作标准（应为智力发育正常）；只写名词不解释。</p></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第08章 儿童少年心理卫生问题（卢环宇），P10–P15</span></footer>
-  </article>
-  <article class="qcard t-short" id="q4-07">
-    <header class="qhead">
-      <span class="qid">07</span>
-      <h3>简述儿童少年心理卫生问题的影响因素（按三个层次）。</h3>
-      <span class="qtype">简答</span>
-    </header>
-    <div class="qbody"><ol class="ans"><li>个体因素：高危出生史、早产与低出生体重、营养不良、出生缺陷、遗传疾病、先天易感素质、发育迟缓、出生后疾病影响、慢性疾病、体弱儿童、「难养型」气质特征。</li><li>家庭因素：家境贫困、养育者更迭（如父母离异）、养育者心理异常、家庭成员重病症、虐待忽视和遗弃、单亲家庭、育儿环境恶劣、缺乏科学育儿知识或迷信、母子早期分离、领养和寄养、缺乏同胞竞争。</li><li>学校社会因素：教育和卫生条件差、贫困和贫民区成长、教育剥夺或不足、环境污染、都市化过快、竞争和学习压力、校园暴力与欺侮、社会不良风气、战争动乱灾害、种族与文化冲突、电视网络传媒影响、移民或迁徙（含流动人口）。</li><li>综合认识：个体易感性与环境风险叠加才最易发病；家庭是最近端的环境，学校是可干预的主阵地。</li></ol><p class="tip">三层框架 + 每层 3～5 个代表因素 + 一句综合认识。常见失分：层次混淆（把「母子早期分离」归到学校社会）；只堆砌名词而无「叠加致病」的判断。</p></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第08章 儿童少年心理卫生问题（卢环宇），P23–P26</span></footer>
-  </article>
-  <article class="qcard t-term" id="q4-08">
-    <header class="qhead">
-      <span class="qid">08</span>
-      <h3>孤独症谱系障碍（ASD）</h3>
-      <span class="qtype">名词解释</span>
-    </header>
-    <div class="qbody"><div class="ans-block"><span class="lab">完整版</span><p>又称自闭症，是以社交沟通障碍和重复刻板行为为特征的神经发育障碍性疾病，终生伤残率甚高。临床表现包括语言障碍或落后、社交障碍、兴趣狭隘与刻板行为、智力发展不均衡、感官异常。全球发病率约万分之五，美国 2014 年为 1/68～1/59。干预原则为早期发现、早期干预，措施包括教育干预、药物治疗与膳食营养。</p></div><div class="ans-block brief"><span class="lab">简化版</span><p>又称自闭症，以社交沟通障碍和重复刻板行为为核心的神经发育障碍，终生伤残率高；表现含语言落后、社交障碍、刻板行为、智力不均衡、感官异常。</p></div></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第08章 儿童少年心理卫生问题（卢环宇），P30–P32</span></footer>
-  </article>
-  <article class="qcard t-term" id="q4-09">
-    <header class="qhead">
-      <span class="qid">09</span>
-      <h3>注意缺陷多动障碍（ADHD）</h3>
-      <span class="qtype">名词解释</span>
-    </header>
-    <div class="qbody"><div class="ans-block"><span class="lab">完整版</span><p>又称多动症，是以注意力不集中、活动过度、情绪冲动、学习困难为特征的综合征，男生显著高于女生，全球发病率 6%～9%，一半以上会发展为成人多动症。临床分注意力不集中型、冲动型和组合式三型。治疗包括心理治疗、药物治疗、行为管理和教育、针对父母的教育和训练；预防强调均衡饮食、体力活动、充足睡眠和限制电子设备使用时间。</p></div><div class="ans-block brief"><span class="lab">简化版</span><p>又称多动症，以注意不集中、活动过度、情绪冲动、学习困难为特征；全球发病率 6%～9%，半数以上延续至成年，分注意缺陷型/冲动型/组合式。</p></div></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第08章 儿童少年心理卫生问题（卢环宇），P34–P36</span></footer>
-  </article>
-  <article class="qcard t-term" id="q4-10">
-    <header class="qhead">
-      <span class="qid">10</span>
-      <h3>儿童少年情绪障碍</h3>
-      <span class="qtype">名词解释</span>
-    </header>
-    <div class="qbody"><div class="ans-block"><span class="lab">完整版</span><p>指以焦虑、恐怖、抑郁、强迫等症状为主要表现的一组疾病，患病率约 10%，其中以焦虑障碍、抑郁障碍最为常见。焦虑障碍表现为无明显客观原因的不安与恐惧，伴自主神经功能异常，可有行为（胆小退缩回避）、生理（食欲缺乏、失眠、腹痛）、认知（过分担心、注意力不集中）三方面表现。抑郁障碍是心境障碍的极端表现，呈不愉快、弥散性的心境感受，4～18 岁患病率 2%～8%，童年期男女相当、青春期后女性多于男性。</p></div><div class="ans-block brief"><span class="lab">简化版</span><p>以焦虑、恐怖、抑郁、强迫为主要表现的一组疾病，患病率约 10%，以焦虑与抑郁障碍最常见；抑郁 4～18 岁患病率 2%～8%，青春期后女性多见。</p></div></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第08章 儿童少年心理卫生问题（卢环宇），P41–P46</span></footer>
-  </article>
-  <article class="qcard t-short" id="q4-11">
-    <header class="qhead">
-      <span class="qid">11</span>
-      <h3>简述学校心理卫生工作的三级预防及其主要内容。</h3>
-      <span class="qtype">简答</span>
-    </header>
-    <div class="qbody"><ol class="ans"><li>一级预防（病因预防）：根本消除产生心理卫生问题的原因，提高人群心理素质，防病于未然；措施包括社会宣传教育、开展优生优育、学校健康教育。</li><li>二级预防（三早预防）：重点在早期发现、早期干预，将心理卫生问题消灭在萌芽时期；措施包括心理健康教育、心理咨询与评估、行为矫正指导、筛查建档。</li><li>三级预防（临床预防）：重点在于治疗各种心理障碍疾病，减轻疾病伤害，促进身心健康；措施包括药物治疗、心理治疗、转介专业机构与康复。</li><li>实施要点：学校是主阵地，三级预防需与家庭、医疗机构、社区联动；严重心理-行为障碍者应尽快转至专业机构治疗。</li></ol><p class="tip">三层各写「目标 + 措施」，最后补一句「学校为主阵地、需多部门联动」。常见失分：把「心理健康教育」全部归到三级；漏掉「严重者转专业机构」这一转介环节。</p></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第08章 儿童少年心理卫生问题（卢环宇），P52、P69</span></footer>
-  </article>
-  <article class="qcard t-short" id="q4-12">
-    <header class="qhead">
-      <span class="qid">12</span>
-      <h3>简述学校心理卫生工作的主要目标与任务。</h3>
-      <span class="qtype">简答</span>
-    </header>
-    <div class="qbody"><ol class="ans"><li>六个目标：帮助学生认识自己；同环境保持适应；帮助学生解决面临的问题；使学生控制和消除不适心理症状；帮助学生自己进行选择；鼓励学生寻求和了解生活的意义。</li><li>任务一——心理健康教育：学校健康教育的重要组成部分，采用授课与参与式教学，针对儿少发育特征、关注学习衔接阶段、拓展到家长及老师。</li><li>任务二——学习和生活指导：学习方面含入学适应、学习方法、考试焦虑辅导、学习疲劳预防；生活方面含情绪、社交、卫生、职业辅导。</li><li>任务三——心理咨询和评估：运用心理学方法提供心理援助，咨询前进行心理评估。</li><li>任务四——行为矫正指导：针对情绪问题、攻击行为、品行问题、适应困难，采用奖惩交替方式干预，严重者转专业机构。</li><li>分层内容：低年级小学养成良好习惯、中小学科学安排作息、高中生开展青春期生理卫生健康教育。</li></ol><p class="tip">「六目标 + 四任务 + 分层内容」三段式作答。常见失分：把「心理评估」漏掉（只写咨询）；把分层内容顺序写反。</p></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第08章 儿童少年心理卫生问题（卢环宇），P53–P63</span></footer>
-  </article>
-  <article class="qcard t-term" id="q4-13">
-    <header class="qhead">
-      <span class="qid">13</span>
-      <h3>青春期心理咨询</h3>
-      <span class="qtype">名词解释</span>
-    </header>
-    <div class="qbody"><div class="ans-block"><span class="lab">完整版</span><p>专指针对处于青春期及青年期年轻人（10～24 岁）的心理咨询，是早期发现心理问题的关键时期。其原则包括保密、限时、自愿、情感自限、延期决定、遵守伦理规范；程序为受理面谈（5～10 分钟进入正题）、建立信赖、心理支持、咨询结束。咨询对象首先是正遭遇学校适应困难的学生，其次为家长与教师。操作上应避免空泛议论、表扬和夸奖、过早解释、随意下结论，回避提敏感问题及对他人的辩护和责难。</p></div><div class="ans-block brief"><span class="lab">简化版</span><p>针对 10～24 岁人群的心理咨询，是早期发现心理问题的关键期；六原则为保密、限时、自愿、情感自限、延期决定、守伦理。</p></div></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第08章 儿童少年心理卫生问题（卢环宇），P64–P68</span></footer>
-  </article>
-</section>
-<section class="chapter" id="c5">
-  <div class="ch-head"><span class="ch-no">9</span><h2>第9章 青少年健康危险行为</h2><span class="ch-n">9 条</span></div>
-  
-  <article class="qcard t-short" id="q5-01">
-    <header class="qhead">
-      <span class="qid">01</span>
-      <h3>简述青少年健康危险行为的定义与分类。</h3>
-      <span class="qtype">简答</span>
-    </header>
-    <div class="qbody"><ol class="ans"><li>定义：任何能给青少年健康、完好状态乃至成年期健康和生活质量造成直接或间接损害的行为。</li><li>第一类体力活动不足：缺乏体育锻炼、静态活动过多。</li><li>第二类意外伤害行为：交通伤害、溺水、跌落、烧伤、火灾、中毒、窒息等。</li><li>第三类故意伤害行为：虐待与忽视、家庭暴力、校园暴力、自杀、自伤。</li><li>第四类物质滥用行为：吸烟、酗酒、药物滥用。</li><li>第五类网络成瘾行为：网络游戏、手机成瘾。</li><li>第六类不安全性行为：过早性行为、无保护性行为。</li><li>第七类不良饮食生活习惯：暴饮暴食、偏食挑食、作息紊乱。</li><li>危害：伤害是儿童少年致伤、致死最主要的原因，也是第一位死因。</li></ol><p class="tip">定义一句话 + 七类各举一例 + 一句危害总结。常见失分：七类漏项（最常漏「体力活动不足」与「不良饮食生活习惯」）；把「意外伤害」与「故意伤害」合成一类。</p></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第09章 青少年健康危险行为（卢环宇），P4–P9</span></footer>
-  </article>
-  <article class="qcard t-term" id="q5-02">
-    <header class="qhead">
-      <span class="qid">02</span>
-      <h3>意外伤害</h3>
-      <span class="qtype">名词解释</span>
-    </header>
-    <div class="qbody"><div class="ans-block"><span class="lab">完整版</span><p>又称非故意伤害，指由于意想不到的原因造成儿童少年发生暂时或永久性的损伤、死亡或残疾。意外伤害是中国儿童少年死亡的首位因素。儿童易发的原因包括年龄小（生理功能未成熟、应变与判断能力差）、身材矮（易被忽视、设施不适配）、意识弱（安全意识薄弱）。常见类型有车祸、溺水、跌落、烧伤、火灾、地震等，发生场所顺位为家庭内＞学校内＞上学途中＞运动场＞幼儿园。</p></div><div class="ans-block brief"><span class="lab">简化版</span><p>意想不到原因造成的暂时或永久性损伤、死亡或残疾，是儿童少年首位死因；易发因年龄小、身材矮、意识弱。</p></div></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·儿童少年卫生学（2026 秋）·第09章，P11–P15</span></footer>
-  </article>
-  <article class="qcard t-short" id="q5-03">
-    <header class="qhead">
-      <span class="qid">03</span>
-      <h3>简述意外伤害的综合预防措施。</h3>
-      <span class="qtype">简答</span>
-    </header>
-    <div class="qbody"><ol class="ans"><li>主动干预（教育）：开设安全教育课程，提高安全意识与自我防护技能，针对年龄小、意识弱的特点反复强化。</li><li>立法干预：完善交通、产品、场所安全法规并严格执法（如酒驾监测、禁酒令、儿童安全座椅强制使用）。</li><li>工程干预：环境改造与技术创新，如人行天桥、护栏、减速设施、疲劳监测与驾驶行为预警、车载 360° 激光雷达。</li><li>环境干预：校园周边交通组织、危险水源加装护栏与警示标记、家庭内消除烫伤与跌落隐患。</li><li>家庭层面：提高家长安全认知（未装安全座椅死亡率高 8 倍），加强监护，避免低龄儿童独处。</li><li>健康监测与急救：建立伤害登记上报制度，普及心肺复苏与溺水岸上救援技能。</li></ol><p class="tip">按「教育—立法—工程—环境—家庭—急救」六条写，体现「多部门综合干预」。常见失分：只写「加强安全教育」单一手段；漏掉工程干预这一最有效的措施类别。</p></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·儿童少年卫生学（2026 秋）·第09章，P24–P29、P37</span></footer>
-  </article>
-  <article class="qcard t-term" id="q5-04">
-    <header class="qhead">
-      <span class="qid">04</span>
-      <h3>儿童虐待（child abuse）</h3>
-      <span class="qtype">名词解释</span>
-    </header>
-    <div class="qbody"><div class="ans-block"><span class="lab">完整版</span><p>WHO 定义为对 18 岁以下个体进行身体虐待、情感虐待、性虐待、忽视、商业性或其他形式的剥夺，对儿童少年健康、生存、发育或自尊方面造成的实际的或潜在的伤害。分为躯体虐待（击打、鞭打、踢等）、性虐待（迫使参与不理解、无法同意的性活动）、情感/精神虐待（关小黑屋、责骂、恐吓、嘲笑、歧视、目睹暴力）、忽视（未提供物质、精神、医疗、教育需要）四类。发达国家中忽视是最普遍的形式，情感/精神虐待最易造成长期深远负性结果。</p></div><div class="ans-block brief"><span class="lab">简化版</span><p>WHO 指对 18 岁以下者的躯体、性、情感/精神虐待及忽视、剥削，造成实际或潜在伤害；分四类，忽视在发达国家最普遍。</p></div></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第09章 青少年健康危险行为（卢环宇），P46–P51</span></footer>
-  </article>
-  <article class="qcard t-term" id="q5-05">
-    <header class="qhead">
-      <span class="qid">05</span>
-      <h3>校园暴力</h3>
-      <span class="qtype">名词解释</span>
-    </header>
-    <div class="qbody"><div class="ans-block"><span class="lab">完整版</span><p>指包括发生在校园内、上下学途中、其他与学校活动相关的所有暴力行为。分为三种形式：躯体暴力（打、推、踢等可致疼痛伤害的攻击行为）、言语/情感暴力（威胁、恐吓、歧视性辱骂）、性暴力（性骚扰、性侵犯）。常见表现为学生间打架斗殴与言语辱骂、校外人员闯入寻事与收取保护费、师生间体罚与言语攻击。其危害包括身心伤害致残（常致 PTSD）、丧失安全感、恶劣社会影响。</p></div><div class="ans-block brief"><span class="lab">简化版</span><p>发生在校园内、上下学途中及与学校活动相关的暴力行为；分躯体、言语/情感、性暴力三形式，可致伤残与 PTSD。</p></div></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·儿童少年卫生学（2026 秋）·第09章，P56–P58</span></footer>
-  </article>
-  <article class="qcard t-short" id="q5-06">
-    <header class="qhead">
-      <span class="qid">06</span>
-      <h3>简述儿童虐待的分类及识别要点。</h3>
-      <span class="qtype">简答</span>
-    </header>
-    <div class="qbody"><ol class="ans"><li>躯体虐待：对儿童身体伤害的行为，如击打、鞭打、抽打、踢；识别要点为不明原因的瘀斑、伤痕呈器物形状、伤情与解释不符。</li><li>性虐待：迫使儿童接收或参与其不理解、无法同意、违法或触犯社会规范的性活动；识别要点为行为退化、恐惧特定人员、生殖器损伤或感染。</li><li>情感/精神虐待：关小黑屋、责骂、恐吓、嘲笑、歧视、让儿童目睹暴力；更易造成长期深远的负性结果。</li><li>忽视：不能对儿童物质、精神、医疗、教育等提供需要，含身体忽视、教育忽视、情感忽视；在发达国家是最普遍的形式。</li><li>共同识别原则：关注「伤害的持续性与情境不合理性」，同时评估家庭功能（父母文化程度、生活工作压力）与社会支持（法律政策）。</li></ol><p class="tip">按四类各写「定义 + 识别线索」，最后补共同原则。常见失分：把「忽视」漏掉（恰是最普遍的一类）；混淆情感虐待与忽视（前者是「做了伤害的事」，后者是「该做而未做」）。</p></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·儿童少年卫生学（2026 秋）·第09章，P46–P52</span></footer>
-  </article>
-  <article class="qcard t-essay" id="q5-07">
-    <header class="qhead">
-      <span class="qid">07</span>
-      <h3>论述青少年自杀的危险因素与三级预防策略。</h3>
-      <span class="qtype">论述</span>
-    </header>
-    <div class="qbody"><ol class="ans"><li>定义与流行：自杀是个体在意识清醒下自愿以伤害方式结束生命的行为，属故意伤害；是 15～34 岁青少年第 3 位死因，且有低龄化趋势；上海中小学生调查意念率 25%、计划率 5.85%、行动率 1.7%。</li><li>个人因素：遗传易感性（家族自杀史）；5-HT 水平较低者更易抑郁、冲动、酗酒、自杀与暴力；体质易感（生理未成熟、自我控制与情感调节差）；心理障碍（焦虑、抑郁、PTSD），严重抑郁者 10%～30% 会自杀。</li><li>家庭因素：家庭教育方式（粗暴、忽视、过度控制）、家庭环境氛围（冲突、缺乏支持）。</li><li>社会因素：校园环境（欺凌、排斥）、教育学业压力、就业工作压力；媒体渲染与模仿效应。</li><li>「扣扳机」模型：个人易感体质为「枪」，家庭与社会压力为「扣扳机」的力，三者叠加才致自杀，故干预需同时降低易感性与压力。</li><li>一级预防（宣传教育）：心理健康与生命教育、抗挫能力培养；WHO 将每年 9 月 10 日定为世界预防自杀日；规范媒体报导致力于减少模仿。</li><li>二级预防（筛查建档）：问卷筛查、风险评估、建立高危档案并随访；培训教师识别预警信号（言语透露想死、行为习惯突变、对环境突变穷于应付、心理行为异常）。</li><li>三级预防（治疗追踪）：药物治疗（提升突触间隙 5-HT）、心理治疗（认知行为治疗等）、危机干预与随访；限制高危环境中的自杀工具可及性。</li></ol><div class="case"><span class="lab">案例</span><p>例如一名高二学生长期被同学嘲笑、父母离异且常被责骂，近期在社交平台写下「活着没意义」，并把心爱的物品送人。这是典型的预警信号：家庭因素（情感忽视）+ 社会因素（校园欺凌、学业压力）+ 个人易感（既往抑郁）叠加。学校应立即启动二级预防（风险评估、通知家长、专人陪伴）、转介专业机构进行三级预防（药物与心理治疗），同时在班级层面开展反欺凌教育（一级预防）。</p></div><p class="tip">答题按「流行—三层次危险因素—扣扳机模型—三级预防」四段，预警信号要具体。常见失分：只写「多关心孩子」而无分层；把三级预防的顺序写反（一级是宣传教育而非治疗）。</p></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·儿童少年卫生学（2026 秋）·第09章，P64–P81</span></footer>
-  </article>
-  <article class="qcard t-term" id="q5-08">
-    <header class="qhead">
-      <span class="qid">08</span>
-      <h3>自杀（suicide）</h3>
-      <span class="qtype">名词解释</span>
-    </header>
-    <div class="qbody"><div class="ans-block"><span class="lab">完整版</span><p>指个体在意识清醒情况下自愿（而非被迫）以伤害方式结束自己生命的行为，属于故意伤害。分为自杀意念（有结束生命的想法但未付诸行动）、自杀未遂（采取行动但因方式不当或中途被救活而未成功）、自杀死亡（有意图并采取行动而最终导致死亡）三个阶段。自杀行为是 15～34 岁青少年的第 3 位死因，且有持续低龄化趋势；5-HT 水平降低、家族自杀史、家庭教养方式与学业就业压力是重要影响因素。</p></div><div class="ans-block brief"><span class="lab">简化版</span><p>意识清醒下自愿以伤害方式结束生命，属故意伤害；分意念、未遂、死亡三阶段，是 15～34 岁第 3 位死因，与 5-HT 降低相关。</p></div></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第09章 青少年健康危险行为（卢环宇），P64–P65</span></footer>
-  </article>
-  <article class="qcard t-short" id="q5-09">
-    <header class="qhead">
-      <span class="qid">09</span>
-      <h3>简述青少年自杀的三级预防措施。</h3>
-      <span class="qtype">简答</span>
-    </header>
-    <div class="qbody"><ol class="ans"><li>一级预防（病因预防、宣传教育）：开展心理健康与生命教育，减少危险因素暴露；WHO 将每年 9 月 10 日定为世界预防自杀日，动员全社会关注。</li><li>二级预防（「三早」预防、筛查建档）：通过调查问卷、基因筛查、心理咨询识别高危个体，建立档案并定期随访，做到早发现、早干预。</li><li>三级预防（临床预防、治疗追踪）：对自杀未遂者进行药物治疗与心理治疗，处理 underlying 精神障碍（尤其抑郁症），持续追踪随访、防止再次自杀。</li><li>综合措施：限制高危环境中的自杀工具可及性、加强家庭与学校支持、对媒体渲染进行规范报道。</li></ol><p class="tip">三级各写「名称 + 手段」，三级预防的重点分别是宣传教育、筛查建档、治疗追踪。常见失分：把二级预防写成「药物治疗」；漏掉「限制工具可及性」这一被证实有效的措施。</p></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第09章 青少年健康危险行为（卢环宇），P77–P81</span></footer>
-  </article>
-</section>
-<section class="chapter" id="c6">
-  <div class="ch-head"><span class="ch-no">10</span><h2>第10章 教学卫生和学校卫生服务</h2><span class="ch-n">11 条</span></div>
-  
-  <article class="qcard t-term" id="q6-01">
-    <header class="qhead">
-      <span class="qid">01</span>
-      <h3>优势法则</h3>
-      <span class="qtype">名词解释</span>
-    </header>
-    <div class="qbody"><div class="ans-block"><span class="lab">完整版</span><p>大脑皮质功能特性之一。指几个神经元群形成一个同步的兴奋优势（优势兴奋灶），其兴奋性最高、条件反射最易形成、学习能力与效率最高，同时对其他部位产生抑制作用。优势兴奋灶由最强、最重要、最符合自己目的和愿望的刺激形成，受生物适应性与生活目的影响。教学上应通过加强刺激、明确学习目的与重要性来激活优势兴奋灶。年龄越小，有意注意时间越短，优势兴奋灶越易消失。</p></div><div class="ans-block brief"><span class="lab">简化版</span><p>皮质中形成兴奋性最高的优势兴奋灶，学习效率最高并抑制其他部位；教学上应加强刺激、明确目的以激活优势兴奋灶。</p></div></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第10章 教学过程卫生与学校卫生服务（周露霖），P20–P23</span></footer>
-  </article>
-  <article class="qcard t-short" id="q6-02">
-    <header class="qhead">
-      <span class="qid">02</span>
-      <h3>简述大脑皮质的六个功能特性及其对应的教学卫生要求。</h3>
-      <span class="qtype">简答</span>
-    </header>
-    <div class="qbody"><ol class="ans"><li>始动调节：工作开始时功能水平较低需逐步启动，故开始学习时难度强度不宜过大，可设早读预热。</li><li>优势法则：形成兴奋性最高的优势兴奋灶时学习效率最高，故应加强刺激、明确学习目的与重要性。</li><li>动力定型：一个刺激引起一系列规律反应，形成高效低耗模式，故应规律作息；但改造旧定型需时间。</li><li>镶嵌式活动：皮质不同区域兴奋与抑制交替镶嵌，故应脑力与体力交替、文理课程交叉。</li><li>保护性抑制：皮质细胞耗竭时出现内抑制，是自我保护机制，故应合理安排休息、劳逸结合。</li><li>终末激发：任务结束前出现一过性工作能力回升，故可安排课末小结、强化重点。</li></ol><p class="tip">每条按「特性名称—机制一句话—教学安排」写，六条齐全。常见失分：只写特性名称不写教学安排（本题问的是「卫生要求」）；把终末激发与始动调节的曲线方向写反。</p></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第10章 教学过程卫生与学校卫生服务（周露霖），P12–P40</span></footer>
-  </article>
-  <article class="qcard t-term" id="q6-03">
-    <header class="qhead">
-      <span class="qid">03</span>
-      <h3>学习疲劳</h3>
-      <span class="qtype">名词解释</span>
-    </header>
-    <div class="qbody"><div class="ans-block"><span class="lab">完整版</span><p>指由于脑力工作的强度、时间超负荷，导致皮质细胞功能消耗超过限度而产生的保护性抑制现象。它是客观生理现象，是学习生理负荷达临界限度的指标。表现为对刺激的反应量减少、错误反应增加、反应时延长；早期表现为坐立不安、小动作多、走神（兴奋泛化、内抑制障碍），显著疲劳表现为打呵欠、瞌睡（兴奋和内抑制均减弱）。需与主观的疲倦、病理性的过劳相区分。</p></div><div class="ans-block brief"><span class="lab">简化版</span><p>脑力工作超负荷致皮质细胞耗竭而产生的保护性抑制，属客观生理现象与负荷临界指标；早期兴奋泛化、显著期兴奋与内抑制均减弱。</p></div></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第10章 教学过程卫生与学校卫生服务（周露霖），P43–P44</span></footer>
-  </article>
-  <article class="qcard t-short" id="q6-04">
-    <header class="qhead">
-      <span class="qid">04</span>
-      <h3>比较学习疲劳、过劳与疲倦的区别与联系。</h3>
-      <span class="qtype">简答</span>
-    </header>
-    <div class="qbody"><ol class="ans"><li>学习疲劳：脑力工作强度与时间超负荷导致皮质细胞功能消耗超过限度而产生的保护性抑制，是客观生理现象，为学习生理负荷达临界限度的指标。</li><li>过劳：长期过重的学习负荷引起的病理状况（慢性疲劳），较难恢复，可致成绩持续下降、抵抗力降低。</li><li>疲倦：与保护性抑制有关的的主观感觉，可受动机、兴趣影响，与疲劳程度不一定一致（「不知疲倦」不等于不疲劳）。</li><li>联系：三者是同一负荷过程的不同层面——疲劳是生理基础，疲倦是其主观反映，过劳是疲劳长期累积未恢复的病理结局。</li><li>卫生学意义：应以客观指标（工作速度与准确性）判断疲劳，不能仅凭主观诉说；出现早期疲劳即应休息，防止发展为过劳。</li></ol><p class="tip">按「客观—病理—主观」三层定义 + 联系 + 卫生学意义作答。常见失分：把疲倦当作判断疲劳的唯一依据；漏掉「过劳较难恢复」这一关键限定。</p></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第10章 教学过程卫生与学校卫生服务（周露霖），P42–P45</span></footer>
-  </article>
-  <article class="qcard t-term" id="q6-05">
-    <header class="qhead">
-      <span class="qid">05</span>
-      <h3>动力定型</h3>
-      <span class="qtype">名词解释</span>
-    </header>
-    <div class="qbody"><div class="ans-block"><span class="lab">完整版</span><p>大脑皮质功能特性之一。指一个刺激引起一系列规律反应、形成高效低耗行为模式的过程，是习惯的生理基础（如「定速巡航」「省油省力」）。其形成经历三个时相：第一时相兴奋过程扩散、出现多余行为；第二时相兴奋过程集中、经反复训练逐步精确；第三时相巩固完善自动化。年龄越小可塑性越大，越易建立新的动力定型，但改造旧定型需要时间。教学上应安排规律作息，同时注意动力定型是「双刃剑」。</p></div><div class="ans-block brief"><span class="lab">简化版</span><p>一个刺激引起一系列规律反应、形成高效低耗模式，是习惯的生理基础；经扩散→集中→自动化三时相，年龄越小可塑性越大。</p></div></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·儿童少年卫生学（2026 秋）·第10章，P26–P29</span></footer>
-  </article>
-  <article class="qcard t-short" id="q6-06">
-    <header class="qhead">
-      <span class="qid">06</span>
-      <h3>简述学习疲劳的主要评价方法及其适用条件。</h3>
-      <span class="qtype">简答</span>
-    </header>
-    <div class="qbody"><ol class="ans"><li>体征与行为观察法：直接观察（按靶行为评分）、间接观察（疲倦问卷）、健康调查（因病缺课率、患病率）；简便但受主观影响，健康调查可区分疲劳与过劳但不可区分疲劳阶段。</li><li>教育心理学方法：测量短时记忆（20 字暴露 2 s、限时 60 s 默写），比较工作前后正确率；不可区分疲劳的不同阶段。</li><li>生理学方法：临界闪光融合频率（频率越低疲劳越重）、明视持久度（明视时间/注视总时间×100%，与疲劳成反比，以 80% 为界）；客观但受仪器与环境限制。</li><li>生理-教育心理结合法：剂量作业试验（安菲莫夫校字法、图形译码法）、语言强化运动反射法；可区分疲劳阶段、结果稳定。</li><li>选用原则：按研究目的与现实条件选择——研究视觉疲劳用生理学方法，课堂快速判断用观察法，研究不同疲劳阶段用结合法。</li></ol><p class="tip">四类方法各写「做法—优缺点」，最后给选用原则。常见失分：说「观察法可区分疲劳阶段」（实际不可）；把明视持久度与疲劳写成正比。</p></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·儿童少年卫生学（2026 秋）·第10章，P49–P63</span></footer>
-  </article>
-  <article class="qcard t-essay" id="q6-07">
-    <header class="qhead">
-      <span class="qid">07</span>
-      <h3>论述大脑皮质功能特性对教学过程卫生安排的指导意义。</h3>
-      <span class="qtype">论述</span>
-    </header>
-    <div class="qbody"><ol class="ans"><li>始动调节：工作开始时功能水平低、需逐步启动，故开始学习时难度强度不宜过大，可设早读「预热」；也解释了「周一综合征」。</li><li>优势法则：形成优势兴奋灶时学习效率最高并抑制其他部位，故应明确学习目的、加强刺激、采用信息化与案例等多种手段；年龄越小有意注意越短（3～4 岁 7 分、7～8 岁 20 分、12～15 岁 30 分），课时须与之匹配。</li><li>动力定型：规律作息形成高效低耗模式，故应固定作息、培养习惯；但改造旧定型需时间，年龄越小可塑性越大。</li><li>镶嵌式活动：皮质各区兴奋抑制交替，故应脑力与体力交替、理论与实操交替、文理课程交叉，以延长有效学习时间。</li><li>保护性抑制：皮质耗竭时出现内抑制（自我保护），故应保证课间、午休与睡眠，避免「拖堂」「课间写作业」侵占恢复时间。</li><li>终末激发：任务结束前一过性回升，故可安排课末小结、把重点放在课末强化；但不能据此延长课时。</li><li>综合应用：作息制度（一日、学周、学期学年）与课程表编排（早读、难易搭配、学科交叉、体育锻炼）都是六特性的具体落地；其共同目标是避免疲劳与过劳、提高学习效率。</li></ol><div class="case"><span class="lab">案例</span><p>例如某校把数学、英语安排在上午 9:00—11:00（利用一日工作能力高峰），早读安排语文朗读（始动调节），第三节后安排体育（镶嵌式活动），下午安排美术与劳动（难度较低），课末 5 分钟做小结（终末激发），课间强制离开教室（保护性抑制恢复）。一学期后学生上午课堂专注度提高、期末成绩分布整体上移，而总课时并未增加——这正是「按皮质规律排课」的效益。</p></div><p class="tip">答题必须「六特性 × 教学安排」一一对应，最后用作息与课程表收束。常见失分：只写特性定义不写安排；把终末激发当作「可以无限延长学习」的依据（它是一过性的）。</p></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·儿童少年卫生学（2026 秋）·第10章，P12–P40、P64–P76</span></footer>
-  </article>
-  <article class="qcard t-term" id="q6-08">
-    <header class="qhead">
-      <span class="qid">08</span>
-      <h3>临界闪光融合频率（CFF）</h3>
-      <span class="qtype">名词解释</span>
-    </header>
-    <div class="qbody"><div class="ans-block"><span class="lab">完整版</span><p>指从闪光感觉到融合感觉变化瞬间的闪烁频率，是评价学习疲劳的生理学方法之一。其原理是通过视觉状态判断个体是否疲劳：频率越低，中枢兴奋性越低，疲劳水平越高。该方法客观、可量化，但对仪器和测试环境要求较高，适用性受限。同属生理学方法的还有明视持久度（明视时间/注视总时间×100%，与疲劳成反比，以 80% 为界）。</p></div><div class="ans-block brief"><span class="lab">简化版</span><p>从闪光到融合感觉瞬间的闪烁频率；频率越低中枢兴奋性越低、疲劳越重。属生理学评价法，受仪器环境限制。</p></div></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第10章 教学过程卫生与学校卫生服务（周露霖），P52–P55</span></footer>
-  </article>
-  <article class="qcard t-short" id="q6-09">
-    <header class="qhead">
-      <span class="qid">09</span>
-      <h3>简述学周课程表编排的卫生学要求。</h3>
-      <span class="qtype">简答</span>
-    </header>
-    <div class="qbody"><ol class="ans"><li>设置早读：利用始动调节，先易后难完成「预热」。</li><li>课程难易搭配：最难学科（数学、英语、物理、化学）安排在上午脑力高峰期，容易学科（音乐、体育、劳动、美术）安排在下午或课末。</li><li>学科交叉：文理交叉、脑力与体力交替，利用镶嵌式活动延长有效学习时间。</li><li>保证体育锻炼：每天体育活动累计 1 小时，与脑力活动交替。</li><li>课间休息：不鼓励利用课间写作业，保证保护性抑制的恢复。</li><li>课末安排：可做小结（利用终末激发），不宜安排高强度背诵任务。</li></ol><p class="tip">按「早读—难易—交叉—体育—课间—课末」六条作答，每条挂一个皮质特性依据。常见失分：只写「难易搭配」而说不出哪些学科属哪一层；忽略课间与课末这两个高频考点。</p></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第10章 教学过程卫生与学校卫生服务（周露霖），P70–P76</span></footer>
-  </article>
-  <article class="qcard t-short" id="q6-10">
-    <header class="qhead">
-      <span class="qid">10</span>
-      <h3>简述体育锻炼的卫生原则。</h3>
-      <span class="qtype">简答</span>
-    </header>
-    <div class="qbody"><ol class="ans"><li>循序渐进：运动量与难易程度逐步增加，避免突然加大负荷。</li><li>全面锻炼：使各器官、各部位均衡发展，避免单一化训练。</li><li>运动与休息交替：防止训练过度与运动损伤。</li><li>准备活动充分：使机体从安静状态平稳进入运动状态。</li><li>整理活动充分：防止重力性休克，促进代谢产物清除。</li><li>个体化与健康分组：按年龄阶段（平衡 6～8、柔韧 10～12、速度 14～16、力量 13～17 岁）、性别与健康状况分组施教。</li></ol><p class="tip">按「循序渐进—全面—交替—准备—整理—分组」六条写，每条一句理由。常见失分：漏掉准备/整理活动；把「重力性休克」写成「低血糖」。</p></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第10章 教学过程卫生与学校卫生服务（周露霖），P84–P88</span></footer>
-  </article>
-  <article class="qcard t-term" id="q6-11">
-    <header class="qhead">
-      <span class="qid">11</span>
-      <h3>学校健康教育</h3>
-      <span class="qtype">名词解释</span>
-    </header>
-    <div class="qbody"><div class="ans-block"><span class="lab">完整版</span><p>指以促进学生健康为核心的教育活动与过程，对象包括大中小学生和幼儿园学龄前儿童。其目标是树立健康意识、培养良好行为和生活方式、形成对公众健康的自觉性和责任感。基本内容按学段分层：普通高校分健康生活方式、疾病预防、心理健康、性与生殖健康、安全应急与避险五大领域；中小学分水平一至水平五（小学 1-2、3-4、5-6 年级，初中 7-9 年级，高中 10-12 年级）。专题教育包括预防 AIDS、预防毒品、预防烟草和学校性教育。</p></div><div class="ans-block brief"><span class="lab">简化版</span><p>以促进学生健康为核心的教育活动与过程，覆盖幼儿园至大学；高校五大领域、中小学五级水平，专题含防艾、防毒、控烟、性教育。</p></div></div>
-    <footer class="qfoot"><span class="chip freq-high">高频</span><span class="src">2026 秋课件·第10章 教学过程卫生与学校卫生服务（周露霖），P91–P95</span></footer>
-  </article>
-</section></main>
-</div>
-
-<footer class="footer"><p>来源：MediLearn 医学学习站 · 儿童少年卫生学 · 2026 秋课件　｜　整理：元泯</p></footer>
-
 <div class="pdf-cover" aria-hidden="true">
   <img src="icons/icon-512.png" alt="">
   <div class="pc-title">儿童少年卫生学</div>
@@ -752,5 +463,979 @@ ol.ans li b{color:var(--deep)}
   <div>整理：元泯　导出日期：<span class="pc-date"></span></div>
 </div>
 <script>document.querySelectorAll('.pc-date').forEach(function(e){var d=new Date();e.textContent=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');});</script>
+
+<div class="pbar" id="pbar" aria-hidden="true"></div>
+<div class="topbar">
+  <a href="index.html">MediLearn</a><span class="sep">/</span>
+  <a href="subject.html?s=ertong">儿童少年卫生学</a><span class="sep">/</span>
+  <span>考前大题速背</span>
+  <nav class="topbar-nav" aria-label="站内导航">
+    <a href="subjects.html">学习</a>
+    <a href="drill.html">刷题</a>
+    <a href="materials.html">资料库</a>
+    <a href="wrongbook.html">我的学习</a>
+    <a href="mn/index.html">考前速记</a>
+  </nav>
+  <button class="focus-btn" id="focusBtn" type="button" aria-label="全屏背诵" title="全屏背诵（Esc 退出）">
+    <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    <span>全屏</span>
+  </button>
+  <button class="side-toggle" id="sideToggle" type="button" aria-label="收起侧栏" aria-expanded="true" title="收起 / 展开侧栏">
+    <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+  </button>
+</div>
+<header class="hero"><div class="hero-inner">
+  <p class="eyebrow">CHILD &amp; ADOLESCENT HYGIENE · 2026 秋</p>
+  <h1>考前大题速背</h1>
+  <p class="lede">按 <b>8 章</b> 编排，只收主观题：<b>名词解释</b>给完整版与简化版，<b>简答</b>按点作答，<b>论述</b>补案例与答题提示。每条标注课件来源与考频，可直接背、按条核对。</p>
+  <div class="hero-meta">
+    <span><b>66</b> 条</span><span>名解 <b>33</b></span><span>简答 <b>26</b></span><span>论述 <b>7</b></span><span>覆盖 <b>6</b> 章</span>
+  </div>
+  <div class="hero-ctas">
+    <a class="hero-cta" href="mn/ertong.html">📖 考前速记<em>知识点版</em></a>
+    <a class="hero-cta ghost" href="drill.html?s=ertong">✎ 刷题<em>234 题</em></a>
+    <a class="hero-cta ghost" href="quiz.html?s=ertong">🎯 主观题自测<em>先答后看</em></a>
+    <button class="hero-cta ghost" type="button" onclick="window.print()" title="按 A4 排版导出，含封面与水印">⇩ 导出 PDF<em>A4 · 打印版</em></button>
+  </div>
+</div></header>
+
+<button class="focus-exit" id="focusExit" type="button" title="退出全屏（Esc）">⤢ 退出全屏</button>
+
+<div class="layout">
+<button class="side-fab" id="sideRestore" type="button" title="展开目录" aria-label="展开目录">
+  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+</button>
+<aside class="sidebar"><div class="side-inner">
+  <div class="side-head">
+    <p class="side-title">章节目录</p>
+    <button class="side-collapse" id="sideCollapse" type="button" title="收起目录" aria-label="收起目录">«</button>
+  </div>
+  <input class="side-search" id="sideQ" type="search" placeholder="搜索题目 / 关键词…" aria-label="搜索题目">
+  <p id="searchHint" style="margin:-4px 0 8px;font:12px var(--font-kai);color:var(--sub)"></p>
+  <a class="nav-cat" href="#cat-c4" data-cat="c4" title="第4章 青春期生长发育"><i class="nc-ico" aria-hidden="true">4</i><span>第4章 青春期生长发育</span><em>13</em></a><a class="nav-cat" href="#cat-c6" data-cat="c6" title="第6章 生长发育影响因素"><i class="nc-ico" aria-hidden="true">6</i><span>第6章 生长发育影响因素</span><em>10</em></a><a class="nav-cat" href="#cat-c7" data-cat="c7" title="第7章 儿童少年健康状况"><i class="nc-ico" aria-hidden="true">7</i><span>第7章 儿童少年健康状况</span><em>10</em></a><a class="nav-cat" href="#cat-c8" data-cat="c8" title="第8章 儿童少年心理卫生问题"><i class="nc-ico" aria-hidden="true">8</i><span>第8章 儿童少年心理卫生问题</span><em>13</em></a><a class="nav-cat" href="#cat-c9" data-cat="c9" title="第9章 青少年健康危险行为"><i class="nc-ico" aria-hidden="true">9</i><span>第9章 青少年健康危险行为</span><em>9</em></a><a class="nav-cat" href="#cat-c10" data-cat="c10" title="第10章 教学卫生和学校卫生服务"><i class="nc-ico" aria-hidden="true">10</i><span>第10章 教学卫生和学校卫生服务</span><em>11</em></a>
+  <div class="nav-legend">
+    <div><i style="background:#C0554A"></i>高频</div>
+    <div><i style="background:#D9A75E"></i>中频</div>
+    <div><i style="background:#8FA96B"></i>低频</div>
+    <div><i style="background:#E0D6C0"></i>未标</div>
+  </div>
+  <p style="margin:14px 6px 0;font:12px/1.7 var(--font-kai);color:var(--sub)">第 1、2 章以选择题为主，无大题；第 3、5 章为讨论课。</p>
+</div></aside>
+<main>
+<section class="exam-brief" id="exam">
+    <div class="eb-head"><span class="eb-icon" aria-hidden="true">📋</span><h2>怎么用这一页</h2>
+      <span class="eb-src">来源：2026 秋课件 + 题库主观题</span></div>
+    <div class="eb-grid">
+      <div class="eb-cell"><b>覆盖范围</b><p>第4章 13 条、第6章 10 条、第7章 10 条、第8章 13 条、第9章 9 条、第10章 11 条，共 66 条。</p></div>
+      <div class="eb-cell"><b>名词解释</b><p>先背简化版抓骨架，再补完整版的限定词，两版都在同一条里。</p></div>
+      <div class="eb-cell"><b>简答与论述</b><p>按点作答，加粗处是采分关键词；论述补一条案例，结尾回扣题干。</p></div>
+      <div class="eb-cell"><b>考频标记</b><p>红为高频、金为中频、绿为低频；未标的是课件新增、暂无往年统计。</p></div>
+    </div>
+  </section>
+<section class="cat" id="cat-c4">
+  <header class="cat-head">
+    <div><p class="cat-en">Puberty Growth</p><h2>第4章 青春期生长发育</h2></div>
+    <p class="cat-desc">共 13 条主观题：名解 7 · 简答 5 · 论述 1。</p>
+  </header>
+  
+  <article class="qcard" id="c4-01" data-cat="c4" data-freq="4" data-type="名解" data-text="青春发动时相（puberty timing）">
+  <header class="qhead">
+    <span class="qid">C4-01</span>
+    <h3>青春发动时相（puberty timing）</h3>
+    <span class="qtype">名解</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li><b>完整版</b>：指在青春发动期，生殖系统发育的各种事件（生长突增、乳房发育、阴毛生长、腋毛生长、月经初潮等）初现的时间模式。各种事件初现时间存在明显个体差异，与群体平均水平比较可表现为提前（early）、适时（on-time）和推迟（delay）三类。青春发动时相受遗传、营养、种族、环境内分泌干扰物及心理社会应激等因素影响，并与成年期身材、BMI 及部分疾病风险相关。</li><li><b>简化版</b>：青春发动期各事件（生长突增、乳房发育、阴毛腋毛、初潮）初现的时间模式；与群体均值比较分提前、适时、推迟三类，受遗传、营养、环境等因素影响。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第05章 青春期生长发育（杜可军），P17–P22</span></div>
+</article>
+  <article class="qcard" id="c4-02" data-cat="c4" data-freq="4" data-type="名解" data-text="青春发动期（puberty）">
+  <header class="qhead">
+    <span class="qid">C4-02</span>
+    <h3>青春发动期（puberty）</h3>
+    <span class="qtype">名解</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li><b>完整版</b>：指在青春期，生殖系统发育与成熟的生物学变化过程，是青春期的早期阶段，时间跨度平均约 4.5 年（1.5～6 年）。此期个体生理变化明显，包括体格生长突增、性腺和生殖器发育、第二性征出现等，其启动受下丘脑-垂体-性腺轴调控。</li><li><b>简化版</b>：青春期早期生殖系统发育与成熟的生物学过程，平均约 4.5 年（1.5～6 年），表现为生长突增、性腺生殖器发育与第二性征出现。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第05章 青春期生长发育（杜可军），P16</span></div>
+</article>
+  <article class="qcard" id="c4-03" data-cat="c4" data-freq="4" data-type="简答" data-text="简述青春期发育的主要特点。">
+  <header class="qhead">
+    <span class="qid">C4-03</span>
+    <h3>简述青春期发育的主要特点。</h3>
+    <span class="qtype">简答</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li>体格生长加速：出现人生第二次生长突增，身高体重快速增长。</li><li>脏器体积增大、重量增加：心、肺、肝、肾等内脏同步增长，功能增强。</li><li>内分泌趋于活跃：下丘脑-垂体-性腺轴启动，生长激素、性激素等分泌增加。</li><li>生殖系统发育：性腺、内生殖器迅速发育，逐步获得繁殖后代的能力。</li><li>外生殖器与第二性征发育：男女出现各自性别特征。</li><li>心理发展加速：认知、情绪、社会性迅速发展，出现该年龄特有的心理行为问题。</li><li><b>答题提示</b>：答题按「形态—脏器—内分泌—生殖—性征—心理」六条线展开，每条一句话点明关键变化。常见失分：把第一次生长突增误写在青春期；漏掉心理发展这一条。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第05章 青春期生长发育（杜可军），P13</span></div>
+</article>
+  <article class="qcard" id="c4-04" data-cat="c4" data-freq="4" data-type="名解" data-text="身高速度高峰（PHV）与身高速度高峰年龄（PHA）">
+  <header class="qhead">
+    <span class="qid">C4-04</span>
+    <h3>身高速度高峰（PHV）与身高速度高峰年龄（PHA）</h3>
+    <span class="qtype">名解</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li><b>完整版</b>：生长突增过程中，以身高为例，生长速度在童年期每年 4～5 cm 的平稳基础上出现快速增长，1～2 年后达到的高峰称身高速度高峰（peak height velocity，PHV），女性约 9～10 cm/年、男性约 10～12 cm/年。PHV 发生时对应的年龄称身高速度高峰年龄（age at peak height，PHA），女性通常 11～13 岁、男性 13～15 岁。由于 PHA 个体变异大，研究突增规律须逐人计算 PHA 后归组分析。</li><li><b>简化版</b>：PHV 指生长突增中身高增长速度达到的高峰（女 9～10、男 10～12 cm/年）；PHA 指 PHV 发生时的年龄（女 11～13、男 13～15 岁）。PHA 个体变异大，须逐人计算。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第05章 青春期生长发育（杜可军），P28–P29</span></div>
+</article>
+  <article class="qcard" id="c4-05" data-cat="c4" data-freq="2" data-type="简答" data-text="简述青春期生长突增的阶段性评价指标及其含义。">
+  <header class="qhead">
+    <span class="qid">C4-05</span>
+    <h3>简述青春期生长突增的阶段性评价指标及其含义。</h3>
+    <span class="qtype">简答</span>
+    <span class="freq mid" title="考频：中频">中频</span>
+  </header>
+  <ul class="ans"><li>突增开始年龄（TOA）：突增高峰前生长速度最低的年龄。</li><li>突增开始速度（TOV）：TOA 时的生长速度。</li><li>身高速度高峰（PHV）与高峰年龄（PHA）：突增过程中生长速度的最高值及其对应年龄。</li><li>突增结束年龄（EA）：PHV 后生长速度降至 ≤1.0 cm/年时的年龄。</li><li>突增结束时速度（EV）：EA 时的生长速度。</li><li>应用意义：用上述指标可把「突增开始—高峰—结束」量化，比较不同个体或群体的发育进程，避免仅用年龄别均值掩盖个体差异。</li><li><b>答题提示</b>：按「开始（TOA/TOV）—高峰（PHV/PHA）—结束（EA/EV）」三组记忆，最后一句话点出为什么需要这些指标（个体变异大）。常见失分：把 EA 的界值写成 0.5 或 2.0 cm/年。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第05章 青春期生长发育（杜可军），P34</span></div>
+</article>
+  <article class="qcard" id="c4-06" data-cat="c4" data-freq="4" data-type="名解" data-text="Tanner 分期">
+  <header class="qhead">
+    <span class="qid">C4-06</span>
+    <h3>Tanner 分期</h3>
+    <span class="qtype">名解</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li><b>完整版</b>：即青春期性征发育分期，由 Tanner 提出，依据外生殖器（男性）或乳房（女性）发育程度与阴毛分布，将青春期性发育划分为 1～5 期：1 期为青春前期幼稚型，2 期出现早期生长与阴毛初现，3 期性器官与性征进一步发育，4 期接近成人但未完全成熟，5 期为成人型。该分期用于判断个体青春发育进程（pubertal procession），是评价青春发动时相与性早熟的重要工具。</li><li><b>简化版</b>：按外生殖器（男）或乳房（女）发育程度与阴毛分布，把青春期性发育分为 1～5 期，用于判断青春发育进程、评价性早熟。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第05章 青春期生长发育（杜可军），P45、P48</span></div>
+</article>
+  <article class="qcard" id="c4-07" data-cat="c4" data-freq="4" data-type="简答" data-text="简述女性青春期性发育的顺序及其时间特点。">
+  <header class="qhead">
+    <span class="qid">C4-07</span>
+    <h3>简述女性青春期性发育的顺序及其时间特点。</h3>
+    <span class="qtype">简答</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li>乳房发育：第一个信号，平均 11 岁开始（8～13 岁），乳芽期可触到乳核。</li><li>阴毛：乳房发育后 6 个月至 1 年出现，逐渐变粗弯曲、呈倒三角形分布。</li><li>腋毛：阴毛出现后 6 个月至 1 年出现。</li><li>身高突增：几乎与乳房发育同时或稍早开始，PHV 通常在乳房发育后约 1 年。</li><li>月经初潮：生殖功能发育最重要的指标，多集中在 12～14 岁（11～18 岁），多发生在夏天；初潮后存在生理不孕期，此期为不排卵月经。</li><li>意义：上述顺序用于判断青春发育进程、识别性早熟或性发育延迟。</li><li><b>答题提示</b>：按「乳房→阴毛→腋毛→身高突增高峰→初潮」顺序作答，并写清各事件的时间关系（不是孤立年龄）。最后补一句临床意义。常见失分：把初潮写在最前面（误以为初潮是第一个信号）。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第05章 青春期生长发育（杜可军），P46–P48</span></div>
+</article>
+  <article class="qcard" id="c4-08" data-cat="c4" data-freq="2" data-type="简答" data-text="简述青春期性心理发展的阶段及主要矛盾，并说明其教育意义。">
+  <header class="qhead">
+    <span class="qid">C4-08</span>
+    <h3>简述青春期性心理发展的阶段及主要矛盾，并说明其教育意义。</h3>
+    <span class="qtype">简答</span>
+    <span class="freq mid" title="考频：中频">中频</span>
+  </header>
+  <ul class="ans"><li>异性疏远期：内心慌乱不安，对性抵触反感，男女相互疏远排斥。</li><li>异性爱慕期：渴望了解异性、主动接近，萌发对异性的向往与憧憬。</li><li>两性初恋期：性意识趋于成熟，情感浪漫幻想，不稳定且有占有心理，逐渐趋于专一。</li><li>三大矛盾：性生理成熟与性心理幼稚；自我意识迅猛发展与社会成熟迟缓；情感激荡释放与外部表露内隐。</li><li>教育意义：心理与生理发育不同步，恋爱受挫易致心理问题，应及早发现、正确引导、给予关怀；性教育须兼顾生理知识与心理适应。</li><li><b>答题提示</b>：三段 + 三矛盾 + 一句教育启示。常见失分：只背三阶段名称不写表现；漏掉「心理与生理不同步」这一核心判断。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第05章 青春期生长发育（杜可军），P57–P59</span></div>
+</article>
+  <article class="qcard" id="c4-09" data-cat="c4" data-freq="4" data-type="名解" data-text="性腺功能初现（gonadarche）">
+  <header class="qhead">
+    <span class="qid">C4-09</span>
+    <h3>性腺功能初现（gonadarche）</h3>
+    <span class="qtype">名解</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li><b>完整版</b>：指由下丘脑分泌的促性腺激素释放激素（GnRH）发动、垂体分泌 FSH 与 LH 促使性腺发育成熟的过程，是青春发动期两个重要的内分泌变化现象之一。女童主要表现为乳房发育，男童主要表现为睾丸体积增大。其发生标志着 HPG 轴从「青春期前静息期」被激活。</li><li><b>简化版</b>：由下丘脑 GnRH 发动、FSH/LH 促使性腺发育的过程；女童表现为乳房发育，男童表现为睾丸体积增大，标志 HPG 轴被激活。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第05章 青春期生长发育（杜可军），P74</span></div>
+</article>
+  <article class="qcard" id="c4-10" data-cat="c4" data-freq="4" data-type="名解" data-text="肾上腺皮质功能初现（adrenarche）">
+  <header class="qhead">
+    <span class="qid">C4-10</span>
+    <h3>肾上腺皮质功能初现（adrenarche）</h3>
+    <span class="qtype">名解</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li><b>完整版</b>：指由肾上腺分泌的肾上腺雄激素（以脱氢表雄酮为主）发动的过程，出现时间较早，约在 6～8 岁时肾上腺雄激素分泌开始程序性增加。主要发育特征为初现成人身体特征、身体生长加快、阴毛腋毛生长。肾上腺雄激素活性比睾酮弱，对男童作用更弱，但对女童第二性征发育作用明显。</li><li><b>简化版</b>：肾上腺雄激素（脱氢表雄酮为主）发动，约 6～8 岁开始；表现为生长加快、阴毛腋毛生长，对女童第二性征作用明显。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第05章 青春期生长发育（杜可军），P75</span></div>
+</article>
+  <article class="qcard" id="c4-11" data-cat="c4" data-freq="4" data-type="简答" data-text="简述参与青春期发育的主要内分泌器官及其主要激素。">
+  <header class="qhead">
+    <span class="qid">C4-11</span>
+    <h3>简述参与青春期发育的主要内分泌器官及其主要激素。</h3>
+    <span class="qtype">简答</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li>下丘脑：分泌 SRH、TRH、CRH、FSH-RH、LH-RH、MRF、PRF 及生长抑素等释放（抑制）激素，是神经-内分泌调控中枢。</li><li>腺垂体：分泌 GH、PRL、TSH、ACTH、FSH、LH、MSH 七种激素，其中 GH 是控制生长发育最重要的激素。</li><li>性腺：睾丸分泌睾酮，卵巢分泌雌激素与黄体酮，促进性器官与第二性征发育。</li><li>甲状腺：分泌甲状腺素，调节物质代谢、促进生长发育、维持神经与心血管功能。</li><li>肾上腺皮质：分泌以脱氢表雄酮为主的雄激素，调节性器官与第二性征，对女性阴毛腋毛作用明显。</li><li>胰岛：β 细胞分泌胰岛素，与 GH 协同经 IGF-1 受体刺激生长。</li><li>松果体：分泌褪黑素，抑制生殖系统发育。</li><li><b>答题提示</b>：按「下丘脑—垂体—靶腺（性腺/甲状腺/肾上腺/胰岛）—松果体」七类展开，每类只写核心激素与核心作用。常见失分：把 GnRH 说成腺垂体分泌（应为下丘脑）；漏掉松果体的抑制作用。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第05章 青春期生长发育（杜可军），P61–P72</span></div>
+</article>
+  <article class="qcard" id="c4-12" data-cat="c4" data-freq="4" data-type="名解" data-text="性早熟">
+  <header class="qhead">
+    <span class="qid">C4-12</span>
+    <h3>性早熟</h3>
+    <span class="qtype">名解</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li><b>完整版</b>：指儿童在青春期以前，即与年龄不相称地过早出现第二性征并促进体格发育。判定标准：女孩 8 岁以前出现乳房发育、9 岁以前出现生长高峰、10 岁以前出现月经初潮；男孩 9 岁以前出现第二性征并伴体格过速发育、11 岁之前出现生长高峰。其危害包括骨骺过早闭合导致最终身高受损，以及性发育成熟与心理成熟不一致造成心理障碍。</li><li><b>简化版</b>：青春期前过早出现第二性征并加速体格发育；女 8 岁前乳房发育、男 9 岁前第二性征。危害为骨骺早闭损身高、心理发育不匹配。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第05章 青春期生长发育（杜可军），P19</span></div>
+</article>
+  <article class="qcard" id="c4-13" data-cat="c4" data-freq="4" data-type="论述" data-text="论述青春期发动的神经-内分泌调控机制，并说明其在性早熟防治中的意义。">
+  <header class="qhead">
+    <span class="qid">C4-13</span>
+    <h3>论述青春期发动的神经-内分泌调控机制，并说明其在性早熟防治中的意义。</h3>
+    <span class="qtype">论述</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li>HPG 轴的基本构成：下丘脑 GnRH → 腺垂体 FSH/LH → 性腺分泌性激素 → 作用于靶器官，同时性激素对下丘脑-垂体形成负反馈。</li><li>青春期前静息期：HPG 轴已具备与成人类似的分泌调节功能，但受中枢抑制，激素水平处于较低而可检测的动态平衡状态。</li><li>假说一——中枢神经抑制机制减弱：儿童期中枢对 GnRH 的持续抑制在青春期减弱，GnRH 脉冲释放增加；MKRN3 等印记基因是重要抑制因子，其功能缺失可致中枢性性早熟。</li><li>假说二——HPG 轴对性激素负反馈敏感性下降：儿童期极低水平性激素即可抑制 GnRH；青春期下丘脑对同水平性激素的负反馈敏感性下降，「刹车松开」使 GnRH 释放增加。</li><li>两个功能初现：性腺功能初现（GnRH 发动，女乳房发育、男睾丸增大）与肾上腺皮质功能初现（肾上腺雄激素发动，约 6～8 岁，出现阴毛腋毛）。</li><li>防治意义：①识别性早熟——女孩 8 岁前乳房发育、男孩 9 岁前第二性征应筛查骨龄与 GnRH 激发试验；②区分中枢性与外周性，前者可用 GnRH 类似物抑制 HPG 轴、延缓骨骺闭合以保住成年身高；③减少环境内分泌干扰物暴露、控制肥胖，降低发动提前的风险；④关注心理适应，避免「身体成熟、心理幼稚」带来的心理障碍。</li><li><b>案例</b>：例如一名 7 岁 6 个月女孩因乳房增大就诊，骨龄相当于 10 岁、GnRH 激发试验呈中枢性反应，诊断为中枢性性早熟。其机制是中枢抑制减弱使 GnRH 脉冲提前激活，性激素升高加速骨骺成熟；若不干预，骨骺早闭将使成年身高明显受损，故采用 GnRH 类似物治疗并同时进行心理疏导。</li><li><b>答题提示</b>：答题框架为「轴的结构—静息期—两假说—两初现—防治」。核心是把「抑制减弱」和「负反馈敏感性下降」讲成同一件事的两个环节（刹车松开、油门变灵敏）。常见失分：只说 GnRH 升高不解释为什么升高；把肾上腺皮质功能初现与性腺功能初现的时间顺序写反。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第05章 青春期生长发育（杜可军），P73–P79</span></div>
+</article>
+</section>
+<section class="cat" id="cat-c6">
+  <header class="cat-head">
+    <div><p class="cat-en">Growth Determinants</p><h2>第6章 生长发育影响因素</h2></div>
+    <p class="cat-desc">共 10 条主观题：名解 5 · 简答 4 · 论述 1。</p>
+  </header>
+  
+  <article class="qcard" id="c6-01" data-cat="c6" data-freq="2" data-type="简答" data-text="简述遗传与环境因素在生长发育中的辩证关系。">
+  <header class="qhead">
+    <span class="qid">C6-01</span>
+    <h3>简述遗传与环境因素在生长发育中的辩证关系。</h3>
+    <span class="qtype">简答</span>
+    <span class="freq mid" title="考频：中频">中频</span>
+  </header>
+  <ul class="ans"><li>生长发育是内因（遗传）与外因（环境）共同作用的结果。</li><li>遗传决定可能性：决定个体生长发育所能达到的范围（上限与下限）。</li><li>环境决定现实性：决定个体在遗传允许范围内最终达到的水平（落点）。</li><li>二者相互依存：没有良好的遗传基础，环境改善的作用有限；没有适宜的环境，遗传潜力无法实现。</li><li>实践意义：遗传不可改变，环境可以干预，故卫生工作的着力点在可改变的环境与生活方式因素。</li><li><b>答题提示</b>：核心是「遗传定范围、环境定落点」这一句话，再补相互依存与实践意义。常见失分：把两者说成「各占 50%」的简单相加，忽略范围与落点的层次关系。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第06章 生长发育影响因素（陈筱鸣），P2–P3</span></div>
+</article>
+  <article class="qcard" id="c6-02" data-cat="c6" data-freq="4" data-type="名解" data-text="遗传度（heritability）">
+  <header class="qhead">
+    <span class="qid">C6-02</span>
+    <h3>遗传度（heritability）</h3>
+    <span class="qtype">名解</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li><b>完整版</b>：又称遗传力，指遗传性状与多因子遗传病易感性受遗传因素和环境因素共同影响时，其中遗传因素在决定该性状或疾病中所起作用的大小，一般用百分率表示。遗传度是对群体而言的方差分解比例，不能直接用于个体归因。常用双生子法估算，如身高遗传度 0.75、坐高 0.95、骨龄 0.80、BMI 0.84、智商 0.44。</li><li><b>简化版</b>：遗传因素在决定某性状或疾病中所起作用的大小，用百分率表示；为群体指标，常用双生子法估算（身高 0.75、坐高 0.95、BMI 0.84、智商 0.44）。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第06章 生长发育影响因素（陈筱鸣），P6–P8</span></div>
+</article>
+  <article class="qcard" id="c6-03" data-cat="c6" data-freq="2" data-type="名解" data-text="生长发育的家族聚集性">
+  <header class="qhead">
+    <span class="qid">C6-03</span>
+    <h3>生长发育的家族聚集性</h3>
+    <span class="qtype">名解</span>
+    <span class="freq mid" title="考频：中频">中频</span>
+  </header>
+  <ul class="ans"><li><b>完整版</b>：指子代生长发育水平与亲代高度相关、在家族内呈现聚集的现象。其规律是：遗传因素在个体越接近成熟的阶段表现得越充分，子代与父母身高、智力的相关系数随年龄增长而上升（Wilson 效应）。如成年人身高遗传度约 0.75，生长突增模式、性成熟早晚、月经初潮年龄均与遗传密切相关。</li><li><b>简化版</b>：子代生长发育与亲代高度相关、家族内聚集；遗传在越接近成熟阶段表现越充分，子代与父母身高智力相关性随年龄上升（Wilson 效应）。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·儿童少年卫生学（2026 秋）·第06章，P5–P6</span></div>
+</article>
+  <article class="qcard" id="c6-04" data-cat="c6" data-freq="4" data-type="论述" data-text="论述遗传与环境在儿童少年生长发育中的相互作用，并说明儿童少年卫生工作的着力点。">
+  <header class="qhead">
+    <span class="qid">C6-04</span>
+    <h3>论述遗传与环境在儿童少年生长发育中的相互作用，并说明儿童少年卫生工作的着力点。</h3>
+    <span class="qtype">论述</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li>辩证关系：生长发育是内因（遗传）与外因（环境）共同作用的结果；遗传决定可能性与范围，环境决定现实性与落点。</li><li>遗传的作用：成年人身高遗传度 0.75，坐高 0.95、瘦体重 0.90、BMI 0.84、骨龄 0.80；生长突增模式、性成熟早晚、初潮年龄均受遗传影响；家族聚集性随年龄增强（Wilson 效应）。</li><li>遗传的研究方法：双生子法（MZ 基因完全相同、DZ 50% 相同），Holzinger 公式 h²=(C_MZ−C_DZ)/(1−C_DZ)；基因-环境交互体现为低 SES 家庭 IQ 遗传度约 5%、高 SES 家庭约 50%。</li><li>环境的作用：物质环境（地理气候、化学与物理污染）、社会决定因素（经济医疗、家庭、文化教育、媒体）、生活方式（饮食、运动、睡眠）；如血铅每升 100 μg/L 使 IQ 降 6～8，噪声致听觉损伤，EEDs 致性早熟。</li><li>相互作用机制：表观遗传（DNA 甲基化、组蛋白修饰、非编码 RNA）是环境与遗传物质交互的分子基础，生命早期调控异常可致肥胖、糖尿病、肿瘤等。</li><li>卫生工作着力点：①遗传不可改，故以可改变的环境与生活方式为干预重点；②抓关键窗口（孕期、生命最初 1000 天、青春期）；③控制环境污染（尤其铅与 EEDs）；④改善家庭与学校环境、保证营养运动睡眠；⑤通过健康教育与政策（HiAP）实现全人群与重点人群策略。</li><li><b>案例</b>：例如两名遗传身高预测均为 172 cm 的男孩，一人长期在铅污染环境生活、睡眠不足 7 小时、几乎不运动，另一人营养均衡、每天户外运动 1 小时、睡眠 9 小时。前者血铅升高使 IQ 下降、生长速度减慢，成年身高可能低于遗传预测；后者遗传潜力得以充分实现。这说明「遗传定范围、环境定落点」，卫生工作的价值正在于把落点推向范围的上限。</li><li><b>答题提示</b>：答题按「辩证关系—遗传证据—研究方法—环境证据—交互机制—工作着力点」六段。核心句是「遗传定范围、环境定落点」。常见失分：把遗传度误解为个体归因；只罗列因素而不给干预结论。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·儿童少年卫生学（2026 秋）·第06章，P2–P41</span></div>
+</article>
+  <article class="qcard" id="c6-05" data-cat="c6" data-freq="4" data-type="简答" data-text="简述双生子研究的设计原理及 Holzinger 公式的含义。">
+  <header class="qhead">
+    <span class="qid">C6-05</span>
+    <h3>简述双生子研究的设计原理及 Holzinger 公式的含义。</h3>
+    <span class="qtype">简答</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li>原理：同卵双生子（MZ）由同一受精卵发育而来，基因完全相同，其性状差异完全来自环境；异卵双生子（DZ）基因仅 50% 相同，差异来自遗传与环境两方面。</li><li>比较两类双生子的一致率，即可把遗传与环境的相对作用分开。</li><li>一致率计算：C = 共同患病对数 /（共同患病对数 + 单一患病对数）。</li><li>Holzinger 公式：h² =（C_MZ − C_DZ）/（1 − C_DZ）。</li><li>含义：分子反映遗传造成的额外一致，分母把环境造成的一致扣除，结果即遗传度；C_MZ = C_DZ 时 h² = 0。</li><li>局限：要求样本量大、同卵/异卵判定准确，且假定两类双生子的环境相似性相同。</li><li><b>答题提示</b>：按「MZ/DZ 差异来源→一致率→公式→含义→局限」五步写。常见失分：公式分母写成 1 − C_MZ；把一致率定义写反（应为共同患病/合计）。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第06章 生长发育影响因素（陈筱鸣），P6–P8</span></div>
+</article>
+  <article class="qcard" id="c6-06" data-cat="c6" data-freq="2" data-type="名解" data-text="Wilson 效应">
+  <header class="qhead">
+    <span class="qid">C6-06</span>
+    <h3>Wilson 效应</h3>
+    <span class="qtype">名解</span>
+    <span class="freq mid" title="考频：中频">中频</span>
+  </header>
+  <ul class="ans"><li><b>完整版</b>：指遗传因素在个体越接近成熟的阶段表现得越充分，表现为子代与父母身高、智力的相关系数随年龄增长而上升的现象。它是生长发育家族聚集性的重要表现，说明遗传的作用需要生长发育的时间过程才能充分显现，也提示儿童期表型预测成年结局存在不确定性。</li><li><b>简化版</b>：遗传在越接近成熟阶段表现越充分，子代与父母身高、智力的相关性随年龄增长而上升。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·儿童少年卫生学（2026 秋）·第06章，P6</span></div>
+</article>
+  <article class="qcard" id="c6-07" data-cat="c6" data-freq="4" data-type="名解" data-text="表观遗传学">
+  <header class="qhead">
+    <span class="qid">C6-07</span>
+    <h3>表观遗传学</h3>
+    <span class="qtype">名解</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li><b>完整版</b>：主要研究不涉及基因核苷酸序列改变的基因表达和调控的可遗传修饰，具有可遗传性、可逆性、不遵循孟德尔遗传定律等特点，是环境因素与遗传物质交互作用的结果。其机制包括染色质高级结构调控、DNA 甲基化与组蛋白修饰、可变剪接与非编码 RNA、蛋白质磷酸化与泛素化等层面。生命早期表观遗传调控异常参与肥胖、糖尿病、心血管疾病、精神疾病、肿瘤等发生。</li><li><b>简化版</b>：研究不改变 DNA 序列的可遗传表达修饰，具可遗传、可逆、不遵循孟德尔定律三特点；机制含 DNA 甲基化、组蛋白修饰、非编码 RNA 等。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第06章 生长发育影响因素（陈筱鸣），P14–P15</span></div>
+</article>
+  <article class="qcard" id="c6-08" data-cat="c6" data-freq="4" data-type="名解" data-text="环境内分泌干扰物（EEDs）">
+  <header class="qhead">
+    <span class="qid">C6-08</span>
+    <h3>环境内分泌干扰物（EEDs）</h3>
+    <span class="qtype">名解</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li><b>完整版</b>：指对机体内天然激素的产生、释放、运输、代谢、消除、结合、功能发挥产生干扰作用，从而破坏机体内环境平衡稳定状态的维持，并对个体机能和发育造成影响的外源性环境化学物质。可分为模拟/干扰雌激素、干扰睾酮、干扰甲状腺素及干扰其他内分泌的环境化学物四类，主要来源于工业生产化学排放、杀虫剂与除草剂、个人护理产品与药品、合成与自然荷尔蒙。其生殖毒性表现为性早熟，是青春发动时相提前的重要环境因素。</li><li><b>简化版</b>：干扰体内天然激素产生、释放、运输、代谢与作用的外源性化学物；分雌激素/睾酮/甲状腺素干扰等类，可致性早熟。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第06章 生长发育影响因素（陈筱鸣），P24–P25</span></div>
+</article>
+  <article class="qcard" id="c6-09" data-cat="c6" data-freq="2" data-type="简答" data-text="简述家庭生活质量影响儿童生长发育的主要方面。">
+  <header class="qhead">
+    <span class="qid">C6-09</span>
+    <h3>简述家庭生活质量影响儿童生长发育的主要方面。</h3>
+    <span class="qtype">简答</span>
+    <span class="freq mid" title="考频：中频">中频</span>
+  </header>
+  <ul class="ans"><li>家庭经济状况：通过居住环境、膳食营养、社交活动、智力投资影响体格与智力发育。</li><li>父母受教育程度：影响儿童智力发育与学习成绩。</li><li>家庭结构：独生子女与头胎子女具有诸多相似特征，家庭结构变化影响资源分配与教养方式。</li><li>家庭氛围与亲子关系：亲密度、情感表达、矛盾性等维度影响儿童心理行为。</li><li>教养方式：民主型有利于社会适应，专制或放任型增加行为问题风险。</li><li>测量工具：家庭环境量表从亲密度、情感表达、矛盾性、独立性、成功性、知识性、娱乐性、道德宗教观、组织性、控制性十个维度评价。</li><li><b>答题提示</b>：按「经济—教育—结构—氛围—教养—测量」六条写。常见失分：只写「家庭条件好」不具体到机制；漏掉家庭环境十维度这一可考的工具性知识。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第06章 生长发育影响因素（陈筱鸣），P30–P33</span></div>
+</article>
+  <article class="qcard" id="c6-10" data-cat="c6" data-freq="4" data-type="简答" data-text="简述影响儿童少年生长发育的环境因素（按三个层次）。">
+  <header class="qhead">
+    <span class="qid">C6-10</span>
+    <h3>简述影响儿童少年生长发育的环境因素（按三个层次）。</h3>
+    <span class="qtype">简答</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li>物质环境因素——自然地理：日照时数、气温年均差与身高正相关，年降水量负相关，我国身高呈北高南低；高原低氧延迟粗大运动发育；季节影响身高（春快）与体重（秋快）增长。</li><li>物质环境因素——环境污染：化学性（空气污染、铅污染、环境内分泌干扰物）与物理性（噪声、电磁辐射、放射性）。</li><li>社会决定因素：社会经济与医疗卫生保健、家庭生活质量（经济、父母教育、家庭结构、氛围与教养方式）、文化与教育、现代媒体和娱乐方式。</li><li>生活方式因素：饮食行为（均衡六大营养素）、体育锻炼（合成代谢与超限恢复）、睡眠行为（时长与规律性）。</li><li>综合认识：环境决定遗传潜力的实现程度（现实性与落点），是卫生干预的主要着力点。</li><li><b>答题提示</b>：按「自然地理—环境污染—社会决定—生活方式」四组展开，最后落到「环境可干预」。常见失分：把「社会经济」归入物质环境；漏掉生活方式这一完全可控的层面。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·儿童少年卫生学（2026 秋）·第06章，P16–P41</span></div>
+</article>
+</section>
+<section class="cat" id="cat-c7">
+  <header class="cat-head">
+    <div><p class="cat-en">Health Status</p><h2>第7章 儿童少年健康状况</h2></div>
+    <p class="cat-desc">共 10 条主观题：名解 5 · 简答 3 · 论述 2。</p>
+  </header>
+  
+  <article class="qcard" id="c7-01" data-cat="c7" data-freq="4" data-type="简答" data-text="简述健康的多维概念及儿童少年健康的评价维度。">
+  <header class="qhead">
+    <span class="qid">C7-01</span>
+    <h3>简述健康的多维概念及儿童少年健康的评价维度。</h3>
+    <span class="qtype">简答</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li>WHO 1948 年提出健康是身体、心理、社会适应三方面的完好状态，而非仅仅没有疾病。</li><li>WHO 1989 年增加道德健康，形成身体、心理、社会适应、道德健康四维概念。</li><li>身体健康：体格发育、生理功能、运动能力、生活自理。</li><li>心理健康：心理/精神症状（MHS-CA、Conners）、认知功能（ASQ、CDSC）、智力和个性（WISC、BSID、SPM）、主观幸福度（EPOCH）。</li><li>社会适应：人际关系、学习适应、日常适应、挫折耐受。</li><li>道德健康：道德认知、道德情感、道德行为、道德意志。</li><li>基于疾病的评价：身心完好—亚健康—发病/患病/死亡；以及医疗服务、生活满意度、因病缺勤、疾病负担。</li><li><b>答题提示</b>：按「概念演变（3→4 维）—四个维度各自要素—基于疾病的补充」组织。常见失分：只答「身体、心理、社会适应」漏掉道德健康；把评价量表张冠李戴。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第07章 儿童少年健康状况，P6–P13</span></div>
+</article>
+  <article class="qcard" id="c7-02" data-cat="c7" data-freq="4" data-type="名解" data-text="伤残调整生命年（DALY）">
+  <header class="qhead">
+    <span class="qid">C7-02</span>
+    <h3>伤残调整生命年（DALY）</h3>
+    <span class="qtype">名解</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li><b>完整版</b>：指一种疾病让一个人总共损失了多少健康寿命，是衡量疾病负担的核心指标。DALY = YLL（早死损失生命年）+ YLD（伤残损失生命年），其中 YLL 为因病提前死亡损失的年数，YLD = 患病年数 × 伤残权重。该指标把早死与带病生存折算为同一单位，可用于不同疾病、地区之间疾病负担的直接排序与比较。</li><li><b>简化版</b>：衡量疾病负担的核心指标，DALY = YLL（早死损失年）+ YLD（患病年数×伤残权重），把早死与带病生存折算到同一尺度。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第07章 儿童少年健康状况，P14</span></div>
+</article>
+  <article class="qcard" id="c7-03" data-cat="c7" data-freq="4" data-type="名解" data-text="肥胖（obesity）">
+  <header class="qhead">
+    <span class="qid">C7-03</span>
+    <h3>肥胖（obesity）</h3>
+    <span class="qtype">名解</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li><b>完整版</b>：指在遗传、环境因素交互作用下，因能量摄入超过能量消耗，导致体内脂肪堆积过多，从而危害健康的慢性代谢性疾病。常用体质指数（BMI = 体重 kg / 身高 m²）判定，成人 BMI＞28.0 为肥胖、24.0～27.9 为超重；儿童青少年按年龄性别的 BMI 筛查标准及腰围界值判定。肥胖与儿童期高血压、血脂异常及成年期 2 型糖尿病、代谢综合征密切相关。</li><li><b>简化版</b>：遗传与环境交互作用下能量摄入超消耗、脂肪堆积过多而危害健康的慢性代谢性疾病；用 BMI 判定，成人＞28.0 为肥胖，儿童按年龄性别标准。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第07章 儿童少年健康状况，P20–P21</span></div>
+</article>
+  <article class="qcard" id="c7-04" data-cat="c7" data-freq="4" data-type="论述" data-text="论述我国儿童青少年肥胖的流行特征、健康危害及防控策略。">
+  <header class="qhead">
+    <span class="qid">C7-04</span>
+    <h3>论述我国儿童青少年肥胖的流行特征、健康危害及防控策略。</h3>
+    <span class="qtype">论述</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li>定义与判定：肥胖是能量摄入超过消耗致脂肪堆积过多的慢性代谢性疾病；用 BMI（体重/身高²）判定，儿童按年龄性别 BMI 筛查标准，并可用腰围界值判断中心性肥胖。</li><li>流行特征：地区差异明显，高流行 12 省（京、津、沪、冀、晋、蒙、辽、吉、黑、苏、鲁、陕）、中流行 11 省、低流行 8 省；6～17 岁超重肥胖率由 2015 年约 16% 升至 2020 年 19%，预计 2030 年学龄儿童青少年达 31.8%、学龄前 15.6%。</li><li>流行原因：饮食习惯不合理、运动行为不足、生活现代化进程加快、静态活动增多。</li><li>儿童期危害：超重/肥胖儿童高血压风险为 2.6/4.4 倍，高甘油三酯血症 3.3/3.9 倍；可致血脂异常、非酒精性脂肪肝、呼吸睡眠暂停综合征、心理障碍。</li><li>成年期危害：肥胖儿童成年后 2 型糖尿病风险 2.7 倍；持续肥胖者成年后 2 型糖尿病 4.3 倍、代谢综合征 9.5 倍，呈「危险度长期累积」。</li><li>三级预防：普遍性预防（政策、支持环境、健康教育、健康咨询）；针对性预防（平衡膳食、食物多样化、积极体育活动、减少静态活动）；干预性预防（针对超重儿童，以学校为场所、专业人员指导下的综合干预）。</li><li>政策与社会层面：落实「五健」促进行动，将健康融入所有政策，创建支持性环境，家庭—学校—社区—医疗协同。</li><li><b>案例</b>：例如某小学筛查发现 12 岁男生 BMI 23.1 kg/m²（身高 1.5 m、体重 52 kg），对照年龄性别标准属超重。学校据此建立档案，实施针对性预防（调整午餐结构、每天保证 1 小时体育活动、减少屏幕时间），并与家长签订「家庭运动打卡」，一学期后 BMI 回落至正常区间——这正是以学校为场所的干预性预防的典型路径。</li><li><b>答题提示</b>：答题按「定义判定—流行特征（数据）—原因—危害（儿童期/成年期）—三级预防—政策」六段。核心数据：16%→19%、2030 年 31.8%、高血压 2.6/4.4 倍、MS 9.5 倍。常见失分：只写「少吃多动」不写三级预防的层级差异；漏掉「以学校为实施场所」。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第07章 儿童少年健康状况，P20–P28</span></div>
+</article>
+  <article class="qcard" id="c7-05" data-cat="c7" data-freq="2" data-type="名解" data-text="视力不良">
+  <header class="qhead">
+    <span class="qid">C7-05</span>
+    <h3>视力不良</h3>
+    <span class="qtype">名解</span>
+    <span class="freq mid" title="考频：中频">中频</span>
+  </header>
+  <ul class="ans"><li><b>完整版</b>：指裸眼远视力低于正常的一类视力异常状态，包括近视、远视和散光三类，其中以近视占比最高。我国儿童青少年视力不良率 2018—2024 年由 53.60% 降至 51.20%，但仍处高位；呈女生高于男生、城市高于农村（差距缩小）、随学段升高而递增的特点，高中阶段达 80.5%。防控需从眼轴长度、角膜曲率、照明环境和用眼习惯四条主线入手。</li><li><b>简化版</b>：裸眼远视力低于正常，含近视、远视、散光三类，以近视为主；我国 2024 年检出率 51.2%，随学段升高而递增。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第07章 儿童少年健康状况，P29–P30</span></div>
+</article>
+  <article class="qcard" id="c7-06" data-cat="c7" data-freq="4" data-type="简答" data-text="简述儿童青少年近视的预防措施。">
+  <header class="qhead">
+    <span class="qid">C7-06</span>
+    <h3>简述儿童青少年近视的预防措施。</h3>
+    <span class="qtype">简答</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li>眼轴长度监测：出生约 16.5 mm、6～7 岁约 22.5 mm、18 岁约 24 mm；0～3 岁不推荐使用电子产品，3～6 岁尽量避免，7 岁以后定期监测。</li><li>角膜曲率与光学干预：角膜塑形镜夜间佩戴、暂时改变角膜形态，减少度数并控制进展。</li><li>照明环境：国标推荐 300～500 lx，白天自然光加灯光、夜间顶灯加台灯。</li><li>用眼习惯：三个「一」（一尺、一拳、一寸）与三个「20」（20 分钟、20 秒、20 尺）。</li><li>户外活动：每天充足户外活动，＞1000 lux 强光经光照-多巴胺途径抑制眼轴异常增长。</li><li>药物干预：低浓度阿托品通过抑制睫状肌调节、抑制巩膜重塑、减少周边视网膜离焦控制近视。</li><li>政策与筛查：建立视力档案，对远视储备不足、父母高度近视者重点随访，落实「五健」行动早筛早干预。</li><li><b>答题提示</b>：按「眼轴—角膜—照明—习惯—户外—药物—筛查」七条写，每条给出具体数值或做法。常见失分：只写「少看手机多户外」而无量化指标；把三个「一」与三个「20」内容混淆。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第07章 儿童少年健康状况，P31–P38</span></div>
+</article>
+  <article class="qcard" id="c7-07" data-cat="c7" data-freq="2" data-type="简答" data-text="简述流动儿童与留守儿童的主要健康问题及解决思路。">
+  <header class="qhead">
+    <span class="qid">C7-07</span>
+    <h3>简述流动儿童与留守儿童的主要健康问题及解决思路。</h3>
+    <span class="qtype">简答</span>
+    <span class="freq mid" title="考频：中频">中频</span>
+  </header>
+  <ul class="ans"><li>定义：流动儿童为随父母离开户籍地、跨县域居住 6 个月以上、不满 16 周岁者；留守儿童为父母双方外出务工或一方外出另一方无监护能力、不满 16 周岁者。</li><li>规模：2020 年流动儿童 7109 万、留守儿童 6693 万，受影响儿童占儿童总人口 46.4%。</li><li>心理健康：流动儿童以融入困难、学业压力、同伴排斥为主；留守儿童以亲子分离、缺乏安全感、情绪疏导不足、校园暴力为主。</li><li>身体健康：流动儿童健康知识不足、饮食高热量致肥胖风险高；留守儿童饮食单一、营养不良、发育迟缓。</li><li>医疗服务：流动儿童资源可及但受户籍与经济限制；留守儿童资源匮乏、就医延迟、疫苗接种率低。</li><li>解决思路：户籍与教育政策改革、教育资源均衡分配、心理关怀与情感支持、社区与医疗保障、科技赋能；落实《加强流动儿童关爱保护行动方案》。</li><li><b>答题提示</b>：按「定义—规模—心理—身体—医疗—对策」六段，注意两类儿童的差异对照。常见失分：把两者的医疗问题写反。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第07章 儿童少年健康状况，P45–P50</span></div>
+</article>
+  <article class="qcard" id="c7-08" data-cat="c7" data-freq="4" data-type="名解" data-text="生命历程观（life course perspective）">
+  <header class="qhead">
+    <span class="qid">C7-08</span>
+    <h3>生命历程观（life course perspective）</h3>
+    <span class="qtype">名解</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li><b>完整版</b>：指在多学科、多维度的原则下，观察个体所生活的物质和社会历史环境，考察各种社会经济、社会组织和制度、公共卫生以及社区和家庭环境因素对个体身心健康影响的理论视角。其三个核心特征为时间连续性（生命是连续各阶段的相互关联）、关键转折点（生命事件与健康决定因素交互）、路径依赖性（早期经历影响后续发展轨迹）。该理论强调健康是可变化的能力，主张在生命全程中维持尽可能高的功能水平，并通过降低残疾阈值减少失能。</li><li><b>简化版</b>：从生命全程考察环境因素对健康影响的理论；三特征为时间连续性、关键转折点、路径依赖性，强调早期经历影响后续轨迹。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第07章 儿童少年健康状况，P54–P56</span></div>
+</article>
+  <article class="qcard" id="c7-09" data-cat="c7" data-freq="4" data-type="名解" data-text="健康和疾病的发育起源（DOHaD）">
+  <header class="qhead">
+    <span class="qid">C7-09</span>
+    <h3>健康和疾病的发育起源（DOHaD）</h3>
+    <span class="qtype">名解</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li><b>完整版</b>：指早期发育过程中（包括胎儿、婴幼儿时期）经历不利因素，如营养不良或营养过剩，人体组织器官在结构和功能上发生永久性或程序性改变，导致成年期慢性非传染性疾病的发生和发展。其理论基础源自 Barker 的「成人疾病的胎儿起源」（FOAD）假说，机制包括发育可塑性与「错配」、节俭表型假说、表观遗传与代谢编程。预防窗口覆盖孕前、孕期、出生后与儿童青少年期。</li><li><b>简化版</b>：早期发育（胎儿、婴幼儿期）经历营养不良或过剩，使组织器官发生永久性程序改变，导致成年期慢病；机制为发育可塑性/错配、节俭表型、表观遗传编程。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第07章 儿童少年健康状况，P60–P67</span></div>
+</article>
+  <article class="qcard" id="c7-10" data-cat="c7" data-freq="4" data-type="论述" data-text="运用生命历程观和 DOHaD 学说，论述为什么儿童青少年期是健康促进的「关键窗口期」，并结合肥胖或近视加以说明。">
+  <header class="qhead">
+    <span class="qid">C7-10</span>
+    <h3>运用生命历程观和 DOHaD 学说，论述为什么儿童青少年期是健康促进的「关键窗口期」，并结合肥胖或近视加以说明。</h3>
+    <span class="qtype">论述</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li>生命历程观的三特征：时间连续性（各阶段相互关联）、关键转折点（生命事件与健康决定因素交互）、路径依赖性（早期经历影响后续轨迹）。</li><li>DOHaD 的核心：早期发育经历营养不良或营养过剩，使组织器官发生永久性或程序性改变，导致成年期慢病；Barker 的 FOAD 假说与荷兰冬日饥荒、中国大饥荒研究提供了流行病学证据。</li><li>机制一——发育可塑性与错配：胎儿据宫内信号预测出生后环境，若预测与实际不符（宫内营养不良→出生后营养过剩），疾病风险显著增加。</li><li>机制二——节俭表型：胎儿优先保障脑发育、牺牲代谢器官，形成节俭设定，成年后易胰岛素抵抗、肥胖、糖尿病。</li><li>机制三——表观遗传编程：父母高脂高糖经 DNA 甲基化影响后代，肠道微生物亦参与。</li><li>以肥胖为例：儿童期肥胖者高血压风险 2.6/4.4 倍，持续肥胖成年后 2 型糖尿病 4.3 倍、代谢综合征 9.5 倍，呈危险度长期累积；儿童期是建立饮食运动习惯的关键转折点。</li><li>以近视为例：眼轴出生 16.5 mm、6～7 岁 22.5 mm、18 岁 24 mm，7 岁后定期监测、保证户外＞1000 lux 光照经多巴胺途径抑制眼轴增长，可在不可逆的器质改变前干预。</li><li>结论与策略：全生命周期保健、生命最初 1000 天、全人群与重点人群策略、将健康融入所有政策（HiAP）、落实「五健」行动。</li><li><b>案例</b>：例如一名出生体重 2.3 kg 的低出生体重儿，宫内营养不良使其代谢系统被「节俭编程」，出生后若过度喂养、体重快速追赶，则「预测—实际」错配，成年后 2 型糖尿病与代谢综合征风险显著升高（研究显示胎儿期饥荒暴露者高血压检出率 24.30%，远高于非暴露组 13.17%）。因此干预必须前移到孕期营养与出生后生长监测，而非等到成年后降糖降压。</li><li><b>答题提示</b>：答题按「生命历程观三特征—DOHaD 概念与证据—三大机制—举例（肥胖/近视）—策略」组织。得分点在于把「错配」「节俭表型」「表观遗传编程」三个机制说清，并用具体数值支撑。常见失分：只写「早期很重要」而无机制；把 DOHaD 与生命历程观混为一谈（前者是机制学说，后者是观察框架）。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第07章 儿童少年健康状况，P54–P68、P84（思考题）</span></div>
+</article>
+</section>
+<section class="cat" id="cat-c8">
+  <header class="cat-head">
+    <div><p class="cat-en">Mental Health</p><h2>第8章 儿童少年心理卫生问题</h2></div>
+    <p class="cat-desc">共 13 条主观题：名解 7 · 简答 5 · 论述 1。</p>
+  </header>
+  
+  <article class="qcard" id="c8-01" data-cat="c8" data-freq="4" data-type="名解" data-text="心理卫生问题（mental health problem）">
+  <header class="qhead">
+    <span class="qid">C8-01</span>
+    <h3>心理卫生问题（mental health problem）</h3>
+    <span class="qtype">名解</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li><b>完整版</b>：指正常心理活动中的局部异常状态，不存在心理状态的病理性变化，具有偶发性和暂时性特点，若这种状况持续加重则可发展为心理障碍。它常与一定的情境相联系、由一定情境诱发，脱离该情境个体的心理活动则完全正常。与心理障碍的区别在于严重程度与持续时间未超过相应年龄的允许范围、无病理性改变。</li><li><b>简化版</b>：正常心理活动的局部异常，无病理性变化、偶发暂时、与情境相关，脱离情境即正常；持续加重可发展为心理障碍。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第08章 儿童少年心理卫生问题（卢环宇），P8</span></div>
+</article>
+  <article class="qcard" id="c8-02" data-cat="c8" data-freq="4" data-type="名解" data-text="心理障碍（mental disorder）">
+  <header class="qhead">
+    <span class="qid">C8-02</span>
+    <h3>心理障碍（mental disorder）</h3>
+    <span class="qtype">名解</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li><b>完整版</b>：指心理卫生问题的严重程度、持续时间超过相应年龄的允许范围。判定线索有三：①个体自身忍受不同程度的痛苦体验（恐惧、焦虑、悲伤）；②个体在躯体、情感、认知上受到功能损害，通过情绪和行为表现出来；③上述困难若得不到及时疏解和治疗会进一步加重，导致身心痛苦、伤残、死亡。</li><li><b>简化版</b>：心理卫生问题在严重程度与持续时间上超过相应年龄允许范围，伴痛苦体验与功能损害，未及时治疗可致伤残甚至死亡。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第08章 儿童少年心理卫生问题（卢环宇），P9</span></div>
+</article>
+  <article class="qcard" id="c8-03" data-cat="c8" data-freq="4" data-type="名解" data-text="心理健康（mental health）">
+  <header class="qhead">
+    <span class="qid">C8-03</span>
+    <h3>心理健康（mental health）</h3>
+    <span class="qtype">名解</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li><b>完整版</b>：指情感上、心理上和社会适应上的良好状态，是一个人整体健康的组成部分，是健康生活的基础。对儿童青少年而言，其判定标准包括智力发育正常、情绪稳定且反应适度、心理行为特点与年龄相符、人际关系的心理适应、个性稳定和健全五条。心理健康不等于没有心理问题，而是能保持良好适应与潜能发挥的状态。</li><li><b>简化版</b>：情感、心理与社会适应上的良好状态，是整体健康的组成部分与健康生活的基础；儿少以五条标准判定。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·儿童少年卫生学（2026 秋）·第08章，P7、P10</span></div>
+</article>
+  <article class="qcard" id="c8-04" data-cat="c8" data-freq="4" data-type="简答" data-text="简述儿童少年常见心理问题的分类及各类代表性问题。">
+  <header class="qhead">
+    <span class="qid">C8-04</span>
+    <h3>简述儿童少年常见心理问题的分类及各类代表性问题。</h3>
+    <span class="qtype">简答</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li>发育性问题：智力障碍（智力与适应功能两方面缺陷）、发育障碍（孤独症谱系障碍，以社交沟通障碍和重复刻板行为为特征）。</li><li>行为问题：对立违抗障碍与品行障碍（多见于男童，攻击、暴力斗殴、偷窃）、注意缺陷多动障碍（注意不集中、活动过度、情绪冲动、学习困难）。</li><li>身心相关问题：身心疾病（神经性厌食、神经性呕吐）、忽视与虐待。</li><li>情绪问题：情绪障碍（患病率约 10%），以焦虑障碍（无明显客观原因的不安恐惧伴自主神经异常）和抑郁障碍（不愉快弥散性心境，4～18 岁患病率 2%～8%）最常见。</li><li>转归：任一维度出现问题并通过情绪行为表现、未及时疏解，可发展为心理障碍。</li><li><b>答题提示</b>：按「发育—行为—身心—情绪」四类作答，每类举 1～2 个代表问题。常见失分：把 ASD 归入情绪问题（应为发育性障碍）；漏掉「身心相关」这一类。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·儿童少年卫生学（2026 秋）·第08章，P28–P49</span></div>
+</article>
+  <article class="qcard" id="c8-05" data-cat="c8" data-freq="4" data-type="论述" data-text="论述学校心理卫生工作的三级预防体系，并结合学校实际说明如何落实。">
+  <header class="qhead">
+    <span class="qid">C8-05</span>
+    <h3>论述学校心理卫生工作的三级预防体系，并结合学校实际说明如何落实。</h3>
+    <span class="qtype">论述</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li>理论基础：儿少心理卫生问题具有普遍性（约 17%～20%）、累积性（约 20% 持续至成年）、可逆性（早期干预有效），故学校是最具成本效益的干预场所，是主阵地。</li><li>一级预防（病因预防）：根本消除产生心理卫生问题的原因、提高人群心理素质；措施含社会宣传教育、优生优育、学校健康教育。落实：开设心理健康课程、营造支持性校园氛围、开展家长学校、减少校园欺凌与过度竞争。</li><li>二级预防（三早预防）：早期发现、早期干预，把问题消灭在萌芽期；措施含心理健康教育、心理咨询与评估、行为矫正指导、筛查建档。落实：新生心理测评建档、班主任识别培训、心理咨询室常态开放、对学业衔接阶段重点监测。</li><li>三级预防（临床预防）：治疗心理障碍、减轻伤害、促进身心健康；措施含药物治疗、心理治疗、转介专业机构与康复。落实：与精神卫生机构建立转介绿色通道、复学支持与随访、危机干预预案。</li><li>工作目标与任务：六目标（认识自己、适应环境、解决问题、消除不适症状、自主选择、了解生活意义）；四任务（心理健康教育、学习生活指导、心理咨询评估、行为矫正指导）。</li><li>保障条件：师资培训、课时保障、家校医社联动、隐私保护与伦理规范（保密、限时、自愿、情感自限、延期决定、遵守伦理）。</li><li><b>案例</b>：例如某中学在新生入学时用 ASQ 与 Conners 量表筛查建档（二级预防），发现一名学生持续注意力不集中、成绩骤降，经评估为 ADHD，学校为其调整座位与作业量、开展行为矫正指导，并转介专科医院规范治疗（三级预防）；同时对全年级开设「学业衔接适应」课程、培训班主任识别早期信号（一级预防）——三级预防同时落地，才形成完整闭环。</li><li><b>答题提示</b>：答题必须写清三级各自的「目标—措施—学校落地做法」，并补目标与任务、保障条件。常见失分：把三级预防写成「治疗—康复—随访」（那是临床分期而非公共卫生分级）；只写理论不写学校场景。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·儿童少年卫生学（2026 秋）·第08章，P20–P22、P52–P69</span></div>
+</article>
+  <article class="qcard" id="c8-06" data-cat="c8" data-freq="4" data-type="简答" data-text="简述儿童青少年心理健康的五条标准。">
+  <header class="qhead">
+    <span class="qid">C8-06</span>
+    <h3>简述儿童青少年心理健康的五条标准。</h3>
+    <span class="qtype">简答</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li>智力发育正常：正常智力水平是心理健康的基础，是生活、学习的基本心理条件。</li><li>情绪稳定且反应适度：通常显示乐观、愉快、积极进取，是判定心理健康的核心。</li><li>心理行为特点与年龄相符：在心理发展各阶段表现出相应特征，如学龄期能集中注意力、青春期心理协调能力发展。</li><li>人际关系的心理适应：能与人和睦相处，悦纳自己、认同他人，与父母、老师、同学建立良好关系。</li><li>个性稳定和健全：健康的精神风貌，客观积极的自我意识，行为符合社会道德规范，能适度耐受压力应激。</li><li><b>答题提示</b>：按「智、情、龄、人、性」顺序作答，每条补一句解释。常见失分：把「智力超常」当作标准（应为智力发育正常）；只写名词不解释。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第08章 儿童少年心理卫生问题（卢环宇），P10–P15</span></div>
+</article>
+  <article class="qcard" id="c8-07" data-cat="c8" data-freq="4" data-type="简答" data-text="简述儿童少年心理卫生问题的影响因素（按三个层次）。">
+  <header class="qhead">
+    <span class="qid">C8-07</span>
+    <h3>简述儿童少年心理卫生问题的影响因素（按三个层次）。</h3>
+    <span class="qtype">简答</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li>个体因素：高危出生史、早产与低出生体重、营养不良、出生缺陷、遗传疾病、先天易感素质、发育迟缓、出生后疾病影响、慢性疾病、体弱儿童、「难养型」气质特征。</li><li>家庭因素：家境贫困、养育者更迭（如父母离异）、养育者心理异常、家庭成员重病症、虐待忽视和遗弃、单亲家庭、育儿环境恶劣、缺乏科学育儿知识或迷信、母子早期分离、领养和寄养、缺乏同胞竞争。</li><li>学校社会因素：教育和卫生条件差、贫困和贫民区成长、教育剥夺或不足、环境污染、都市化过快、竞争和学习压力、校园暴力与欺侮、社会不良风气、战争动乱灾害、种族与文化冲突、电视网络传媒影响、移民或迁徙（含流动人口）。</li><li>综合认识：个体易感性与环境风险叠加才最易发病；家庭是最近端的环境，学校是可干预的主阵地。</li><li><b>答题提示</b>：三层框架 + 每层 3～5 个代表因素 + 一句综合认识。常见失分：层次混淆（把「母子早期分离」归到学校社会）；只堆砌名词而无「叠加致病」的判断。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第08章 儿童少年心理卫生问题（卢环宇），P23–P26</span></div>
+</article>
+  <article class="qcard" id="c8-08" data-cat="c8" data-freq="4" data-type="名解" data-text="孤独症谱系障碍（ASD）">
+  <header class="qhead">
+    <span class="qid">C8-08</span>
+    <h3>孤独症谱系障碍（ASD）</h3>
+    <span class="qtype">名解</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li><b>完整版</b>：又称自闭症，是以社交沟通障碍和重复刻板行为为特征的神经发育障碍性疾病，终生伤残率甚高。临床表现包括语言障碍或落后、社交障碍、兴趣狭隘与刻板行为、智力发展不均衡、感官异常。全球发病率约万分之五，美国 2014 年为 1/68～1/59。干预原则为早期发现、早期干预，措施包括教育干预、药物治疗与膳食营养。</li><li><b>简化版</b>：又称自闭症，以社交沟通障碍和重复刻板行为为核心的神经发育障碍，终生伤残率高；表现含语言落后、社交障碍、刻板行为、智力不均衡、感官异常。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第08章 儿童少年心理卫生问题（卢环宇），P30–P32</span></div>
+</article>
+  <article class="qcard" id="c8-09" data-cat="c8" data-freq="4" data-type="名解" data-text="注意缺陷多动障碍（ADHD）">
+  <header class="qhead">
+    <span class="qid">C8-09</span>
+    <h3>注意缺陷多动障碍（ADHD）</h3>
+    <span class="qtype">名解</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li><b>完整版</b>：又称多动症，是以注意力不集中、活动过度、情绪冲动、学习困难为特征的综合征，男生显著高于女生，全球发病率 6%～9%，一半以上会发展为成人多动症。临床分注意力不集中型、冲动型和组合式三型。治疗包括心理治疗、药物治疗、行为管理和教育、针对父母的教育和训练；预防强调均衡饮食、体力活动、充足睡眠和限制电子设备使用时间。</li><li><b>简化版</b>：又称多动症，以注意不集中、活动过度、情绪冲动、学习困难为特征；全球发病率 6%～9%，半数以上延续至成年，分注意缺陷型/冲动型/组合式。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第08章 儿童少年心理卫生问题（卢环宇），P34–P36</span></div>
+</article>
+  <article class="qcard" id="c8-10" data-cat="c8" data-freq="4" data-type="名解" data-text="儿童少年情绪障碍">
+  <header class="qhead">
+    <span class="qid">C8-10</span>
+    <h3>儿童少年情绪障碍</h3>
+    <span class="qtype">名解</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li><b>完整版</b>：指以焦虑、恐怖、抑郁、强迫等症状为主要表现的一组疾病，患病率约 10%，其中以焦虑障碍、抑郁障碍最为常见。焦虑障碍表现为无明显客观原因的不安与恐惧，伴自主神经功能异常，可有行为（胆小退缩回避）、生理（食欲缺乏、失眠、腹痛）、认知（过分担心、注意力不集中）三方面表现。抑郁障碍是心境障碍的极端表现，呈不愉快、弥散性的心境感受，4～18 岁患病率 2%～8%，童年期男女相当、青春期后女性多于男性。</li><li><b>简化版</b>：以焦虑、恐怖、抑郁、强迫为主要表现的一组疾病，患病率约 10%，以焦虑与抑郁障碍最常见；抑郁 4～18 岁患病率 2%～8%，青春期后女性多见。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第08章 儿童少年心理卫生问题（卢环宇），P41–P46</span></div>
+</article>
+  <article class="qcard" id="c8-11" data-cat="c8" data-freq="4" data-type="简答" data-text="简述学校心理卫生工作的三级预防及其主要内容。">
+  <header class="qhead">
+    <span class="qid">C8-11</span>
+    <h3>简述学校心理卫生工作的三级预防及其主要内容。</h3>
+    <span class="qtype">简答</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li>一级预防（病因预防）：根本消除产生心理卫生问题的原因，提高人群心理素质，防病于未然；措施包括社会宣传教育、开展优生优育、学校健康教育。</li><li>二级预防（三早预防）：重点在早期发现、早期干预，将心理卫生问题消灭在萌芽时期；措施包括心理健康教育、心理咨询与评估、行为矫正指导、筛查建档。</li><li>三级预防（临床预防）：重点在于治疗各种心理障碍疾病，减轻疾病伤害，促进身心健康；措施包括药物治疗、心理治疗、转介专业机构与康复。</li><li>实施要点：学校是主阵地，三级预防需与家庭、医疗机构、社区联动；严重心理-行为障碍者应尽快转至专业机构治疗。</li><li><b>答题提示</b>：三层各写「目标 + 措施」，最后补一句「学校为主阵地、需多部门联动」。常见失分：把「心理健康教育」全部归到三级；漏掉「严重者转专业机构」这一转介环节。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第08章 儿童少年心理卫生问题（卢环宇），P52、P69</span></div>
+</article>
+  <article class="qcard" id="c8-12" data-cat="c8" data-freq="4" data-type="简答" data-text="简述学校心理卫生工作的主要目标与任务。">
+  <header class="qhead">
+    <span class="qid">C8-12</span>
+    <h3>简述学校心理卫生工作的主要目标与任务。</h3>
+    <span class="qtype">简答</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li>六个目标：帮助学生认识自己；同环境保持适应；帮助学生解决面临的问题；使学生控制和消除不适心理症状；帮助学生自己进行选择；鼓励学生寻求和了解生活的意义。</li><li>任务一——心理健康教育：学校健康教育的重要组成部分，采用授课与参与式教学，针对儿少发育特征、关注学习衔接阶段、拓展到家长及老师。</li><li>任务二——学习和生活指导：学习方面含入学适应、学习方法、考试焦虑辅导、学习疲劳预防；生活方面含情绪、社交、卫生、职业辅导。</li><li>任务三——心理咨询和评估：运用心理学方法提供心理援助，咨询前进行心理评估。</li><li>任务四——行为矫正指导：针对情绪问题、攻击行为、品行问题、适应困难，采用奖惩交替方式干预，严重者转专业机构。</li><li>分层内容：低年级小学养成良好习惯、中小学科学安排作息、高中生开展青春期生理卫生健康教育。</li><li><b>答题提示</b>：「六目标 + 四任务 + 分层内容」三段式作答。常见失分：把「心理评估」漏掉（只写咨询）；把分层内容顺序写反。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第08章 儿童少年心理卫生问题（卢环宇），P53–P63</span></div>
+</article>
+  <article class="qcard" id="c8-13" data-cat="c8" data-freq="4" data-type="名解" data-text="青春期心理咨询">
+  <header class="qhead">
+    <span class="qid">C8-13</span>
+    <h3>青春期心理咨询</h3>
+    <span class="qtype">名解</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li><b>完整版</b>：专指针对处于青春期及青年期年轻人（10～24 岁）的心理咨询，是早期发现心理问题的关键时期。其原则包括保密、限时、自愿、情感自限、延期决定、遵守伦理规范；程序为受理面谈（5～10 分钟进入正题）、建立信赖、心理支持、咨询结束。咨询对象首先是正遭遇学校适应困难的学生，其次为家长与教师。操作上应避免空泛议论、表扬和夸奖、过早解释、随意下结论，回避提敏感问题及对他人的辩护和责难。</li><li><b>简化版</b>：针对 10～24 岁人群的心理咨询，是早期发现心理问题的关键期；六原则为保密、限时、自愿、情感自限、延期决定、守伦理。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第08章 儿童少年心理卫生问题（卢环宇），P64–P68</span></div>
+</article>
+</section>
+<section class="cat" id="cat-c9">
+  <header class="cat-head">
+    <div><p class="cat-en">Risk Behaviors</p><h2>第9章 青少年健康危险行为</h2></div>
+    <p class="cat-desc">共 9 条主观题：名解 4 · 简答 4 · 论述 1。</p>
+  </header>
+  
+  <article class="qcard" id="c9-01" data-cat="c9" data-freq="4" data-type="简答" data-text="简述青少年健康危险行为的定义与分类。">
+  <header class="qhead">
+    <span class="qid">C9-01</span>
+    <h3>简述青少年健康危险行为的定义与分类。</h3>
+    <span class="qtype">简答</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li>定义：任何能给青少年健康、完好状态乃至成年期健康和生活质量造成直接或间接损害的行为。</li><li>第一类体力活动不足：缺乏体育锻炼、静态活动过多。</li><li>第二类意外伤害行为：交通伤害、溺水、跌落、烧伤、火灾、中毒、窒息等。</li><li>第三类故意伤害行为：虐待与忽视、家庭暴力、校园暴力、自杀、自伤。</li><li>第四类物质滥用行为：吸烟、酗酒、药物滥用。</li><li>第五类网络成瘾行为：网络游戏、手机成瘾。</li><li>第六类不安全性行为：过早性行为、无保护性行为。</li><li>第七类不良饮食生活习惯：暴饮暴食、偏食挑食、作息紊乱。</li><li>危害：伤害是儿童少年致伤、致死最主要的原因，也是第一位死因。</li><li><b>答题提示</b>：定义一句话 + 七类各举一例 + 一句危害总结。常见失分：七类漏项（最常漏「体力活动不足」与「不良饮食生活习惯」）；把「意外伤害」与「故意伤害」合成一类。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第09章 青少年健康危险行为（卢环宇），P4–P9</span></div>
+</article>
+  <article class="qcard" id="c9-02" data-cat="c9" data-freq="4" data-type="名解" data-text="意外伤害">
+  <header class="qhead">
+    <span class="qid">C9-02</span>
+    <h3>意外伤害</h3>
+    <span class="qtype">名解</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li><b>完整版</b>：又称非故意伤害，指由于意想不到的原因造成儿童少年发生暂时或永久性的损伤、死亡或残疾。意外伤害是中国儿童少年死亡的首位因素。儿童易发的原因包括年龄小（生理功能未成熟、应变与判断能力差）、身材矮（易被忽视、设施不适配）、意识弱（安全意识薄弱）。常见类型有车祸、溺水、跌落、烧伤、火灾、地震等，发生场所顺位为家庭内＞学校内＞上学途中＞运动场＞幼儿园。</li><li><b>简化版</b>：意想不到原因造成的暂时或永久性损伤、死亡或残疾，是儿童少年首位死因；易发因年龄小、身材矮、意识弱。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·儿童少年卫生学（2026 秋）·第09章，P11–P15</span></div>
+</article>
+  <article class="qcard" id="c9-03" data-cat="c9" data-freq="4" data-type="简答" data-text="简述意外伤害的综合预防措施。">
+  <header class="qhead">
+    <span class="qid">C9-03</span>
+    <h3>简述意外伤害的综合预防措施。</h3>
+    <span class="qtype">简答</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li>主动干预（教育）：开设安全教育课程，提高安全意识与自我防护技能，针对年龄小、意识弱的特点反复强化。</li><li>立法干预：完善交通、产品、场所安全法规并严格执法（如酒驾监测、禁酒令、儿童安全座椅强制使用）。</li><li>工程干预：环境改造与技术创新，如人行天桥、护栏、减速设施、疲劳监测与驾驶行为预警、车载 360° 激光雷达。</li><li>环境干预：校园周边交通组织、危险水源加装护栏与警示标记、家庭内消除烫伤与跌落隐患。</li><li>家庭层面：提高家长安全认知（未装安全座椅死亡率高 8 倍），加强监护，避免低龄儿童独处。</li><li>健康监测与急救：建立伤害登记上报制度，普及心肺复苏与溺水岸上救援技能。</li><li><b>答题提示</b>：按「教育—立法—工程—环境—家庭—急救」六条写，体现「多部门综合干预」。常见失分：只写「加强安全教育」单一手段；漏掉工程干预这一最有效的措施类别。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·儿童少年卫生学（2026 秋）·第09章，P24–P29、P37</span></div>
+</article>
+  <article class="qcard" id="c9-04" data-cat="c9" data-freq="4" data-type="名解" data-text="儿童虐待（child abuse）">
+  <header class="qhead">
+    <span class="qid">C9-04</span>
+    <h3>儿童虐待（child abuse）</h3>
+    <span class="qtype">名解</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li><b>完整版</b>：WHO 定义为对 18 岁以下个体进行身体虐待、情感虐待、性虐待、忽视、商业性或其他形式的剥夺，对儿童少年健康、生存、发育或自尊方面造成的实际的或潜在的伤害。分为躯体虐待（击打、鞭打、踢等）、性虐待（迫使参与不理解、无法同意的性活动）、情感/精神虐待（关小黑屋、责骂、恐吓、嘲笑、歧视、目睹暴力）、忽视（未提供物质、精神、医疗、教育需要）四类。发达国家中忽视是最普遍的形式，情感/精神虐待最易造成长期深远负性结果。</li><li><b>简化版</b>：WHO 指对 18 岁以下者的躯体、性、情感/精神虐待及忽视、剥削，造成实际或潜在伤害；分四类，忽视在发达国家最普遍。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第09章 青少年健康危险行为（卢环宇），P46–P51</span></div>
+</article>
+  <article class="qcard" id="c9-05" data-cat="c9" data-freq="4" data-type="名解" data-text="校园暴力">
+  <header class="qhead">
+    <span class="qid">C9-05</span>
+    <h3>校园暴力</h3>
+    <span class="qtype">名解</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li><b>完整版</b>：指包括发生在校园内、上下学途中、其他与学校活动相关的所有暴力行为。分为三种形式：躯体暴力（打、推、踢等可致疼痛伤害的攻击行为）、言语/情感暴力（威胁、恐吓、歧视性辱骂）、性暴力（性骚扰、性侵犯）。常见表现为学生间打架斗殴与言语辱骂、校外人员闯入寻事与收取保护费、师生间体罚与言语攻击。其危害包括身心伤害致残（常致 PTSD）、丧失安全感、恶劣社会影响。</li><li><b>简化版</b>：发生在校园内、上下学途中及与学校活动相关的暴力行为；分躯体、言语/情感、性暴力三形式，可致伤残与 PTSD。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·儿童少年卫生学（2026 秋）·第09章，P56–P58</span></div>
+</article>
+  <article class="qcard" id="c9-06" data-cat="c9" data-freq="4" data-type="简答" data-text="简述儿童虐待的分类及识别要点。">
+  <header class="qhead">
+    <span class="qid">C9-06</span>
+    <h3>简述儿童虐待的分类及识别要点。</h3>
+    <span class="qtype">简答</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li>躯体虐待：对儿童身体伤害的行为，如击打、鞭打、抽打、踢；识别要点为不明原因的瘀斑、伤痕呈器物形状、伤情与解释不符。</li><li>性虐待：迫使儿童接收或参与其不理解、无法同意、违法或触犯社会规范的性活动；识别要点为行为退化、恐惧特定人员、生殖器损伤或感染。</li><li>情感/精神虐待：关小黑屋、责骂、恐吓、嘲笑、歧视、让儿童目睹暴力；更易造成长期深远的负性结果。</li><li>忽视：不能对儿童物质、精神、医疗、教育等提供需要，含身体忽视、教育忽视、情感忽视；在发达国家是最普遍的形式。</li><li>共同识别原则：关注「伤害的持续性与情境不合理性」，同时评估家庭功能（父母文化程度、生活工作压力）与社会支持（法律政策）。</li><li><b>答题提示</b>：按四类各写「定义 + 识别线索」，最后补共同原则。常见失分：把「忽视」漏掉（恰是最普遍的一类）；混淆情感虐待与忽视（前者是「做了伤害的事」，后者是「该做而未做」）。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·儿童少年卫生学（2026 秋）·第09章，P46–P52</span></div>
+</article>
+  <article class="qcard" id="c9-07" data-cat="c9" data-freq="4" data-type="论述" data-text="论述青少年自杀的危险因素与三级预防策略。">
+  <header class="qhead">
+    <span class="qid">C9-07</span>
+    <h3>论述青少年自杀的危险因素与三级预防策略。</h3>
+    <span class="qtype">论述</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li>定义与流行：自杀是个体在意识清醒下自愿以伤害方式结束生命的行为，属故意伤害；是 15～34 岁青少年第 3 位死因，且有低龄化趋势；上海中小学生调查意念率 25%、计划率 5.85%、行动率 1.7%。</li><li>个人因素：遗传易感性（家族自杀史）；5-HT 水平较低者更易抑郁、冲动、酗酒、自杀与暴力；体质易感（生理未成熟、自我控制与情感调节差）；心理障碍（焦虑、抑郁、PTSD），严重抑郁者 10%～30% 会自杀。</li><li>家庭因素：家庭教育方式（粗暴、忽视、过度控制）、家庭环境氛围（冲突、缺乏支持）。</li><li>社会因素：校园环境（欺凌、排斥）、教育学业压力、就业工作压力；媒体渲染与模仿效应。</li><li>「扣扳机」模型：个人易感体质为「枪」，家庭与社会压力为「扣扳机」的力，三者叠加才致自杀，故干预需同时降低易感性与压力。</li><li>一级预防（宣传教育）：心理健康与生命教育、抗挫能力培养；WHO 将每年 9 月 10 日定为世界预防自杀日；规范媒体报导致力于减少模仿。</li><li>二级预防（筛查建档）：问卷筛查、风险评估、建立高危档案并随访；培训教师识别预警信号（言语透露想死、行为习惯突变、对环境突变穷于应付、心理行为异常）。</li><li>三级预防（治疗追踪）：药物治疗（提升突触间隙 5-HT）、心理治疗（认知行为治疗等）、危机干预与随访；限制高危环境中的自杀工具可及性。</li><li><b>案例</b>：例如一名高二学生长期被同学嘲笑、父母离异且常被责骂，近期在社交平台写下「活着没意义」，并把心爱的物品送人。这是典型的预警信号：家庭因素（情感忽视）+ 社会因素（校园欺凌、学业压力）+ 个人易感（既往抑郁）叠加。学校应立即启动二级预防（风险评估、通知家长、专人陪伴）、转介专业机构进行三级预防（药物与心理治疗），同时在班级层面开展反欺凌教育（一级预防）。</li><li><b>答题提示</b>：答题按「流行—三层次危险因素—扣扳机模型—三级预防」四段，预警信号要具体。常见失分：只写「多关心孩子」而无分层；把三级预防的顺序写反（一级是宣传教育而非治疗）。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·儿童少年卫生学（2026 秋）·第09章，P64–P81</span></div>
+</article>
+  <article class="qcard" id="c9-08" data-cat="c9" data-freq="4" data-type="名解" data-text="自杀（suicide）">
+  <header class="qhead">
+    <span class="qid">C9-08</span>
+    <h3>自杀（suicide）</h3>
+    <span class="qtype">名解</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li><b>完整版</b>：指个体在意识清醒情况下自愿（而非被迫）以伤害方式结束自己生命的行为，属于故意伤害。分为自杀意念（有结束生命的想法但未付诸行动）、自杀未遂（采取行动但因方式不当或中途被救活而未成功）、自杀死亡（有意图并采取行动而最终导致死亡）三个阶段。自杀行为是 15～34 岁青少年的第 3 位死因，且有持续低龄化趋势；5-HT 水平降低、家族自杀史、家庭教养方式与学业就业压力是重要影响因素。</li><li><b>简化版</b>：意识清醒下自愿以伤害方式结束生命，属故意伤害；分意念、未遂、死亡三阶段，是 15～34 岁第 3 位死因，与 5-HT 降低相关。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第09章 青少年健康危险行为（卢环宇），P64–P65</span></div>
+</article>
+  <article class="qcard" id="c9-09" data-cat="c9" data-freq="4" data-type="简答" data-text="简述青少年自杀的三级预防措施。">
+  <header class="qhead">
+    <span class="qid">C9-09</span>
+    <h3>简述青少年自杀的三级预防措施。</h3>
+    <span class="qtype">简答</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li>一级预防（病因预防、宣传教育）：开展心理健康与生命教育，减少危险因素暴露；WHO 将每年 9 月 10 日定为世界预防自杀日，动员全社会关注。</li><li>二级预防（「三早」预防、筛查建档）：通过调查问卷、基因筛查、心理咨询识别高危个体，建立档案并定期随访，做到早发现、早干预。</li><li>三级预防（临床预防、治疗追踪）：对自杀未遂者进行药物治疗与心理治疗，处理 underlying 精神障碍（尤其抑郁症），持续追踪随访、防止再次自杀。</li><li>综合措施：限制高危环境中的自杀工具可及性、加强家庭与学校支持、对媒体渲染进行规范报道。</li><li><b>答题提示</b>：三级各写「名称 + 手段」，三级预防的重点分别是宣传教育、筛查建档、治疗追踪。常见失分：把二级预防写成「药物治疗」；漏掉「限制工具可及性」这一被证实有效的措施。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第09章 青少年健康危险行为（卢环宇），P77–P81</span></div>
+</article>
+</section>
+<section class="cat" id="cat-c10">
+  <header class="cat-head">
+    <div><p class="cat-en">School Health Service</p><h2>第10章 教学卫生和学校卫生服务</h2></div>
+    <p class="cat-desc">共 11 条主观题：名解 5 · 简答 5 · 论述 1。</p>
+  </header>
+  
+  <article class="qcard" id="c10-01" data-cat="c10" data-freq="4" data-type="名解" data-text="优势法则">
+  <header class="qhead">
+    <span class="qid">C10-01</span>
+    <h3>优势法则</h3>
+    <span class="qtype">名解</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li><b>完整版</b>：大脑皮质功能特性之一。指几个神经元群形成一个同步的兴奋优势（优势兴奋灶），其兴奋性最高、条件反射最易形成、学习能力与效率最高，同时对其他部位产生抑制作用。优势兴奋灶由最强、最重要、最符合自己目的和愿望的刺激形成，受生物适应性与生活目的影响。教学上应通过加强刺激、明确学习目的与重要性来激活优势兴奋灶。年龄越小，有意注意时间越短，优势兴奋灶越易消失。</li><li><b>简化版</b>：皮质中形成兴奋性最高的优势兴奋灶，学习效率最高并抑制其他部位；教学上应加强刺激、明确目的以激活优势兴奋灶。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第10章 教学过程卫生与学校卫生服务（周露霖），P20–P23</span></div>
+</article>
+  <article class="qcard" id="c10-02" data-cat="c10" data-freq="4" data-type="简答" data-text="简述大脑皮质的六个功能特性及其对应的教学卫生要求。">
+  <header class="qhead">
+    <span class="qid">C10-02</span>
+    <h3>简述大脑皮质的六个功能特性及其对应的教学卫生要求。</h3>
+    <span class="qtype">简答</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li>始动调节：工作开始时功能水平较低需逐步启动，故开始学习时难度强度不宜过大，可设早读预热。</li><li>优势法则：形成兴奋性最高的优势兴奋灶时学习效率最高，故应加强刺激、明确学习目的与重要性。</li><li>动力定型：一个刺激引起一系列规律反应，形成高效低耗模式，故应规律作息；但改造旧定型需时间。</li><li>镶嵌式活动：皮质不同区域兴奋与抑制交替镶嵌，故应脑力与体力交替、文理课程交叉。</li><li>保护性抑制：皮质细胞耗竭时出现内抑制，是自我保护机制，故应合理安排休息、劳逸结合。</li><li>终末激发：任务结束前出现一过性工作能力回升，故可安排课末小结、强化重点。</li><li><b>答题提示</b>：每条按「特性名称—机制一句话—教学安排」写，六条齐全。常见失分：只写特性名称不写教学安排（本题问的是「卫生要求」）；把终末激发与始动调节的曲线方向写反。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第10章 教学过程卫生与学校卫生服务（周露霖），P12–P40</span></div>
+</article>
+  <article class="qcard" id="c10-03" data-cat="c10" data-freq="4" data-type="名解" data-text="学习疲劳">
+  <header class="qhead">
+    <span class="qid">C10-03</span>
+    <h3>学习疲劳</h3>
+    <span class="qtype">名解</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li><b>完整版</b>：指由于脑力工作的强度、时间超负荷，导致皮质细胞功能消耗超过限度而产生的保护性抑制现象。它是客观生理现象，是学习生理负荷达临界限度的指标。表现为对刺激的反应量减少、错误反应增加、反应时延长；早期表现为坐立不安、小动作多、走神（兴奋泛化、内抑制障碍），显著疲劳表现为打呵欠、瞌睡（兴奋和内抑制均减弱）。需与主观的疲倦、病理性的过劳相区分。</li><li><b>简化版</b>：脑力工作超负荷致皮质细胞耗竭而产生的保护性抑制，属客观生理现象与负荷临界指标；早期兴奋泛化、显著期兴奋与内抑制均减弱。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第10章 教学过程卫生与学校卫生服务（周露霖），P43–P44</span></div>
+</article>
+  <article class="qcard" id="c10-04" data-cat="c10" data-freq="4" data-type="简答" data-text="比较学习疲劳、过劳与疲倦的区别与联系。">
+  <header class="qhead">
+    <span class="qid">C10-04</span>
+    <h3>比较学习疲劳、过劳与疲倦的区别与联系。</h3>
+    <span class="qtype">简答</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li>学习疲劳：脑力工作强度与时间超负荷导致皮质细胞功能消耗超过限度而产生的保护性抑制，是客观生理现象，为学习生理负荷达临界限度的指标。</li><li>过劳：长期过重的学习负荷引起的病理状况（慢性疲劳），较难恢复，可致成绩持续下降、抵抗力降低。</li><li>疲倦：与保护性抑制有关的的主观感觉，可受动机、兴趣影响，与疲劳程度不一定一致（「不知疲倦」不等于不疲劳）。</li><li>联系：三者是同一负荷过程的不同层面——疲劳是生理基础，疲倦是其主观反映，过劳是疲劳长期累积未恢复的病理结局。</li><li>卫生学意义：应以客观指标（工作速度与准确性）判断疲劳，不能仅凭主观诉说；出现早期疲劳即应休息，防止发展为过劳。</li><li><b>答题提示</b>：按「客观—病理—主观」三层定义 + 联系 + 卫生学意义作答。常见失分：把疲倦当作判断疲劳的唯一依据；漏掉「过劳较难恢复」这一关键限定。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第10章 教学过程卫生与学校卫生服务（周露霖），P42–P45</span></div>
+</article>
+  <article class="qcard" id="c10-05" data-cat="c10" data-freq="4" data-type="名解" data-text="动力定型">
+  <header class="qhead">
+    <span class="qid">C10-05</span>
+    <h3>动力定型</h3>
+    <span class="qtype">名解</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li><b>完整版</b>：大脑皮质功能特性之一。指一个刺激引起一系列规律反应、形成高效低耗行为模式的过程，是习惯的生理基础（如「定速巡航」「省油省力」）。其形成经历三个时相：第一时相兴奋过程扩散、出现多余行为；第二时相兴奋过程集中、经反复训练逐步精确；第三时相巩固完善自动化。年龄越小可塑性越大，越易建立新的动力定型，但改造旧定型需要时间。教学上应安排规律作息，同时注意动力定型是「双刃剑」。</li><li><b>简化版</b>：一个刺激引起一系列规律反应、形成高效低耗模式，是习惯的生理基础；经扩散→集中→自动化三时相，年龄越小可塑性越大。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·儿童少年卫生学（2026 秋）·第10章，P26–P29</span></div>
+</article>
+  <article class="qcard" id="c10-06" data-cat="c10" data-freq="4" data-type="简答" data-text="简述学习疲劳的主要评价方法及其适用条件。">
+  <header class="qhead">
+    <span class="qid">C10-06</span>
+    <h3>简述学习疲劳的主要评价方法及其适用条件。</h3>
+    <span class="qtype">简答</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li>体征与行为观察法：直接观察（按靶行为评分）、间接观察（疲倦问卷）、健康调查（因病缺课率、患病率）；简便但受主观影响，健康调查可区分疲劳与过劳但不可区分疲劳阶段。</li><li>教育心理学方法：测量短时记忆（20 字暴露 2 s、限时 60 s 默写），比较工作前后正确率；不可区分疲劳的不同阶段。</li><li>生理学方法：临界闪光融合频率（频率越低疲劳越重）、明视持久度（明视时间/注视总时间×100%，与疲劳成反比，以 80% 为界）；客观但受仪器与环境限制。</li><li>生理-教育心理结合法：剂量作业试验（安菲莫夫校字法、图形译码法）、语言强化运动反射法；可区分疲劳阶段、结果稳定。</li><li>选用原则：按研究目的与现实条件选择——研究视觉疲劳用生理学方法，课堂快速判断用观察法，研究不同疲劳阶段用结合法。</li><li><b>答题提示</b>：四类方法各写「做法—优缺点」，最后给选用原则。常见失分：说「观察法可区分疲劳阶段」（实际不可）；把明视持久度与疲劳写成正比。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·儿童少年卫生学（2026 秋）·第10章，P49–P63</span></div>
+</article>
+  <article class="qcard" id="c10-07" data-cat="c10" data-freq="4" data-type="论述" data-text="论述大脑皮质功能特性对教学过程卫生安排的指导意义。">
+  <header class="qhead">
+    <span class="qid">C10-07</span>
+    <h3>论述大脑皮质功能特性对教学过程卫生安排的指导意义。</h3>
+    <span class="qtype">论述</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li>始动调节：工作开始时功能水平低、需逐步启动，故开始学习时难度强度不宜过大，可设早读「预热」；也解释了「周一综合征」。</li><li>优势法则：形成优势兴奋灶时学习效率最高并抑制其他部位，故应明确学习目的、加强刺激、采用信息化与案例等多种手段；年龄越小有意注意越短（3～4 岁 7 分、7～8 岁 20 分、12～15 岁 30 分），课时须与之匹配。</li><li>动力定型：规律作息形成高效低耗模式，故应固定作息、培养习惯；但改造旧定型需时间，年龄越小可塑性越大。</li><li>镶嵌式活动：皮质各区兴奋抑制交替，故应脑力与体力交替、理论与实操交替、文理课程交叉，以延长有效学习时间。</li><li>保护性抑制：皮质耗竭时出现内抑制（自我保护），故应保证课间、午休与睡眠，避免「拖堂」「课间写作业」侵占恢复时间。</li><li>终末激发：任务结束前一过性回升，故可安排课末小结、把重点放在课末强化；但不能据此延长课时。</li><li>综合应用：作息制度（一日、学周、学期学年）与课程表编排（早读、难易搭配、学科交叉、体育锻炼）都是六特性的具体落地；其共同目标是避免疲劳与过劳、提高学习效率。</li><li><b>案例</b>：例如某校把数学、英语安排在上午 9:00—11:00（利用一日工作能力高峰），早读安排语文朗读（始动调节），第三节后安排体育（镶嵌式活动），下午安排美术与劳动（难度较低），课末 5 分钟做小结（终末激发），课间强制离开教室（保护性抑制恢复）。一学期后学生上午课堂专注度提高、期末成绩分布整体上移，而总课时并未增加——这正是「按皮质规律排课」的效益。</li><li><b>答题提示</b>：答题必须「六特性 × 教学安排」一一对应，最后用作息与课程表收束。常见失分：只写特性定义不写安排；把终末激发当作「可以无限延长学习」的依据（它是一过性的）。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·儿童少年卫生学（2026 秋）·第10章，P12–P40、P64–P76</span></div>
+</article>
+  <article class="qcard" id="c10-08" data-cat="c10" data-freq="4" data-type="名解" data-text="临界闪光融合频率（CFF）">
+  <header class="qhead">
+    <span class="qid">C10-08</span>
+    <h3>临界闪光融合频率（CFF）</h3>
+    <span class="qtype">名解</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li><b>完整版</b>：指从闪光感觉到融合感觉变化瞬间的闪烁频率，是评价学习疲劳的生理学方法之一。其原理是通过视觉状态判断个体是否疲劳：频率越低，中枢兴奋性越低，疲劳水平越高。该方法客观、可量化，但对仪器和测试环境要求较高，适用性受限。同属生理学方法的还有明视持久度（明视时间/注视总时间×100%，与疲劳成反比，以 80% 为界）。</li><li><b>简化版</b>：从闪光到融合感觉瞬间的闪烁频率；频率越低中枢兴奋性越低、疲劳越重。属生理学评价法，受仪器环境限制。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第10章 教学过程卫生与学校卫生服务（周露霖），P52–P55</span></div>
+</article>
+  <article class="qcard" id="c10-09" data-cat="c10" data-freq="4" data-type="简答" data-text="简述学周课程表编排的卫生学要求。">
+  <header class="qhead">
+    <span class="qid">C10-09</span>
+    <h3>简述学周课程表编排的卫生学要求。</h3>
+    <span class="qtype">简答</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li>设置早读：利用始动调节，先易后难完成「预热」。</li><li>课程难易搭配：最难学科（数学、英语、物理、化学）安排在上午脑力高峰期，容易学科（音乐、体育、劳动、美术）安排在下午或课末。</li><li>学科交叉：文理交叉、脑力与体力交替，利用镶嵌式活动延长有效学习时间。</li><li>保证体育锻炼：每天体育活动累计 1 小时，与脑力活动交替。</li><li>课间休息：不鼓励利用课间写作业，保证保护性抑制的恢复。</li><li>课末安排：可做小结（利用终末激发），不宜安排高强度背诵任务。</li><li><b>答题提示</b>：按「早读—难易—交叉—体育—课间—课末」六条作答，每条挂一个皮质特性依据。常见失分：只写「难易搭配」而说不出哪些学科属哪一层；忽略课间与课末这两个高频考点。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第10章 教学过程卫生与学校卫生服务（周露霖），P70–P76</span></div>
+</article>
+  <article class="qcard" id="c10-10" data-cat="c10" data-freq="4" data-type="简答" data-text="简述体育锻炼的卫生原则。">
+  <header class="qhead">
+    <span class="qid">C10-10</span>
+    <h3>简述体育锻炼的卫生原则。</h3>
+    <span class="qtype">简答</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li>循序渐进：运动量与难易程度逐步增加，避免突然加大负荷。</li><li>全面锻炼：使各器官、各部位均衡发展，避免单一化训练。</li><li>运动与休息交替：防止训练过度与运动损伤。</li><li>准备活动充分：使机体从安静状态平稳进入运动状态。</li><li>整理活动充分：防止重力性休克，促进代谢产物清除。</li><li>个体化与健康分组：按年龄阶段（平衡 6～8、柔韧 10～12、速度 14～16、力量 13～17 岁）、性别与健康状况分组施教。</li><li><b>答题提示</b>：按「循序渐进—全面—交替—准备—整理—分组」六条写，每条一句理由。常见失分：漏掉准备/整理活动；把「重力性休克」写成「低血糖」。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第10章 教学过程卫生与学校卫生服务（周露霖），P84–P88</span></div>
+</article>
+  <article class="qcard" id="c10-11" data-cat="c10" data-freq="4" data-type="名解" data-text="学校健康教育">
+  <header class="qhead">
+    <span class="qid">C10-11</span>
+    <h3>学校健康教育</h3>
+    <span class="qtype">名解</span>
+    <span class="freq hot" title="考频：高频">高频</span>
+  </header>
+  <ul class="ans"><li><b>完整版</b>：指以促进学生健康为核心的教育活动与过程，对象包括大中小学生和幼儿园学龄前儿童。其目标是树立健康意识、培养良好行为和生活方式、形成对公众健康的自觉性和责任感。基本内容按学段分层：普通高校分健康生活方式、疾病预防、心理健康、性与生殖健康、安全应急与避险五大领域；中小学分水平一至水平五（小学 1-2、3-4、5-6 年级，初中 7-9 年级，高中 10-12 年级）。专题教育包括预防 AIDS、预防毒品、预防烟草和学校性教育。</li><li><b>简化版</b>：以促进学生健康为核心的教育活动与过程，覆盖幼儿园至大学；高校五大领域、中小学五级水平，专题含防艾、防毒、控烟、性教育。</li></ul>
+  <div class="qfoot"><span class="src">2026 秋课件·第10章 教学过程卫生与学校卫生服务（周露霖），P91–P95</span></div>
+</article>
+</section>
+
+</div>
+<button class="to-top" type="button" aria-label="回到顶部"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 19V6M12 6l-6 6M12 6l6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<script>
+(function(){
+  var cards=[].slice.call(document.querySelectorAll('.qcard'));
+  /* 通俗解释折叠：class 控制，高度平滑过渡 */
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('.ex-btn'); if(!b) return;
+    var id=b.getAttribute('aria-controls'); var box=document.getElementById(id);
+    var open=b.getAttribute('aria-expanded')==='true';
+    b.setAttribute('aria-expanded',open?'false':'true');
+    b.querySelector('.bulb').textContent=open?'💡':'🔽';
+    if(box) box.classList.toggle('open',!open);
+    /* 展开后若内容超出视口，平滑滚到可见位置 */
+    if(!open && box){
+      setTimeout(function(){
+        var r=box.getBoundingClientRect();
+        if(r.bottom>window.innerHeight-24){
+          box.scrollIntoView({block:'nearest',behavior:'smooth'});
+        }
+      },380);
+    }
+  });
+
+  /* 滚动监听：高亮当前分类 + 侧栏跟随 + 阅读进度 */
+  var pbar=document.getElementById('pbar');
+  var cats=[].slice.call(document.querySelectorAll('.cat'));
+  var navLinks=[].slice.call(document.querySelectorAll('.nav-cat'));
+  var sbSide=document.querySelector('.sidebar');
+  var lastCat=null, sbHold=0, ticking=false;
+  if(sbSide){
+    ['wheel','touchstart','pointerdown'].forEach(function(ev){
+      sbSide.addEventListener(ev, function(){ sbHold=Date.now(); }, {passive:true});
+    });
+  }
+  function followCat(link){
+    if(!link || !sbSide) return;
+    if(document.body.classList.contains('side-collapsed')) return;
+    if(Date.now()-sbHold < 1600) return;
+    var lr=link.getBoundingClientRect(), sr=sbSide.getBoundingClientRect();
+    var pad=Math.min(90, sbSide.clientHeight*0.24);
+    if(lr.top < sr.top+pad || lr.bottom > sr.bottom-pad){
+      var target=sbSide.scrollTop + (lr.top-sr.top) - sbSide.clientHeight/2 + lr.height/2;
+      sbSide.scrollTo({top:Math.max(0,target), behavior:'smooth'});
+    }
+  }
+  function onScroll(){
+    if(ticking) return;
+    ticking=true;
+    requestAnimationFrame(function(){
+      var y=window.scrollY+150, cur=null;
+      cats.forEach(function(c){
+        if(c.style.display==='none') return;
+        if(c.offsetTop<=y) cur=c;
+      });
+      var activeLink=null;
+      navLinks.forEach(function(a){
+        var on=!!cur && a.getAttribute('href')==='#'+cur.id;
+        a.classList.toggle('active', on);
+        if(on) activeLink=a;
+      });
+      /* 内容到哪，侧栏跟到哪：仅在分类变化时跟随 */
+      if(cur && cur.id!==lastCat){
+        var isFirst = lastCat===null;
+        lastCat=cur.id;
+        if(!isFirst) followCat(activeLink);
+      }
+      if(pbar){
+        var h=document.documentElement.scrollHeight-window.innerHeight;
+        pbar.style.width=(h>0?Math.min(100,Math.max(0,window.scrollY/h*100)):0)+'%';
+      }
+      ticking=false;
+    });
+  }
+  window.addEventListener('scroll',onScroll,{passive:true});
+  window.addEventListener('resize',onScroll);
+  onScroll();
+
+  /* 侧栏折叠（记忆状态） */
+  var st=document.getElementById('sideToggle');
+  var collapsed=localStorage.getItem('medilearn.dati.side')==='0';
+  function applySide(){
+    document.body.classList.toggle('side-collapsed',collapsed);
+    st.setAttribute('aria-expanded',collapsed?'false':'true');
+    st.setAttribute('aria-label',collapsed?'展开侧栏':'收起侧栏');
+    st.title=collapsed?'展开侧栏':'收起侧栏';
+  }
+  st.addEventListener('click',function(){
+    collapsed=!collapsed;
+    localStorage.setItem('medilearn.dati.side',collapsed?'0':'1');
+    applySide();
+  });
+  applySide();
+
+  /* 侧栏内的收起按钮 + 浮动展开按钮 */
+  var sc=document.getElementById('sideCollapse');
+  var sr=document.getElementById('sideRestore');
+  function setSide(v){
+    collapsed=v;
+    localStorage.setItem('medilearn.dati.side',v?'0':'1');
+    /* 两段式：先让侧栏滑出/滑入（只动 transform），再切换列宽，避免逐帧重排 */
+    if(v){
+      document.body.classList.add('side-out');
+      clearTimeout(window.__sideT);
+      window.__sideT=setTimeout(function(){
+        applySide();
+        document.body.classList.remove('side-out');
+        placeFab();
+        setTimeout(placeFab,60);
+      },150);
+    }else{
+      document.body.classList.remove('side-collapsed');
+      document.body.classList.add('side-out');
+      requestAnimationFrame(function(){
+        requestAnimationFrame(function(){ document.body.classList.remove('side-out'); });
+      });
+    }
+    /* 一次性过渡：加类 → 动画结束移除，避免重复触发 */
+    document.body.classList.add('is-anim');
+    clearTimeout(window.__sideAnimT);
+    window.__sideAnimT=setTimeout(function(){ document.body.classList.remove('is-anim'); },320);
+    if(typeof placeFab==='function') setTimeout(placeFab,20);
+  }
+  if(sc) sc.addEventListener('click',function(){ setSide(true); });
+
+  /* 悬浮按钮跟随正文左边缘，永远落在内容外侧 */
+  var fabEl=document.getElementById('sideRestore');
+  var layEl=document.querySelector('.layout');
+  function placeFab(){
+    if(!fabEl||!layEl) return;
+    /* 用 .layout 的左边缘计算：它不受侧栏 transform / 收起动画影响 */
+    var left=Math.round(layEl.getBoundingClientRect().left)-44;
+    fabEl.style.left=Math.max(8,left)+'px';
+  }
+  window.addEventListener('resize',placeFab);
+  window.addEventListener('load',placeFab);
+  if(window.ResizeObserver&&layEl){
+    new ResizeObserver(placeFab).observe(layEl);
+  }
+  placeFab();
+  requestAnimationFrame(placeFab);
+  setTimeout(placeFab,320);
+  setTimeout(placeFab,800);
+
+  /* 滚过首屏后再显示悬浮按钮，避免压住 hero 标题 */
+  var lastScrolled=null;
+  function syncFab(){
+    var on=window.scrollY>160;
+    if(on!==lastScrolled){ document.body.classList.toggle('scrolled',on); lastScrolled=on; }
+  }
+  window.addEventListener('scroll',syncFab,{passive:true});
+  syncFab();
+  if(sr) sr.addEventListener('click',function(){ setSide(false); });
+
+  /* 全屏背诵：隐藏顶栏与目录，正文居中放大；Esc 退出 */
+  var fb=document.getElementById('focusBtn');
+  var fx=document.getElementById('focusExit');
+  function setFocus(on){
+    document.body.classList.toggle('focus-mode',on);
+    if(fb) fb.setAttribute('aria-pressed',on?'true':'false');
+    try{ document.documentElement.style.scrollBehavior='auto'; }catch(e){}
+  }
+  if(fb) fb.addEventListener('click',function(){
+    setFocus(!document.body.classList.contains('focus-mode'));
+    if(document.body.classList.contains('focus-mode')) window.scrollTo({top:0,behavior:'smooth'});
+  });
+  if(fx) fx.addEventListener('click',function(){ setFocus(false); });
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape' && document.body.classList.contains('focus-mode')) setFocus(false);
+    if(e.key==='f' && !e.metaKey && !e.ctrlKey && document.activeElement.tagName!=='INPUT') {
+      setFocus(!document.body.classList.contains('focus-mode'));
+    }
+  });
+
+  /* 搜索 */
+  var q=document.getElementById('sideQ');
+  if(q){
+    q.addEventListener('input',function(){
+      var v=q.value.trim().toLowerCase();
+      var shown=0;
+      cards.forEach(function(c){
+        var hit=!v||(c.dataset.text||'').toLowerCase().indexOf(v)>=0;
+        c.style.display=hit?'':'none';
+        if(hit) shown++;
+      });
+      document.querySelectorAll('.cat').forEach(function(sec){
+        var any=sec.querySelectorAll('.qcard:not([style*="display: none"])').length;
+        sec.style.display=any?'':'none';
+      });
+      var em=document.getElementById('searchHint');
+      if(em) em.textContent=v?('匹配 '+shown+' 条'):'';
+    });
+  }
+  /* 回到顶部 */
+  var t=document.querySelector('.to-top');
+  window.addEventListener('scroll',function(){
+    t.classList.toggle('show',window.scrollY>600);
+  },{passive:true});
+  t.addEventListener('click',function(){window.scrollTo({top:0,behavior:'smooth'});});
+})();
+</script>
+<script src="js/sidebar-toggle.js"></script>
 </body>
 </html>

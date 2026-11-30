@@ -356,10 +356,11 @@ async function apiRegister(request, env) {
       "UPDATE users SET pass_hash = ?, nickname = COALESCE(NULLIF(?, ''), nickname), updated_at = ? WHERE id = ?"
     ).bind(passHash, nickname, now, exist.id).run();
   } else {
+    const pid = await nextPublicId(env);
     await env.DB.prepare(
-      'INSERT INTO users (id, email, pass_hash, email_verified, nickname, created_at) VALUES (?, ?, ?, 0, ?, ?)'
+      'INSERT INTO users (id, email, pass_hash, email_verified, nickname, public_id, created_at) VALUES (?, ?, ?, 0, ?, ?, ?)'
     ).bind('u_' + randHex(12), email, passHash,
-      nickname || email.split('@')[0].slice(0, 20), now).run();
+      nickname || email.split('@')[0].slice(0, 20), pid, now).run();
   }
 
   const code = randCode();
@@ -812,6 +813,29 @@ async function apiActivity(request, env) {
 }
 
 /** 管理后台统计：仅限管理员邮箱 */
+
+/* 账户 ID：按注册时间顺序，从 100001 起顺序编号 */
+async function ensurePublicIds(env) {
+  const miss = await env.DB.prepare(
+    "SELECT COUNT(*) AS n FROM users WHERE public_id IS NULL OR public_id = ''"
+  ).first();
+  if (!miss || !miss.n) return 0;
+  const rows = await env.DB.prepare('SELECT id FROM users ORDER BY created_at ASC, id ASC').all();
+  const list = (rows && rows.results) || [];
+  const stmts = list.map((u, i) =>
+    env.DB.prepare('UPDATE users SET public_id = ? WHERE id = ?').bind(String(100001 + i), u.id));
+  if (stmts.length) await env.DB.batch(stmts);
+  return stmts.length;
+}
+
+async function nextPublicId(env) {
+  const r = await env.DB.prepare(
+    "SELECT MAX(CAST(public_id AS INTEGER)) AS m FROM users WHERE public_id IS NOT NULL AND public_id <> ''"
+  ).first();
+  const m = (r && r.m) || 100000;
+  return String(Math.max(100001, m + 1));
+}
+
 async function apiAdminStats(request, env) {
   const me = await currentUser(request, env);
   if (!me) return jsonRes({ ok: false, error: '未登录' }, 401, request, env);
@@ -822,6 +846,8 @@ async function apiAdminStats(request, env) {
     return jsonRes({ ok: false, error: '无权访问' }, 403, request, env);
   }
   if (!env.DB) return jsonRes({ ok: false, error: '服务未就绪' }, 503, request, env);
+
+  try { await ensurePublicIds(env); } catch (e) {}
 
   const now = Date.now();
   const DAY = 86400000;

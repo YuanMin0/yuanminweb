@@ -108,6 +108,40 @@
     });
   });
 
+
+    /* 侧栏章节补「知识点」子项：与器官速记页同款 */
+    (function () {
+      var links = document.querySelectorAll('.sidebar .nav-chapter[href^="#chapter-"]');
+      if (!links.length) return;
+      var st = document.createElement('style');
+      st.textContent = '.nav-sub{margin:2px 0 10px 20px;padding-left:11px;border-left:1px solid rgba(150,140,120,.28)}' +
+        '.nav-sub a{display:block;padding:2px 0;font-size:12.5px;line-height:1.55;color:#8C8579;text-decoration:none}' +
+        '.nav-sub a:hover{color:#3E5F7D}';
+      document.head.appendChild(st);
+
+      links.forEach(function (a) {
+        var sec = document.querySelector(a.getAttribute('href'));
+        if (!sec) return;
+        var hs = sec.querySelectorAll('.knowledge-block > h3, .kc-h');
+        if (!hs.length) return;
+        var box = document.createElement('div');
+        box.className = 'nav-sub';
+        [].slice.call(hs, 0, 12).forEach(function (h) {
+          var t = (h.textContent || '').trim();
+          if (!t) return;
+          var link = document.createElement('a');
+          link.href = 'javascript:void(0)';
+          link.textContent = t.length > 22 ? t.slice(0, 22) + '…' : t;
+          link.title = t;
+          link.addEventListener('click', function () {
+            h.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
+          box.appendChild(link);
+        });
+        if (box.children.length) a.parentNode.insertBefore(box, a.nextSibling);
+      });
+    })();
+
     /* 回到顶部：所有速记页统一，自带样式不依赖页面 CSS */
     (function () {
       if (document.getElementById('sbToTop')) return;

@@ -33,50 +33,66 @@
       'html.sb-collapsed .layout{--sbw:0px!important;gap:0!important}' +
       '.sidebar{transition:opacity .24s ease,transform .34s cubic-bezier(.4,0,.2,1);will-change:transform,opacity}' +
       'html.sb-collapsed .sidebar{opacity:0;transform:translateX(-16px);pointer-events:none;overflow:hidden}' +
-      '.dn-toggle{margin-left:6px;padding:5px 11px;border:1px solid rgba(0,0,0,.12);border-radius:999px;' +
-      'background:transparent;color:inherit;font:inherit;font-size:12.5px;cursor:pointer;line-height:1.5}' +
-      '.dn-toggle:hover{background:rgba(0,0,0,.05)}' +
-      '.dn-toggle[aria-expanded="false"]{background:var(--dn-on-bg,rgba(37,99,235,.12));' +
-      'color:var(--dn-accent,#1D4ED8);border-color:transparent;font-weight:700}' +
-      '#sbFloat{position:fixed;left:10px;bottom:18px;z-index:900;display:none;padding:8px 14px;' +
-      'border:1px solid rgba(120,110,90,.28);border-radius:999px;background:rgba(255,255,255,.94);' +
-      'color:#3E5F7D;font:700 13px system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(70,60,40,.16)}' +
-      '@media (max-width:900px){.dn-toggle,#sbFloat{display:none!important}}' +
-      '@media print{.dn-toggle,#sbFloat{display:none!important}}';
+      '#sbEdge{position:fixed;top:50%;left:0;transform:translateY(-50%);z-index:901;width:26px;height:56px;' +
+      'display:flex;align-items:center;justify-content:center;padding:0;border:1px solid rgba(120,110,90,.25);' +
+      'border-left:0;border-radius:0 10px 10px 0;background:rgba(255,255,255,.92);color:#3E5F7D;' +
+      'font:700 14px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(70,60,40,.14);' +
+      'transition:left .34s cubic-bezier(.4,0,.2,1),opacity .24s ease,background .18s ease}' +
+      '#sbEdge:hover{background:#5B84A8;color:#fff}' +
+      'html.sb-collapsed #sbEdge{opacity:.45}' +
+      'html.sb-collapsed #sbEdge:hover{opacity:1}' +
+      '@media (max-width:900px){#sbEdge{display:none!important}}' +
+      '@media print{#sbEdge{display:none!important}}';
     document.head.appendChild(css);
 
-    var nav = document.querySelector('.dn-nav');
-    var btn;
+    /* 侧栏右缘中部的收起把手 */
+    var btn = document.createElement('button');
+    btn.id = 'sbEdge';
+    btn.type = 'button';
+    btn.textContent = '‹';
+    document.body.appendChild(btn);
 
-    if (nav) {
-      btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'dn-toggle';
-      nav.appendChild(btn);
-    } else {
-      btn = document.createElement('button');
-      btn.id = 'sbFloat';
-      btn.type = 'button';
-      btn.textContent = '目录';
-      document.body.appendChild(btn);
-      btn.style.display = 'inline-block';
+    var collapsed0 = false;
+    try { collapsed0 = localStorage.getItem(KEY) === '1'; } catch (e) {}
+
+    function placeEdge() {
+      if (!btn) return;
+      var collapsed = document.documentElement.classList.contains('sb-collapsed');
+      if (collapsed) {
+        btn.style.left = '2px';
+        btn.style.top = Math.round(window.innerHeight / 2) + 'px';
+        return;
+      }
+      var r = sb.getBoundingClientRect();
+      /* 紧贴侧栏右缘，不留缝 */
+      btn.style.left = Math.max(0, Math.round(r.right) - 1) + 'px';
+      /* 贴在侧栏「可见部分」的垂直中点，且不高于侧栏顶部 */
+      var visTop = Math.max(r.top, 0);
+      var visH = Math.min(r.bottom, window.innerHeight) - visTop;
+      var top = visTop + Math.max(0, visH) / 2;
+      top = Math.max(visTop + 40, Math.min(top, window.innerHeight - 60));
+      btn.style.top = Math.round(top) + 'px';
     }
 
     var handle = document.querySelector('.side-handle');
 
     function apply(collapsed) {
       root.classList.toggle('sb-collapsed', collapsed);
-      if (btn.classList.contains('dn-toggle')) {
-        btn.textContent = collapsed ? '☰ 展开目录' : '☰ 收起目录';
-      } else {
-        btn.textContent = '☰ 展开目录';
-        btn.style.display = collapsed ? 'inline-block' : 'none';
-      }
-      btn.title = collapsed ? '展开侧边栏' : '收起侧边栏，正文占满全屏';
+      btn.textContent = collapsed ? '›' : '‹';
+      btn.title = collapsed ? '展开目录' : '收起目录';
       btn.setAttribute('aria-label', btn.title);
       btn.setAttribute('aria-expanded', String(!collapsed));
+      placeEdge();
       try { localStorage.setItem(KEY, collapsed ? '1' : '0'); } catch (e) {}
     }
+
+    window.addEventListener('resize', function () { setTimeout(placeEdge, 60); });
+    var __pt = false;
+    window.addEventListener('scroll', function () {
+      if (__pt) return; __pt = true;
+      requestAnimationFrame(function () { __pt = false; placeEdge(); });
+    }, { passive: true });
+    setTimeout(placeEdge, 120);
 
     var init = false;
     try { init = localStorage.getItem(KEY) === '1'; } catch (e) {}

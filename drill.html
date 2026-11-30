@@ -1095,6 +1095,14 @@ body.mode-pick .wrap{padding-bottom:40px}
       clearTimeout(window.__csKick);
       window.__csKick = setTimeout(function () { WB.cloudSync.kick(); }, 2500);
     }
+
+    /* 单选题答对后自动跳下一题（留 0.9 秒看判分反馈） */
+    if (q.type === 'single' && WB.isCorrect(q, my) && pool.length > 1) {
+      clearTimeout(window.__autoNext);
+      window.__autoNext = setTimeout(function () {
+        if (document.body.contains(stage) && !document.querySelector('.mask.on')) go(1);
+      }, 900);
+    }
   }
 
   function go(d) {
@@ -1104,8 +1112,8 @@ body.mode-pick .wrap{padding-bottom:40px}
     save(); render();
   }
 
-  document.getElementById('prevBtn').addEventListener('click', function () { go(-1); });
-  document.getElementById('nextBtn').addEventListener('click', function () { go(1); });
+  document.getElementById('prevBtn').addEventListener('click', function () { clearTimeout(window.__autoNext); go(-1); });
+  document.getElementById('nextBtn').addEventListener('click', function () { clearTimeout(window.__autoNext); go(1); });
 
   orderBtn.addEventListener('click', function () {
     st.order = st.order === 'rand' ? 'seq' : 'rand';

@@ -109,6 +109,53 @@
   });
 
 
+
+    /* 目录上移：宽屏下侧栏变成顶部横向章节条 */
+    (function () {
+      if (window.innerWidth < 901) return;
+      var sb = document.querySelector('.sidebar');
+      var lay = document.querySelector('.layout');
+      if (!sb || !lay) return;
+      document.body.classList.add('topnav');
+      var st = document.createElement('style');
+      st.textContent =
+        'body.topnav .layout{display:block!important;width:min(1180px,calc(100% - 40px))!important}' +
+        'body.topnav .sidebar{position:sticky!important;top:calc(var(--dn-h,52px) + 8px)!important;' +
+          'z-index:60;max-height:none!important;overflow:visible!important;display:flex!important;' +
+          'flex-wrap:wrap;gap:6px;padding:9px 10px!important;margin-bottom:18px;border-radius:12px}' +
+        'body.topnav .sidebar .sidebar-title,body.topnav .sidebar .nav-note,' +
+        'body.topnav .sidebar .nav-legend,body.topnav .sidebar .nav-sub,' +
+        'body.topnav .sidebar .side-head,body.topnav .sidebar .side-search,body.topnav .sidebar .nav-question-bank{display:none!important}' +
+        'body.topnav .nav-group{display:inline!important;margin:0!important}' +
+        'body.topnav .nav-chapter{display:inline-block!important;padding:6px 13px!important;' +
+          'font:600 13.5px/1.4 var(--font-heading,system-ui)!important;border:1px solid rgba(150,140,120,.3);' +
+          'border-radius:999px;text-decoration:none;color:var(--ink2,#5A5347)}' +
+        'body.topnav .nav-chapter:hover{background:#F3EEE1;color:#3E5F7D}' +
+        'body.topnav .nav-chapter.active{background:#3E5F7D;color:#fff;border-color:#3E5F7D}' +
+        'body.topnav .nav-qb{margin-left:auto;padding:6px 15px!important;background:#B01060;color:#fff!important;' +
+          'border-color:#B01060!important;font-weight:700}' +
+        'body.topnav .sbToTopWrap{display:none}';
+      document.head.appendChild(st);
+
+      /* 题库入口放到横向条最右（视觉上的“最下面”） */
+      if (!document.querySelector('.nav-qb')) {
+        var a = document.createElement('a');
+        a.className = 'nav-chapter nav-qb';
+        a.href = '#question-bank';
+        a.textContent = '题库 · 练习 →';
+        sb.appendChild(a);
+      }
+
+      /* 当前章节高亮 */
+      var links = [].slice.call(sb.querySelectorAll('.nav-chapter[href^="#chapter-"]'));
+      var secs = links.map(function (l) { return document.querySelector(l.getAttribute('href')); });
+      window.addEventListener('scroll', function () {
+        var y = window.scrollY + 180, cur = -1;
+        secs.forEach(function (s, i) { if (s && s.offsetTop <= y) cur = i; });
+        links.forEach(function (l, i) { l.classList.toggle('active', i === cur); });
+      }, { passive: true });
+    })();
+
     /* 侧栏章节补「知识点」子项：与器官速记页同款 */
     (function () {
       var links = document.querySelectorAll('.sidebar .nav-chapter[href^="#chapter-"]');

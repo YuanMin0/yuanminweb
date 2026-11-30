@@ -497,6 +497,14 @@
         s.src = B + 'js/cloud-sync.js';
         document.head.appendChild(s);
       })();
+
+      /* 内测成员每日欢迎页 */
+      (function () {
+        if (window.__betaWelcome) return;
+        var s = document.createElement('script');
+        s.src = B + 'js/beta-welcome.js';
+        document.head.appendChild(s);
+      })();
     }
     var ftr = document.querySelector('[data-ftr]');
     if (ftr) {

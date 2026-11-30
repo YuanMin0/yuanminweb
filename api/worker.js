@@ -1100,6 +1100,7 @@ async function apiBetaStatus(request, env) {
       used: used,
       remaining: Math.max(0, total - used),
       claimed: !!mine,
+      claimedAt: mine ? mine.at : null,
       entitled: !!ent,
       entitledAt: ent ? ent.created_at : null
     }, 200, request, env);

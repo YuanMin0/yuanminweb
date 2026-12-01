@@ -413,7 +413,15 @@ body.focus-mode .hero,
 body.focus-mode .to-top,
 body.focus-mode .side-restore,
 body.focus-mode .pbar{display:none!important}
-body.focus-mode .layout{display:block;width:100%;max-width:980px;margin:0 auto;padding:28px 20px 90px}
+/* 全屏背诵：正文吃满可视宽度，关闭按需渲染避免高度跳变 */
+body.focus-mode{background:#FBF7EE}
+body.focus-mode .layout{display:block;width:100%;max-width:min(1180px,calc(100% - 48px));
+  margin:0 auto;padding:34px 26px 120px}
+body.focus-mode .cat,body.focus-mode .qcard{content-visibility:visible}
+body.focus-mode .qcard{padding:22px 24px}
+body.focus-mode .cat-head{margin-top:14px}
+body.focus-mode .eb-grid{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+body.focus-mode .ans{font-size:1.06em;line-height:1.92}
 body.focus-mode .qcard{box-shadow:0 12px 34px -22px rgba(62,95,125,.5)}
 body.focus-mode .ans{font-size:1.06em}
 body.focus-mode .cat-head{margin-top:8px}

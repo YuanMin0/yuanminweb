@@ -1480,11 +1480,36 @@ main p, main li, main td, main th, main dd, main dt,
     var list=document.querySelector('[data-question-list="'+toolbar.dataset.questionScope+'"]');
     if(!list) return;
     var typeFilter='all', groupFilter='all';
+    /* 芯片上的数字随另一维筛选联动：选讲次时题型数变，选题型时讲次数变 */
+    if(!document.getElementById('filterCountCss')){
+      var st=document.createElement('style'); st.id='filterCountCss';
+      st.textContent='.filter-button.empty{opacity:.4;pointer-events:none}';
+      document.head.appendChild(st);
+    }
+    function setCount(btn,n){
+      var sp=btn.querySelector('span');
+      if(sp) sp.textContent=n;
+      btn.classList.toggle('empty', n===0 && !btn.classList.contains('active'));
+    }
     function apply(){
-      list.querySelectorAll('.qa-card').forEach(function(card){
-        var t=typeFilter==='all'||card.dataset.type===typeFilter;
-        var g=groupFilter==='all'||card.dataset.group===groupFilter;
-        card.hidden=!(t&&g);
+      var cards=[].slice.call(list.querySelectorAll('.qa-card'));
+      var passT=function(c){ return groupFilter==='all'||c.dataset.group===groupFilter; };
+      var passG=function(c){ return typeFilter==='all'||cardType(c)===typeFilter; };
+      function cardType(c){ return c.dataset.type; }
+      cards.forEach(function(c){ c.hidden=!(passT(c)&&passG(c)); });
+
+      var tc={}, tAll=0;
+      cards.forEach(function(c){ if(passT(c)){ tAll++; tc[c.dataset.type]=(tc[c.dataset.type]||0)+1; } });
+      toolbar.querySelectorAll('[data-filter-type]').forEach(function(b){
+        var k=b.dataset.filterType;
+        setCount(b, k==='all' ? tAll : (tc[k]||0));
+      });
+
+      var gc={}, gAll=0;
+      cards.forEach(function(c){ if(passG(c)){ gAll++; gc[c.dataset.group]=(gc[c.dataset.group]||0)+1; } });
+      toolbar.querySelectorAll('[data-filter-group]').forEach(function(b){
+        var k=b.dataset.filterGroup;
+        setCount(b, k==='all' ? gAll : (gc[k]||0));
       });
     }
     toolbar.querySelectorAll('[data-filter-type]').forEach(function(b){
@@ -1501,6 +1526,7 @@ main p, main li, main td, main th, main dd, main dt,
         apply();
       });
     });
+    apply();
   });
 })();
 </script>

@@ -48,6 +48,7 @@
       'border-left:1px solid rgba(120,110,90,.26)}' +
       'html.sb-collapsed #sbEdge:hover,body.side-collapsed #sbEdge:hover{opacity:1}' +
       '.side-handle,.side-collapse,.side-toggle,.side-fab{display:none!important}' +
+      'body.focus-mode #sbEdge{display:none!important}' +
       '@media print{#sbEdge{display:none!important}}';
     document.head.appendChild(css);
 
@@ -207,6 +208,7 @@
         '#sbToTop .ring-bg{stroke:rgba(255,255,255,.2)}' +
         '#sbToTop .ring-fg{stroke:#fff;stroke-linecap:round;stroke-dasharray:151;stroke-dashoffset:151}' +
         '#sbToTop .arrow{font:700 18px/1 var(--font-heading,system-ui)}' +
+        'body.focus-mode #sbToTop{display:none!important}' +
         '@media print{#sbToTop{display:none!important}}';
       document.head.appendChild(st);
 

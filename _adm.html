@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head><script>
+window.addEventListener('unhandledrejection', function(e){
+  document.title = 'REJ:' + String(e.reason && e.reason.stack || e.reason).slice(0,300);
+});
+window.onerror = function(m, src, l){
+  document.title = 'ERR:' + m + ' @' + String(src||'').split('/').pop() + ':' + l;
+};
+</script><script>
+(function(){
+  var now = Date.now(), series = [];
+  for (var i = 13; i >= 0; i--) {
+    var d = new Date(now - i*86400000).toISOString().slice(0,10);
+    series.push({d:d, reg: i>9?0:(i%3), act: i>9?0:(3+(i%4))});
+  }
+  var payload = {ok:true, now:now,
+    totals:{users:26,verified:24,banned:0,sessions:9,newToday:1,new7:6,new30:20,dau:3,wau:12,mau:20,synced:18},
+    series:series,
+    users:[{email:'1959940664@qq.com',nickname:'元泯',public_id:'superadmin',email_verified:1,created_at:now-30*86400000,last_day:'2026-12-01'}],
+    actByUser:[
+      {email:'1959940664@qq.com',nickname:'元泯',public_id:'superadmin',days:12,last:'2026-12-01'},
+      {email:'2779541855@qq.com',nickname:'77',public_id:'100026',days:5,last:'2026-12-01'},
+      {email:'2779513855@qq.com',nickname:'··',public_id:'100025',days:2,last:'2026-11-30'}],
+    qstats:[{uid:'organ3|organ3-c1-k1|0',sid:'organ3',n:14,w:6},
+            {uid:'organ3|organ3-c1-k1|4',sid:'organ3',n:10,w:6},
+            {uid:'organ3|organ3-c1-k2|1',sid:'organ3',n:8,w:1},
+            {uid:'internal-nursing|internal-nursing-c1-k1|0',sid:'internal-nursing',n:8,w:2}],
+    subjStats:[{sid:'organ3',n:120,w:40,u:5},{sid:'internal-nursing',n:60,w:12,u:3},{sid:'xssx',n:30,w:9,u:2}],
+    logins:[], syncByKey:[], syncCounts:[], admins:['1959940664@qq.com'], recent:[]};
+  window.fetch = function(u){
+    if (String(u).indexOf('audit-latest') > -1) {
+      return Promise.resolve({ok:true, status:200, json:function(){ return Promise.resolve({ts:'2026-12-01 20:00', checks:[{level:'ok',name:'重复题目',value:'0 组'},{level:'warn',name:'HTML 结构',value:'50 处空链接'}]}); }});
+    }
+    return Promise.resolve({ok:true, status:200, json:function(){ return Promise.resolve(payload); }});
+  };
+  document.addEventListener('DOMContentLoaded', function(){
+    setTimeout(function(){ var b=document.getElementById('refresh'); if(b) b.click(); }, 300);
+  });
+})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>管理后台 · MediLearn</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="仅管理员可见的使用统计。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f172a'/%3E%3Cpath d='M9 22V10h3v5h8v-5h3v12h-3v-4h-8v4z' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+<meta name="theme-color" content="#0f172a">
+
+
+<style>
+  .ad-wrap{max-width:1080px;margin:0 auto;padding:26px 20px 70px}
+  .ad-head{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:8px}
+  .ad-head h1{margin:0;font-size:24px;letter-spacing:.01em}
+  .ad-badge{padding:3px 10px;border-radius:999px;background:rgba(220,38,38,.10);color:#B91C1C;font:700 11.5px var(--font)}
+  .ad-sp{flex:1}
+  .ad-meta{color:var(--text-3);font-size:12.5px}
+  .ad-btn{padding:8px 14px;border-radius:10px;border:1px solid var(--border);background:var(--surface);
+    color:var(--text-1);font:600 13px var(--font);cursor:pointer}
+  .ad-btn:hover{border-color:var(--brand);color:var(--brand)}
+  .ad-btn[disabled]{opacity:.5;cursor:default}
+
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0 8px}
+  .kpi{padding:14px 16px;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+  .kpi b{display:block;font-size:26px;line-height:1.2;letter-spacing:-.01em}
+  .kpi span{display:block;margin-top:4px;color:var(--text-3);font-size:12.5px}
+  .kpi em{display:block;margin-top:6px;font-style:normal;font-size:11.5px;color:var(--text-3)}
+  .kpi.hi b{color:var(--brand)}
+  .kpi.warn b{color:#B45309}
+
+  .panel{margin-top:22px;padding:18px 18px 8px;border:1px solid var(--border);border-radius:16px;background:var(--surface)}
+  .panel h2{margin:0 0 4px;font-size:15px}
+  .panel .hint{margin:0 0 14px;color:var(--text-3);font-size:12px}
+
+  .chart{display:flex;align-items:flex-end;gap:6px;height:196px;padding:14px 4px 0;border-bottom:1px solid var(--border)}
+  .bar{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;min-width:0}
+  .bar i{display:block;width:60%;border-radius:3px 3px 0 0;background:var(--brand);opacity:.9}
+  .bar u{display:block;width:60%;border-radius:3px 3px 0 0;background:#F59E0B;opacity:.85}
+  .bar:hover i,.bar:hover u{opacity:1}
+  .axis{display:flex;gap:6px;margin-top:6px}
+  .axis span{flex:1;text-align:center;font-size:10px;color:var(--text-3);white-space:nowrap;overflow:hidden}
+  .legend{display:flex;gap:16px;font-size:12px;color:var(--text-3);margin:0 0 10px}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:0}
+  .legend .a{background:var(--brand)}.legend .b{background:#F59E0B}
+
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:8px 10px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}
+  th{color:var(--text-3);font-weight:600;font-size:12px}
+  td.mail{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
+  tr:last-child td{border-bottom:0}
+  .tag-ok{color:#15803D}.tag-no{color:#B45309}
+
+  .ad-search{width:100%;max-width:320px;height:36px;padding:0 12px;border-radius:9px;
+    border:1px solid var(--border);background:var(--surface-2);color:var(--text-1);
+    font:500 13px var(--font);outline:none}
+  .ad-search:focus{border-color:var(--brand);background:var(--surface)}
+  .gate{max-width:520px;margin:80px auto;padding:26px;border:1px solid var(--border);border-radius:16px;
+    background:var(--surface);text-align:center}
+  .gate b{display:block;font-size:18px;margin-bottom:8px}
+  .gate p{margin:0 0 16px;color:var(--text-3);font-size:13.5px;line-height:1.8}
+  .gate a{display:inline-block;padding:9px 18px;border-radius:10px;background:var(--brand);color:#fff;
+    text-decoration:none;font:700 13px var(--font)}
+  .hide{display:none!important}
+  @media (max-width:560px){ .ad-wrap{padding:18px 14px 60px} .kpi b{font-size:22px} }
+
+  /* 筛选 chips / 工具条 / 表格增强 */
+  .ad-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 2px}
+  .ad-chip{padding:6px 13px;border:1px solid var(--border);border-radius:999px;background:#fff;
+    color:var(--text-2);font:600 12.5px var(--font-head);cursor:pointer;transition:.16s}
+  .ad-chip:hover{border-color:var(--brand);color:var(--brand)}
+  .ad-chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+  .ad-chip b{font-weight:700;opacity:.8;margin-left:4px}
+  .ad-btn{padding:6px 14px;border:1px solid var(--border);border-radius:9px;background:#fff;
+    color:var(--text-2);font:600 12.5px var(--font-head);cursor:pointer}
+  .ad-btn:hover{border-color:var(--brand);color:var(--brand)}
+  #userTbl tbody tr{transition:background .14s}
+  #userTbl tbody tr:hover{background:#F7FAFF}
+  #userTbl th{position:sticky;top:0;background:#fff;z-index:1}
+  .pid{cursor:pointer;border-bottom:1px dashed transparent}
+  .pid:hover{border-bottom-color:var(--brand);color:var(--brand)}
+    .chart .bar b{display:block;margin-bottom:3px;font:600 10px/1 var(--font-head);color:var(--text-3)}
+
+  .badge-admin{display:inline-block;padding:1px 8px;border-radius:6px;background:#FFF3D6;color:#8A5A00;
+    font:700 11.5px var(--font-head);border:1px solid #E8CFA0}
+  .badge-user{color:var(--text-3);font-size:12px}
+  #userTbl tr.row-admin{background:#FFFBF0}
+</style>
+</head>
+<body>
+<header class="hdr" data-hdr></header>
+
+<div class="ad-wrap">
+  <div id="gate" class="gate hide"></div>
+
+  <div id="main" class="hide">
+    <div class="ad-head">
+      <h1>管理后台</h1>
+      <span class="ad-badge">仅管理员</span>
+      <span class="ad-sp"></span>
+      <span class="ad-meta" id="updated"></span>
+      <button class="ad-btn" id="refresh" type="button">刷新</button>
+    </div>
+
+    <div class="kpis" id="kpis"></div>
+
+    <div class="panel">
+      <h2>近 14 天：注册与活跃</h2>
+      <p class="hint">蓝柱 = 当日活跃人数（去重），橙柱 = 当日新注册。活跃自本功能上线起记录。</p>
+      <div class="legend"><span><i class="a"></i>活跃</span><span><i class="b"></i>注册</span></div>
+      <p id="chartSum" style="margin:6px 0 10px;color:var(--text-2);font-size:13px"></p>
+      <div class="chart" id="chart"></div>
+      <div class="axis" id="axis"></div>
+    </div>
+
+    <div class="panel" style="margin-top:18px">
+      <h2>日活量总览 <span class="hint" style="font-weight:400">近 14 天，按活跃天数从高到低</span></h2>
+      <div id="actKpi" style="display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px"></div>
+      <div style="overflow:auto;margin-top:8px;max-height:420px">
+        <table id="actTbl"><thead><tr>
+          <th style="width:44px">#</th><th>用户</th><th>账户 ID</th><th style="width:96px">活跃天数</th>
+          <th style="width:150px">分布</th><th>最后活跃</th>
+        </tr></thead><tbody></tbody></table>
+      </div>
+      <div class="ad-tools" style="margin-top:10px">
+        <button class="ad-btn" type="button" id="expAct">⇩ 导出日活 CSV</button>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-bottom:18px">
+      <h2 style="margin-bottom:12px">快捷入口</h2>
+      <div style="display:flex;flex-wrap:wrap;gap:10px">
+        <a class="ad-btn" href="bank.html" style="text-decoration:none">📚 题库总览</a>
+        <a class="ad-btn" href="subjects.html" style="text-decoration:none">🧭 科目管理</a>
+        <a class="ad-btn" href="materials.html" style="text-decoration:none">🗂 资料库</a>
+        <a class="ad-btn" href="drill.html" style="text-decoration:none">📈 刷题页</a>
+        <a class="ad-btn" href="https://dash.cloudflare.com" target="_blank" rel="noopener" style="text-decoration:none">☁ Cloudflare</a>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>全部用户 <span id="uCount" style="color:var(--text-3);font-weight:400;font-size:13px"></span></h2>
+      <p class="hint">按注册时间倒序，最多 500 条；「最后活跃」来自每日上报。</p>
+      <div class="ad-tools">
+        <button class="ad-chip on" type="button" data-st="all">全部 <b id="cAll">0</b></button>
+        <button class="ad-chip" type="button" data-st="ok">已验证 <b id="cOk">0</b></button>
+        <button class="ad-chip" type="button" data-st="no">未激活 <b id="cNo">0</b></button>
+        <button class="ad-btn" type="button" id="purgeBtn" title="删除 7 天前注册但未激活的账号">🧹 清理未激活</button>
+        <button class="ad-btn" type="button" id="csvBtn">⇩ 导出 CSV</button>
+      </div>
+      <input id="uq" class="ad-search" type="search" placeholder="筛选邮箱 / 昵称 / 账户 ID" autocomplete="off">
+      <div style="overflow:auto;margin-top:10px"><table id="userTbl"><thead><tr>
+        <th>邮箱</th><th>昵称</th><th>账户 ID</th><th>角色</th><th>状态</th><th>同步</th><th>注册时间</th><th>最后活跃</th>
+      </tr></thead><tbody></tbody></table></div>
+    </div>
+
+    <div class="panel" style="margin-top:18px">
+      <h2>同步总览 <span class="hint" style="font-weight:400" id="syncSum"></span></h2>
+      <div id="syncBars" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:10px"></div>
+    </div>
+
+    <div class="panel" style="margin-top:18px">
+      <h2>题目质量看板 <span class="hint" style="font-weight:400">按作答次数排序，错误率高的优先复核</span></h2>
+      <div style="overflow:auto;margin-top:8px;max-height:360px">
+        <table id="qTbl"><thead><tr><th style="width:44px">#</th><th>题目</th><th>科目</th><th style="width:64px">作答</th><th style="width:52px">错</th><th style="width:72px">错误率</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:18px">
+      <h2>科目作答排行 <span class="hint" style="font-weight:400">按答题量排序，含错误率</span></h2>
+      <div id="subjBars" style="margin-top:10px"></div>
+    </div>
+
+    <div class="panel" style="margin-top:18px">
+      <h2>登录历史 <span class="hint" style="font-weight:400">最近 60 次</span></h2>
+      <div id="loginList" style="max-height:280px;overflow:auto;margin-top:8px;font-size:13px;line-height:1.9"></div>
+    </div>
+
+
+    <div class="panel" style="margin-top:18px">
+      <h2>数据导出中心</h2>
+      <div class="ad-tools">
+        <button class="ad-btn" type="button" id="expUsers">⇩ 用户 CSV</button>
+        <button class="ad-btn" type="button" id="expQ">⇩ 题目质量 CSV</button>
+        <button class="ad-btn" type="button" id="expJson">⇩ 统计快照 JSON</button>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:18px">
+      <h2>内容健康检查</h2>
+      <p class="hint">最近一次全站审查结果（由本地脚本生成，随代码提交）。</p>
+      <div id="healthBox" style="margin-top:8px;font-size:13.5px;line-height:1.9"></div>
+    </div>
+
+    <div class="panel" style="margin-top:18px">
+      <h2>公告推送</h2>
+      <p class="hint">发布后首页顶部显示；留空并点「清除」可撤下。</p>
+      <textarea id="annBody" rows="3" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;font:14px/1.7 inherit;resize:vertical" placeholder="例如：12 月 3 日期末模拟卷上线"></textarea>
+      <div class="ad-tools"><button class="ad-btn" type="button" id="annSave">发布公告</button><button class="ad-btn" type="button" id="annClear">清除</button><span id="annTip" class="hint"></span></div>
+    </div>
+  </div>
+</div>
+
+
+<div id="uDrawer" style="position:fixed;inset:0;z-index:900;display:none">
+  <div id="uMask" style="position:absolute;inset:0;background:rgba(15,23,42,.35)"></div>
+  <aside id="uPanel" style="position:absolute;right:0;top:0;bottom:0;width:min(420px,92vw);background:#fff;
+    box-shadow:-20px 0 60px rgba(15,23,42,.18);padding:22px 22px 28px;overflow:auto">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <h2 style="margin:0;font-size:17px">用户详情</h2>
+      <button class="ad-btn" type="button" id="uClose">关闭</button>
+    </div>
+    <div id="uBody" style="font-size:14px;line-height:2"></div>
+    <div class="ad-tools" style="margin-top:18px">
+      <button class="ad-btn" type="button" id="uBan">封禁</button>
+      <button class="ad-btn" type="button" id="uUnban">解封</button>
+    </div>
+    <p class="hint" id="uTip" style="margin-top:10px"></p>
+  </aside>
+</div>
+
+<script src="js/core.js"></script>
+<script>
+(function () {
+  'use strict';
+  WB.mountChrome('');
+
+  var ADMIN = '1959940664@qq.com';
+  var gate = document.getElementById('gate');
+  var main = document.getElementById('main');
+
+  function showGate(title, desc, link) {
+    gate.className = 'gate';
+    gate.innerHTML = '<b>' + WB.esc(title) + '</b><p>' + desc + '</p>' +
+      (link ? '<a href="' + link.href + '">' + link.text + '</a>' : '');
+    main.className = 'hide';
+  }
+
+  function fmt(ts) {
+    if (!ts) return '—';
+    var d = new Date(ts);
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' +
+      p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  function num(n) { return (n || 0).toLocaleString('zh-CN'); }
+
+  function renderKPI(t) {
+    var items = [
+      { k: '总用户', v: t.users, s: '已验证 ' + t.verified, hi: true },
+      { k: '今日新增', v: t.newToday, s: '7 日 ' + t.new7 + ' · 30 日 ' + t.new30 },
+      { k: '今日活跃', v: t.dau, s: 'DAU', hi: true },
+      { k: '7 日活跃', v: t.wau, s: 'WAU' },
+      { k: '30 日活跃', v: t.mau, s: 'MAU' },
+      { k: '已同步用户', v: t.synced, s: '有学习记录' },
+      { k: '有效会话', v: t.sessions, s: '未过期登录' }
+    ];
+    document.getElementById('kpis').innerHTML = items.map(function (x) {
+      return '<div class="kpi' + (x.hi ? ' hi' : '') + '"><b>' + num(x.v) + '</b><span>' + x.k + '</span><em>' + x.s + '</em></div>';
+    }).join('');
+  }
+
+  function renderChart(series) {
+    var max = 1;
+    series.forEach(function (s) { max = Math.max(max, s.act, s.reg); });
+    var H = 132;
+    /* 平方根缩放：小数值也能看出差别，避免被单日高峰压平 */
+    var sc = function (v) { return v ? Math.max(6, Math.round(H * Math.sqrt(v / max))) : 0; };
+    document.getElementById('chart').innerHTML = series.map(function (s) {
+      var ha = sc(s.act), hr = sc(s.reg);
+      return '<div class="bar" title="' + s.d + '　活跃 ' + s.act + ' · 注册 ' + s.reg + '">' +
+        (s.act ? '<b>' + s.act + '</b>' : '') +
+        '<u style="height:' + hr + 'px"></u>' +
+        '<i style="height:' + ha + 'px"></i>' +
+      '</div>';
+    }).join('');
+    var sumReg = 0, sumAct = 0;
+    series.forEach(function (s) { sumReg += s.reg; sumAct += s.act; });
+    var sumEl = document.getElementById('chartSum');
+    if (sumEl) sumEl.textContent = '近 14 天：注册 ' + sumReg + ' 人 · 活跃 ' + sumAct + ' 人次';
+    document.getElementById('axis').innerHTML = series.map(function (s) {
+      return '<span>' + s.d.slice(5) + '</span>';
+    }).join('');
+  }
+
+  var ALL = [];
+  var ADMINS = [];
+  var LAST = {};
+  var SYNC = {};
+  function renderUsers(list) {
+    var tb = document.querySelector('#userTbl tbody');
+    document.getElementById('uCount').textContent = '共 ' + list.length + ' 位';
+    counts();
+    tb.innerHTML = list.length
+      ? list.map(function (u) {
+          var isAdmin = ADMINS.indexOf(String(u.email || '').toLowerCase()) > -1;
+          var sc = SYNC[String(u.email || '').toLowerCase()] || 0;
+          return '<tr' + (isAdmin ? ' class="row-admin"' : '') + '><td class="mail">' + WB.esc(u.email) + '</td>' +
+            '<td>' + WB.esc(u.nickname || '—') + '</td>' +
+            '<td class="mail"><span class="pid" data-copy="' + WB.esc(u.public_id || '') + '" title="点击复制">' + WB.esc(u.public_id || '—') + '</span></td>' +
+            '<td>' + (isAdmin ? '<span class="badge-admin">超级管理员</span>' : '<span class="badge-user">普通</span>') + '</td>' +
+            '<td class="' + (u.email_verified ? 'tag-ok' : 'tag-no') + '">' + (u.email_verified ? '已验证' : '未激活') + '</td>' +
+            '<td>' + (sc ? sc + ' 项' : '—') + '</td>' +
+            '<td>' + fmt(u.created_at) + '</td>' +
+            '<td>' + (u.last_day || '—') + '</td></tr>';
+        }).join('')
+      : '<tr><td colspan="6" style="color:var(--text-3)">暂无数据</td></tr>';
+  }
+
+  var ST = 'all';
+
+  function currentList() {
+    var q = (document.getElementById('uq').value || '').trim().toLowerCase();
+    return ALL.filter(function (u) {
+      if (ST === 'ok' && !u.email_verified) return false;
+      if (ST === 'no' && u.email_verified) return false;
+      if (!q) return true;
+      return String(u.email || '').toLowerCase().indexOf(q) > -1 ||
+        String(u.nickname || '').toLowerCase().indexOf(q) > -1 ||
+        String(u.public_id || '').toLowerCase().indexOf(q) > -1;
+    });
+  }
+
+
+  /* ---------- 题库懒加载：把题目 UID 还原成题干 ---------- */
+  var _subjLoad = {};
+
+  function subjOf(sid) {
+    try { return (window.WB && WB.getSubject) ? WB.getSubject(sid) : null; } catch (e) { return null; }
+  }
+
+  function ensureSubjects(sids, done) {
+    var need = [];
+    sids.forEach(function (sid) {
+      if (!sid || _subjLoad[sid]) return;
+      _subjLoad[sid] = 1;
+      if (subjOf(sid)) return;
+      need.push(sid);
+    });
+    if (!need.length) return done && done();
+    var left = need.length;
+    need.forEach(function (sid) {
+      var el = document.createElement('script');
+      el.src = 'data/' + sid + '.js';
+      el.onload = el.onerror = function () { if (--left === 0 && done) done(); };
+      document.head.appendChild(el);
+    });
+  }
+
+  function subjName(sid) {
+    var s = subjOf(sid);
+    return (s && s.name) || sid || '—';
+  }
+
+  function qStem(uid) {
+    var p = String(uid || '').split('|');
+    if (p.length < 3) return '';
+    var s = subjOf(p[0]);
+    if (!s || !s._kIndex) return '';
+    var k = s._kIndex[p[1]];
+    var q = k && (k.quiz || [])[+p[2]];
+    return q ? String(q.stem || '') : '';
+  }
+
+  /* ---------- 题目质量排行 ---------- */
+  function renderQ(qs) {
+    var qt = document.querySelector('#qTbl tbody');
+    if (!qt) return;
+    if (!qs.length) {
+      qt.innerHTML = '<tr><td colspan="6" class="hint">还没有足够的作答记录（每题至少 2 次）</td></tr>';
+      return;
+    }
+    qt.innerHTML = qs.map(function (q, i) {
+      var rate = q.n ? Math.round(q.w / q.n * 100) : 0;
+      var color = rate >= 60 ? '#C0392B' : (rate >= 35 ? '#D9A75E' : '#5B84A8');
+      var stem = qStem(q.uid);
+      var title = stem || q.uid;
+      var short = stem.length > 46 ? stem.slice(0, 46) + '…' : stem;
+      var rankColor = i < 3 ? '#B01060' : 'var(--text-3)';
+      return '<tr>' +
+        '<td style="color:' + rankColor + ';font-weight:700">' + (i + 1) + '</td>' +
+        '<td title="' + WB.esc(title) + '">' + (short ? WB.esc(short) : '<span class="hint">' + WB.esc(q.uid) + '</span>') + '</td>' +
+        '<td>' + WB.esc(subjName(q.sid)) + '</td>' +
+        '<td>' + q.n + '</td><td>' + q.w + '</td>' +
+        '<td style="color:' + color + ';font-weight:700">' + rate + '%</td></tr>';
+    }).join('');
+  }
+
+  /* ---------- 日活排行 ---------- */
+  function renderAct(j) {
+    var tb = document.querySelector('#actTbl tbody');
+    var kp = document.getElementById('actKpi');
+    if (!tb) return;
+    var rows = j.actByUser || [];
+    var t = j.totals || {};
+    var sum = 0;
+    rows.forEach(function (r) { sum += r.days || 0; });
+    var avg = rows.length ? (sum / rows.length).toFixed(1) : '0';
+
+    if (kp) {
+      var cell = function (label, val, sub) {
+        return '<div style="min-width:112px;padding:10px 14px;border:1px solid var(--border);border-radius:10px">' +
+          '<div style="font:700 12px var(--font-head);color:var(--text-3)">' + label + '</div>' +
+          '<div style="font:700 20px var(--font-head);margin-top:2px">' + val + '</div>' +
+          (sub ? '<div class="hint" style="font-size:11.5px">' + sub + '</div>' : '') + '</div>';
+      };
+      kp.innerHTML =
+        cell('今日活跃', (t.dau || 0) + ' 人', '去重') +
+        cell('近 7 天', (t.wau || 0) + ' 人', '去重') +
+        cell('近 30 天', (t.mau || 0) + ' 人', '去重') +
+        cell('人均活跃天数', avg + ' 天', rows.length + ' 人上榜');
+    }
+
+    if (!rows.length) {
+      tb.innerHTML = '<tr><td colspan="6" class="hint">近 14 天还没有活跃记录</td></tr>';
+      return;
+    }
+    var max = rows[0].days || 1;
+    tb.innerHTML = rows.map(function (r, i) {
+      var pct = Math.max(4, Math.round((r.days / max) * 100));
+      var rankColor = i < 3 ? '#B01060' : 'var(--text-3)';
+      return '<tr>' +
+        '<td style="color:' + rankColor + ';font-weight:700">' + (i + 1) + '</td>' +
+        '<td>' + WB.esc(r.nickname || r.email || '—') + '</td>' +
+        '<td class="mail">' + WB.esc(r.public_id || '—') + '</td>' +
+        '<td style="font-weight:700">' + r.days + '</td>' +
+        '<td><div style="height:8px;border-radius:5px;background:var(--surface-3)">' +
+          '<div style="height:8px;border-radius:5px;width:' + pct + '%;background:linear-gradient(90deg,#5B84A8,#3E5F7D)"></div></div></td>' +
+        '<td>' + WB.esc(r.last || '—') + '</td></tr>';
+    }).join('');
+  }
+
+  /* ---------- 科目作答排行 ---------- */
+  function renderSubj(j) {
+    var box = document.getElementById('subjBars');
+    if (!box) return;
+    var rows = j.subjStats || [];
+    if (!rows.length) { box.innerHTML = '<p class="hint">暂无作答数据</p>'; return; }
+    var max = rows[0].n || 1;
+    box.innerHTML = rows.map(function (r, i) {
+      var pct = Math.max(4, Math.round((r.n / max) * 100));
+      var rate = r.n ? Math.round(r.w / r.n * 100) : 0;
+      return '<div style="display:flex;align-items:center;gap:10px;padding:5px 0">' +
+        '<span style="width:20px;color:var(--text-3);font-size:12px">' + (i + 1) + '</span>' +
+        '<span style="width:150px;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + WB.esc(subjName(r.sid)) + '</span>' +
+        '<span style="flex:1;min-width:80px"><span style="display:block;height:8px;border-radius:5px;background:var(--surface-3)">' +
+          '<span style="display:block;height:8px;border-radius:5px;width:' + pct + '%;background:linear-gradient(90deg,#8FA96B,#5B84A8)"></span></span></span>' +
+        '<span style="width:64px;text-align:right;font-weight:700;font-size:13px">' + r.n + '</span>' +
+        '<span style="width:60px;text-align:right;font-size:12px;color:' + (rate >= 40 ? '#C0392B' : 'var(--text-3)') + '">' + rate + '%</span>' +
+        '</div>';
+    }).join('');
+  }
+
+  /* ---------- 同步总览 / 质量看板 / 登录历史 / 公告 ---------- */
+  function renderExtras(j) {
+    var sb = document.getElementById('syncBars');
+    var sum = document.getElementById('syncSum');
+    if (sb) {
+      var label = { progress: '学习进度', wrong: '错题本', fav: '收藏', log: '答题日志', days: '打卡', drill: '刷题进度' };
+      var arr = j.syncByKey || [];
+      sb.innerHTML = arr.length ? arr.map(function (r) {
+        return '<div style="min-width:104px;padding:10px 14px;border:1px solid var(--border);border-radius:10px">' +
+          '<div style="font:700 13px var(--font-head);color:var(--text-2)">' + (label[r.k] || r.k) + '</div>' +
+          '<div style="font:700 20px var(--font-head);margin-top:2px">' + r.n + '</div>' +
+          '<div class="hint" style="font-size:11.5px">' + r.u + ' 人</div></div>';
+      }).join('') : '<p class="hint">暂无同步数据</p>';
+      if (sum) sum.textContent = '共 ' + (j.syncUsers || 0) + ' 个账号在使用多设备同步';
+    }
+
+    var qs = j.qstats || [];
+    renderQ(qs);
+    ensureSubjects(qs.map(function (x) { return x.sid; }).filter(Boolean), function () { renderQ(qs); });
+    renderAct(j);
+    renderSubj(j);
+
+    var ll = document.getElementById('loginList');
+    if (ll) {
+      var ls = j.logins || [];
+      ll.innerHTML = ls.length ? ls.map(function (x) {
+        return '<div style="display:flex;gap:12px;border-bottom:1px dashed var(--border);padding:4px 0">' +
+          '<span style="min-width:170px;color:var(--text-2)">' + WB.esc(x.email) + '</span>' +
+          '<span style="min-width:150px;color:var(--text-3)">' + fmt(x.ts) + '</span>' +
+          '<span style="color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + WB.esc((x.ua || '').slice(0, 60)) + '</span></div>';
+      }).join('') : '<p class="hint">暂无登录记录</p>';
+    }
+  }
+
+
+  /* ---------- 用户抽屉 ---------- */
+  var CUR = null;
+  function openUser(u) {
+    CUR = u;
+    var isAdmin = ADMINS.indexOf(String(u.email || '').toLowerCase()) > -1;
+    var sc = SYNC[String(u.email || '').toLowerCase()] || 0;
+    var days = u.created_at ? Math.max(1, Math.round((Date.now() - u.created_at) / 86400000)) : 0;
+    document.getElementById('uBody').innerHTML =
+      '<div><b>邮箱</b>　' + WB.esc(u.email) + '</div>' +
+      '<div><b>昵称</b>　' + WB.esc(u.nickname || '—') + '</div>' +
+      '<div><b>账户 ID</b>　' + WB.esc(u.public_id || '—') + '</div>' +
+      '<div><b>角色</b>　' + (isAdmin ? '超级管理员' : '普通用户') + '</div>' +
+      '<div><b>状态</b>　' + (u.status === 1 ? '<span style="color:#C0392B">已封禁</span>' : (u.email_verified ? '已验证' : '待验证')) + '</div>' +
+      '<div><b>注册</b>　' + fmt(u.created_at) + '（第 ' + days + ' 天）</div>' +
+      '<div><b>最后活跃</b>　' + (u.last_day || '—') + '</div>' +
+      '<div><b>同步数据</b>　' + (sc ? sc + ' 项' : '未同步') + '</div>';
+    document.getElementById('uDrawer').style.display = 'block';
+    document.getElementById('uTip').textContent = '';
+  }
+  function closeUser() { document.getElementById('uDrawer').style.display = 'none'; }
+
+  function userAction(action) {
+    if (!CUR) return;
+    fetch('/api/admin/user', {
+      method: 'POST', credentials: 'include',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: CUR.email, action: action })
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      document.getElementById('uTip').textContent = j && j.ok ? (action === 'ban' ? '已封禁' : '已解封') : ((j && j.error) || '操作失败');
+      if (j && j.ok) { CUR.status = action === 'ban' ? 1 : 0; load(); }
+    });
+  }
+
+
+  /* ---------- 内容健康检查 ---------- */
+  function renderHealth() {
+    var box = document.getElementById('healthBox');
+    if (!box) return;
+    fetch('data/audit-latest.json', { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var map = { ok: ['#E8F5E9', '#2E7D32', '通过'], warn: ['#FFF6E5', '#8A5A00', '注意'], bad: ['#FDECEA', '#B3261E', '需处理'] };
+        box.innerHTML = '<div class="hint" style="margin-bottom:8px">最近检测：' + WB.esc(j.ts || '') + '</div>' +
+          (j.checks || []).map(function (c) {
+            var m = map[c.level] || map.warn;
+            return '<div style="display:flex;gap:12px;align-items:flex-start;padding:9px 12px;border-radius:9px;' +
+              'background:' + m[0] + ';margin-bottom:8px">' +
+              '<span style="flex:none;font:700 11.5px var(--font-head);color:' + m[1] + ';border:1px solid ' + m[1] + ';' +
+              'border-radius:5px;padding:1px 7px;margin-top:2px">' + m[2] + '</span>' +
+              '<span style="flex:1"><b>' + WB.esc(c.name) + '</b>　' + WB.esc(c.value) +
+              (c.note ? '<div class="hint" style="margin-top:2px">' + WB.esc(c.note) + '</div>' : '') +
+              '</span></div>';
+          }).join('');
+      })
+      .catch(function () { box.innerHTML = '<p class="hint">尚未生成检测结果，运行 _tools/gen_health.py</p>'; });
+  }
+
+  function bindExtras() {
+    var save = document.getElementById('annSave');
+    var clear = document.getElementById('annClear');
+    function post(body) {
+      return fetch('/api/announce', {
+        method: 'POST', credentials: 'include',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ body: body })
+      }).then(function (r) { return r.json(); });
+    }
+    if (save) save.addEventListener('click', function () {
+      var v = document.getElementById('annBody').value.trim();
+      post(v).then(function (j) {
+        document.getElementById('annTip').textContent = j && j.ok ? '已发布' : '发布失败';
+      });
+    });
+    if (clear) clear.addEventListener('click', function () {
+      document.getElementById('annBody').value = '';
+      post('').then(function (j) {
+        document.getElementById('annTip').textContent = j && j.ok ? '已清除' : '操作失败';
+      });
+    });
+    fetch('/api/announce', { credentials: 'include' }).then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j && j.body) document.getElementById('annBody').value = j.body;
+      }).catch(function () {});
+  }
+
+
+  function download(name, text, type) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: type || 'text/plain;charset=utf-8' }));
+    a.download = name; a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  }
+  function exportQ() {
+    var rows = [['题目UID', '科目', '作答次数', '错误次数', '错误率']];
+    (LAST.qstats || []).forEach(function (q) {
+      rows.push([q.uid, q.sid || '', q.n, q.w, (q.n ? Math.round(q.w / q.n * 100) : 0) + '%']);
+    });
+    download('medilearn-qstats.csv', '\ufeff' + rows.map(function (r) {
+      return r.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(',');
+    }).join('\r\n'), 'text/csv;charset=utf-8');
+  }
+  function exportJson() { download('medilearn-stats.json', JSON.stringify(LAST, null, 2), 'application/json'); }
+  function exportAct() {
+    var rows = [['排名', '用户', '账户ID', '活跃天数', '最后活跃']];
+    (LAST.actByUser || []).forEach(function (r, i) {
+      rows.push([i + 1, r.nickname || r.email || '', r.public_id || '', r.days, r.last || '']);
+    });
+    download('medilearn-dau.csv', '\ufeff' + rows.map(function (r) {
+      return r.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(',');
+    }).join('\r\n'), 'text/csv;charset=utf-8');
+  }
+
+  function applyFilter() { renderUsers(currentList()); }
+
+  function counts() {
+    var ok = 0;
+    ALL.forEach(function (u) { if (u.email_verified) ok++; });
+    var el = function (id, v) { var n = document.getElementById(id); if (n) n.textContent = v; };
+    el('cAll', ALL.length); el('cOk', ok); el('cNo', ALL.length - ok);
+  }
+
+  /* CSV 导出（当前筛选结果） */
+  function exportCsv() {
+    var rows = [['账户ID', '邮箱', '昵称', '状态', '注册时间', '最后活跃']];
+    currentList().forEach(function (u) {
+      rows.push([u.public_id || '', u.email || '', u.nickname || '',
+        u.email_verified ? '已验证' : '待验证', fmt(u.created_at), u.last_day || '']);
+    });
+    var csv = '\ufeff' + rows.map(function (r) {
+      return r.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(',');
+    }).join('\r\n');
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'medilearn-users-' + new Date().toISOString().slice(0, 10) + '.csv';
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  }
+
+  function load() {
+    var btn = document.getElementById('refresh');
+    btn.disabled = true;
+    fetch('/api/admin/stats', { credentials: 'include', cache: 'no-store' })
+      .then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }); })
+      .then(function (res) {
+        btn.disabled = false;
+        if (res.s === 401) return showGate('请先登录', '这个页面只对管理员开放。', { href: 'account.html', text: '去登录' });
+        if (res.s === 403) return showGate('无权访问', '当前账号不是管理员。', { href: 'index.html', text: '返回首页' });
+        if (!res.j.ok) return showGate('数据读取失败', WB.esc(res.j.error || '未知错误'), { href: 'index.html', text: '返回首页' });
+
+        main.className = '';
+        document.getElementById('updated').textContent = '更新于 ' + fmt(res.j.now);
+        renderKPI(res.j.totals);
+        LAST = res.j || {};
+        ADMINS = (res.j.admins || []).map(function (x) { return String(x).toLowerCase(); });
+        SYNC = {};
+        (res.j.syncCounts || []).forEach(function (r) { SYNC[String(r.email || '').toLowerCase()] = r.n; });
+        renderChart(res.j.series || []);
+        try { renderExtras(res.j); } catch (err) { showGate('渲染出错', String(err && err.stack || err).slice(0,500), { href:'index.html', text:'返回首页' }); return; }
+        ALL = res.j.users || [];
+        document.getElementById('uq').value = '';
+        renderUsers(ALL);
+      })
+      .catch(function (e) {
+        btn.disabled = false;
+        showGate('网络异常', 'ERR ' + String(e && (e.stack || e.message) || e).slice(0, 400), { href: 'index.html', text: '返回首页' });
+      });
+  }
+
+  document.getElementById('refresh').addEventListener('click', load);
+  document.getElementById('uq').addEventListener('input', applyFilter);
+
+  /* 状态筛选 */
+  document.querySelectorAll('.ad-chip').forEach(function (c) {
+    c.addEventListener('click', function () {
+      document.querySelectorAll('.ad-chip').forEach(function (x) { x.classList.remove('on'); });
+      c.classList.add('on');
+      ST = c.getAttribute('data-st') || 'all';
+      applyFilter();
+    });
+  });
+
+  /* 导出 CSV */
+  var csvBtn = document.getElementById('csvBtn');
+  if (csvBtn) csvBtn.addEventListener('click', exportCsv);
+
+  /* 点击账户 ID 复制 */
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest ? e.target.closest('.pid') : null;
+    if (!el) return;
+    var v = el.getAttribute('data-copy') || '';
+    if (!v) return;
+    if (navigator.clipboard) navigator.clipboard.writeText(v).then(function () {
+      if (WB.toast) WB.toast('已复制账户 ID ' + v);
+    });
+  });
+
+  fetch('/api/auth/me', { credentials: 'include', cache: 'no-store' })
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      var u = j && j.user;
+      if (!u) return showGate('请先登录', '这个页面只对管理员开放。', { href: 'account.html', text: '去登录' });
+      if (String(u.email || '').toLowerCase() !== ADMIN) {
+        return showGate('无权访问', '当前账号（' + WB.esc(u.email) + '）不是管理员。', { href: 'index.html', text: '返回首页' });
+      }
+      load();
+
+    var tb = document.querySelector('#userTbl tbody');
+    if (tb) tb.addEventListener('click', function (e) {
+      var tr = e.target.closest('tr');
+      if (!tr) return;
+      var mail = tr.querySelector('td');
+      if (!mail) return;
+      var email = mail.textContent.trim();
+      var u = ALL.filter(function (x) { return x.email === email; })[0];
+      if (u) openUser(u);
+    });
+    var c1 = document.getElementById('uClose'); if (c1) c1.addEventListener('click', closeUser);
+    var m1 = document.getElementById('uMask'); if (m1) m1.addEventListener('click', closeUser);
+    var b1 = document.getElementById('uBan'); if (b1) b1.addEventListener('click', function () { userAction('ban'); });
+    var b2 = document.getElementById('uUnban'); if (b2) b2.addEventListener('click', function () { userAction('unban'); });
+
+    var pg = document.getElementById('purgeBtn');
+    if (pg) pg.addEventListener('click', function () {
+      if (!confirm('删除 7 天前注册、且从未激活的账号？此操作不可恢复。')) return;
+      fetch('/api/admin/user', {
+        method: 'POST', credentials: 'include',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ action: 'purge' })
+      }).then(function (r) { return r.json(); }).then(function (j) {
+        if (WB.toast) WB.toast(j && j.ok ? ('已清理 ' + (j.purged || 0) + ' 个账号') : '清理失败');
+        load();
+      });
+    });
+
+    var ea = document.getElementById('expAct');
+    if (ea) ea.addEventListener('click', exportAct);
+
+    var eu = document.getElementById('expUsers'); if (eu) eu.addEventListener('click', exportCsv);
+    var eq = document.getElementById('expQ'); if (eq) eq.addEventListener('click', exportQ);
+    var ej = document.getElementById('expJson'); if (ej) ej.addEventListener('click', exportJson);
+  bindExtras();
+  renderHealth();
+    })
+    .catch(function (e) { showGate('调试', String(e && e.stack || e).slice(0,400), { href: 'index.html', text: '返回首页' }); });
+})();
+</script>
+<script src="data/changelog.js"></script>
+<script src="js/changelog.js"></script>
+</body>
+</html>

@@ -87,6 +87,13 @@
     font:700 11.5px var(--font-head);border:1px solid #E8CFA0}
   .badge-user{color:var(--text-3);font-size:12px}
   #userTbl tr.row-admin{background:#FFFBF0}
+
+  .cmt-row{padding:11px 12px;border:1px solid var(--border);border-radius:10px;margin-bottom:9px;background:var(--surface-2)}
+  .cmt-row-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
+  .cmt-body{margin-top:5px;font-size:13.5px;line-height:1.75;color:var(--text);white-space:pre-wrap;word-break:break-word}
+  .cmt-badge{padding:1px 7px;border-radius:6px;font:700 11px var(--font-head)}
+  .cmt-badge.feat{background:#FFF3D6;color:#8A5A00;border:1px solid #E8CFA0}
+  .cmt-badge.risk{background:#FDECEA;color:#B3261E;border:1px solid #F5C6C2}
 </style>
 </head>
 <body>
@@ -113,6 +120,20 @@
       <p id="chartSum" style="margin:6px 0 10px;color:var(--text-2);font-size:13px"></p>
       <div class="chart" id="chart"></div>
       <div class="axis" id="axis"></div>
+    </div>
+
+    <div class="panel" style="margin-top:18px">
+      <h2>日活量总览 <span class="hint" style="font-weight:400">近 14 天，按活跃天数从高到低</span></h2>
+      <div id="actKpi" style="display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px"></div>
+      <div style="overflow:auto;margin-top:8px;max-height:420px">
+        <table id="actTbl"><thead><tr>
+          <th style="width:44px">#</th><th>用户</th><th>账户 ID</th><th style="width:96px">活跃天数</th>
+          <th style="width:150px">分布</th><th>最后活跃</th>
+        </tr></thead><tbody></tbody></table>
+      </div>
+      <div class="ad-tools" style="margin-top:10px">
+        <button class="ad-btn" type="button" id="expAct">⇩ 导出日活 CSV</button>
+      </div>
     </div>
 
     <div class="panel" style="margin-bottom:18px">
@@ -150,8 +171,13 @@
     <div class="panel" style="margin-top:18px">
       <h2>题目质量看板 <span class="hint" style="font-weight:400">按作答次数排序，错误率高的优先复核</span></h2>
       <div style="overflow:auto;margin-top:8px;max-height:360px">
-        <table id="qTbl"><thead><tr><th>题目 UID</th><th>科目</th><th>作答</th><th>错</th><th>错误率</th></tr></thead><tbody></tbody></table>
+        <table id="qTbl"><thead><tr><th style="width:44px">#</th><th>题目</th><th>科目</th><th style="width:64px">作答</th><th style="width:52px">错</th><th style="width:72px">错误率</th></tr></thead><tbody></tbody></table>
       </div>
+    </div>
+
+    <div class="panel" style="margin-top:18px">
+      <h2>科目作答排行 <span class="hint" style="font-weight:400">按答题量排序，含错误率</span></h2>
+      <div id="subjBars" style="margin-top:10px"></div>
     </div>
 
     <div class="panel" style="margin-top:18px">
@@ -159,6 +185,17 @@
       <div id="loginList" style="max-height:280px;overflow:auto;margin-top:8px;font-size:13px;line-height:1.9"></div>
     </div>
 
+
+    <div class="panel" style="margin-top:18px">
+      <h2>评论审核 <span class="hint" style="font-weight:400" id="cmtSum"></span></h2>
+      <p class="hint">先发后审：低风险直接上线，命中敏感词 / 吐槽类 / 夜间时段才进这里。标「神评」会置顶显示。</p>
+      <div class="ad-tools" style="margin-bottom:6px">
+        <button class="ad-chip on" type="button" data-cs="pending">待审 <b id="csP">0</b></button>
+        <button class="ad-chip" type="button" data-cs="approved">已上线 <b id="csA">0</b></button>
+        <button class="ad-chip" type="button" data-cs="rejected">已驳回 <b id="csR">0</b></button>
+      </div>
+      <div id="cmtList" style="margin-top:6px;max-height:520px;overflow:auto"></div>
+    </div>
 
     <div class="panel" style="margin-top:18px">
       <h2>数据导出中心</h2>
@@ -305,6 +342,135 @@
   }
 
 
+  /* ---------- 题库懒加载：把题目 UID 还原成题干 ---------- */
+  var _subjLoad = {};
+
+  function subjOf(sid) {
+    try { return (window.WB && WB.getSubject) ? WB.getSubject(sid) : null; } catch (e) { return null; }
+  }
+
+  function ensureSubjects(sids, done) {
+    var need = [];
+    sids.forEach(function (sid) {
+      if (!sid || _subjLoad[sid]) return;
+      _subjLoad[sid] = 1;
+      if (subjOf(sid)) return;
+      need.push(sid);
+    });
+    if (!need.length) return done && done();
+    var left = need.length;
+    need.forEach(function (sid) {
+      var el = document.createElement('script');
+      el.src = 'data/' + sid + '.js';
+      el.onload = el.onerror = function () { if (--left === 0 && done) done(); };
+      document.head.appendChild(el);
+    });
+  }
+
+  function subjName(sid) {
+    var s = subjOf(sid);
+    return (s && s.name) || sid || '—';
+  }
+
+  function qStem(uid) {
+    var p = String(uid || '').split('|');
+    if (p.length < 3) return '';
+    var s = subjOf(p[0]);
+    if (!s || !s._kIndex) return '';
+    var k = s._kIndex[p[1]];
+    var q = k && (k.quiz || [])[+p[2]];
+    return q ? String(q.stem || '') : '';
+  }
+
+  /* ---------- 题目质量排行 ---------- */
+  function renderQ(qs) {
+    var qt = document.querySelector('#qTbl tbody');
+    if (!qt) return;
+    if (!qs.length) {
+      qt.innerHTML = '<tr><td colspan="6" class="hint">还没有足够的作答记录（每题至少 2 次）</td></tr>';
+      return;
+    }
+    qt.innerHTML = qs.map(function (q, i) {
+      var rate = q.n ? Math.round(q.w / q.n * 100) : 0;
+      var color = rate >= 60 ? '#C0392B' : (rate >= 35 ? '#D9A75E' : '#5B84A8');
+      var stem = qStem(q.uid);
+      var title = stem || q.uid;
+      var short = stem.length > 46 ? stem.slice(0, 46) + '…' : stem;
+      var rankColor = i < 3 ? '#B01060' : 'var(--text-3)';
+      return '<tr>' +
+        '<td style="color:' + rankColor + ';font-weight:700">' + (i + 1) + '</td>' +
+        '<td title="' + WB.esc(title) + '">' + (short ? WB.esc(short) : '<span class="hint">' + WB.esc(q.uid) + '</span>') + '</td>' +
+        '<td>' + WB.esc(subjName(q.sid)) + '</td>' +
+        '<td>' + q.n + '</td><td>' + q.w + '</td>' +
+        '<td style="color:' + color + ';font-weight:700">' + rate + '%</td></tr>';
+    }).join('');
+  }
+
+  /* ---------- 日活排行 ---------- */
+  function renderAct(j) {
+    var tb = document.querySelector('#actTbl tbody');
+    var kp = document.getElementById('actKpi');
+    if (!tb) return;
+    var rows = j.actByUser || [];
+    var t = j.totals || {};
+    var sum = 0;
+    rows.forEach(function (r) { sum += r.days || 0; });
+    var avg = rows.length ? (sum / rows.length).toFixed(1) : '0';
+
+    if (kp) {
+      var cell = function (label, val, sub) {
+        return '<div style="min-width:112px;padding:10px 14px;border:1px solid var(--border);border-radius:10px">' +
+          '<div style="font:700 12px var(--font-head);color:var(--text-3)">' + label + '</div>' +
+          '<div style="font:700 20px var(--font-head);margin-top:2px">' + val + '</div>' +
+          (sub ? '<div class="hint" style="font-size:11.5px">' + sub + '</div>' : '') + '</div>';
+      };
+      kp.innerHTML =
+        cell('今日活跃', (t.dau || 0) + ' 人', '去重') +
+        cell('近 7 天', (t.wau || 0) + ' 人', '去重') +
+        cell('近 30 天', (t.mau || 0) + ' 人', '去重') +
+        cell('人均活跃天数', avg + ' 天', rows.length + ' 人上榜');
+    }
+
+    if (!rows.length) {
+      tb.innerHTML = '<tr><td colspan="6" class="hint">近 14 天还没有活跃记录</td></tr>';
+      return;
+    }
+    var max = rows[0].days || 1;
+    tb.innerHTML = rows.map(function (r, i) {
+      var pct = Math.max(4, Math.round((r.days / max) * 100));
+      var rankColor = i < 3 ? '#B01060' : 'var(--text-3)';
+      return '<tr>' +
+        '<td style="color:' + rankColor + ';font-weight:700">' + (i + 1) + '</td>' +
+        '<td>' + WB.esc(r.nickname || r.email || '—') + '</td>' +
+        '<td class="mail">' + WB.esc(r.public_id || '—') + '</td>' +
+        '<td style="font-weight:700">' + r.days + '</td>' +
+        '<td><div style="height:8px;border-radius:5px;background:var(--surface-3)">' +
+          '<div style="height:8px;border-radius:5px;width:' + pct + '%;background:linear-gradient(90deg,#5B84A8,#3E5F7D)"></div></div></td>' +
+        '<td>' + WB.esc(r.last || '—') + '</td></tr>';
+    }).join('');
+  }
+
+  /* ---------- 科目作答排行 ---------- */
+  function renderSubj(j) {
+    var box = document.getElementById('subjBars');
+    if (!box) return;
+    var rows = j.subjStats || [];
+    if (!rows.length) { box.innerHTML = '<p class="hint">暂无作答数据</p>'; return; }
+    var max = rows[0].n || 1;
+    box.innerHTML = rows.map(function (r, i) {
+      var pct = Math.max(4, Math.round((r.n / max) * 100));
+      var rate = r.n ? Math.round(r.w / r.n * 100) : 0;
+      return '<div style="display:flex;align-items:center;gap:10px;padding:5px 0">' +
+        '<span style="width:20px;color:var(--text-3);font-size:12px">' + (i + 1) + '</span>' +
+        '<span style="width:150px;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + WB.esc(subjName(r.sid)) + '</span>' +
+        '<span style="flex:1;min-width:80px"><span style="display:block;height:8px;border-radius:5px;background:var(--surface-3)">' +
+          '<span style="display:block;height:8px;border-radius:5px;width:' + pct + '%;background:linear-gradient(90deg,#8FA96B,#5B84A8)"></span></span></span>' +
+        '<span style="width:64px;text-align:right;font-weight:700;font-size:13px">' + r.n + '</span>' +
+        '<span style="width:60px;text-align:right;font-size:12px;color:' + (rate >= 40 ? '#C0392B' : 'var(--text-3)') + '">' + rate + '%</span>' +
+        '</div>';
+    }).join('');
+  }
+
   /* ---------- 同步总览 / 质量看板 / 登录历史 / 公告 ---------- */
   function renderExtras(j) {
     var sb = document.getElementById('syncBars');
@@ -321,17 +487,11 @@
       if (sum) sum.textContent = '共 ' + (j.syncUsers || 0) + ' 个账号在使用多设备同步';
     }
 
-    var qt = document.querySelector('#qTbl tbody');
-    if (qt) {
-      var qs = j.qstats || [];
-      qt.innerHTML = qs.length ? qs.map(function (q) {
-        var rate = q.n ? Math.round(q.w / q.n * 100) : 0;
-        var color = rate >= 60 ? '#C0392B' : (rate >= 35 ? '#D9A75E' : '#5B84A8');
-        return '<tr><td class="mail" style="font-size:12px">' + WB.esc(q.uid) + '</td>' +
-          '<td>' + WB.esc(q.sid || '—') + '</td><td>' + q.n + '</td><td>' + q.w + '</td>' +
-          '<td style="color:' + color + ';font-weight:700">' + rate + '%</td></tr>';
-      }).join('') : '<tr><td colspan="5" class="hint">还没有足够的作答记录（每题至少 2 次）</td></tr>';
-    }
+    var qs = j.qstats || [];
+    renderQ(qs);
+    ensureSubjects(qs.map(function (x) { return x.sid; }).filter(Boolean), function () { renderQ(qs); });
+    renderAct(j);
+    renderSubj(j);
 
     var ll = document.getElementById('loginList');
     if (ll) {
@@ -379,6 +539,65 @@
     });
   }
 
+
+
+  /* ---------- 评论审核 ---------- */
+  var CS = 'pending';
+
+  function loadComments() {
+    fetch('/api/admin/comments?status=' + CS, { credentials: 'include', cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j || !j.ok) return;
+        var c = j.counts || {};
+        var set = function (id, v) { var el = document.getElementById(id); if (el) el.textContent = v || 0; };
+        set('csP', c.pending); set('csA', c.approved); set('csR', c.rejected);
+        var sum = document.getElementById('cmtSum');
+        if (sum) sum.textContent = '共 ' + ((c.pending || 0) + (c.approved || 0) + (c.rejected || 0)) + ' 条';
+        renderComments(j.items || []);
+      })
+      .catch(function () {});
+  }
+
+  function renderComments(items) {
+    var box = document.getElementById('cmtList');
+    if (!box) return;
+    if (!items.length) {
+      box.innerHTML = '<p class="hint">这个分类下没有评论。</p>';
+      return;
+    }
+    box.innerHTML = items.map(function (c) {
+      var tag = c.is_featured ? '<span class="cmt-badge feat">神评</span>' : '';
+      var risk = c.reason ? '<span class="cmt-badge risk">' + WB.esc(c.reason) + '</span>' : '';
+      var acts = [];
+      if (c.status !== 'approved') acts.push('<button class="ad-btn" data-act="approve" data-id="' + c.id + '">通过</button>');
+      if (c.status !== 'rejected') acts.push('<button class="ad-btn" data-act="reject" data-id="' + c.id + '">驳回</button>');
+      acts.push('<button class="ad-btn" data-act="' + (c.is_featured ? 'unfeature' : 'feature') + '" data-id="' + c.id + '">' +
+        (c.is_featured ? '取消神评' : '设为神评') + '</button>');
+      acts.push('<button class="ad-btn" data-act="delete" data-id="' + c.id + '">删除</button>');
+      return '<div class="cmt-row">' +
+        '<div class="cmt-row-head">' +
+          '<b>' + WB.esc(c.nickname || '—') + '</b>' + tag + risk +
+          '<span class="hint">' + WB.esc(c.type) + ' · 👍' + (c.up_count || 0) + ' 👎' + (c.down_count || 0) + ' · ' + fmt(c.created_at) + '</span>' +
+        '</div>' +
+        '<div class="cmt-body">' + WB.esc(c.body) + '</div>' +
+        '<div class="hint" style="font-size:11.5px;margin-top:2px">' + WB.esc(c.qid) + '</div>' +
+        '<div class="ad-tools" style="margin-top:6px">' + acts.join('') + '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function cmtAction(id, action) {
+    fetch('/api/admin/comments', {
+      method: 'POST', credentials: 'include',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ id: id, action: action })
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.ok) { if (WB.toast) WB.toast((j && j.error) || '操作失败'); return; }
+      if (WB.toast) WB.toast('已' + ({ approve: '通过', reject: '驳回', feature: '设为神评', unfeature: '取消神评', delete: '删除' }[action] || '处理'));
+      loadComments();
+    }).catch(function () {});
+  }
 
   /* ---------- 内容健康检查 ---------- */
   function renderHealth() {
@@ -448,6 +667,15 @@
     }).join('\r\n'), 'text/csv;charset=utf-8');
   }
   function exportJson() { download('medilearn-stats.json', JSON.stringify(LAST, null, 2), 'application/json'); }
+  function exportAct() {
+    var rows = [['排名', '用户', '账户ID', '活跃天数', '最后活跃']];
+    (LAST.actByUser || []).forEach(function (r, i) {
+      rows.push([i + 1, r.nickname || r.email || '', r.public_id || '', r.days, r.last || '']);
+    });
+    download('medilearn-dau.csv', '\ufeff' + rows.map(function (r) {
+      return r.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(',');
+    }).join('\r\n'), 'text/csv;charset=utf-8');
+  }
 
   function applyFilter() { renderUsers(currentList()); }
 
@@ -570,6 +798,25 @@
         load();
       });
     });
+
+    document.querySelectorAll('[data-cs]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        document.querySelectorAll('[data-cs]').forEach(function (x) { x.classList.remove('on'); });
+        b.classList.add('on');
+        CS = b.getAttribute('data-cs');
+        loadComments();
+      });
+    });
+    var cl = document.getElementById('cmtList');
+    if (cl) cl.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-act]') : null;
+      if (!b) return;
+      cmtAction(parseInt(b.getAttribute('data-id'), 10), b.getAttribute('data-act'));
+    });
+    loadComments();
+
+    var ea = document.getElementById('expAct');
+    if (ea) ea.addEventListener('click', exportAct);
 
     var eu = document.getElementById('expUsers'); if (eu) eu.addEventListener('click', exportCsv);
     var eq = document.getElementById('expQ'); if (eq) eq.addEventListener('click', exportQ);

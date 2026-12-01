@@ -466,6 +466,7 @@ body.mode-pick .wrap{padding-bottom:40px}
 </div>
 
 <script src="js/core.js"></script>
+<script src="js/question-comments.js"></script>
 <script src="js/loader.js"></script>
 <script src="data/_meta.js"></script>
 <script src="data/quiz-meta.js"></script>
@@ -941,6 +942,7 @@ body.mode-pick .wrap{padding-bottom:40px}
       body +
       (actions ? '<div class="actions">' + actions + '</div>' : '') +
       expHtml +
+      '<div class="cmt" id="cmtBox"></div>' +
       '</div>';
 
     posEl.textContent = WB.pad(st.i + 1) + ' / ' + WB.pad(pool.length);
@@ -950,6 +952,7 @@ body.mode-pick .wrap{padding-bottom:40px}
     updateScore();
     updateTools();
     bind();
+    if (window.WB && WB.cmt) WB.cmt.mount(q, checked);
   }
 
   function judgeOpt(q, my, checked, val) {
@@ -1095,6 +1098,8 @@ body.mode-pick .wrap{padding-bottom:40px}
       clearTimeout(window.__csKick);
       window.__csKick = setTimeout(function () { WB.cloudSync.kick(); }, 2500);
     }
+
+    if (window.WB && WB.cmt) WB.cmt.markAnswered(q, WB.isCorrect(q, my));
 
     /* 单选题答对后自动跳下一题（留 0.9 秒看判分反馈） */
     if (q.type === 'single' && WB.isCorrect(q, my) && pool.length > 1) {

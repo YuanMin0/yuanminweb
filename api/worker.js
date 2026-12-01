@@ -1040,6 +1040,39 @@ async function apiAdminStats(request, env) {
       .slice(0, 40);
   } catch (e) {}
 
+  /* 日活排行：近 14 天每人活跃天数（activity 每人每天一行） */
+  let actByUser = [];
+  try {
+    actByUser = await many(
+      'SELECT u.email AS email, u.nickname AS nickname, u.public_id AS public_id, ' +
+      'COUNT(a.day) AS days, MAX(a.day) AS last FROM activity a ' +
+      'JOIN users u ON u.id = a.uid WHERE a.day >= ? ' +
+      'GROUP BY a.uid ORDER BY days DESC, last DESC LIMIT 50', since
+    );
+  } catch (e) {}
+
+  /* 科目维度：按作答量汇总 */
+  let subjStats = [];
+  try {
+    const rows2 = await many("SELECT v FROM sync_blobs WHERE k = 'log'");
+    const agg2 = {};
+    rows2.forEach(function (row) {
+      let arr = [];
+      try { arr = JSON.parse(row.v) || []; } catch (e) { return; }
+      arr.forEach(function (x) {
+        if (!x || !x.subjectId) return;
+        const a = agg2[x.subjectId] || (agg2[x.subjectId] = { sid: x.subjectId, n: 0, w: 0, users: {} });
+        a.n++;
+        if (x.ok === false || x.ok === 0) a.w++;
+        if (x.uid) a.users[x.uid] = 1;
+      });
+    });
+    subjStats = Object.keys(agg2).map(function (k) {
+      const a = agg2[k];
+      return { sid: a.sid, n: a.n, w: a.w, u: Object.keys(a.users).length };
+    }).sort(function (a, b) { return b.n - a.n; }).slice(0, 20);
+  } catch (e) {}
+
   /* 每用户云端同步条数 */
   let syncRows = [];
   try {
@@ -1062,6 +1095,8 @@ async function apiAdminStats(request, env) {
     syncByKey: syncByKey,
     syncUsers: syncUsers,
     qstats: qstats,
+    actByUser: actByUser,
+    subjStats: subjStats,
     logins: logins,
     banned: (totals.banned || 0),
     recent,
@@ -1179,6 +1214,275 @@ async function apiBetaRedeem(request, env) {
   }
 }
 
+
+/* ==========================================================================
+   题目评论（刷题页 · 答后可见）
+   --------------------------------------------------------------------------
+   挂载点 qid = subjectId|kid|hash(stem)，与题目顺序无关。
+   审核：词库 + 类型 + 夜间时段 → 高风险进 pending，其余直接上线（先发后审）。
+   ========================================================================== */
+
+const CMT_TYPES = { supplement: '解析补充', mnemonic: '记忆口诀', pitfall: '易错点', question: '疑问', rant: '吐槽' };
+
+/* 只拦明确违规的词，避免误伤医学名词（如「基底节」不能因为含「基地」被拦） */
+const CMT_BAD = [
+  '操你', '傻逼', '傻b', '他妈', '去死', '滚蛋', '垃圾题', '垃圾老师', '老师有病',
+  '学校垃圾', '破学校', '涉密', '机密', '绝密', '保密', '番号', '军演', '营区', '驻地部队'
+];
+
+let __cmtReady = false;
+async function ensureCommentSchema(env) {
+  if (__cmtReady) return;
+  try {
+    await env.DB.batch([
+      env.DB.prepare('CREATE TABLE IF NOT EXISTS answer_log (uid TEXT NOT NULL, qid TEXT NOT NULL, correct INTEGER DEFAULT 0, ts INTEGER, PRIMARY KEY (uid, qid))'),
+      env.DB.prepare('CREATE TABLE IF NOT EXISTS comments (' +
+        'id INTEGER PRIMARY KEY AUTOINCREMENT, qid TEXT NOT NULL, sid TEXT, uid TEXT NOT NULL, ' +
+        'nickname TEXT, avatar TEXT, type TEXT, body TEXT, status TEXT DEFAULT "approved", ' +
+        'risk INTEGER DEFAULT 0, reason TEXT, up_count INTEGER DEFAULT 0, down_count INTEGER DEFAULT 0, ' +
+        'is_featured INTEGER DEFAULT 0, created_at INTEGER)'),
+      env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_cmt_qid ON comments (qid, status, is_featured DESC, up_count DESC, created_at DESC)'),
+      env.DB.prepare('CREATE TABLE IF NOT EXISTS comment_votes (comment_id INTEGER, uid TEXT, value INTEGER, ts INTEGER, PRIMARY KEY (comment_id, uid))')
+    ]);
+  } catch (e) { console.error('[cmt] schema ' + e); }
+  __cmtReady = true;
+}
+
+/** 机审：返回 {status, risk, reason} */
+function moderateComment(text, type, now) {
+  const hour = new Date(now + 8 * 3600000).getUTCHours();
+  const hits = CMT_BAD.filter((w) => text.indexOf(w) > -1);
+  if (hits.length) return { status: 'pending', risk: 2, reason: '敏感词：' + hits.slice(0, 3).join('、') };
+  if (type === 'rant') return { status: 'pending', risk: 1, reason: '吐槽类待确认' };
+  if (hour >= 22 || hour < 8) return { status: 'pending', risk: 0, reason: '夜间时段先审' };
+  return { status: 'approved', risk: 0, reason: '' };
+}
+
+function cmtRow(r, me) {
+  return {
+    id: r.id,
+    nickname: r.nickname || '同学',
+    avatar: r.avatar || '',
+    type: r.type || 'supplement',
+    typeName: CMT_TYPES[r.type] || '补充',
+    body: r.body || '',
+    up: r.up_count || 0,
+    down: r.down_count || 0,
+    featured: !!r.is_featured,
+    ts: r.created_at || 0,
+    mine: !!me && r.uid === me.user.id,
+    status: r.status
+  };
+}
+
+/** 提交答案：写 answer_log，用于「答后可见」 */
+async function apiAnswer(request, env) {
+  const me = await currentUser(request, env);
+  if (!me) return failRes(request, env, '未登录', 401);
+  const b = await readBody(request);
+  if (!b) return failRes(request, env, '请求格式错误');
+  const qid = String(b.qid || '').slice(0, 160);
+  if (!qid) return failRes(request, env, '缺少题目');
+  await ensureCommentSchema(env);
+  try {
+    await env.DB.prepare(
+      'INSERT INTO answer_log (uid, qid, correct, ts) VALUES (?, ?, ?, ?) ' +
+      'ON CONFLICT(uid, qid) DO UPDATE SET correct = excluded.correct, ts = excluded.ts'
+    ).bind(me.user.id, qid, b.correct ? 1 : 0, Date.now()).run();
+  } catch (e) {
+    return failRes(request, env, '答题记录写入失败', 500);
+  }
+  return okRes(request, env, { qid });
+}
+
+/** 评论列表：未答过只给数量，不给内容 */
+async function apiComments(request, env) {
+  const url = new URL(request.url);
+  const qid = String(url.searchParams.get('qid') || '').slice(0, 160);
+  const sort = url.searchParams.get('sort') === 'new' ? 'new' : 'top';
+  if (!qid) return failRes(request, env, '缺少题目');
+  await ensureCommentSchema(env);
+
+  const me = await currentUser(request, env);
+  let total = 0, answered = false;
+  try {
+    const t = await env.DB.prepare("SELECT COUNT(*) AS n FROM comments WHERE qid = ? AND status = 'approved'").bind(qid).first();
+    total = (t && t.n) || 0;
+    if (me) {
+      const a = await env.DB.prepare('SELECT 1 AS x FROM answer_log WHERE uid = ? AND qid = ?').bind(me.user.id, qid).first();
+      answered = !!(a && a.x);
+    }
+  } catch (e) {}
+
+  if (!answered) return jsonRes({ ok: true, answered: false, total, items: [] }, 200, request, env);
+
+  let rows = [];
+  try {
+    const order = sort === 'new'
+      ? 'is_featured DESC, created_at DESC'
+      : 'is_featured DESC, up_count DESC, created_at DESC';
+    const r = await env.DB.prepare(
+      'SELECT id, qid, uid, nickname, avatar, type, body, status, up_count, down_count, is_featured, created_at ' +
+      "FROM comments WHERE qid = ? AND status = 'approved' ORDER BY " + order + ' LIMIT 30'
+    ).bind(qid).all();
+    rows = (r && r.results) || [];
+  } catch (e) {}
+
+  let votes = {};
+  if (me && rows.length) {
+    try {
+      const v = await env.DB.prepare(
+        'SELECT comment_id, value FROM comment_votes WHERE uid = ? AND comment_id IN (' +
+        rows.map(() => '?').join(',') + ')'
+      ).bind(me.user.id, ...rows.map((x) => x.id)).all();
+      ((v && v.results) || []).forEach((x) => { votes[x.comment_id] = x.value; });
+    } catch (e) {}
+  }
+
+  return jsonRes({
+    ok: true, answered: true, total,
+    items: rows.map((r) => Object.assign(cmtRow(r, me), { myVote: votes[r.id] || 0 }))
+  }, 200, request, env);
+}
+
+/** 发评论 */
+async function apiCommentCreate(request, env) {
+  const me = await currentUser(request, env);
+  if (!me) return failRes(request, env, '请先登录', 401);
+  const b = await readBody(request);
+  if (!b) return failRes(request, env, '请求格式错误');
+  await ensureCommentSchema(env);
+
+  const qid = String(b.qid || '').slice(0, 160);
+  const type = CMT_TYPES[b.type] ? b.type : 'supplement';
+  const body = String(b.body || '').trim().slice(0, 800);
+  if (!qid) return failRes(request, env, '缺少题目');
+  if (body.length < 2) return failRes(request, env, '内容太短');
+  if (body.length > 800) return failRes(request, env, '最多 800 字');
+
+  const now = Date.now();
+  /* 频率：10 分钟 3 条、每天 30 条 */
+  try {
+    const a = await env.DB.prepare('SELECT COUNT(*) AS n FROM comments WHERE uid = ? AND created_at >= ?')
+      .bind(me.user.id, now - 600000).first();
+    if ((a && a.n) >= 3) return failRes(request, env, '发得太快了，10 分钟内最多 3 条', 429);
+    const d = await env.DB.prepare('SELECT COUNT(*) AS n FROM comments WHERE uid = ? AND created_at >= ?')
+      .bind(me.user.id, now - 86400000).first();
+    if ((d && d.n) >= 30) return failRes(request, env, '今天已经发满 30 条了', 429);
+  } catch (e) {}
+
+  const m = moderateComment(body, type, now);
+  const nick = (me.user.nickname || String(me.user.email || '').split('@')[0] || '同学').slice(0, 20);
+  const av = avatarUrl(me.user.avatar_key, env);
+
+  try {
+    const r = await env.DB.prepare(
+      'INSERT INTO comments (qid, sid, uid, nickname, avatar, type, body, status, risk, reason, created_at) ' +
+      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    ).bind(qid, String(b.sid || '').slice(0, 40), me.user.id, nick, av, type, body, m.status, m.risk, m.reason, now).run();
+    const id = (r && r.meta && r.meta.last_row_id) || 0;
+    if (m.status === 'approved') {
+      return okRes(request, env, {
+        status: 'approved',
+        item: { id, nickname: nick, avatar: av, type, typeName: CMT_TYPES[type], body, up: 0, down: 0, featured: false, ts: now, mine: true, myVote: 0 }
+      });
+    }
+    return okRes(request, env, { status: m.status, message: m.status === 'pending' ? '已提交，审核后展示' : '内容未通过审核' });
+  } catch (e) {
+    return failRes(request, env, '发布失败', 500);
+  }
+}
+
+/** 赞 / 踩 */
+async function apiCommentVote(request, env) {
+  const me = await currentUser(request, env);
+  if (!me) return failRes(request, env, '请先登录', 401);
+  const b = await readBody(request);
+  if (!b) return failRes(request, env, '请求格式错误');
+  const id = parseInt(b.id, 10);
+  const val = b.value === -1 ? -1 : 1;
+  if (!id) return failRes(request, env, '缺少评论');
+  await ensureCommentSchema(env);
+
+  try {
+    const c = await env.DB.prepare("SELECT id, uid FROM comments WHERE id = ? AND status = 'approved'").bind(id).first();
+    if (!c) return failRes(request, env, '评论不存在', 404);
+    await env.DB.prepare(
+      'INSERT INTO comment_votes (comment_id, uid, value, ts) VALUES (?, ?, ?, ?) ' +
+      'ON CONFLICT(comment_id, uid) DO UPDATE SET value = excluded.value, ts = excluded.ts'
+    ).bind(id, me.user.id, val, Date.now()).run();
+    const s = await env.DB.prepare(
+      'SELECT SUM(CASE WHEN value = 1 THEN 1 ELSE 0 END) AS up, SUM(CASE WHEN value = -1 THEN 1 ELSE 0 END) AS down ' +
+      'FROM comment_votes WHERE comment_id = ?'
+    ).bind(id).first();
+    const up = (s && s.up) || 0, down = (s && s.down) || 0;
+    await env.DB.prepare('UPDATE comments SET up_count = ?, down_count = ? WHERE id = ?').bind(up, down, id).run();
+    return okRes(request, env, { id, up, down, myVote: val });
+  } catch (e) {
+    return failRes(request, env, '投票失败', 500);
+  }
+}
+
+/** 删除自己的评论 */
+async function apiCommentDelete(request, env) {
+  const me = await currentUser(request, env);
+  if (!me) return failRes(request, env, '请先登录', 401);
+  const b = await readBody(request);
+  if (!b) return failRes(request, env, '请求格式错误');
+  const id = parseInt(b.id, 10);
+  if (!id) return failRes(request, env, '缺少评论');
+  await ensureCommentSchema(env);
+  const c = await env.DB.prepare('SELECT uid FROM comments WHERE id = ?').bind(id).first();
+  if (!c) return failRes(request, env, '评论不存在', 404);
+  if (c.uid !== me.user.id) return failRes(request, env, '只能删除自己的评论', 403);
+  await env.DB.prepare('DELETE FROM comments WHERE id = ?').bind(id).run();
+  return okRes(request, env, { id });
+}
+
+/** 管理端：评论审核 + 神评 */
+async function apiAdminComments(request, env) {
+  const me = await currentUser(request, env);
+  if (!me) return failRes(request, env, '未登录', 401);
+  const admins = String(env.ADMIN_EMAILS || ADMIN_DEFAULT).split(',').map((x) => normEmail(x));
+  if (!admins.includes(normEmail(me.user.email))) return failRes(request, env, '无权访问', 403);
+  await ensureCommentSchema(env);
+
+  if (request.method === 'GET') {
+    const url = new URL(request.url);
+    const st = ['pending', 'approved', 'rejected'].indexOf(url.searchParams.get('status')) > -1
+      ? url.searchParams.get('status') : 'pending';
+    const rows = await env.DB.prepare(
+      'SELECT id, qid, sid, nickname, type, body, status, risk, reason, up_count, down_count, is_featured, created_at ' +
+      'FROM comments WHERE status = ? ORDER BY is_featured DESC, created_at DESC LIMIT 100'
+    ).bind(st).all();
+    const counts = await env.DB.prepare('SELECT status, COUNT(*) AS n FROM comments GROUP BY status').all();
+    const c = {};
+    ((counts && counts.results) || []).forEach((x) => { c[x.status] = x.n; });
+    return jsonRes({ ok: true, status: st, counts: c, items: (rows && rows.results) || [] }, 200, request, env);
+  }
+
+  const b = await readBody(request);
+  if (!b) return failRes(request, env, '请求格式错误');
+  const id = parseInt(b.id, 10);
+  const action = b.action;
+  if (!id || !action) return failRes(request, env, '参数不完整');
+
+  if (action === 'approve') {
+    await env.DB.prepare("UPDATE comments SET status = 'approved', risk = 0 WHERE id = ?").bind(id).run();
+  } else if (action === 'reject') {
+    await env.DB.prepare("UPDATE comments SET status = 'rejected' WHERE id = ?").bind(id).run();
+  } else if (action === 'feature') {
+    await env.DB.prepare("UPDATE comments SET is_featured = 1, status = 'approved' WHERE id = ?").bind(id).run();
+  } else if (action === 'unfeature') {
+    await env.DB.prepare('UPDATE comments SET is_featured = 0 WHERE id = ?').bind(id).run();
+  } else if (action === 'delete') {
+    await env.DB.prepare('DELETE FROM comments WHERE id = ?').bind(id).run();
+  } else {
+    return failRes(request, env, '未知操作');
+  }
+  return okRes(request, env, { id, action });
+}
+
 const ROUTES = {
   '/api/auth/register': { POST: apiRegister },
   '/api/auth/verify-email': { POST: apiVerifyEmail },
@@ -1195,6 +1499,11 @@ const ROUTES = {
   '/api/admin/stats': { GET: apiAdminStats },
   '/api/admin/user': { POST: apiAdminUser },
   '/api/announce': { GET: apiAnnounce, POST: apiAnnounce },
+  '/api/answer': { POST: apiAnswer },
+  '/api/comments': { GET: apiComments, POST: apiCommentCreate },
+  '/api/comment/vote': { POST: apiCommentVote },
+  '/api/comment/delete': { POST: apiCommentDelete },
+  '/api/admin/comments': { GET: apiAdminComments, POST: apiAdminComments },
   '/api/beta/status': { GET: apiBetaStatus },
   '/api/beta/redeem': { POST: apiBetaRedeem }
 };

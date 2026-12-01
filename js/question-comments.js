@@ -140,16 +140,19 @@
 
   var state = { q: null, sort: 'top', type: 'supplement', items: [], answered: false, total: 0 };
 
-  function mount(q, checked) {
+  function mount(q, checked, tries) {
     var box = document.getElementById('cmtBox');
     if (!box) return;
     injectCss();
     state.q = q;
     state.answered = false;
+    var attempt = tries || 0;
     var qid = qidOf(q);
     box.dataset.qid = qid;
-    box.innerHTML = '<div class="cmt-head"><span class="cmt-title">💬 讨论 <b class="cmt-n">—</b></span>' +
-      '<span class="cmt-tip">加载中…</span></div>';
+    if (!attempt) {
+      box.innerHTML = '<div class="cmt-head"><span class="cmt-title">💬 讨论 <b class="cmt-n">—</b></span>' +
+        '<span class="cmt-tip">加载中…</span></div>';
+    }
 
     fetch('/api/comments?qid=' + encodeURIComponent(qid) + '&sort=' + state.sort, { credentials: 'include' })
       .then(function (r) { return r.json(); })
@@ -160,7 +163,15 @@
         state.total = j.total || 0;
         state.items = j.items || [];
         render(box);
-        if (checked && !j.answered) markAnswered(q);
+        /* 刚答完题时接口可能还没落库：补记一次再拉，最多重试 2 次 */
+        if (checked && !j.answered && attempt < 2) {
+          markAnswered(q, false).then(function () {
+            setTimeout(function () {
+              var b2 = document.getElementById('cmtBox');
+              if (b2 && b2.dataset.qid === qid) mount(q, true, attempt + 1);
+            }, 260);
+          });
+        }
       })
       .catch(function () { box.innerHTML = ''; });
   }
@@ -281,11 +292,11 @@
   }
 
   function markAnswered(q, correct) {
-    fetch('/api/answer', {
+    return fetch('/api/answer', {
       method: 'POST', credentials: 'include',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ qid: qidOf(q), correct: !!correct })
-    }).catch(function () {});
+    }).catch(function () { return null; });
   }
 
   function toast(msg) {

@@ -117,8 +117,11 @@
   }
 
   function avatarHtml(c) {
-    if (c.avatar) return '<img class="cmt-av" src="' + esc(c.avatar) + '" alt="" loading="lazy">';
     var ch = (c.nickname || '同').slice(0, 1);
+    if (c.avatar) {
+      /* data-ch 是破图兜底用的首字（旧头像地址可能已失效） */
+      return '<img class="cmt-av" src="' + esc(c.avatar) + '" alt="" loading="lazy" data-ch="' + esc(ch) + '">';
+    }
     return '<span class="cmt-av" aria-hidden="true">' + esc(ch) + '</span>';
   }
 
@@ -177,6 +180,19 @@
     var box = document.getElementById('cmtBox');
     if (!box) return;
     injectCss();
+    /* 头像加载失败（历史地址失效 / 网络异常）时退回首字，不留破图 */
+    if (!box.dataset.avFb) {
+      box.dataset.avFb = '1';
+      box.addEventListener('error', function (e) {
+        var img = e.target;
+        if (!img || img.className !== 'cmt-av') return;
+        var s = document.createElement('span');
+        s.className = 'cmt-av';
+        s.setAttribute('aria-hidden', 'true');
+        s.textContent = img.getAttribute('data-ch') || '同';
+        if (img.parentNode) img.parentNode.replaceChild(s, img);
+      }, true);
+    }
     state.q = q;
     state.answered = false;
     var attempt = tries || 0;

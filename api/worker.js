@@ -1349,11 +1349,20 @@ async function moderateComment(text, type, now, env) {
   return { risk: 0, hide: false, reason: '' };
 }
 
-function cmtRow(r, me) {
+function cmtRow(r, me, env) {
+  /* 昵称/头像以 users 表实时值为准：换头像、改名后历史评论同步更新。
+     只有用户已被删除（JOIN 不到）时才回落到发布时的快照。 */
+  const live = r.u_uid != null;
+  const nick = live
+    ? (r.u_nickname || r.nickname || '同学')
+    : (r.nickname || '同学');
+  const av = live
+    ? (r.u_avatar_key ? avatarUrl(r.u_avatar_key, env) + '?v=' + (r.u_updated_at || 0) : '')
+    : (r.avatar || '');
   return {
     id: r.id,
-    nickname: r.nickname || '同学',
-    avatar: r.avatar || '',
+    nickname: nick,
+    avatar: av,
     type: r.type || 'supplement',
     typeName: CMT_TYPES[r.type] || '补充',
     body: r.body || '',
@@ -1420,9 +1429,11 @@ async function apiComments(request, env) {
   let rows = [];
   try {
     const r = await withSchema(env, () => env.DB.prepare(
-      'SELECT id, qid, uid, nickname, avatar, type, body, status, up_count, down_count, is_featured, created_at, parent_id ' +
-      "FROM comments WHERE qid = ? AND (status = 'approved' OR (uid = ? AND status = 'pending')) " +
-      'ORDER BY created_at ASC LIMIT 200'
+      'SELECT c.id, c.qid, c.uid, c.nickname, c.avatar, c.type, c.body, c.status, c.up_count, c.down_count, c.is_featured, c.created_at, c.parent_id, ' +
+      'u.id AS u_uid, u.nickname AS u_nickname, u.avatar_key AS u_avatar_key, u.updated_at AS u_updated_at ' +
+      'FROM comments c LEFT JOIN users u ON u.id = c.uid ' +
+      "WHERE c.qid = ? AND (c.status = 'approved' OR (c.uid = ? AND c.status = 'pending')) " +
+      'ORDER BY c.created_at ASC LIMIT 200'
     ).bind(qid, me ? me.user.id : '').all());
     rows = (r && r.results) || [];
   } catch (e) {}
@@ -1441,7 +1452,7 @@ async function apiComments(request, env) {
   /* 分组：parent_id=0 是主楼，其余是回复 */
   const tops = [], kids = {};
   rows.forEach((r) => {
-    const row = Object.assign(cmtRow(r, me), { myVote: votes[r.id] || 0, replies: [] });
+    const row = Object.assign(cmtRow(r, me, env), { myVote: votes[r.id] || 0, replies: [] });
     if (r.parent_id) (kids[r.parent_id] || (kids[r.parent_id] = [])).push(row);
     else tops.push(row);
   });
@@ -1483,7 +1494,9 @@ async function apiCommentCreate(request, env) {
 
   const m = await moderateComment(body, type, now, env);
   const nick = (me.user.nickname || String(me.user.email || '').split('@')[0] || '同学').slice(0, 20);
-  const av = avatarUrl(me.user.avatar_key, env);
+  const av = me.user.avatar_key
+    ? avatarUrl(me.user.avatar_key, env) + '?v=' + (me.user.updated_at || now)
+    : '';
   const status = m.hide ? 'pending' : 'approved';
 
   try {

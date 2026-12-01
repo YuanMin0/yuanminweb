@@ -157,6 +157,8 @@
         uid: user && user.id,
         nickname: user && user.nickname
       }));
+      /* 登录/注册/改密后清掉接口缓存，避免 60 秒内还显示旧的未登录态 */
+      localStorage.removeItem('medilearn.me.v1');
     } catch (e) {}
   }
 

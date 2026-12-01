@@ -583,6 +583,7 @@ async function apiResetPassword(request, env) {
 async function apiMe(request, env) {
   const me = await currentUser(request, env);
   let entitlement = null;
+  let beta = null;
   if (me && env.DB) {
     try {
       const e = await env.DB.prepare(
@@ -590,11 +591,19 @@ async function apiMe(request, env) {
       ).bind(me.user.id).first();
       if (e) entitlement = { sku: e.sku, exp: e.exp, source: e.source || '' };
     } catch (err) { /* 表未迁移时忽略 */ }
+    /* 内测资格顺带返回：欢迎页不必再单独请求 /api/beta/status */
+    try {
+      const c = await env.DB.prepare(
+        'SELECT at FROM beta_claims WHERE code = ? AND uid = ?'
+      ).bind(BETA_CODE, me.user.id).first();
+      beta = { claimed: !!c, claimedAt: c ? c.at : null };
+    } catch (err) {}
   }
   return jsonRes({
     ok: true,
     user: me ? userView(me.user, env) : null,
-    entitlement
+    entitlement,
+    beta
   }, 200, request, env);
 }
 
@@ -1379,24 +1388,117 @@ function cmtRow(r, me, env) {
   };
 }
 
-/** 提交答案：写 answer_log，用于「答后可见」 */
+/** 提交答案：写 answer_log，用于「答后可见」+ 正确率榜（只记第一次）
+ *  支持单条 {qid,correct} 与批量 {items:[{qid,correct},...]}，批量走 D1 batch 一次往返 */
 async function apiAnswer(request, env) {
   const me = await currentUser(request, env);
   if (!me) return failRes(request, env, '未登录', 401);
   const b = await readBody(request);
   if (!b) return failRes(request, env, '请求格式错误');
-  const qid = String(b.qid || '').slice(0, 160);
-  if (!qid) return failRes(request, env, '缺少题目');
+
+  let list = [];
+  if (Array.isArray(b.items)) {
+    list = b.items.slice(0, 50).map((x) => ({
+      qid: String((x && x.qid) || '').slice(0, 160),
+      correct: x && x.correct ? 1 : 0
+    })).filter((x) => x.qid);
+  } else {
+    const qid = String(b.qid || '').slice(0, 160);
+    if (qid) list = [{ qid, correct: b.correct ? 1 : 0 }];
+  }
+  if (!list.length) return failRes(request, env, '缺少题目');
+
   await ensureCommentSchema(env);
   try {
-    await env.DB.prepare(
+    const now = Date.now();
+    const stmts = list.map((x) => env.DB.prepare(
       'INSERT INTO answer_log (uid, qid, correct, ts) VALUES (?, ?, ?, ?) ' +
-      'ON CONFLICT(uid, qid) DO UPDATE SET correct = excluded.correct, ts = excluded.ts'
-    ).bind(me.user.id, qid, b.correct ? 1 : 0, Date.now()).run();
+      'ON CONFLICT(uid, qid) DO NOTHING'
+    ).bind(me.user.id, x.qid, x.correct, now));
+    await env.DB.batch(stmts);
   } catch (e) {
     return failRes(request, env, '答题记录写入失败', 500);
   }
-  return okRes(request, env, { qid });
+  return okRes(request, env, { n: list.length });
+}
+
+/* ========================= 正确率榜 ========================= */
+
+/* 至少答过这么多题才进榜，避免「只答 1 题且答对」霸占榜首 */
+const LB_MIN = 5;
+
+/** 科目正确率榜：按每题第一次作答统计，含头像与昵称 */
+async function apiLeaderboard(request, env) {
+  const url = new URL(request.url);
+  const sid = String(url.searchParams.get('sid') || '').slice(0, 40);
+  if (!sid) return failRes(request, env, '缺少科目');
+  const me = await currentUser(request, env);
+  await ensureCommentSchema(env);
+
+  /* qid 形如 sid|kid|hash，用前缀匹配；sid 都是字母数字，无需转义通配符 */
+  const like = sid + '|%';
+
+  let rows = [];
+  try {
+    const r = await env.DB.prepare(
+      'SELECT a.uid AS uid, COUNT(*) AS total, SUM(a.correct) AS ok, ' +
+      'u.nickname AS nickname, u.avatar_key AS avatar_key, u.updated_at AS updated_at ' +
+      'FROM answer_log a LEFT JOIN users u ON u.id = a.uid ' +
+      'WHERE a.qid LIKE ? ' +
+      'GROUP BY a.uid HAVING COUNT(*) >= ? ' +
+      'ORDER BY (CAST(SUM(a.correct) AS REAL) / COUNT(*)) DESC, COUNT(*) DESC ' +
+      'LIMIT 100'
+    ).bind(like, LB_MIN).all();
+    rows = (r && r.results) || [];
+  } catch (e) {
+    return failRes(request, env, '排行榜暂不可用', 500);
+  }
+
+  const items = rows.map((x, i) => ({
+    rank: i + 1,
+    nickname: x.nickname || '同学',
+    avatar: x.avatar_key ? avatarUrl(x.avatar_key, env) + '?v=' + (x.updated_at || 0) : '',
+    total: x.total || 0,
+    ok: x.ok || 0,
+    rate: x.total ? Math.round((x.ok / x.total) * 1000) / 10 : 0,
+    mine: !!me && x.uid === me.user.id
+  }));
+
+  /* 自己没进前 100：单独算一次名次，插到列表末尾（前端标「我的排名」） */
+  let myRank = 0;
+  const hit = items.filter((x) => x.mine)[0];
+  if (hit) {
+    myRank = hit.rank;
+  } else if (me) {
+    try {
+      const m = await env.DB.prepare(
+        'SELECT COUNT(*) AS total, SUM(correct) AS ok FROM answer_log WHERE uid = ? AND qid LIKE ?'
+      ).bind(me.user.id, like).first();
+      const myTotal = (m && m.total) || 0;
+      if (myTotal >= LB_MIN) {
+        const myRate = (m.ok || 0) / myTotal;
+        const better = await env.DB.prepare(
+          'SELECT COUNT(*) AS n FROM (' +
+          'SELECT uid, CAST(SUM(correct) AS REAL) / COUNT(*) AS r, COUNT(*) AS c ' +
+          'FROM answer_log WHERE qid LIKE ? GROUP BY uid HAVING COUNT(*) >= ?' +
+          ') WHERE r > ? OR (r = ? AND c > ?)'
+        ).bind(like, LB_MIN, myRate, myRate, myTotal).first();
+        myRank = ((better && better.n) || 0) + 1;
+        items.push({
+          rank: myRank,
+          nickname: me.user.nickname || String(me.user.email || '').split('@')[0] || '同学',
+          avatar: me.user.avatar_key ? avatarUrl(me.user.avatar_key, env) + '?v=' + (me.user.updated_at || 0) : '',
+          total: myTotal,
+          ok: m.ok || 0,
+          rate: Math.round(myRate * 1000) / 10,
+          mine: true,
+          outside: true
+        });
+      }
+    } catch (e) {}
+  }
+
+  return okRes(request, env, { sid, min: LB_MIN, items, myRank });
 }
 
 /** 评论列表：未答过只给数量，不给内容 */
@@ -1681,6 +1783,7 @@ const ROUTES = {
   '/api/admin/user': { POST: apiAdminUser },
   '/api/announce': { GET: apiAnnounce, POST: apiAnnounce },
   '/api/answer': { POST: apiAnswer },
+  '/api/leaderboard': { GET: apiLeaderboard },
   '/api/comments': { GET: apiComments, POST: apiCommentCreate },
   '/api/comment/vote': { POST: apiCommentVote },
   '/api/comment/delete': { POST: apiCommentDelete },

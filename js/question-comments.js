@@ -203,8 +203,11 @@
         '<span class="cmt-tip">加载中…</span></div>';
     }
 
-    fetch('/api/comments?qid=' + encodeURIComponent(qid) + '&sort=' + state.sort, { credentials: 'include' })
-      .then(function (r) { return r.json(); })
+    /* 先把攒着的答题记录刷上去，否则刚答完的题会被判成「未作答」 */
+    flushAnswer().then(function () {
+      return fetch('/api/comments?qid=' + encodeURIComponent(qid) + '&sort=' + state.sort, { credentials: 'include' })
+        .then(function (r) { return r.json(); });
+    })
       .then(function (j) {
         if (box.dataset.qid !== qid) return;
         if (!j || !j.ok) { box.innerHTML = ''; return; }
@@ -214,7 +217,8 @@
         render(box);
         /* 刚答完题时接口可能还没落库：补记一次再拉，最多重试 2 次 */
         if (checked && !j.answered && attempt < 2) {
-          markAnswered(q, false).then(function () {
+          markAnswered(q, false);
+          flushAnswer().then(function () {
             setTimeout(function () {
               var b2 = document.getElementById('cmtBox');
               if (b2 && b2.dataset.qid === qid) mount(q, true, attempt + 1);
@@ -452,13 +456,62 @@
     }).catch(function () {});
   }
 
-  function markAnswered(q, correct) {
-    return fetch('/api/answer', {
+  /* ── 答题记录批量上报 ──────────────────────────────────────────────
+     每题一次请求太费额度：攒够 10 条或 15 秒批量发一次，D1 端用 batch 一次写完。
+     打开讨论前会先 flush，保证「答完立刻能看评论」不会误判成未作答。 */
+  var ansQueue = [];
+  var ansTimer = 0;
+  var ansFlushing = null;
+
+  function flushAnswer() {
+    if (ansFlushing) return ansFlushing;
+    if (!ansQueue.length) return Promise.resolve();
+    var batch = ansQueue.splice(0, ansQueue.length);
+    if (ansTimer) { clearTimeout(ansTimer); ansTimer = 0; }
+    ansFlushing = fetch('/api/answer', {
       method: 'POST', credentials: 'include',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ qid: qidOf(q), correct: !!correct })
-    }).catch(function () { return null; });
+      body: JSON.stringify({ items: batch })
+    }).then(function (r) { return r.json(); })
+      .then(function (j) {
+        ansFlushing = null;
+        if (!j || !j.ok) throw new Error('answer failed');
+        return j;
+      })
+      .catch(function () {
+        /* 失败放回队首，下次再试，避免记录丢失 */
+        ansQueue = batch.concat(ansQueue);
+        ansFlushing = null;
+        return null;
+      });
+    return ansFlushing;
   }
+
+  function markAnswered(q, correct) {
+    var item = { qid: qidOf(q), correct: !!correct };
+    for (var i = 0; i < ansQueue.length; i++) {
+      if (ansQueue[i].qid === item.qid) { ansQueue[i] = item; return Promise.resolve(); }
+    }
+    ansQueue.push(item);
+    if (ansQueue.length >= 10) return flushAnswer();
+    if (!ansTimer) {
+      ansTimer = setTimeout(function () { ansTimer = 0; flushAnswer(); }, 15000);
+    }
+    return Promise.resolve();
+  }
+
+  /* 关页面 / 切后台时用 sendBeacon 把剩下的补发，避免丢记录 */
+  function beaconAnswer() {
+    if (!ansQueue.length || !navigator.sendBeacon) return;
+    try {
+      var body = new Blob([JSON.stringify({ items: ansQueue })], { type: 'application/json' });
+      if (navigator.sendBeacon('/api/answer', body)) ansQueue = [];
+    } catch (e) {}
+  }
+  window.addEventListener('pagehide', beaconAnswer);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') beaconAnswer();
+  });
 
   function toast(msg) {
     if (window.WB && WB.toast) WB.toast(msg);

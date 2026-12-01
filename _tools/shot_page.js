@@ -52,11 +52,26 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   });
 
   await send('Page.enable');
+  await send('Network.enable');
+  await send('Network.setCacheDisabled', { cacheDisabled: true });
   await send('Emulation.setDeviceMetricsOverride', {
     width: W, height: H, deviceScaleFactor: 1, mobile: W < 600
   });
   await send('Page.navigate', { url });
   await sleep(wait);
+
+  /* 可选：截图前在页面里执行一段 JS，例如 --eval="document.getElementById('lbBtn').click()" */
+  const evalArg = process.argv.find((a) => a.startsWith('--eval='));
+  if (evalArg) {
+    const js = evalArg.slice('--eval='.length);
+    const r = await send('Runtime.evaluate', {
+      expression: js, awaitPromise: true, returnByValue: true
+    });
+    if (r.result && r.result.value !== undefined) {
+      console.log('eval:', JSON.stringify(r.result.value));
+    }
+    await sleep(600);
+  }
 
   const shot = await send('Page.captureScreenshot', { format: 'png' });
   fs.writeFileSync(out, Buffer.from(shot.data, 'base64'));

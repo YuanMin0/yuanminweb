@@ -333,6 +333,7 @@
     if (act === 'logout') {
       closeMenu();
       fetch(API + '/auth/logout', { method: 'POST', credentials: 'include' }).catch(function () {});
+      if (WB.me && WB.me.clear) WB.me.clear();
       if (WB.auth) WB.auth.logout();
       location.replace('login.html');
     }
@@ -438,9 +439,10 @@
       if (e.key === 'Escape') closeMenu();
     });
 
-    /* 拉取用户信息 */
-    fetch(API + '/auth/me', { credentials: 'include' })
-      .then(function (r) { return r.json(); })
+    /* 拉取用户信息（走 WB.me 的 60 秒缓存，避免每次刷新都打接口） */
+    var loadMe = (WB.me ? WB.me() : fetch(API + '/auth/me', { credentials: 'include' })
+      .then(function (r) { return r.json(); }));
+    loadMe
       .then(function (j) {
         me = (j && j.user) ? j.user : null;
         if (me && me.prefs) {

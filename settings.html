@@ -487,6 +487,7 @@ setTimeout(function () { if (WB.i18n) WB.i18n.apply(); }, 350);
           btn.disabled = false;
           if (!j.ok) return toast(j.error || '上传失败', true);
           me.avatar = j.avatar;
+          if (WB.me && WB.me.clear) WB.me.clear();
           paint();
           closeCropper();
           toast('头像已更新');
@@ -549,6 +550,7 @@ setTimeout(function () { if (WB.i18n) WB.i18n.apply(); }, 350);
       btn.disabled = false;
       if (!j.ok) return toast(j.error || '保存失败', true);
       me = j.user;
+      if (WB.me && WB.me.clear) WB.me.clear();
       paint();
       toast('已保存');
     }).catch(function () { btn.disabled = false; toast('网络异常', true); });
@@ -590,6 +592,7 @@ setTimeout(function () { if (WB.i18n) WB.i18n.apply(); }, 350);
       ok: '退出', cancel: '再想想',
       onOk: function () {
         fetch(API + '/auth/logout', { method: 'POST', credentials: 'include' }).catch(function () {});
+        if (WB.me && WB.me.clear) WB.me.clear();
         if (WB.auth) WB.auth.logout();
         location.replace('login.html');
       }

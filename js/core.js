@@ -10,6 +10,33 @@
      不能直接覆盖，否则会丢掉先前挂载的 WB.auth。 */
   var WB = window.WB || (window.WB = {});
 
+  /* ---------------- 当前用户（60 秒本地缓存） ----------------
+     全站统一入口：页头菜单 / 内测欢迎页 / 设置页都走这里，避免每次刷新都打
+     /api/auth/me。换头像、改昵称、登录登出后调用 WB.me.clear() 让缓存失效。 */
+  var ME_KEY = 'medilearn.me.v1';
+  var ME_TTL = 60000;
+
+  WB.me = function (opts) {
+    var force = !!(opts && opts.force);
+    if (!force) {
+      try {
+        var c = JSON.parse(localStorage.getItem(ME_KEY) || 'null');
+        if (c && c.ts && (Date.now() - c.ts) < ME_TTL && c.data) {
+          return Promise.resolve(c.data);
+        }
+      } catch (e) {}
+    }
+    return fetch('/api/auth/me', { credentials: 'include', cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        try { localStorage.setItem(ME_KEY, JSON.stringify({ ts: Date.now(), data: j })); } catch (e) {}
+        return j;
+      });
+  };
+  WB.me.clear = function () {
+    try { localStorage.removeItem(ME_KEY); } catch (e) {}
+  };
+
   /* ---------------- 数据注册表 ---------------- */
   var _subjects = [];
 

@@ -243,12 +243,23 @@
       return;
     }
     if (seen()) return;
-    fetch('/api/beta/status', { credentials: 'include' })
-      .then(function (r) { return r.json(); })
-      .then(function (j) {
-        if (j && j.ok && j.claimed) show(j.claimedAt, j.nickname);
-      })
-      .catch(function () {});
+
+    /* 内测资格已并入 /api/auth/me，且走 60 秒缓存，不再单独请求 /api/beta/status */
+    function afterMe(j) {
+      if (j && j.ok && j.beta) {
+        if (j.beta.claimed) show(j.beta.claimedAt, j.user && j.user.nickname);
+        return;
+      }
+      /* 过渡期兜底：旧接口没有 beta 字段时退回独立接口 */
+      fetch('/api/beta/status', { credentials: 'include' })
+        .then(function (r) { return r.json(); })
+        .then(function (b) { if (b && b.ok && b.claimed) show(b.claimedAt, b.nickname); })
+        .catch(function () {});
+    }
+
+    var loadMe = (WB.me ? WB.me() : fetch('/api/auth/me', { credentials: 'include' })
+      .then(function (r) { return r.json(); }));
+    loadMe.then(afterMe).catch(function () {});
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

@@ -156,6 +156,8 @@
         btn.disabled = false;
         btn.textContent = '激活资格';
         if (res.j.ok) {
+          /* 资格刚变，清掉用户缓存，欢迎页下次打开就能识别 */
+          try { localStorage.removeItem('medilearn.me.v1'); } catch (e) {}
           say(res.j.message || '内测资格已激活', 'ok');
           setTimeout(function () {
             formCard.classList.add('hide');

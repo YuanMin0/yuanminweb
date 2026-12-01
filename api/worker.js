@@ -1436,7 +1436,17 @@ async function apiComments(request, env) {
       'ORDER BY c.created_at ASC LIMIT 200'
     ).bind(qid, me ? me.user.id : '').all());
     rows = (r && r.results) || [];
-  } catch (e) {}
+  } catch (e) {
+    /* 兜底：JOIN 万一不可用，退回发布时快照，至少不让评论区变空 */
+    try {
+      const r2 = await env.DB.prepare(
+        'SELECT id, qid, uid, nickname, avatar, type, body, status, up_count, down_count, is_featured, created_at, parent_id ' +
+        "FROM comments WHERE qid = ? AND (status = 'approved' OR (uid = ? AND status = 'pending')) " +
+        'ORDER BY created_at ASC LIMIT 200'
+      ).bind(qid, me ? me.user.id : '').all();
+      rows = (r2 && r2.results) || [];
+    } catch (e2) {}
+  }
 
   let votes = {};
   if (me && rows.length) {

@@ -434,6 +434,8 @@ body.mode-pick .wrap{padding-bottom:40px}
     <button class="tool" id="wrongBtn" type="button">只刷错题<span class="badge" id="wrongCount">0</span></button>
     <button class="tool" id="favBtn" type="button">收藏夹<span class="badge" id="favCount">0</span></button>
     <button class="tool" id="resetBtn" type="button">重置进度</button>
+    <button class="tool on" id="autoBtn" type="button" aria-pressed="true"
+            title="开启后，选择题答对会自动跳到下一题">⚡ 答对跳过</button>
   </div>
 
   <div id="stage"></div>
@@ -1101,12 +1103,13 @@ body.mode-pick .wrap{padding-bottom:40px}
 
     if (window.WB && WB.cmt) WB.cmt.markAnswered(q, WB.isCorrect(q, my));
 
-    /* 单选题答对后自动跳下一题（留 0.9 秒看判分反馈） */
-    if (q.type === 'single' && WB.isCorrect(q, my) && pool.length > 1) {
+    /* 开关开启时，选择题答对后自动跳下一题（留一点时间看判分反馈） */
+    if (autoSkip && (q.type === 'single' || q.type === 'multiple') && WB.isCorrect(q, my) && pool.length > 1) {
       clearTimeout(window.__autoNext);
+      var autoWait = q.type === 'multiple' ? 1100 : 900;
       window.__autoNext = setTimeout(function () {
         if (document.body.contains(stage) && !document.querySelector('.mask.on')) go(1);
-      }, 900);
+      }, autoWait);
     }
   }
 
@@ -1146,6 +1149,28 @@ body.mode-pick .wrap{padding-bottom:40px}
       st.ch = ''; st.src = ''; st.favOnly = true;
     }
     st.i = 0; save(); render();
+  });
+
+  /* 答对自动跳过：全局偏好，不分科目，刷新后保持 */
+  var AUTO_KEY = 'medilearn.drill.autoskip';
+  var autoSkip = true;
+  try {
+    if (localStorage.getItem(AUTO_KEY) === '0') autoSkip = false;
+  } catch (e) {}
+
+  var autoBtn = document.getElementById('autoBtn');
+  function paintAuto() {
+    if (!autoBtn) return;
+    autoBtn.classList.toggle('on', autoSkip);
+    autoBtn.setAttribute('aria-pressed', autoSkip ? 'true' : 'false');
+  }
+  paintAuto();
+  if (autoBtn) autoBtn.addEventListener('click', function () {
+    autoSkip = !autoSkip;
+    try { localStorage.setItem(AUTO_KEY, autoSkip ? '1' : '0'); } catch (e) {}
+    paintAuto();
+    if (!autoSkip) clearTimeout(window.__autoNext);
+    if (WB.toast) WB.toast(autoSkip ? '已开启：答对自动跳下一题' : '已关闭：答对后停在本题');
   });
 
   document.getElementById('resetBtn').addEventListener('click', function () {

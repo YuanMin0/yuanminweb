@@ -19,7 +19,8 @@
   if (window.__betaWelcome) return;
   window.__betaWelcome = 1;
 
-  var KEY = 'medilearn.beta.welcome';
+  /* v2：动画改版后换键，让当天已看过旧版的账号也能再看到一次新开屏 */
+  var KEY = 'medilearn.beta.welcome.v2';
   var today = new Date();
   var day = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
 

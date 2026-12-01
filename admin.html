@@ -94,6 +94,11 @@
   .cmt-badge{padding:1px 7px;border-radius:6px;font:700 11px var(--font-head)}
   .cmt-badge.feat{background:#FFF3D6;color:#8A5A00;border:1px solid #E8CFA0}
   .cmt-badge.risk{background:#FDECEA;color:#B3261E;border:1px solid #F5C6C2}
+
+  .bw-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--border);
+    border-radius:999px;background:var(--surface-2);font:600 12.5px var(--font-head);color:var(--text-2)}
+  .bw-chip b{cursor:pointer;color:var(--text-3);font-weight:700}
+  .bw-chip b:hover{color:#C0392B}
 </style>
 </head>
 <body>
@@ -196,6 +201,23 @@
         <button class="ad-chip" type="button" data-cs="rejected">已驳回 <b id="csR">0</b></button>
       </div>
       <div id="cmtList" style="margin-top:6px;max-height:520px;overflow:auto"></div>
+    </div>
+
+    <div class="panel" style="margin-top:18px">
+      <h2>屏蔽词 <span class="hint" style="font-weight:400" id="bwSum"></span></h2>
+      <p class="hint">命中即判高危：评论先隐藏、进「高危待审」。已处理空格、全角、标点插字的变体。</p>
+      <div class="ad-tools">
+        <input id="bwInput" class="ad-search" style="max-width:200px;margin:0" placeholder="输入词，回车添加" autocomplete="off">
+        <select id="bwCat" style="padding:7px 10px;border:1px solid var(--border);border-radius:9px;font:600 12.5px var(--font-head);color:var(--text-2)">
+          <option value="abuse">辱骂</option>
+          <option value="secret">涉密涉军</option>
+          <option value="ad">广告引流</option>
+          <option value="porn">色情低俗</option>
+          <option value="other">其他</option>
+        </select>
+        <button class="ad-btn" type="button" id="bwAdd">添加</button>
+      </div>
+      <div id="bwList" style="margin-top:12px;display:flex;flex-wrap:wrap;gap:6px"></div>
     </div>
 
     <div class="panel" style="margin-top:18px">
@@ -600,6 +622,39 @@
     }).catch(function () {});
   }
 
+
+  /* ---------- 屏蔽词 ---------- */
+  var BW_CAT = { abuse: '辱骂', secret: '涉密涉军', ad: '广告', porn: '低俗', other: '其他' };
+
+  function loadWords() {
+    fetch('/api/admin/words', { credentials: 'include', cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j || !j.ok) return;
+        var items = j.items || [];
+        var sum = document.getElementById('bwSum');
+        if (sum) sum.textContent = '共 ' + items.length + ' 个';
+        var box = document.getElementById('bwList');
+        if (!box) return;
+        box.innerHTML = items.length ? items.map(function (w) {
+          return '<span class="bw-chip" title="' + WB.esc(BW_CAT[w.cat] || w.cat) + '">' +
+            WB.esc(w.word) + '<b data-w="' + WB.esc(w.word) + '">×</b></span>';
+        }).join('') : '<span class="hint">还没有词，添加第一个。</span>';
+      })
+      .catch(function () {});
+  }
+
+  function wordAction(word, action, cat) {
+    fetch('/api/admin/words', {
+      method: 'POST', credentials: 'include',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ word: word, cat: cat || 'other', action: action })
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.ok) { if (WB.toast) WB.toast((j && j.error) || '操作失败'); return; }
+      loadWords();
+    }).catch(function () {});
+  }
+
   /* ---------- 内容健康检查 ---------- */
   function renderHealth() {
     var box = document.getElementById('healthBox');
@@ -815,6 +870,24 @@
       cmtAction(parseInt(b.getAttribute('data-id'), 10), b.getAttribute('data-act'));
     });
     loadComments();
+
+    var bwAdd = document.getElementById('bwAdd');
+    var bwIn = document.getElementById('bwInput');
+    var doAdd = function () {
+      var v = (bwIn && bwIn.value || '').trim();
+      if (!v) return;
+      wordAction(v, 'add', document.getElementById('bwCat').value);
+      bwIn.value = '';
+    };
+    if (bwAdd) bwAdd.addEventListener('click', doAdd);
+    if (bwIn) bwIn.addEventListener('keydown', function (e) { if (e.key === 'Enter') doAdd(); });
+    var bwList = document.getElementById('bwList');
+    if (bwList) bwList.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-w]') : null;
+      if (!b) return;
+      wordAction(b.getAttribute('data-w'), 'remove');
+    });
+    loadWords();
 
     var ea = document.getElementById('expAct');
     if (ea) ea.addEventListener('click', exportAct);

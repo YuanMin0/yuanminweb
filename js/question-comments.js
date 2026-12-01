@@ -3,7 +3,8 @@
    --------------------------------------------------------------------------
    - 挂载点 qid = subjectId|kid|hash(stem)：题目顺序变了也不会串评论
    - 未作答只显示「讨论 N」，不返回内容
-   - 赞踩、按赞排序、神评置顶、删除自己的评论
+   - 支持二级回复（像抖音那样，回复挂在主楼下）
+   - 发布走乐观更新：点完立刻出现在列表里，不等接口返回
    ========================================================================== */
 (function () {
   'use strict';
@@ -34,8 +35,12 @@
     + '.cmt-item{display:flex;gap:10px;padding:11px 12px;border:2px solid rgba(11,18,32,.16);'
     + 'border-radius:12px;background:rgba(255,255,255,.78)}'
     + '.cmt-item.feat{border-color:#FFB020;background:#FFF9E4;box-shadow:3px 3px 0 rgba(11,18,32,.9)}'
+    + '.cmt-item.review{opacity:.82;border-style:dashed}'
+    + '.cmt-item.sending{opacity:.55}'
+    + '.cmt-item.reply{padding:8px 10px;background:rgba(255,255,255,.62);border-width:2px}'
     + '.cmt-av{width:34px;height:34px;border-radius:50%;border:2px solid #0B1220;object-fit:cover;'
     + 'background:#FFFDF0;flex:none;display:grid;place-items:center;font-weight:900;font-size:14px;color:#0B1220}'
+    + '.cmt-item.reply .cmt-av{width:26px;height:26px;font-size:12px}'
     + '.cmt-main{flex:1;min-width:0}'
     + '.cmt-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:#44506A}'
     + '.cmt-nick{font-weight:900;color:#0B1220;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
@@ -45,11 +50,20 @@
     + 'font-size:11px;font-weight:900;color:#0B1220}'
     + '.cmt-review{padding:1px 7px;border-radius:6px;background:#E8F0FF;border:1px dashed #7A93C0;'
     + 'font-size:11px;font-weight:700;color:#2B4A78}'
-    + '.cmt-item.review{opacity:.82;border-style:dashed}'
     + '.cmt-text{margin-top:5px;font-size:14px;line-height:1.78;white-space:pre-wrap;word-break:break-word;color:#1B2436}'
+    + '.cmt-item.reply .cmt-text{font-size:13.5px}'
     + '.cmt-act{display:flex;gap:14px;margin-top:7px;font-size:12.5px;color:#5B6B80}'
     + '.cmt-act button{background:none;border:0;padding:2px 0;cursor:pointer;color:inherit;font:inherit;font-weight:700}'
     + '.cmt-act button.on{color:#FF3B6B}'
+    + '.cmt-replies{margin-top:9px;padding-left:12px;border-left:2px solid rgba(11,18,32,.14);'
+    + 'display:flex;flex-direction:column;gap:8px}'
+    + '.cmt-rbox{display:flex;gap:7px;margin-top:8px}'
+    + '.cmt-rbox[hidden]{display:none}'
+    + '.cmt-rbox input{flex:1;min-width:0;padding:6px 10px;border:2px solid rgba(11,18,32,.2);'
+    + 'border-radius:999px;font:13px/1.5 inherit;background:#fff}'
+    + '.cmt-rbox input:focus{outline:none;border-color:#1E9BFF}'
+    + '.cmt-rbox button{padding:5px 14px;border:2px solid #0B1220;border-radius:999px;background:#F0FF0A;'
+    + 'font:900 12.5px/1.4 inherit;cursor:pointer}'
     + '.cmt-form{margin-top:12px;padding:11px;border:2px solid rgba(11,18,32,.2);border-radius:12px;background:rgba(255,255,255,.86)}'
     + '.cmt-types{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}'
     + '.cmt-type{padding:3px 10px;border-radius:999px;border:2px solid rgba(11,18,32,.18);background:#fff;'
@@ -64,7 +78,6 @@
     + '.cmt-send:disabled{opacity:.55;cursor:default;box-shadow:none}'
     + '.cmt-hint{font-size:12px;color:#5B6B80}'
     + '.cmt-empty{margin-top:10px;font-size:13px;color:#5B6B80;line-height:1.7}'
-    + '.cmt-load{margin-top:10px;font-size:13px;color:#5B6B80}'
     + '@media(max-width:560px){.cmt-item{padding:10px}.cmt-av{width:30px;height:30px}}';
 
   function injectCss() {
@@ -109,14 +122,25 @@
     return '<span class="cmt-av" aria-hidden="true">' + esc(ch) + '</span>';
   }
 
-  function itemHtml(c) {
-    return '<div class="cmt-item' + (c.featured ? ' feat' : '') + (c.underReview ? ' review' : '') + '" data-id="' + c.id + '">' +
+  function itemHtml(c, isReply) {
+    var replies = (!isReply && c.replies && c.replies.length)
+      ? '<div class="cmt-replies">' + c.replies.map(function (r) { return itemHtml(r, true); }).join('') + '</div>'
+      : '';
+
+    var cls = 'cmt-item'
+      + (c.featured ? ' feat' : '')
+      + (c.underReview ? ' review' : '')
+      + (c.sending ? ' sending' : '')
+      + (isReply ? ' reply' : '');
+
+    return '<div class="' + cls + '" data-id="' + c.id + '">' +
       avatarHtml(c) +
       '<div class="cmt-main">' +
         '<div class="cmt-meta">' +
           '<span class="cmt-nick">' + esc(c.nickname) + '</span>' +
           (c.featured ? '<span class="cmt-feat">神评</span>' : '') +
           (c.underReview ? '<span class="cmt-review">审核中</span>' : '') +
+          (c.sending ? '<span class="cmt-review">发送中</span>' : '') +
           '<span class="cmt-tag">' + esc(c.typeName) + '</span>' +
           '<span>' + ago(c.ts) + '</span>' +
         '</div>' +
@@ -124,8 +148,13 @@
         '<div class="cmt-act">' +
           '<button type="button" data-vote="1" class="' + (c.myVote === 1 ? 'on' : '') + '">👍 <b>' + c.up + '</b></button>' +
           '<button type="button" data-vote="-1" class="' + (c.myVote === -1 ? 'on' : '') + '">👎 <b>' + c.down + '</b></button>' +
-          (c.mine ? '<button type="button" data-del="1">删除</button>' : '') +
+          (c.sending ? '' : '<button type="button" data-reply="1">回复</button>') +
+          (c.mine && !c.sending ? '<button type="button" data-del="1">删除</button>' : '') +
         '</div>' +
+        (c.sending ? '' : '<div class="cmt-rbox" hidden>' +
+          '<input maxlength="300" placeholder="回复 ' + esc(c.nickname) + '…" aria-label="回复内容">' +
+          '<button type="button" class="cmt-rsend">发送</button></div>') +
+        replies +
       '</div>' +
     '</div>';
   }
@@ -138,7 +167,7 @@
       }).join('') + '</div>' +
       '<textarea maxlength="800" placeholder="说说你的思路、口诀或易错点…（最多 800 字）"></textarea>' +
       '<div class="cmt-foot"><button type="button" class="cmt-send">发布</button>' +
-      '<span class="cmt-hint">发布后即刻可见；涉敏感内容会先审核</span></div>' +
+      '<span class="cmt-hint">发布后即刻可见；高危内容会先隐藏待审</span></div>' +
     '</div>';
   }
 
@@ -197,7 +226,7 @@
     }
 
     var list = state.items.length
-      ? '<div class="cmt-list">' + state.items.map(itemHtml).join('') + '</div>'
+      ? '<div class="cmt-list">' + state.items.map(function (c) { return itemHtml(c, false); }).join('') + '</div>'
       : '<div class="cmt-empty">这道题还没有人讨论，来说说你的思路。</div>';
 
     box.innerHTML = head + list + formHtml();
@@ -220,7 +249,7 @@
     });
 
     var send = box.querySelector('.cmt-send');
-    if (send) send.addEventListener('click', function () { submit(box, send); });
+    if (send) send.addEventListener('click', function () { submitTop(box, send); });
 
     box.querySelectorAll('[data-vote]').forEach(function (b) {
       b.addEventListener('click', function () { vote(box, b); });
@@ -229,37 +258,144 @@
     box.querySelectorAll('[data-del]').forEach(function (b) {
       b.addEventListener('click', function () { remove(box, b); });
     });
+
+    /* 回复：展开输入框，同一时间只开一个 */
+    box.querySelectorAll('[data-reply]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var item = b.closest('.cmt-item');
+        if (!item) return;
+        var rbox = item.querySelector('.cmt-rbox');
+        if (!rbox) return;
+        var willShow = rbox.hidden;
+        box.querySelectorAll('.cmt-rbox').forEach(function (x) { x.hidden = true; });
+        rbox.hidden = !willShow;
+        if (willShow) {
+          var inp = rbox.querySelector('input');
+          if (inp) { inp.value = ''; inp.focus(); }
+        }
+      });
+    });
+
+    box.querySelectorAll('.cmt-rsend').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var item = b.closest('.cmt-item');
+        if (item) submitReply(box, item);
+      });
+    });
+
+    box.querySelectorAll('.cmt-rbox input').forEach(function (inp) {
+      inp.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        var item = inp.closest('.cmt-item');
+        if (item) submitReply(box, item);
+      });
+    });
   }
 
-  function submit(box, btn) {
+  function tempId() { return 't' + Date.now() + Math.floor(Math.random() * 1000); }
+
+  function submitTop(box, btn) {
     var ta = box.querySelector('textarea');
     var text = (ta && ta.value || '').trim();
     if (text.length < 2) { toast('内容太短'); return; }
-    btn.disabled = true;
-    btn.textContent = '发布中…';
+
+    /* 乐观更新：先插进列表，接口回来再替换 */
+    var temp = {
+      id: tempId(), nickname: '我', avatar: '', type: state.type, typeName: TYPE_NAME[state.type],
+      body: text, up: 0, down: 0, featured: false, ts: Date.now(), mine: true, myVote: 0,
+      sending: true, replies: []
+    };
+    state.items.unshift(temp);
+    state.total += 1;
+    if (ta) ta.value = '';
+    render(box);
+
     fetch('/api/comments', {
       method: 'POST', credentials: 'include',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ qid: qidOf(state.q), sid: state.q.subjectId, type: state.type, body: text })
     }).then(function (r) { return r.json(); }).then(function (j) {
-      btn.disabled = false;
-      btn.textContent = '发布';
-      if (!j || !j.ok) { toast((j && j.error) || '发布失败'); return; }
-      /* 先发后审：不管机审结果，先把这条插到列表里，作者立刻看到 */
-      if (j.item) {
-        state.items.unshift(j.item);
-        state.total += 1;
+      var i = state.items.indexOf(temp);
+      if (j && j.ok && j.item) {
+        if (i > -1) state.items[i] = j.item;
         render(box);
-        if (j.review === 'pending') toast('已发布，审核中');
-        else toast('已发布');
+        toast(j.review === 'pending' ? '已发布，审核中' : '已发布');
       } else {
-        toast('发布失败');
+        if (i > -1) { state.items.splice(i, 1); state.total = Math.max(0, state.total - 1); }
+        render(box);
+        toast((j && j.error) || '发布失败');
       }
     }).catch(function () {
-      btn.disabled = false;
-      btn.textContent = '发布';
+      var i = state.items.indexOf(temp);
+      if (i > -1) { state.items.splice(i, 1); state.total = Math.max(0, state.total - 1); }
+      render(box);
       toast('网络异常，稍后再试');
     });
+  }
+
+  function submitReply(box, itemEl) {
+    var parentId = parseInt(itemEl.getAttribute('data-id'), 10);
+    if (!parentId) return;
+    var rbox = itemEl.querySelector('.cmt-rbox');
+    var inp = rbox && rbox.querySelector('input');
+    var text = (inp && inp.value || '').trim();
+    if (!text) { toast('说点什么'); return; }
+
+    var parent = findById(state.items, parentId);
+    if (!parent) return;
+
+    var temp = {
+      id: tempId(), nickname: '我', avatar: '', type: 'supplement', typeName: '回复',
+      body: text, up: 0, down: 0, featured: false, ts: Date.now(), mine: true, myVote: 0,
+      sending: true, parentId: parentId
+    };
+    parent.replies = parent.replies || [];
+    parent.replies.push(temp);
+    if (inp) inp.value = '';
+    state.total += 1;
+    render(box);
+
+    fetch('/api/comments', {
+      method: 'POST', credentials: 'include',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        qid: qidOf(state.q), sid: state.q.subjectId, type: 'supplement',
+        body: text, parentId: parentId
+      })
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      var p = findById(state.items, parentId);
+      var idx = p && p.replies ? p.replies.indexOf(temp) : -1;
+      if (j && j.ok && j.item) {
+        if (idx > -1) p.replies[idx] = j.item;
+        render(box);
+      } else {
+        if (idx > -1) { p.replies.splice(idx, 1); state.total = Math.max(0, state.total - 1); }
+        render(box);
+        toast((j && j.error) || '回复失败');
+      }
+    }).catch(function () {
+      var p = findById(state.items, parentId);
+      var idx = p && p.replies ? p.replies.indexOf(temp) : -1;
+      if (idx > -1) { p.replies.splice(idx, 1); state.total = Math.max(0, state.total - 1); }
+      render(box);
+      toast('网络异常，稍后再试');
+    });
+  }
+
+  function findById(list, id) {
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === id) return list[i];
+    }
+    return null;
+  }
+
+  function findInReplies(list, id) {
+    for (var i = 0; i < list.length; i++) {
+      var rs = list[i].replies || [];
+      for (var k = 0; k < rs.length; k++) if (rs[k].id === id) return rs[k];
+    }
+    return null;
   }
 
   function vote(box, btn) {
@@ -273,7 +409,7 @@
       body: JSON.stringify({ id: id, value: val })
     }).then(function (r) { return r.json(); }).then(function (j) {
       if (!j || !j.ok) { toast((j && j.error) || '操作失败'); return; }
-      var c = state.items.filter(function (x) { return x.id === id; })[0];
+      var c = findById(state.items, id) || findInReplies(state.items, id);
       if (c) { c.up = j.up; c.down = j.down; c.myVote = j.myVote; }
       render(box);
     }).catch(function () {});
@@ -290,7 +426,11 @@
       body: JSON.stringify({ id: id })
     }).then(function (r) { return r.json(); }).then(function (j) {
       if (!j || !j.ok) { toast((j && j.error) || '删除失败'); return; }
-      state.items = state.items.filter(function (x) { return x.id !== id; });
+      state.items = state.items.filter(function (x) {
+        if (x.id === id) return false;
+        if (x.replies) x.replies = x.replies.filter(function (r) { return r.id !== id; });
+        return true;
+      });
       state.total = Math.max(0, state.total - 1);
       render(box);
     }).catch(function () {});

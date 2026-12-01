@@ -1248,14 +1248,24 @@ async function ensureCommentSchema(env) {
   __cmtReady = true;
 }
 
-/** 机审：返回 {status, risk, reason} */
+/* 引流 / 广告特征（比敏感词更常见的刷屏手段） */
+const CMT_AD = /(加\s*(微信|vx|qq)|微信\s*号|代\s*(考|写|做)|出售|出售答案|私\s*聊\s*我|包\s*过)/i;
+
+/**
+ * 机审：抖音式分级
+ *   risk 0  安全          → 直接留着
+ *   risk 1  可疑（吐槽/夜间）→ 先上线，进人工抽检队列
+ *   risk 3  高危（敏感词/引流）→ 先隐藏，进人工队列
+ * 返回 {risk, hide, reason}
+ */
 function moderateComment(text, type, now) {
   const hour = new Date(now + 8 * 3600000).getUTCHours();
   const hits = CMT_BAD.filter((w) => text.indexOf(w) > -1);
-  if (hits.length) return { status: 'pending', risk: 2, reason: '敏感词：' + hits.slice(0, 3).join('、') };
-  if (type === 'rant') return { status: 'pending', risk: 1, reason: '吐槽类待确认' };
-  if (hour >= 22 || hour < 8) return { status: 'pending', risk: 0, reason: '夜间时段先审' };
-  return { status: 'approved', risk: 0, reason: '' };
+  if (hits.length) return { risk: 3, hide: true, reason: '敏感词：' + hits.slice(0, 3).join('、') };
+  if (CMT_AD.test(text)) return { risk: 3, hide: true, reason: '疑似引流/广告' };
+  if (type === 'rant') return { risk: 1, hide: false, reason: '吐槽类，待抽检' };
+  if (hour >= 22 || hour < 8) return { risk: 1, hide: false, reason: '夜间发布，待抽检' };
+  return { risk: 0, hide: false, reason: '' };
 }
 
 function cmtRow(r, me) {
@@ -1271,6 +1281,7 @@ function cmtRow(r, me) {
     featured: !!r.is_featured,
     ts: r.created_at || 0,
     mine: !!me && r.uid === me.user.id,
+    underReview: r.status === 'pending',
     status: r.status
   };
 }
@@ -1316,6 +1327,16 @@ async function apiComments(request, env) {
 
   if (!answered) return jsonRes({ ok: true, answered: false, total, items: [] }, 200, request, env);
 
+  /* 已作答：总数把自己「审核中」的那条也算进去，和列表一致 */
+  if (me) {
+    try {
+      const t2 = await env.DB.prepare(
+        "SELECT COUNT(*) AS n FROM comments WHERE qid = ? AND (status = 'approved' OR (uid = ? AND status = 'pending'))"
+      ).bind(qid, me.user.id).first();
+      total = (t2 && t2.n) || total;
+    } catch (e) {}
+  }
+
   let rows = [];
   try {
     const order = sort === 'new'
@@ -1323,8 +1344,9 @@ async function apiComments(request, env) {
       : 'is_featured DESC, up_count DESC, created_at DESC';
     const r = await env.DB.prepare(
       'SELECT id, qid, uid, nickname, avatar, type, body, status, up_count, down_count, is_featured, created_at ' +
-      "FROM comments WHERE qid = ? AND status = 'approved' ORDER BY " + order + ' LIMIT 30'
-    ).bind(qid).all();
+      "FROM comments WHERE qid = ? AND (status = 'approved' OR (uid = ? AND status = 'pending')) " +
+      'ORDER BY ' + order + ' LIMIT 30'
+    ).bind(qid, me ? me.user.id : '').all();
     rows = (r && r.results) || [];
   } catch (e) {}
 
@@ -1374,20 +1396,25 @@ async function apiCommentCreate(request, env) {
   const m = moderateComment(body, type, now);
   const nick = (me.user.nickname || String(me.user.email || '').split('@')[0] || '同学').slice(0, 20);
   const av = avatarUrl(me.user.avatar_key, env);
+  const status = m.hide ? 'pending' : 'approved';
 
   try {
     const r = await env.DB.prepare(
       'INSERT INTO comments (qid, sid, uid, nickname, avatar, type, body, status, risk, reason, created_at) ' +
       'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-    ).bind(qid, String(b.sid || '').slice(0, 40), me.user.id, nick, av, type, body, m.status, m.risk, m.reason, now).run();
+    ).bind(qid, String(b.sid || '').slice(0, 40), me.user.id, nick, av, type, body, status, m.risk, m.reason, now).run();
     const id = (r && r.meta && r.meta.last_row_id) || 0;
-    if (m.status === 'approved') {
-      return okRes(request, env, {
-        status: 'approved',
-        item: { id, nickname: nick, avatar: av, type, typeName: CMT_TYPES[type], body, up: 0, down: 0, featured: false, ts: now, mine: true, myVote: 0 }
-      });
-    }
-    return okRes(request, env, { status: m.status, message: m.status === 'pending' ? '已提交，审核后展示' : '内容未通过审核' });
+    /* 先发后审：内容一律返回给前端，作者立刻能看到自己发的 */
+    return okRes(request, env, {
+      status,
+      review: m.hide ? 'pending' : (m.risk >= 1 ? 'audit' : 'ok'),
+      reason: m.hide ? m.reason : '',
+      item: {
+        id, nickname: nick, avatar: av, type, typeName: CMT_TYPES[type], body,
+        up: 0, down: 0, featured: false, ts: now, mine: true, myVote: 0,
+        underReview: m.hide
+      }
+    });
   } catch (e) {
     return failRes(request, env, '发布失败', 500);
   }
@@ -1449,15 +1476,23 @@ async function apiAdminComments(request, env) {
 
   if (request.method === 'GET') {
     const url = new URL(request.url);
-    const st = ['pending', 'approved', 'rejected'].indexOf(url.searchParams.get('status')) > -1
-      ? url.searchParams.get('status') : 'pending';
-    const rows = await env.DB.prepare(
+    const want = url.searchParams.get('status');
+    const st = ['pending', 'audit', 'approved', 'rejected'].indexOf(want) > -1 ? want : 'pending';
+    const where = st === 'audit'
+      ? "status = 'approved' AND risk >= 1"
+      : 'status = ?';
+    const stmt = env.DB.prepare(
       'SELECT id, qid, sid, nickname, type, body, status, risk, reason, up_count, down_count, is_featured, created_at ' +
-      'FROM comments WHERE status = ? ORDER BY is_featured DESC, created_at DESC LIMIT 100'
-    ).bind(st).all();
+      'FROM comments WHERE ' + where + ' ORDER BY risk DESC, created_at DESC LIMIT 100'
+    );
+    const rows = st === 'audit' ? await stmt.all() : await stmt.bind(st).all();
+
     const counts = await env.DB.prepare('SELECT status, COUNT(*) AS n FROM comments GROUP BY status').all();
     const c = {};
     ((counts && counts.results) || []).forEach((x) => { c[x.status] = x.n; });
+    const au = await env.DB.prepare("SELECT COUNT(*) AS n FROM comments WHERE status = 'approved' AND risk >= 1").first();
+    c.audit = (au && au.n) || 0;
+
     return jsonRes({ ok: true, status: st, counts: c, items: (rows && rows.results) || [] }, 200, request, env);
   }
 

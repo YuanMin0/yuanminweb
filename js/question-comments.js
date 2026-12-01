@@ -43,6 +43,9 @@
     + 'font-size:11px;font-weight:700;color:#2B4A78}'
     + '.cmt-feat{padding:1px 7px;border-radius:6px;background:#FFB020;border:1px solid #0B1220;'
     + 'font-size:11px;font-weight:900;color:#0B1220}'
+    + '.cmt-review{padding:1px 7px;border-radius:6px;background:#E8F0FF;border:1px dashed #7A93C0;'
+    + 'font-size:11px;font-weight:700;color:#2B4A78}'
+    + '.cmt-item.review{opacity:.82;border-style:dashed}'
     + '.cmt-text{margin-top:5px;font-size:14px;line-height:1.78;white-space:pre-wrap;word-break:break-word;color:#1B2436}'
     + '.cmt-act{display:flex;gap:14px;margin-top:7px;font-size:12.5px;color:#5B6B80}'
     + '.cmt-act button{background:none;border:0;padding:2px 0;cursor:pointer;color:inherit;font:inherit;font-weight:700}'
@@ -107,12 +110,13 @@
   }
 
   function itemHtml(c) {
-    return '<div class="cmt-item' + (c.featured ? ' feat' : '') + '" data-id="' + c.id + '">' +
+    return '<div class="cmt-item' + (c.featured ? ' feat' : '') + (c.underReview ? ' review' : '') + '" data-id="' + c.id + '">' +
       avatarHtml(c) +
       '<div class="cmt-main">' +
         '<div class="cmt-meta">' +
           '<span class="cmt-nick">' + esc(c.nickname) + '</span>' +
           (c.featured ? '<span class="cmt-feat">神评</span>' : '') +
+          (c.underReview ? '<span class="cmt-review">审核中</span>' : '') +
           '<span class="cmt-tag">' + esc(c.typeName) + '</span>' +
           '<span>' + ago(c.ts) + '</span>' +
         '</div>' +
@@ -241,14 +245,15 @@
       btn.disabled = false;
       btn.textContent = '发布';
       if (!j || !j.ok) { toast((j && j.error) || '发布失败'); return; }
-      if (j.status === 'approved' && j.item) {
+      /* 先发后审：不管机审结果，先把这条插到列表里，作者立刻看到 */
+      if (j.item) {
         state.items.unshift(j.item);
         state.total += 1;
         render(box);
-        toast('已发布');
+        if (j.review === 'pending') toast('已发布，审核中');
+        else toast('已发布');
       } else {
-        toast(j.message || '已提交，审核后展示');
-        ta.value = '';
+        toast('发布失败');
       }
     }).catch(function () {
       btn.disabled = false;

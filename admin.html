@@ -188,9 +188,10 @@
 
     <div class="panel" style="margin-top:18px">
       <h2>评论审核 <span class="hint" style="font-weight:400" id="cmtSum"></span></h2>
-      <p class="hint">先发后审：低风险直接上线，命中敏感词 / 吐槽类 / 夜间时段才进这里。标「神评」会置顶显示。</p>
+      <p class="hint">先发后审：评论一律先上线；机审只把高危（敏感词、引流）暂时隐藏，其余进「抽检」队列，人工只处理这两类。</p>
       <div class="ad-tools" style="margin-bottom:6px">
-        <button class="ad-chip on" type="button" data-cs="pending">待审 <b id="csP">0</b></button>
+        <button class="ad-chip on" type="button" data-cs="pending">高危待审 <b id="csP">0</b></button>
+        <button class="ad-chip" type="button" data-cs="audit">抽检 <b id="csU">0</b></button>
         <button class="ad-chip" type="button" data-cs="approved">已上线 <b id="csA">0</b></button>
         <button class="ad-chip" type="button" data-cs="rejected">已驳回 <b id="csR">0</b></button>
       </div>
@@ -551,9 +552,9 @@
         if (!j || !j.ok) return;
         var c = j.counts || {};
         var set = function (id, v) { var el = document.getElementById(id); if (el) el.textContent = v || 0; };
-        set('csP', c.pending); set('csA', c.approved); set('csR', c.rejected);
+        set('csP', c.pending); set('csU', c.audit); set('csA', c.approved); set('csR', c.rejected);
         var sum = document.getElementById('cmtSum');
-        if (sum) sum.textContent = '共 ' + ((c.pending || 0) + (c.approved || 0) + (c.rejected || 0)) + ' 条';
+        if (sum) sum.textContent = '共 ' + ((c.pending || 0) + (c.approved || 0) + (c.rejected || 0)) + ' 条 · 待处理 ' + ((c.pending || 0) + (c.audit || 0)) + ' 条';
         renderComments(j.items || []);
       })
       .catch(function () {});

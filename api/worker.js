@@ -1129,8 +1129,11 @@ async function apiBetaStatus(request, env) {
 
     const total = row ? row.max_uses : 0;
     const used = row ? row.used : 0;
+    /* 欢迎页要按人称呼，昵称为空时回落到邮箱前缀 */
+    const nick = (me.user.nickname || String(me.user.email || '').split('@')[0] || '').slice(0, 20);
     return jsonRes({
       ok: true,
+      nickname: nick,
       total: total,
       used: used,
       remaining: Math.max(0, total - used),

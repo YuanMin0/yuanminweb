@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>考前大题速背 · 习近平新时代中国特色社会主义思想概论 | MediLearn</title>
-<meta name="description" content="习近平新时代中国特色社会主义思想概论 考前大题速背：按导论与十二章整理 82 条简答与论述，分点答案＋PPT 来源，可直接背诵。">
+<meta name="description" content="习近平新时代中国特色社会主义思想概论 考前大题速背：按导论与十二章整理 87 条简答与论述，分点答案＋PPT 来源，可直接背诵。">
 <script src="js/auth.js"></script><script>if(window.WB&&WB.auth)WB.auth.guard();</script>
 <style>
 :root{
@@ -276,7 +276,13 @@ main{min-width:0}
 .to-top.show{opacity:1;transform:none;pointer-events:auto}
 .footer{padding:30px 20px 50px;text-align:center;color:var(--sub);font:13px var(--font-kai)}
 @media (max-width:900px){
-  .layout{grid-template-columns:1fr;width:calc(100% - 24px)}
+  /* 原样式表里 .layout 的基础列定义写在媒体查询之后，把这里的单列覆盖掉了，
+     导致 390px 下主内容被挤成一条竖线，这里用高优先级兜住 */
+  body .layout{grid-template-columns:minmax(0,1fr)!important;
+    width:calc(100% - 24px)!important; gap:0!important}
+  body .sidebar{position:static;max-height:none;order:-1;width:100%}
+  .eb-grid{grid-template-columns:1fr}
+}
   .sidebar{position:static;max-height:none;order:-1}
   .nav-cat{display:inline-flex;margin:2px 4px 2px 0;padding:6px 10px;background:var(--blueL)}
   .side-search{max-width:100%}
@@ -365,7 +371,7 @@ main{min-width:0}
   a{ color:#111 !important; text-decoration:none !important; }
 }
 
-<style id="rp-css">
+<style id="rp-css-v2">
 .rp-filter{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px}
 .rp-filter button{padding:8px 16px;border-radius:999px;cursor:pointer;font:700 14px var(--font-head,inherit);
   border:1.5px solid rgba(255,255,255,.5);background:rgba(255,255,255,.14);color:#fff;
@@ -374,18 +380,25 @@ main{min-width:0}
 .rp-filter button.on{background:#fff;color:#8A1050;border-color:#fff}
 .rp-filter .rp-hint{font:14px var(--font-kai,inherit);color:#F3E6EE}
 
-.qcard[data-rpnew]{border-left:5px solid #E91379;background:linear-gradient(180deg,#FFF8FB,#FFF4F8)}
-.qcard[data-rpnew] .qid{background:#E91379;color:#fff}
-.rp-newtag{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;
-  background:#E91379;color:#fff;font:700 11.5px var(--font-head,inherit);vertical-align:2px}
+/* 复习要点覆盖（含新增） */
+.qcard[data-rp]{border-left:5px solid #F2A9C9;background:linear-gradient(180deg,#FFFDFE,#FFF9FC)}
+.qcard[data-rp] .qid{background:#F2A9C9;color:#fff}
+.rp-tag{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;vertical-align:2px;
+  background:#FDE9F2;color:#B0165F;border:1px solid #F2A9C9;font:700 11.5px var(--font-head,inherit)}
+/* 本次新增：加深强调 */
+.qcard[data-rpnew]{border-left-color:#E91379;background:linear-gradient(180deg,#FFF8FB,#FFF3F7)}
+.qcard[data-rpnew] .qid{background:#E91379}
+.rp-newtag{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;vertical-align:2px;
+  background:#E91379;color:#fff;font:700 11.5px var(--font-head,inherit)}
 
 #rpNewWrap{display:none}
 #rpNewWrap .rp-clone-ch{display:inline-block;margin:0 0 8px;padding:2px 10px;border-radius:999px;
   background:#FDE9F2;color:#8A1050;font:700 12.5px var(--font-head,inherit)}
 #rpNewWrap .rp-clone{margin-bottom:20px}
+#rpNewWrap .rp-clone .qcard{display:block}
 body.rp-only main > *:not(#rpNewWrap){display:none}
 body.rp-only #rpNewWrap{display:block}
-body.rp-only .sidebar{display:none!important}
+body.rp-only .sidebar{display:none}
 body.rp-only .layout{grid-template-columns:minmax(0,1fr)!important}
 @media print{.rp-filter{display:none!important}}
 </style>
@@ -422,7 +435,7 @@ body.rp-only .layout{grid-template-columns:minmax(0,1fr)!important}
   <h1>考前大题速背</h1>
   <p class="lede">按 <b>导论 + 十二章</b> 编排，覆盖《复习要点（2026 秋）总》的考点清单，并补充往年常考条目。每条给出可直接背诵的分点答案，并标注对应的 <b>PPT 章节</b>，按章背诵、按条核对。</p>
   <div class="hero-meta">
-    <span><b>93</b> 条</span><span>简答 <b>67</b></span><span>论述 <b>21</b></span><span>覆盖 <b>13</b> 章</span>
+    <span><b>87</b> 条</span><span>简答 <b>65</b></span><span>论述 <b>22</b></span><span>覆盖 <b>13</b> 章</span>
   </div>
   <div class="hero-ctas">
     <a class="hero-cta" href="mn/xssx.html">📖 考前速记<em>知识点版</em></a>
@@ -432,8 +445,9 @@ body.rp-only .layout{grid-template-columns:minmax(0,1fr)!important}
 </div>
 <div class="rp-filter" role="group" aria-label="复习要点筛选">
   <button type="button" data-rp="all" class="on">全部大题</button>
-  <button type="button" data-rp="new">只看新复习要点</button>
-  <span class="rp-hint">按 2026 秋复习要点核对：本次补 5 条，其余已在正文</span>
+  <button type="button" data-rp="rp">只看复习要点</button>
+  <button type="button" data-rp="new">只看本次新增</button>
+  <span class="rp-hint">已按 2026 秋复习要点逐条对照：命中 <b>30</b> 道，其中本次新增 <b>5</b> 道</span>
 </div>
 </header>
 
@@ -442,9 +456,9 @@ body.rp-only .layout{grid-template-columns:minmax(0,1fr)!important}
   <p class="side-title">章节目录</p>
   <input class="side-search" id="sideQ" type="search" placeholder="搜索考点 / 关键词…" aria-label="搜索考点">
   <p id="searchHint" style="margin:-4px 0 8px;font:12px var(--font-kai);color:var(--sub)"></p>
-  <a class="nav-cat" href="#cat-daolun" data-cat="daolun" title="导论 · 马克思主义中国化时代化新的飞跃"><i class="nc-ico" aria-hidden="true">0</i><span>导论 · 新的飞跃</span><em>6</em></a><a class="nav-cat" href="#cat-c1" data-cat="c1" title="第一章 · 新时代坚持和发展中国特色社会主义"><i class="nc-ico" aria-hidden="true">1</i><span>第一章 · 中国特色社会主义</span><em>4</em></a><a class="nav-cat" href="#cat-c2" data-cat="c2" title="第二章 · 坚持以人民为中心"><i class="nc-ico" aria-hidden="true">2</i><span>第二章 · 以人民为中心</span><em>2</em></a><a class="nav-cat" href="#cat-c3" data-cat="c3" title="第三章 · 全面深化改革 教育科技人才战略"><i class="nc-ico" aria-hidden="true">3</i><span>第三章 · 改革与教科人</span><em>7</em></a><a class="nav-cat" href="#cat-c4" data-cat="c4" title="第四章 · 推动高质量发展"><i class="nc-ico" aria-hidden="true">4</i><span>第四章 · 高质量发展</span><em>5</em></a><a class="nav-cat" href="#cat-c5" data-cat="c5" title="第五章 · 中国特色社会主义政治发展道路"><i class="nc-ico" aria-hidden="true">5</i><span>第五章 · 政治发展道路</span><em>7</em></a><a class="nav-cat" href="#cat-c6" data-cat="c6" title="第六章 · 建设社会主义文化强国"><i class="nc-ico" aria-hidden="true">6</i><span>第六章 · 文化强国</span><em>5</em></a><a class="nav-cat" href="#cat-c7" data-cat="c7" title="第七章 · 保障和改善民生 加强社会建设"><i class="nc-ico" aria-hidden="true">7</i><span>第七章 · 民生与社会建设</span><em>6</em></a><a class="nav-cat" href="#cat-c8" data-cat="c8" title="第八章 · 建设社会主义生态文明"><i class="nc-ico" aria-hidden="true">8</i><span>第八章 · 生态文明</span><em>3</em></a><a class="nav-cat" href="#cat-c9" data-cat="c9" title="第九章 · 总体国家安全观 推进祖国统一"><i class="nc-ico" aria-hidden="true">9</i><span>第九章 · 国家安全与统一</span><em>5</em></a><a class="nav-cat" href="#cat-c10" data-cat="c10" title="第十章 · 习近平强军思想"><i class="nc-ico" aria-hidden="true">10</i><span>第十章 · 强军思想</span><em>31</em></a><a class="nav-cat" href="#cat-c11" data-cat="c11" title="第十一章 · 中国特色大国外交"><i class="nc-ico" aria-hidden="true">11</i><span>第十一章 · 大国外交</span><em>3</em></a><a class="nav-cat" href="#cat-c12" data-cat="c12" title="第十二章 · 党的领导和全面从严治党"><i class="nc-ico" aria-hidden="true">12</i><span>第十二章 · 党的领导</span><em>4</em></a>
+  <a class="nav-cat" href="#cat-daolun" data-cat="daolun" title="导论 · 马克思主义中国化时代化新的飞跃"><i class="nc-ico" aria-hidden="true">0</i><span>导论 · 新的飞跃</span><em>6</em></a><a class="nav-cat" href="#cat-c1" data-cat="c1" title="第一章 · 新时代坚持和发展中国特色社会主义"><i class="nc-ico" aria-hidden="true">1</i><span>第一章 · 中国特色社会主义</span><em>4</em></a><a class="nav-cat" href="#cat-c2" data-cat="c2" title="第二章 · 坚持以人民为中心"><i class="nc-ico" aria-hidden="true">2</i><span>第二章 · 以人民为中心</span><em>2</em></a><a class="nav-cat" href="#cat-c3" data-cat="c3" title="第三章 · 全面深化改革 教育科技人才战略"><i class="nc-ico" aria-hidden="true">3</i><span>第三章 · 改革与教科人</span><em>7</em></a><a class="nav-cat" href="#cat-c4" data-cat="c4" title="第四章 · 推动高质量发展"><i class="nc-ico" aria-hidden="true">4</i><span>第四章 · 高质量发展</span><em>5</em></a><a class="nav-cat" href="#cat-c5" data-cat="c5" title="第五章 · 中国特色社会主义政治发展道路"><i class="nc-ico" aria-hidden="true">5</i><span>第五章 · 政治发展道路</span><em>8</em></a><a class="nav-cat" href="#cat-c6" data-cat="c6" title="第六章 · 建设社会主义文化强国"><i class="nc-ico" aria-hidden="true">6</i><span>第六章 · 文化强国</span><em>5</em></a><a class="nav-cat" href="#cat-c7" data-cat="c7" title="第七章 · 保障和改善民生 加强社会建设"><i class="nc-ico" aria-hidden="true">7</i><span>第七章 · 民生与社会建设</span><em>5</em></a><a class="nav-cat" href="#cat-c8" data-cat="c8" title="第八章 · 建设社会主义生态文明"><i class="nc-ico" aria-hidden="true">8</i><span>第八章 · 生态文明</span><em>2</em></a><a class="nav-cat" href="#cat-c9" data-cat="c9" title="第九章 · 总体国家安全观 推进祖国统一"><i class="nc-ico" aria-hidden="true">9</i><span>第九章 · 国家安全与统一</span><em>4</em></a><a class="nav-cat" href="#cat-c10" data-cat="c10" title="第十章 · 习近平强军思想"><i class="nc-ico" aria-hidden="true">10</i><span>第十章 · 强军思想</span><em>32</em></a><a class="nav-cat" href="#cat-c11" data-cat="c11" title="第十一章 · 中国特色大国外交"><i class="nc-ico" aria-hidden="true">11</i><span>第十一章 · 大国外交</span><em>4</em></a><a class="nav-cat" href="#cat-c12" data-cat="c12" title="第十二章 · 党的领导和全面从严治党"><i class="nc-ico" aria-hidden="true">12</i><span>第十二章 · 党的领导</span><em>3</em></a>
   <div class="nav-legend" style="grid-template-columns:1fr">
-    <div><i style="background:#C0554A"></i>按章背诵，共 82 条</div>
+    <div><i style="background:#C0554A"></i>按章背诵，共 87 条</div>
     <div><i style="background:#D9A75E"></i>来源标注到 PPT 页码</div>
   </div>
 </aside>
@@ -453,7 +467,7 @@ body.rp-only .layout{grid-template-columns:minmax(0,1fr)!important}
     <div class="eb-head"><span class="eb-icon" aria-hidden="true">📋</span><h2>怎么用这一页</h2>
       <span class="eb-src">依据：复习要点（2026 秋）总 + 课堂 PPT；标「往年常考」的条目来自 2024 秋</span></div>
     <div class="eb-grid">
-      <div class="eb-cell"><b>覆盖范围</b><p>导论 6 条、第一章 4 条、第二章 2 条、第三章 7 条、第四章 5 条、第五章 7 条、第六章 5 条、第七章 6 条、第八章 3 条、第九章 5 条、第十章 31 条、第十一章 3 条、第十二章 4 条（其中 6 条标「往年常考」）。</p></div>
+      <div class="eb-cell"><b>覆盖范围</b><p>导论 6 条、第一章 4 条、第二章 2 条、第三章 7 条、第四章 5 条、第五章 8 条、第六章 5 条、第七章 5 条、第八章 2 条、第九章 4 条、第十章 32 条、第十一章 4 条、第十二章 3 条（其中 6 条标「往年常考」）。</p></div>
       <div class="eb-cell"><b>答案怎么用</b><p>每条按「总—分」给分点，加粗处是采分关键词；简答题写 3～5 点，论述题在此基础上展开并举例。</p></div>
       <div class="eb-cell"><b>来源标注</b><p>每条末尾标注「第 X 章 PPT（必要时到节）」，与课堂课件对应；复习要点只列考点，答案以课件表述为准。<b>紫色虚线框 + 「往年」徽章</b>的条目不是 2026 清单内容，按需取舍。</p></div>
       <div class="eb-cell"><b>背诵顺序</b><p>先背导论与第一、二章（总论），再按章推进；第十章条目最多，按「强军思想—党的领导—强军目标—备战—现代化—改革—战略体系—方法论」顺序过。</p></div>
@@ -482,10 +496,10 @@ body.rp-only .layout{grid-template-columns:minmax(0,1fr)!important}
   <ul class="ans"><li><b>表述</b>：我国社会主要矛盾已经转化为<b>人民日益增长的美好生活需要和不平衡不充分的发展之间的矛盾</b>。</li><li><b>依据一</b>：我国社会生产力水平总体上显著提高，社会生产能力在很多方面进入世界前列。</li><li><b>依据二</b>：人民生活水平显著提高，对美好生活的向往更加强烈，需要日益广泛。</li><li><b>依据三</b>：发展的不平衡不充分，成为满足人民日益增长的美好生活需要的主要制约因素。</li><li><b>注意</b>：主要矛盾变化<b>没有改变</b>我国仍处于并将长期处于社会主义初级阶段的基本国情，没有改变我国是世界最大发展中国家的国际地位。</li></ul>
   <div class="qfoot"><span class="src">导论 PPT</span></div>
 </article>
-  <article class="qcard" id="d03" data-cat="daolun" data-type="简答" data-text="“两个结合”的内涵与意义 内涵：把马克思主义基本原理同中国具体实际相结合、同中华优秀传统文化相结合。 同中国具体实际相结合：一切从实际出发，着眼解决新时代改革开放和社会主义现代化建设的实际问题。 同中华优秀传统文化相结合：把马克思主义思想精髓同中华优秀传统文化精华贯通起来，同人民群众日用而不觉的共同价值观念融通起来。 意义：是推进马克思主义中国化时代化的根本途径，是取得成功的最大法宝；造就了新的文化生命体，巩固了文化主体性。">
+  <article class="qcard" id="d03" data-rp="1" data-cat="daolun" data-type="简答" data-text="“两个结合”的内涵与意义 内涵：把马克思主义基本原理同中国具体实际相结合、同中华优秀传统文化相结合。 同中国具体实际相结合：一切从实际出发，着眼解决新时代改革开放和社会主义现代化建设的实际问题。 同中华优秀传统文化相结合：把马克思主义思想精髓同中华优秀传统文化精华贯通起来，同人民群众日用而不觉的共同价值观念融通起来。 意义：是推进马克思主义中国化时代化的根本途径，是取得成功的最大法宝；造就了新的文化生命体，巩固了文化主体性。">
   <header class="qhead">
     <span class="qid">D03</span>
-    <h3>“两个结合”的内涵与意义</h3>
+    <h3>“两个结合”的内涵与意义<span class="rp-tag">复习要点</span></h3>
     <span class="qtype">简答</span>
   </header>
   <ul class="ans"><li><b>内涵</b>：把马克思主义基本原理同<b>中国具体实际</b>相结合、同<b>中华优秀传统文化</b>相结合。</li><li><b>同中国具体实际相结合</b>：一切从实际出发，着眼解决新时代改革开放和社会主义现代化建设的实际问题。</li><li><b>同中华优秀传统文化相结合</b>：把马克思主义思想精髓同中华优秀传统文化精华贯通起来，同人民群众日用而不觉的共同价值观念融通起来。</li><li><b>意义</b>：是推进马克思主义中国化时代化的根本途径，是取得成功的最大法宝；造就了新的文化生命体，巩固了文化主体性。</li></ul>
@@ -542,19 +556,19 @@ body.rp-only .layout{grid-template-columns:minmax(0,1fr)!important}
   <ul class="ans"><li><b>新矛盾</b>：社会主要矛盾转化为人民日益增长的美好生活需要和不平衡不充分的发展之间的矛盾。</li><li><b>新任务</b>：全面建成社会主义现代化强国、实现第二个百年奋斗目标，以中国式现代化全面推进中华民族伟大复兴。</li><li><b>新关系</b>：我国同世界的关系发生深刻变化，日益走近世界舞台中央，同国际社会互联互动空前紧密。</li><li><b>判断依据</b>：中国特色社会主义进入新时代，是我国发展新的历史方位。</li></ul>
   <div class="qfoot"><span class="src">第一章 PPT</span></div>
 </article>
-  <article class="qcard" id="c1c" data-cat="c1" data-type="论述" data-text="中国式现代化的中国特色 人口规模巨大的现代化：14 亿多人口整体迈进现代化社会，规模超过现有发达国家人口总和，艰巨性和复杂性前所未有。 全体人民共同富裕的现代化：坚持把实现人民对美好生活的向往作为现代化建设的出发点和落脚点，坚决防止两极分化。 物质文明和精神文明相协调的现代化：既不断厚植物质基础，又大力发展社会主义先进文化，促进物的全面丰富和人的全面发展。 人与自然和谐共生的现代化：坚持可持续发展，走生产发展、生活富裕、生态良好的文明发展道路。 走和平发展道路的现代化：不走殖民掠夺老路，不走国强必霸歪路，同世界各国互利共赢。">
+  <article class="qcard" id="c1c" data-rp="1" data-cat="c1" data-type="论述" data-text="中国式现代化的中国特色 人口规模巨大的现代化：14 亿多人口整体迈进现代化社会，规模超过现有发达国家人口总和，艰巨性和复杂性前所未有。 全体人民共同富裕的现代化：坚持把实现人民对美好生活的向往作为现代化建设的出发点和落脚点，坚决防止两极分化。 物质文明和精神文明相协调的现代化：既不断厚植物质基础，又大力发展社会主义先进文化，促进物的全面丰富和人的全面发展。 人与自然和谐共生的现代化：坚持可持续发展，走生产发展、生活富裕、生态良好的文明发展道路。 走和平发展道路的现代化：不走殖民掠夺老路，不走国强必霸歪路，同世界各国互利共赢。">
   <header class="qhead">
     <span class="qid">C1C</span>
-    <h3>中国式现代化的中国特色</h3>
+    <h3>中国式现代化的中国特色<span class="rp-tag">复习要点</span></h3>
     <span class="qtype">论述</span>
   </header>
   <ul class="ans"><li><b>人口规模巨大的现代化</b>：14 亿多人口整体迈进现代化社会，规模超过现有发达国家人口总和，艰巨性和复杂性前所未有。</li><li><b>全体人民共同富裕的现代化</b>：坚持把实现人民对美好生活的向往作为现代化建设的出发点和落脚点，坚决防止两极分化。</li><li><b>物质文明和精神文明相协调的现代化</b>：既不断厚植物质基础，又大力发展社会主义先进文化，促进物的全面丰富和人的全面发展。</li><li><b>人与自然和谐共生的现代化</b>：坚持可持续发展，走生产发展、生活富裕、生态良好的文明发展道路。</li><li><b>走和平发展道路的现代化</b>：不走殖民掠夺老路，不走国强必霸歪路，同世界各国互利共赢。</li></ul>
   <div class="qfoot"><span class="src">第一章 PPT</span></div>
 </article>
-  <article class="qcard" id="c1d" data-cat="c1" data-type="简答" data-text="中国式现代化与西方现代化的不同 领导力量不同：中国式现代化由中国共产党领导；西方现代化由资产阶级政党主导。 价值取向不同：中国式现代化以人民为中心、追求共同富裕；西方现代化以资本为中心、贫富分化。 实现方式不同：中国式现代化坚持和平发展、合作共赢；西方现代化伴随殖民掠夺、对外扩张。 文明形态不同：中国式现代化物质文明与精神文明相协调、人与自然和谐共生；西方现代化伴生物质主义膨胀、生态危机。 结论：中国式现代化打破了“现代化＝西方化”的迷思，拓展了发展中国家走向现代化的途径。">
+  <article class="qcard" id="c1d" data-rp="1" data-cat="c1" data-type="简答" data-text="中国式现代化与西方现代化的不同 领导力量不同：中国式现代化由中国共产党领导；西方现代化由资产阶级政党主导。 价值取向不同：中国式现代化以人民为中心、追求共同富裕；西方现代化以资本为中心、贫富分化。 实现方式不同：中国式现代化坚持和平发展、合作共赢；西方现代化伴随殖民掠夺、对外扩张。 文明形态不同：中国式现代化物质文明与精神文明相协调、人与自然和谐共生；西方现代化伴生物质主义膨胀、生态危机。 结论：中国式现代化打破了“现代化＝西方化”的迷思，拓展了发展中国家走向现代化的途径。">
   <header class="qhead">
     <span class="qid">C1D</span>
-    <h3>中国式现代化与西方现代化的不同</h3>
+    <h3>中国式现代化与西方现代化的不同<span class="rp-tag">复习要点</span></h3>
     <span class="qtype">简答</span>
   </header>
   <ul class="ans"><li><b>领导力量不同</b>：中国式现代化由中国共产党领导；西方现代化由资产阶级政党主导。</li><li><b>价值取向不同</b>：中国式现代化以人民为中心、追求共同富裕；西方现代化以资本为中心、贫富分化。</li><li><b>实现方式不同</b>：中国式现代化坚持和平发展、合作共赢；西方现代化伴随殖民掠夺、对外扩张。</li><li><b>文明形态不同</b>：中国式现代化物质文明与精神文明相协调、人与自然和谐共生；西方现代化伴生物质主义膨胀、生态危机。</li><li><b>结论</b>：中国式现代化打破了“现代化＝西方化”的迷思，拓展了发展中国家走向现代化的途径。</li></ul>
@@ -590,10 +604,10 @@ body.rp-only .layout{grid-template-columns:minmax(0,1fr)!important}
     <div><p class="cat-en">CHAPTER 3</p><h2>第三章 · 全面深化改革 教育科技人才战略</h2></div>
     <p class="cat-desc">全面深化改革总目标、制度优势、正确方向，教育科技人才一体化与教育强国、科技自立自强。</p>
   </header>
-  <article class="qcard" id="c3a" data-cat="c3" data-type="简答" data-text="全面深化改革的总目标 总目标：完善和发展中国特色社会主义制度，推进国家治理体系和治理能力现代化。 两句话组成一个整体：前一句规定了根本方向，后一句规定了实现路径，缺一不可。 制度是根本：坚持和完善中国特色社会主义制度，是全面深化改革的根本前提。 治理是落脚点：把制度优势转化为治理效能，提高党科学执政、民主执政、依法执政水平。">
+  <article class="qcard" id="c3a" data-rp="1" data-cat="c3" data-type="简答" data-text="全面深化改革的总目标 总目标：完善和发展中国特色社会主义制度，推进国家治理体系和治理能力现代化。 两句话组成一个整体：前一句规定了根本方向，后一句规定了实现路径，缺一不可。 制度是根本：坚持和完善中国特色社会主义制度，是全面深化改革的根本前提。 治理是落脚点：把制度优势转化为治理效能，提高党科学执政、民主执政、依法执政水平。">
   <header class="qhead">
     <span class="qid">C3A</span>
-    <h3>全面深化改革的总目标</h3>
+    <h3>全面深化改革的总目标<span class="rp-tag">复习要点</span></h3>
     <span class="qtype">简答</span>
   </header>
   <ul class="ans"><li><b>总目标</b>：完善和发展<b>中国特色社会主义制度</b>，推进<b>国家治理体系和治理能力现代化</b>。</li><li><b>两句话组成一个整体</b>：前一句规定了根本方向，后一句规定了实现路径，缺一不可。</li><li><b>制度是根本</b>：坚持和完善中国特色社会主义制度，是全面深化改革的根本前提。</li><li><b>治理是落脚点</b>：把制度优势转化为治理效能，提高党科学执政、民主执政、依法执政水平。</li></ul>
@@ -668,10 +682,10 @@ body.rp-only .layout{grid-template-columns:minmax(0,1fr)!important}
   <ul class="ans"><li><b>时间坐标</b>：全面建成小康社会、实现第一个百年奋斗目标之后，乘势而上开启全面建设社会主义现代化国家新征程、向第二个百年奋斗目标进军的阶段。</li><li><b>历史意义</b>：是社会主义初级阶段中的一个阶段，是其中经过几十年积累、站到了新的起点上的一个阶段。</li><li><b>发展要求</b>：我国发展仍然处于重要战略机遇期，但机遇和挑战都有新的发展变化。</li><li><b>核心任务</b>：以中国式现代化全面推进中华民族伟大复兴，实现高质量发展。</li></ul>
   <div class="qfoot"><span class="src">第四章 PPT</span></div>
 </article>
-  <article class="qcard" id="c4b" data-cat="c4" data-type="论述" data-text="新发展理念的科学内涵和实践要求 创新：引领发展的第一动力，抓创新就是抓发展、谋创新就是谋未来。 协调：持续健康发展的内在要求，着力解决发展不平衡问题。 绿色：永续发展的必要条件，坚持人与自然和谐共生。 开放：国家繁荣发展的必由之路，以开放促改革促发展。 共享：中国特色社会主义的本质要求，让发展成果更多更公平惠及全体人民。 实践要求：完整、准确、全面贯彻新发展理念，把新发展理念贯穿发展全过程和各领域，推动质量变革、效率变革、动力变革。">
+  <article class="qcard" id="c4b" data-rp="1" data-cat="c4" data-type="论述" data-text="新发展理念的科学内涵和实践要求 创新：引领发展的第一动力，抓创新就是抓发展、谋创新就是谋未来。 协调：持续健康发展的内在要求，着力解决发展不平衡问题。 绿色：永续发展的必要条件，坚持人与自然和谐共生。 开放：国家繁荣发展的必由之路，以开放促改革促发展。 共享：中国特色社会主义的本质要求，让发展成果更多更公平惠及全体人民。 实践要求：完整、准确、全面贯彻新发展理念，把新发展理念贯穿发展全过程和各领域，推动质量变革、效率变革、动力变革。">
   <header class="qhead">
     <span class="qid">C4B</span>
-    <h3>新发展理念的科学内涵和实践要求</h3>
+    <h3>新发展理念的科学内涵和实践要求<span class="rp-tag">复习要点</span></h3>
     <span class="qtype">论述</span>
   </header>
   <ul class="ans"><li><b>创新</b>：引领发展的第一动力，抓创新就是抓发展、谋创新就是谋未来。</li><li><b>协调</b>：持续健康发展的内在要求，着力解决发展不平衡问题。</li><li><b>绿色</b>：永续发展的必要条件，坚持人与自然和谐共生。</li><li><b>开放</b>：国家繁荣发展的必由之路，以开放促改革促发展。</li><li><b>共享</b>：中国特色社会主义的本质要求，让发展成果更多更公平惠及全体人民。</li><li><b>实践要求</b>：完整、准确、全面贯彻新发展理念，把新发展理念贯穿发展全过程和各领域，推动质量变革、效率变革、动力变革。</li></ul>
@@ -695,10 +709,10 @@ body.rp-only .layout{grid-template-columns:minmax(0,1fr)!important}
   <ul class="ans"><li><b>第一句</b>：毫不动摇<b>巩固和发展公有制经济</b>，坚持公有制主体地位，发挥国有经济战略支撑作用。</li><li><b>第二句</b>：毫不动摇<b>鼓励、支持、引导非公有制经济发展</b>，促进非公有制经济健康发展和非公有制经济人士健康成长。</li><li><b>内在统一</b>：公有制经济和非公有制经济都是社会主义市场经济的重要组成部分，都是我国经济社会发展的重要基础。</li><li><b>实践要求</b>：坚持权利平等、机会平等、规则平等，构建亲清政商关系，优化民营企业发展环境。</li></ul>
   <div class="qfoot"><span class="src">第四章 PPT</span></div>
 </article>
-<article class="qcard" id="rp1" data-cat="c4" data-type="简答" data-rpnew="1" data-text="构建新发展格局的战略意义 新发展格局是以国内大循环为主体、国内国际双循环相互促进的发展格局。意义：一是把握发展主动权的先手棋；二是重塑国际合作和竞争新优势的必然选择；三是实现高质量发展的重大举措；四是关系我国发展全局的重大战略任务。">
+<article class="qcard" id="rp1" data-rp="1" data-cat="c4" data-type="简答" data-rpnew="1" data-text="构建新发展格局的战略意义 新发展格局是以国内大循环为主体、国内国际双循环相互促进的发展格局。意义：一是把握发展主动权的先手棋；二是重塑国际合作和竞争新优势的必然选择；三是实现高质量发展的重大举措；四是关系我国发展全局的重大战略任务。">
   <header class="qhead">
     <span class="qid">RP1</span>
-    <h3>构建新发展格局的战略意义<span class="rp-newtag">新复习要点</span></h3>
+    <h3>构建新发展格局的战略意义<span class="rp-newtag">复习要点 · 新增</span></h3>
     <span class="qtype">简答</span>
   </header>
   <ul class="ans"><li><b>把握发展主动权的先手棋</b>：全球产业链供应链加速重构、外部环境不确定性上升，把发展立足点放在国内，才能增强生存力、竞争力、发展力、持续力</li><li><b>重塑国际合作和竞争新优势的必然选择</b>：以国内大循环吸引全球资源要素，更好利用国内国际两个市场、两种资源</li><li><b>实现高质量发展的重大举措</b>：打通生产、分配、流通、消费各环节，提升供给体系对国内需求的适配性，形成需求牵引供给、供给创造需求的更高水平动态平衡</li><li><b>关系我国发展全局的重大战略任务</b>：不是封闭的国内循环，而是开放的国内国际双循环，是把握未来发展主动权的战略性布局</li></ul>
@@ -762,28 +776,28 @@ body.rp-only .layout{grid-template-columns:minmax(0,1fr)!important}
   <ul class="ans"><li><b>从人治到法治</b>：实现了从传统人治向现代法治的根本转变，是国家治理领域一场广泛而深刻的革命。</li><li><b>治理方式变革</b>：法治是国家治理体系和治理能力现代化的重要标志，用法治方式治国理政。</li><li><b>体制机制重塑</b>：涉及立法、执法、司法、守法各环节的体制机制重大变革。</li><li><b>权力约束</b>：把权力关进制度的笼子，保证权力在法治轨道上运行。</li><li><b>人民权益保障</b>：更好保障人民根本权益，维护社会公平正义。</li></ul>
   <div class="qfoot"><span class="src">第五章 PPT</span></div>
 </article>
-  <article class="qcard" id="c5f" data-cat="c5" data-type="论述" data-text="全过程人民民主的优势 保证人民当家作主：人民依法通过各种途径和形式管理国家事务、经济文化事业和社会事务。 广泛凝聚共识：通过协商民主广泛听取意见，找到最大公约数。 提高治理效能：把民主选举、民主协商、民主决策、民主管理、民主监督贯通起来，提升决策科学化水平。 维护社会稳定：利益诉求有序表达，矛盾在基层和源头化解。 彰显制度优势：体现了我国社会主义民主政治的本质和优越性，打破了“民主＝西方民主”的迷思。">
+  <article class="qcard" id="c5f" data-rp="1" data-cat="c5" data-type="论述" data-text="全过程人民民主的优势 保证人民当家作主：人民依法通过各种途径和形式管理国家事务、经济文化事业和社会事务。 广泛凝聚共识：通过协商民主广泛听取意见，找到最大公约数。 提高治理效能：把民主选举、民主协商、民主决策、民主管理、民主监督贯通起来，提升决策科学化水平。 维护社会稳定：利益诉求有序表达，矛盾在基层和源头化解。 彰显制度优势：体现了我国社会主义民主政治的本质和优越性，打破了“民主＝西方民主”的迷思。">
   <header class="qhead">
     <span class="qid">C5F</span>
-    <h3>全过程人民民主的优势</h3>
+    <h3>全过程人民民主的优势<span class="rp-tag">复习要点</span></h3>
     <span class="qtype">论述</span>
   </header>
   <ul class="ans"><li><b>保证人民当家作主</b>：人民依法通过各种途径和形式管理国家事务、经济文化事业和社会事务。</li><li><b>广泛凝聚共识</b>：通过协商民主广泛听取意见，找到最大公约数。</li><li><b>提高治理效能</b>：把民主选举、民主协商、民主决策、民主管理、民主监督贯通起来，提升决策科学化水平。</li><li><b>维护社会稳定</b>：利益诉求有序表达，矛盾在基层和源头化解。</li><li><b>彰显制度优势</b>：体现了我国社会主义民主政治的本质和优越性，打破了“民主＝西方民主”的迷思。</li></ul>
   <div class="qfoot"><span class="src">第五章 PPT</span></div>
 </article>
-  <article class="qcard" id="c5g" data-cat="c5" data-type="简答" data-text="我国的基本政治制度 中国共产党领导的多党合作和政治协商制度：我国的一项基本政治制度，是从中国土壤中生长出来的新型政党制度。 民族区域自治制度：在国家统一领导下，各少数民族聚居地方实行区域自治，设立自治机关，行使自治权。 基层群众自治制度：村民委员会、居民委员会等基层群众性自治组织，实行自我管理、自我服务、自我教育、自我监督。 地位：三者共同构成我国基本政治制度体系，与人民代表大会制度这一根本政治制度相辅相成。">
+  <article class="qcard" id="c5g" data-rp="1" data-cat="c5" data-type="简答" data-text="我国的基本政治制度 中国共产党领导的多党合作和政治协商制度：我国的一项基本政治制度，是从中国土壤中生长出来的新型政党制度。 民族区域自治制度：在国家统一领导下，各少数民族聚居地方实行区域自治，设立自治机关，行使自治权。 基层群众自治制度：村民委员会、居民委员会等基层群众性自治组织，实行自我管理、自我服务、自我教育、自我监督。 地位：三者共同构成我国基本政治制度体系，与人民代表大会制度这一根本政治制度相辅相成。">
   <header class="qhead">
     <span class="qid">C5G</span>
-    <h3>我国的基本政治制度（多党合作、民族区域自治、基层群众自治）</h3>
+    <h3>我国的基本政治制度（多党合作、民族区域自治、基层群众自治）<span class="rp-tag">复习要点</span></h3>
     <span class="qtype">简答</span>
   </header>
   <ul class="ans"><li><b>中国共产党领导的多党合作和政治协商制度</b>：我国的一项基本政治制度，是从中国土壤中生长出来的新型政党制度。</li><li><b>民族区域自治制度</b>：在国家统一领导下，各少数民族聚居地方实行区域自治，设立自治机关，行使自治权。</li><li><b>基层群众自治制度</b>：村民委员会、居民委员会等基层群众性自治组织，实行自我管理、自我服务、自我教育、自我监督。</li><li><b>地位</b>：三者共同构成我国基本政治制度体系，与人民代表大会制度这一根本政治制度相辅相成。</li></ul>
   <div class="qfoot"><span class="src">第五章 PPT</span></div>
 </article>
-<article class="qcard" id="rp2" data-cat="c5" data-type="论述" data-rpnew="1" data-text="坚持依法治国和以德治国相结合的理论依据和实践要求 理论依据：法律是成文的道德，道德是内心的法律；法治与德治相辅相成、相得益彰；国家治理需要法律和道德协同发力。实践要求：把道德要求贯彻到立法执法司法全过程；用法治手段解决道德领域突出问题；提高全民法治意识和道德自觉；发挥领导干部关键少数示范作用。">
+<article class="qcard" id="rp2" data-rp="1" data-cat="c5" data-type="论述" data-rpnew="1" data-text="坚持依法治国和以德治国相结合的理论依据和实践要求 理论依据：法律是成文的道德，道德是内心的法律；法治与德治相辅相成、相得益彰；国家治理需要法律和道德协同发力。实践要求：把道德要求贯彻到立法执法司法全过程；用法治手段解决道德领域突出问题；提高全民法治意识和道德自觉；发挥领导干部关键少数示范作用。">
   <header class="qhead">
     <span class="qid">RP2</span>
-    <h3>坚持依法治国和以德治国相结合的理论依据与实践要求<span class="rp-newtag">新复习要点</span></h3>
+    <h3>坚持依法治国和以德治国相结合的理论依据与实践要求<span class="rp-newtag">复习要点 · 新增</span></h3>
     <span class="qtype">论述</span>
   </header>
   <ul class="ans"><li><b>理论依据一</b>：法律是成文的道德，道德是内心的法律，二者都是规范社会行为、维护社会秩序的重要手段</li><li><b>理论依据二</b>：法治与德治相辅相成、相得益彰：法治体现道德理念，对道德建设有促进作用；道德滋养法治精神，为法治实施提供文化支撑</li><li><b>理论依据三</b>：国家治理需要法律和道德协同发力，这是中国特色社会主义法治道路的鲜明特点</li><li><b>实践要求一</b>：把道德要求贯彻到立法、执法、司法全过程，使法律法规更好体现道德理念和人文关怀</li><li><b>实践要求二</b>：用法治手段解决道德领域突出问题，对失德败德行为依法予以惩戒</li><li><b>实践要求三</b>：提高全民法治意识和道德自觉，引导人们自觉履行法定义务、社会责任、家庭责任</li><li><b>实践要求四</b>：发挥领导干部「关键少数」的示范作用，带头尊法学法守法用法，带头讲道德、守公德、严私德</li></ul>
@@ -796,28 +810,28 @@ body.rp-only .layout{grid-template-columns:minmax(0,1fr)!important}
     <div><p class="cat-en">CHAPTER 6</p><h2>第六章 · 建设社会主义文化强国</h2></div>
     <p class="cat-desc">文化自信的底气与力量、中华优秀传统文化的创造性转化创新性发展、意识形态工作。</p>
   </header>
-  <article class="qcard" id="c6a" data-cat="c6" data-type="论述" data-text="坚定中国特色社会主义文化自信的底气来自哪些方面 中华优秀传统文化：五千多年文明发展中孕育的中华优秀传统文化，是中华民族的根和魂。 革命文化：党领导人民在革命斗争中锻造的革命文化，承载着红色基因。 社会主义先进文化：在社会主义建设和改革中形成的先进文化，体现时代精神。 伟大实践基础：中国特色社会主义伟大实践是文化自信的现实根基。 文明底蕴：中华文明具有突出的连续性、创新性、统一性、包容性、和平性。 发展成就：新时代历史性成就和历史性变革，极大增强了民族自信心和自豪感。">
+  <article class="qcard" id="c6a" data-rp="1" data-cat="c6" data-type="论述" data-text="坚定中国特色社会主义文化自信的底气来自哪些方面 中华优秀传统文化：五千多年文明发展中孕育的中华优秀传统文化，是中华民族的根和魂。 革命文化：党领导人民在革命斗争中锻造的革命文化，承载着红色基因。 社会主义先进文化：在社会主义建设和改革中形成的先进文化，体现时代精神。 伟大实践基础：中国特色社会主义伟大实践是文化自信的现实根基。 文明底蕴：中华文明具有突出的连续性、创新性、统一性、包容性、和平性。 发展成就：新时代历史性成就和历史性变革，极大增强了民族自信心和自豪感。">
   <header class="qhead">
     <span class="qid">C6A</span>
-    <h3>坚定中国特色社会主义文化自信的底气来自哪些方面</h3>
+    <h3>坚定中国特色社会主义文化自信的底气来自哪些方面<span class="rp-tag">复习要点</span></h3>
     <span class="qtype">论述</span>
   </header>
   <ul class="ans"><li><b>中华优秀传统文化</b>：五千多年文明发展中孕育的中华优秀传统文化，是中华民族的根和魂。</li><li><b>革命文化</b>：党领导人民在革命斗争中锻造的革命文化，承载着红色基因。</li><li><b>社会主义先进文化</b>：在社会主义建设和改革中形成的先进文化，体现时代精神。</li><li><b>伟大实践基础</b>：中国特色社会主义伟大实践是文化自信的现实根基。</li><li><b>文明底蕴</b>：中华文明具有突出的连续性、创新性、统一性、包容性、和平性。</li><li><b>发展成就</b>：新时代历史性成就和历史性变革，极大增强了民族自信心和自豪感。</li></ul>
   <div class="qfoot"><span class="src">第六章 PPT</span></div>
 </article>
-  <article class="qcard" id="c6b" data-cat="c6" data-type="简答" data-text="文化自信的力量 更基础：文化自信是更基础、更广泛、更深厚的自信，是更基本、更深沉、更持久的力量。 事关国运兴衰：文化兴国运兴，文化强民族强。 事关文化安全：坚定文化自信，才能有效抵御西方文化渗透和意识形态冲击。 事关民族精神独立性：保持精神上的独立自主，才能立得住、站得稳、行得远。 凝聚精神力量：为国家发展提供强大精神动力和智力支持。">
+  <article class="qcard" id="c6b" data-rp="1" data-cat="c6" data-type="简答" data-text="文化自信的力量 更基础：文化自信是更基础、更广泛、更深厚的自信，是更基本、更深沉、更持久的力量。 事关国运兴衰：文化兴国运兴，文化强民族强。 事关文化安全：坚定文化自信，才能有效抵御西方文化渗透和意识形态冲击。 事关民族精神独立性：保持精神上的独立自主，才能立得住、站得稳、行得远。 凝聚精神力量：为国家发展提供强大精神动力和智力支持。">
   <header class="qhead">
     <span class="qid">C6B</span>
-    <h3>文化自信的力量</h3>
+    <h3>文化自信的力量<span class="rp-tag">复习要点</span></h3>
     <span class="qtype">简答</span>
   </header>
   <ul class="ans"><li><b>更基础</b>：文化自信是更基础、更广泛、更深厚的自信，是更基本、更深沉、更持久的力量。</li><li><b>事关国运兴衰</b>：文化兴国运兴，文化强民族强。</li><li><b>事关文化安全</b>：坚定文化自信，才能有效抵御西方文化渗透和意识形态冲击。</li><li><b>事关民族精神独立性</b>：保持精神上的独立自主，才能立得住、站得稳、行得远。</li><li><b>凝聚精神力量</b>：为国家发展提供强大精神动力和智力支持。</li></ul>
   <div class="qfoot"><span class="src">第六章 PPT</span></div>
 </article>
-  <article class="qcard" id="c6c" data-cat="c6" data-type="简答" data-text="如何推动中华优秀传统文化创造性转化、创新性发展 守正创新：坚持马克思主义指导，坚守中华文化立场，取其精华、去其糟粕。 古为今用、推陈出新：赋予中华优秀传统文化新的时代内涵和现代表达形式。 创造性转化：按照时代特点和要求，对至今仍有借鉴价值的内涵和陈旧表现形式加以改造。 创新性发展：按照时代新进步，对中华优秀传统文化的内涵加以补充、拓展、完善。 融入实践：推动中华优秀传统文化进教材、进课堂、进头脑，融入日常生活。 交流互鉴：推动中华文化走出去，在同世界文明交流互鉴中彰显魅力。">
+  <article class="qcard" id="c6c" data-rp="1" data-cat="c6" data-type="简答" data-text="如何推动中华优秀传统文化创造性转化、创新性发展 守正创新：坚持马克思主义指导，坚守中华文化立场，取其精华、去其糟粕。 古为今用、推陈出新：赋予中华优秀传统文化新的时代内涵和现代表达形式。 创造性转化：按照时代特点和要求，对至今仍有借鉴价值的内涵和陈旧表现形式加以改造。 创新性发展：按照时代新进步，对中华优秀传统文化的内涵加以补充、拓展、完善。 融入实践：推动中华优秀传统文化进教材、进课堂、进头脑，融入日常生活。 交流互鉴：推动中华文化走出去，在同世界文明交流互鉴中彰显魅力。">
   <header class="qhead">
     <span class="qid">C6C</span>
-    <h3>如何推动中华优秀传统文化创造性转化、创新性发展</h3>
+    <h3>如何推动中华优秀传统文化创造性转化、创新性发展<span class="rp-tag">复习要点</span></h3>
     <span class="qtype">简答</span>
   </header>
   <ul class="ans"><li><b>守正创新</b>：坚持马克思主义指导，坚守中华文化立场，取其精华、去其糟粕。</li><li><b>古为今用、推陈出新</b>：赋予中华优秀传统文化新的时代内涵和现代表达形式。</li><li><b>创造性转化</b>：按照时代特点和要求，对至今仍有借鉴价值的内涵和陈旧表现形式加以改造。</li><li><b>创新性发展</b>：按照时代新进步，对中华优秀传统文化的内涵加以补充、拓展、完善。</li><li><b>融入实践</b>：推动中华优秀传统文化进教材、进课堂、进头脑，融入日常生活。</li><li><b>交流互鉴</b>：推动中华文化走出去，在同世界文明交流互鉴中彰显魅力。</li></ul>
@@ -832,10 +846,10 @@ body.rp-only .layout{grid-template-columns:minmax(0,1fr)!important}
   <ul class="ans"><li><b>坚持马克思主义指导地位</b>：马克思主义是社会主义意识形态的旗帜和灵魂，必须毫不动摇坚持。</li><li><b>壮大主流思想舆论</b>：加强正面宣传，唱响主旋律、弘扬正能量，提高新闻舆论传播力、引导力、影响力、公信力。</li><li><b>培育和践行社会主义核心价值观</b>：把社会主义核心价值观融入社会发展各方面，转化为人们的情感认同和行为习惯。</li><li><b>加强阵地建设和管理</b>：管好用好互联网、高校、社科理论等阵地，决不给错误思想观点提供传播渠道。</li><li><b>防范化解意识形态风险</b>：增强政治敏锐性和政治鉴别力，敢于亮剑、敢于斗争。</li><li><b>落实责任</b>：坚持党管意识形态，落实意识形态工作责任制。</li></ul>
   <div class="qfoot"><span class="src">第六章 PPT</span></div>
 </article>
-  <article class="qcard" id="c6e" data-cat="c6" data-type="简答" data-text="怎样确保牢牢掌握意识形态工作领导权 坚持党管意识形态：意识形态工作领导权必须牢牢掌握在党的手中。 落实责任制：实行意识形态工作责任制，党委负主体责任，党委书记是第一责任人。 加强阵地管理：守土有责、守土负责、守土尽责，管好各类意识形态阵地。 建设队伍：建设一支政治强、业务精、作风正的宣传思想工作队伍。 敢于斗争：对大是大非问题旗帜鲜明，对错误思潮敢于亮剑。">
+  <article class="qcard" id="c6e" data-rp="1" data-cat="c6" data-type="简答" data-text="怎样确保牢牢掌握意识形态工作领导权 坚持党管意识形态：意识形态工作领导权必须牢牢掌握在党的手中。 落实责任制：实行意识形态工作责任制，党委负主体责任，党委书记是第一责任人。 加强阵地管理：守土有责、守土负责、守土尽责，管好各类意识形态阵地。 建设队伍：建设一支政治强、业务精、作风正的宣传思想工作队伍。 敢于斗争：对大是大非问题旗帜鲜明，对错误思潮敢于亮剑。">
   <header class="qhead">
     <span class="qid">C6E</span>
-    <h3>怎样确保牢牢掌握意识形态工作领导权</h3>
+    <h3>怎样确保牢牢掌握意识形态工作领导权<span class="rp-tag">复习要点</span></h3>
     <span class="qtype">简答</span>
   </header>
   <ul class="ans"><li><b>坚持党管意识形态</b>：意识形态工作领导权必须牢牢掌握在党的手中。</li><li><b>落实责任制</b>：实行意识形态工作责任制，党委负主体责任，党委书记是第一责任人。</li><li><b>加强阵地管理</b>：守土有责、守土负责、守土尽责，管好各类意识形态阵地。</li><li><b>建设队伍</b>：建设一支政治强、业务精、作风正的宣传思想工作队伍。</li><li><b>敢于斗争</b>：对大是大非问题旗帜鲜明，对错误思潮敢于亮剑。</li></ul>
@@ -943,10 +957,10 @@ body.rp-only .layout{grid-template-columns:minmax(0,1fr)!important}
   <ul class="ans"><li><b>五大要素</b>：以<b>人民安全</b>为宗旨、以<b>政治安全</b>为根本、以<b>经济安全</b>为基础、以<b>军事科技文化社会安全</b>为保障、以<b>促进国际安全</b>为依托。</li><li><b>五对关系</b>：既重视外部安全又重视内部安全、既重视国土安全又重视国民安全、既重视传统安全又重视非传统安全、既重视发展问题又重视安全问题、既重视自身安全又重视共同安全。</li><li><b>十个坚持</b>：坚持党对国家安全工作的绝对领导、坚持中国特色国家安全道路、坚持以人民安全为宗旨等。</li><li><b>总体性</b>：统筹发展和安全，构建集政治、军事、国土、经济、金融、文化、社会、科技、网络、粮食、生态、资源、核、海外利益、太空、深海、极地、生物、人工智能等安全于一体的国家安全体系。</li></ul>
   <div class="qfoot"><span class="src">第九章 PPT</span></div>
 </article>
-  <article class="qcard" id="c9b" data-cat="c9" data-type="论述" data-text="“一国两制”的内涵及党解决台湾问题的方略 “一国两制”内涵：在一个中国的前提下，国家主体坚持社会主义制度，香港、澳门保持原有的资本主义制度和生活方式长期不变，享有高度自治权。 根本宗旨：维护国家主权、安全、发展利益，保持香港、澳门长期繁荣稳定。 台湾问题总方略：坚持和平统一、一国两制基本方针，坚持一个中国原则和“九二共识”。 基本立场：台湾是中国的台湾，解决台湾问题是中国人自己的事，不容任何外来干涉。 坚决反“独”：坚决反对“台独”分裂行径和外部势力干涉，决不承诺放弃使用武力，保留采取一切必要措施的选项。 融合发展：深化两岸各领域融合发展，增进两岸同胞福祉，共同创造祖国统一、民族复兴的光荣伟业。">
+  <article class="qcard" id="c9b" data-rp="1" data-cat="c9" data-type="论述" data-text="“一国两制”的内涵及党解决台湾问题的方略 “一国两制”内涵：在一个中国的前提下，国家主体坚持社会主义制度，香港、澳门保持原有的资本主义制度和生活方式长期不变，享有高度自治权。 根本宗旨：维护国家主权、安全、发展利益，保持香港、澳门长期繁荣稳定。 台湾问题总方略：坚持和平统一、一国两制基本方针，坚持一个中国原则和“九二共识”。 基本立场：台湾是中国的台湾，解决台湾问题是中国人自己的事，不容任何外来干涉。 坚决反“独”：坚决反对“台独”分裂行径和外部势力干涉，决不承诺放弃使用武力，保留采取一切必要措施的选项。 融合发展：深化两岸各领域融合发展，增进两岸同胞福祉，共同创造祖国统一、民族复兴的光荣伟业。">
   <header class="qhead">
     <span class="qid">C9B</span>
-    <h3>“一国两制”的内涵及党解决台湾问题的方略</h3>
+    <h3>“一国两制”的内涵及党解决台湾问题的方略<span class="rp-tag">复习要点</span></h3>
     <span class="qtype">论述</span>
   </header>
   <ul class="ans"><li><b>“一国两制”内涵</b>：在一个中国的前提下，国家主体坚持社会主义制度，香港、澳门保持原有的资本主义制度和生活方式长期不变，享有高度自治权。</li><li><b>根本宗旨</b>：维护国家主权、安全、发展利益，保持香港、澳门长期繁荣稳定。</li><li><b>台湾问题总方略</b>：坚持<b>和平统一、一国两制</b>基本方针，坚持一个中国原则和<b>“九二共识”</b>。</li><li><b>基本立场</b>：台湾是中国的台湾，解决台湾问题是中国人自己的事，不容任何外来干涉。</li><li><b>坚决反“独”</b>：坚决反对“台独”分裂行径和外部势力干涉，决不承诺放弃使用武力，保留采取一切必要措施的选项。</li><li><b>融合发展</b>：深化两岸各领域融合发展，增进两岸同胞福祉，共同创造祖国统一、民族复兴的光荣伟业。</li></ul>
@@ -961,10 +975,10 @@ body.rp-only .layout{grid-template-columns:minmax(0,1fr)!important}
   <ul class="ans"><li><b>政治安全是根本</b>：政治安全是最高的国家安全，是国家安全的根本。</li><li><b>核心内容</b>：政权安全和制度安全是政治安全的核心，事关党和国家安危。</li><li><b>风险挑战</b>：各种敌对势力始终企图颠覆我国政权、改变我国制度。</li><li><b>保障作用</b>：政治安全得到保障，其他领域安全才有坚实基础。</li><li><b>实践要求</b>：坚持党的领导，坚定“四个自信”，坚决维护国家政权安全和制度安全。</li></ul>
   <div class="qfoot"><span class="src">第九章 PPT</span></div>
 </article>
-  <article class="qcard" id="c9d" data-cat="c9" data-type="简答" data-text="发展与安全的关系 发展是安全的基础：发展是解决一切问题的基础和关键，为安全提供物质保障。 安全是发展的条件：没有安全稳定的环境，发展就无从谈起。 统筹发展和安全：坚持系统观念，把安全发展贯穿国家发展各领域全过程。 底线思维：增强忧患意识，做到居安思危、未雨绸缪。 目标统一：实现高质量发展和高水平安全良性互动。">
+  <article class="qcard" id="c9d" data-rp="1" data-cat="c9" data-type="简答" data-text="发展与安全的关系 发展是安全的基础：发展是解决一切问题的基础和关键，为安全提供物质保障。 安全是发展的条件：没有安全稳定的环境，发展就无从谈起。 统筹发展和安全：坚持系统观念，把安全发展贯穿国家发展各领域全过程。 底线思维：增强忧患意识，做到居安思危、未雨绸缪。 目标统一：实现高质量发展和高水平安全良性互动。">
   <header class="qhead">
     <span class="qid">C9D</span>
-    <h3>发展与安全的关系</h3>
+    <h3>发展与安全的关系<span class="rp-tag">复习要点</span></h3>
     <span class="qtype">简答</span>
   </header>
   <ul class="ans"><li><b>发展是安全的基础</b>：发展是解决一切问题的基础和关键，为安全提供物质保障。</li><li><b>安全是发展的条件</b>：没有安全稳定的环境，发展就无从谈起。</li><li><b>统筹发展和安全</b>：坚持系统观念，把安全发展贯穿国家发展各领域全过程。</li><li><b>底线思维</b>：增强忧患意识，做到居安思危、未雨绸缪。</li><li><b>目标统一</b>：实现高质量发展和高水平安全良性互动。</li></ul>
@@ -1027,10 +1041,10 @@ body.rp-only .layout{grid-template-columns:minmax(0,1fr)!important}
   <ul class="ans"><li><b>政治领导</b>：坚持党对军队的政治领导，确保军队坚定正确的政治方向。</li><li><b>思想领导</b>：坚持用党的创新理论武装官兵，确保军队思想纯洁。</li><li><b>组织领导</b>：坚持党管干部、党管人才，健全军队党的组织体系。</li><li><b>制度保证</b>：坚持党委统一的集体领导下的首长分工负责制、政治委员制、政治机关制。</li><li><b>特点</b>：具有<b>唯一性</b>（只能由中国共产党领导）、<b>彻底性</b>（一切行动听指挥）、<b>无条件性</b>（不讲价钱、不打折扣）。</li></ul>
   <div class="qfoot"><span class="src">第十章第二节 PPT</span></div>
 </article>
-  <article class="qcard" id="m06" data-cat="c10" data-type="简答" data-text="军委主席负责制的内容及重要意义 内容：中央军事委员会实行主席负责制，军委主席统一领导全国武装力量，对全军重大问题和重要事项作出决策。 地位：是坚持党对军队绝对领导的根本制度和根本实现形式。 意义：确保全军最高领导权和指挥权集中于党中央、中央军委和军委主席。 要求：全军必须坚决维护军委主席负责制，一切行动听从党中央、中央军委和军委主席指挥。">
+  <article class="qcard" id="m06" data-rp="1" data-cat="c10" data-type="简答" data-text="军委主席负责制的内容及重要意义 内容：中央军事委员会实行主席负责制，军委主席统一领导全国武装力量，对全军重大问题和重要事项作出决策。 地位：是坚持党对军队绝对领导的根本制度和根本实现形式。 意义：确保全军最高领导权和指挥权集中于党中央、中央军委和军委主席。 要求：全军必须坚决维护军委主席负责制，一切行动听从党中央、中央军委和军委主席指挥。">
   <header class="qhead">
     <span class="qid">M06</span>
-    <h3>军委主席负责制的内容及重要意义</h3>
+    <h3>军委主席负责制的内容及重要意义<span class="rp-tag">复习要点</span></h3>
     <span class="qtype">简答</span>
   </header>
   <ul class="ans"><li><b>内容</b>：中央军事委员会实行主席负责制，军委主席统一领导全国武装力量，对全军重大问题和重要事项作出决策。</li><li><b>地位</b>：是坚持党对军队绝对领导的根本制度和根本实现形式。</li><li><b>意义</b>：确保全军最高领导权和指挥权集中于党中央、中央军委和军委主席。</li><li><b>要求</b>：全军必须坚决维护军委主席负责制，一切行动听从党中央、中央军委和军委主席指挥。</li></ul>
@@ -1054,10 +1068,10 @@ body.rp-only .layout{grid-template-columns:minmax(0,1fr)!important}
   <ul class="ans"><li><b>错误实质</b>：这些论调割裂军队与党的关系，企图动摇党对军队的绝对领导。</li><li><b>理论谬误</b>：军队从来不是超政治的，任何国家的军队都从属于一定的阶级及其政党。</li><li><b>历史事实</b>：我军是党缔造和领导的，党的绝对领导是人民军队的建军之本、强军之魂。</li><li><b>现实危害</b>：若照搬西方模式，必将导致军队脱离党的领导，危及国家政权安全。</li><li><b>正确立场</b>：必须旗帜鲜明反对，坚持党对军队绝对领导的根本原则和制度。</li></ul>
   <div class="qfoot"><span class="src">第十章第二节 PPT</span></div>
 </article>
-  <article class="qcard" id="m08" data-cat="c10" data-type="简答" data-text="为什么说党对军队绝对领导是人民军队建军之本、强军之魂 建军之本：我军从诞生之日起就是党领导下的人民军队，党的绝对领导是我军的立军之本。 强军之魂：强军首先强政治，政治建军是我军的根本性原则。 历史证明：我军之所以能够从小到大、从弱到强，根本在于党的坚强领导。 现实要求：面对复杂环境，必须把党对军队绝对领导贯彻到军队建设各领域全过程。">
+  <article class="qcard" id="m08" data-rp="1" data-cat="c10" data-type="简答" data-text="为什么说党对军队绝对领导是人民军队建军之本、强军之魂 建军之本：我军从诞生之日起就是党领导下的人民军队，党的绝对领导是我军的立军之本。 强军之魂：强军首先强政治，政治建军是我军的根本性原则。 历史证明：我军之所以能够从小到大、从弱到强，根本在于党的坚强领导。 现实要求：面对复杂环境，必须把党对军队绝对领导贯彻到军队建设各领域全过程。">
   <header class="qhead">
     <span class="qid">M08</span>
-    <h3>为什么说党对军队绝对领导是人民军队建军之本、强军之魂</h3>
+    <h3>为什么说党对军队绝对领导是人民军队建军之本、强军之魂<span class="rp-tag">复习要点</span></h3>
     <span class="qtype">简答</span>
   </header>
   <ul class="ans"><li><b>建军之本</b>：我军从诞生之日起就是党领导下的人民军队，党的绝对领导是我军的立军之本。</li><li><b>强军之魂</b>：强军首先强政治，政治建军是我军的根本性原则。</li><li><b>历史证明</b>：我军之所以能够从小到大、从弱到强，根本在于党的坚强领导。</li><li><b>现实要求</b>：面对复杂环境，必须把党对军队绝对领导贯彻到军队建设各领域全过程。</li></ul>
@@ -1072,28 +1086,28 @@ body.rp-only .layout{grid-template-columns:minmax(0,1fr)!important}
   <ul class="ans"><li><b>战略意义</b>：明确了新时代军队建设的目标方向，是强军兴军的战略牵引。</li><li><b>理论意义</b>：丰富和发展了党的军事指导理论。</li><li><b>实践意义</b>：为国防和军队现代化建设提供了根本遵循。</li><li><b>世界意义</b>：为建设世界一流军队提供了中国方案。</li></ul>
   <div class="qfoot"><span class="src">第十章第三节 PPT</span></div>
 </article>
-  <article class="qcard" id="m10" data-cat="c10" data-type="论述" data-text="强军目标的科学内涵 听党指挥：是强军之魂，决定军队建设的政治方向。 能打胜仗：是强军之要，反映军队的根本职能和军队建设的根本指向。 作风优良：是强军之基，关系军队的性质、宗旨、本色。 世界一流：把人民军队建设成为世界一流军队，是强军目标的发展要求。 三者统一：听党指挥、能打胜仗、作风优良相互联系、相互促进，统一于建设世界一流军队的伟大实践。">
+  <article class="qcard" id="m10" data-rp="1" data-cat="c10" data-type="论述" data-text="强军目标的科学内涵 听党指挥：是强军之魂，决定军队建设的政治方向。 能打胜仗：是强军之要，反映军队的根本职能和军队建设的根本指向。 作风优良：是强军之基，关系军队的性质、宗旨、本色。 世界一流：把人民军队建设成为世界一流军队，是强军目标的发展要求。 三者统一：听党指挥、能打胜仗、作风优良相互联系、相互促进，统一于建设世界一流军队的伟大实践。">
   <header class="qhead">
     <span class="qid">M10</span>
-    <h3>强军目标的科学内涵</h3>
+    <h3>强军目标的科学内涵<span class="rp-tag">复习要点</span></h3>
     <span class="qtype">论述</span>
   </header>
   <ul class="ans"><li><b>听党指挥</b>：是强军之魂，决定军队建设的政治方向。</li><li><b>能打胜仗</b>：是强军之要，反映军队的根本职能和军队建设的根本指向。</li><li><b>作风优良</b>：是强军之基，关系军队的性质、宗旨、本色。</li><li><b>世界一流</b>：把人民军队建设成为世界一流军队，是强军目标的发展要求。</li><li><b>三者统一</b>：听党指挥、能打胜仗、作风优良相互联系、相互促进，统一于建设世界一流军队的伟大实践。</li></ul>
   <div class="qfoot"><span class="src">第十章第三节 PPT</span></div>
 </article>
-  <article class="qcard" id="m11" data-cat="c10" data-type="简答" data-text="国防和军队现代化新“三步走”战略安排 第一步：到 2027 年实现建军一百年奋斗目标。 第二步：到 2035 年基本实现国防和军队现代化。 第三步：到本世纪中叶把人民军队全面建成世界一流军队。 意义：明确了国防和军队现代化的时间表、路线图，与党和国家现代化战略安排相衔接。">
+  <article class="qcard" id="m11" data-rp="1" data-cat="c10" data-type="简答" data-text="国防和军队现代化新“三步走”战略安排 第一步：到 2027 年实现建军一百年奋斗目标。 第二步：到 2035 年基本实现国防和军队现代化。 第三步：到本世纪中叶把人民军队全面建成世界一流军队。 意义：明确了国防和军队现代化的时间表、路线图，与党和国家现代化战略安排相衔接。">
   <header class="qhead">
     <span class="qid">M11</span>
-    <h3>国防和军队现代化新“三步走”战略安排</h3>
+    <h3>国防和军队现代化新“三步走”战略安排<span class="rp-tag">复习要点</span></h3>
     <span class="qtype">简答</span>
   </header>
   <ul class="ans"><li><b>第一步</b>：到 2027 年实现建军一百年奋斗目标。</li><li><b>第二步</b>：到 2035 年基本实现国防和军队现代化。</li><li><b>第三步</b>：到本世纪中叶把人民军队全面建成世界一流军队。</li><li><b>意义</b>：明确了国防和军队现代化的时间表、路线图，与党和国家现代化战略安排相衔接。</li></ul>
   <div class="qfoot"><span class="src">第十章第三节 PPT</span></div>
 </article>
-  <article class="qcard" id="m12" data-cat="c10" data-type="简答" data-text="为什么说能打仗、打胜仗是党和人民对军队的根本要求 根本职能：军队首先是一个战斗队，能打仗、打胜仗是军队的根本价值所在。 使命要求：维护国家主权、安全、发展利益，必须有过硬的打赢能力。 人民期待：党和人民把安全托付给军队，军队必须不负重托。 现实紧迫：国家安全形势复杂严峻，必须时刻准备打仗。">
+  <article class="qcard" id="m12" data-rp="1" data-cat="c10" data-type="简答" data-text="为什么说能打仗、打胜仗是党和人民对军队的根本要求 根本职能：军队首先是一个战斗队，能打仗、打胜仗是军队的根本价值所在。 使命要求：维护国家主权、安全、发展利益，必须有过硬的打赢能力。 人民期待：党和人民把安全托付给军队，军队必须不负重托。 现实紧迫：国家安全形势复杂严峻，必须时刻准备打仗。">
   <header class="qhead">
     <span class="qid">M12</span>
-    <h3>为什么说能打仗、打胜仗是党和人民对军队的根本要求</h3>
+    <h3>为什么说能打仗、打胜仗是党和人民对军队的根本要求<span class="rp-tag">复习要点</span></h3>
     <span class="qtype">简答</span>
   </header>
   <ul class="ans"><li><b>根本职能</b>：军队首先是一个战斗队，能打仗、打胜仗是军队的根本价值所在。</li><li><b>使命要求</b>：维护国家主权、安全、发展利益，必须有过硬的打赢能力。</li><li><b>人民期待</b>：党和人民把安全托付给军队，军队必须不负重托。</li><li><b>现实紧迫</b>：国家安全形势复杂严峻，必须时刻准备打仗。</li></ul>
@@ -1198,19 +1212,19 @@ body.rp-only .layout{grid-template-columns:minmax(0,1fr)!important}
   <ul class="ans"><li><b>体制一新</b>：建立军委管总、战区主战、军种主建的新领导指挥体制。</li><li><b>结构一新</b>：规模结构和力量编成得到优化，军兵种比例更加合理。</li><li><b>格局一新</b>：形成军委—战区—部队的作战指挥体系和军委—军种—部队的领导管理体系。</li><li><b>面貌一新</b>：部队政治生态重塑、组织形态重塑、力量体系重塑、作风形象重塑。</li></ul>
   <div class="qfoot"><span class="src">第十章第六节 PPT</span></div>
 </article>
-  <article class="qcard" id="m24" data-cat="c10" data-type="简答" data-text="巩固提高一体化国家战略体系和能力的重大意义 应对复杂安全形势：统筹发展和安全，提升国家综合实力和战略能力。 服务强国强军：把国防和军队建设融入国家经济社会发展体系。 提高资源配置效率：打破军民分割，实现资源统筹共享。 支撑备战打仗：为打赢战争提供坚实的战略支撑。">
+  <article class="qcard" id="m24" data-rp="1" data-cat="c10" data-type="简答" data-text="巩固提高一体化国家战略体系和能力的重大意义 应对复杂安全形势：统筹发展和安全，提升国家综合实力和战略能力。 服务强国强军：把国防和军队建设融入国家经济社会发展体系。 提高资源配置效率：打破军民分割，实现资源统筹共享。 支撑备战打仗：为打赢战争提供坚实的战略支撑。">
   <header class="qhead">
     <span class="qid">M24</span>
-    <h3>巩固提高一体化国家战略体系和能力的重大意义</h3>
+    <h3>巩固提高一体化国家战略体系和能力的重大意义<span class="rp-tag">复习要点</span></h3>
     <span class="qtype">简答</span>
   </header>
   <ul class="ans"><li><b>应对复杂安全形势</b>：统筹发展和安全，提升国家综合实力和战略能力。</li><li><b>服务强国强军</b>：把国防和军队建设融入国家经济社会发展体系。</li><li><b>提高资源配置效率</b>：打破军民分割，实现资源统筹共享。</li><li><b>支撑备战打仗</b>：为打赢战争提供坚实的战略支撑。</li></ul>
   <div class="qfoot"><span class="src">第十章第七节 PPT</span></div>
 </article>
-  <article class="qcard" id="m25" data-cat="c10" data-type="简答" data-text="推进一体化国家战略体系和能力的内容要求 顶层设计：加强战略统筹和顶层设计，形成国家战略体系。 军民融合：推动重点区域、重点领域、新兴领域协调发展。 国防动员：完善国防动员体系，提高平战转换能力。 战略资源：统筹战略资源储备和运用，增强战略韧性。 法治保障：健全相关法律法规和政策制度。">
+  <article class="qcard" id="m25" data-rp="1" data-cat="c10" data-type="简答" data-text="推进一体化国家战略体系和能力的内容要求 顶层设计：加强战略统筹和顶层设计，形成国家战略体系。 军民融合：推动重点区域、重点领域、新兴领域协调发展。 国防动员：完善国防动员体系，提高平战转换能力。 战略资源：统筹战略资源储备和运用，增强战略韧性。 法治保障：健全相关法律法规和政策制度。">
   <header class="qhead">
     <span class="qid">M25</span>
-    <h3>推进一体化国家战略体系和能力的内容要求</h3>
+    <h3>推进一体化国家战略体系和能力的内容要求<span class="rp-tag">复习要点</span></h3>
     <span class="qtype">简答</span>
   </header>
   <ul class="ans"><li><b>顶层设计</b>：加强战略统筹和顶层设计，形成国家战略体系。</li><li><b>军民融合</b>：推动重点区域、重点领域、新兴领域协调发展。</li><li><b>国防动员</b>：完善国防动员体系，提高平战转换能力。</li><li><b>战略资源</b>：统筹战略资源储备和运用，增强战略韧性。</li><li><b>法治保障</b>：健全相关法律法规和政策制度。</li></ul>
@@ -1225,46 +1239,46 @@ body.rp-only .layout{grid-template-columns:minmax(0,1fr)!important}
   <ul class="ans"><li><b>坚持政治建军</b>：确保军队建设正确政治方向。</li><li><b>坚持改革强军</b>：通过改革解放和发展战斗力。</li><li><b>坚持科技强军</b>：把科技创新作为战斗力生成的重要引擎。</li><li><b>坚持人才强军</b>：培养高素质新型军事人才。</li><li><b>坚持依法治军</b>：提高国防和军队建设法治化水平。</li><li><b>意义</b>：五者相互联系、相互促进，构成新时代强军兴军的战略布局，为强军事业提供根本遵循。</li></ul>
   <div class="qfoot"><span class="src">第十章第八节 PPT</span></div>
 </article>
-  <article class="qcard" id="m27" data-cat="c10" data-type="简答" data-text="军事与政治的辩证关系 军事从属于政治：战争是政治的继续，军事行动服务于政治目的。 政治决定军事：政治方向决定军事方向，政治优势是军事优势的重要基础。 军事反作用于政治：强大的军事力量是实现政治目标的重要支撑。 实践要求：坚持党对军队绝对领导，坚持军事服从政治、战略服从政略。">
+  <article class="qcard" id="m27" data-rp="1" data-cat="c10" data-type="简答" data-text="军事与政治的辩证关系 军事从属于政治：战争是政治的继续，军事行动服务于政治目的。 政治决定军事：政治方向决定军事方向，政治优势是军事优势的重要基础。 军事反作用于政治：强大的军事力量是实现政治目标的重要支撑。 实践要求：坚持党对军队绝对领导，坚持军事服从政治、战略服从政略。">
   <header class="qhead">
     <span class="qid">M27</span>
-    <h3>军事与政治的辩证关系</h3>
+    <h3>军事与政治的辩证关系<span class="rp-tag">复习要点</span></h3>
     <span class="qtype">简答</span>
   </header>
   <ul class="ans"><li><b>军事从属于政治</b>：战争是政治的继续，军事行动服务于政治目的。</li><li><b>政治决定军事</b>：政治方向决定军事方向，政治优势是军事优势的重要基础。</li><li><b>军事反作用于政治</b>：强大的军事力量是实现政治目标的重要支撑。</li><li><b>实践要求</b>：坚持党对军队绝对领导，坚持军事服从政治、战略服从政略。</li></ul>
   <div class="qfoot"><span class="src">第十章第八节 PPT</span></div>
 </article>
-  <article class="qcard" id="m28" data-cat="c10" data-type="简答" data-text="“以武止戈”的科学内涵 核心要义：以强大的军事力量遏制战争、维护和平，实现“不战而屈人之兵”。 防御性国防政策：我国始终奉行防御性国防政策，永不称霸、永不扩张。 止戈为武：强军的目的是维护和平，而不是谋求霸权。 实践要求：能战方能止战，准备打才可能不必打，越不能打越可能挨打。">
+  <article class="qcard" id="m28" data-rp="1" data-cat="c10" data-type="简答" data-text="“以武止戈”的科学内涵 核心要义：以强大的军事力量遏制战争、维护和平，实现“不战而屈人之兵”。 防御性国防政策：我国始终奉行防御性国防政策，永不称霸、永不扩张。 止戈为武：强军的目的是维护和平，而不是谋求霸权。 实践要求：能战方能止战，准备打才可能不必打，越不能打越可能挨打。">
   <header class="qhead">
     <span class="qid">M28</span>
-    <h3>“以武止戈”的科学内涵</h3>
+    <h3>“以武止戈”的科学内涵<span class="rp-tag">复习要点</span></h3>
     <span class="qtype">简答</span>
   </header>
   <ul class="ans"><li><b>核心要义</b>：以强大的军事力量遏制战争、维护和平，实现“不战而屈人之兵”。</li><li><b>防御性国防政策</b>：我国始终奉行防御性国防政策，永不称霸、永不扩张。</li><li><b>止戈为武</b>：强军的目的是维护和平，而不是谋求霸权。</li><li><b>实践要求</b>：能战方能止战，准备打才可能不必打，越不能打越可能挨打。</li></ul>
   <div class="qfoot"><span class="src">第十章第八节 PPT</span></div>
 </article>
-  <article class="qcard" id="m29" data-cat="c10" data-type="简答" data-text="如何在日常生活中培养斗争精神 坚定理想信念：筑牢信仰之基，增强斗争底气。 增强忧患意识：居安思危，保持清醒头脑和战略定力。 敢于担当作为：面对困难矛盾敢于迎难而上。 锤炼本领：在实践中经风雨、见世面、壮筋骨、长才干。 讲究策略：把握斗争方向、立场、原则，做到有理有利有节。">
+  <article class="qcard" id="m29" data-rp="1" data-cat="c10" data-type="简答" data-text="如何在日常生活中培养斗争精神 坚定理想信念：筑牢信仰之基，增强斗争底气。 增强忧患意识：居安思危，保持清醒头脑和战略定力。 敢于担当作为：面对困难矛盾敢于迎难而上。 锤炼本领：在实践中经风雨、见世面、壮筋骨、长才干。 讲究策略：把握斗争方向、立场、原则，做到有理有利有节。">
   <header class="qhead">
     <span class="qid">M29</span>
-    <h3>如何在日常生活中培养斗争精神</h3>
+    <h3>如何在日常生活中培养斗争精神<span class="rp-tag">复习要点</span></h3>
     <span class="qtype">简答</span>
   </header>
   <ul class="ans"><li><b>坚定理想信念</b>：筑牢信仰之基，增强斗争底气。</li><li><b>增强忧患意识</b>：居安思危，保持清醒头脑和战略定力。</li><li><b>敢于担当作为</b>：面对困难矛盾敢于迎难而上。</li><li><b>锤炼本领</b>：在实践中经风雨、见世面、壮筋骨、长才干。</li><li><b>讲究策略</b>：把握斗争方向、立场、原则，做到有理有利有节。</li></ul>
   <div class="qfoot"><span class="src">第十章第八节 PPT</span></div>
 </article>
-<article class="qcard" id="rp3" data-cat="c10" data-type="简答" data-rpnew="1" data-text="军委主席负责制的科学内涵及其地位 科学内涵：军委实行主席负责制，军委主席对全军和武警部队实施集中统一领导；全军坚决听从党中央中央军委和军委主席指挥；军委主席领导指挥全国武装力量，重大问题由军委主席决策。地位：是党对军队绝对领导的根本制度和根本实现形式，是重大政治设计，居于党领导军队制度体系最高层次，确保最高领导权和指挥权集中。">
+<article class="qcard" id="rp3" data-rp="1" data-cat="c10" data-type="简答" data-rpnew="1" data-text="军委主席负责制的科学内涵及其地位 科学内涵：军委实行主席负责制，军委主席对全军和武警部队实施集中统一领导；全军坚决听从党中央中央军委和军委主席指挥；军委主席领导指挥全国武装力量，重大问题由军委主席决策。地位：是党对军队绝对领导的根本制度和根本实现形式，是重大政治设计，居于党领导军队制度体系最高层次，确保最高领导权和指挥权集中。">
   <header class="qhead">
     <span class="qid">RP3</span>
-    <h3>军委主席负责制的科学内涵及其在党领导军队制度体系中的地位<span class="rp-newtag">新复习要点</span></h3>
+    <h3>军委主席负责制的科学内涵及其在党领导军队制度体系中的地位<span class="rp-newtag">复习要点 · 新增</span></h3>
     <span class="qtype">简答</span>
   </header>
   <ul class="ans"><li><b>科学内涵一</b>：中央军事委员会实行主席负责制，军委主席对全军和武警部队实施集中统一领导</li><li><b>科学内涵二</b>：全军必须坚决听从党中央、中央军委和军委主席指挥，任何时候任何情况下都一切行动听指挥</li><li><b>科学内涵三</b>：军委主席领导指挥全国武装力量，军委其他成员协助军委主席工作，重大问题由军委主席决策</li><li><b>地位一</b>：是党对军队绝对领导的根本制度和根本实现形式</li><li><b>地位二</b>：是中国特色社会主义政治制度和军事制度的重大政治设计，居于党领导军队制度体系的最高层次</li><li><b>地位三</b>：确保全军最高领导权和指挥权集中于党中央、中央军委和军委主席，是党和国家长治久安的根本保障</li></ul>
   <div class="qfoot"><span class="src">2026 秋复习要点 · 第十章第二节</span></div>
 </article>
-<article class="qcard" id="rp4" data-cat="c10" data-type="简答" data-rpnew="1" data-text="什么是军事治理现代化为什么要推进 含义：以治理理念治理体系治理能力现代化为核心，完善军事制度体系、优化治理结构、提升治理效能，实现科学化制度化规范化。原因：是国家治理现代化的重要组成部分；破解建设管理矛盾、提高资源效益的必然要求；实现强军目标的重要保障；适应现代战争形态变化、提升备战打仗能力的现实需要。">
+<article class="qcard" id="rp4" data-rp="1" data-cat="c10" data-type="简答" data-rpnew="1" data-text="什么是军事治理现代化为什么要推进 含义：以治理理念治理体系治理能力现代化为核心，完善军事制度体系、优化治理结构、提升治理效能，实现科学化制度化规范化。原因：是国家治理现代化的重要组成部分；破解建设管理矛盾、提高资源效益的必然要求；实现强军目标的重要保障；适应现代战争形态变化、提升备战打仗能力的现实需要。">
   <header class="qhead">
     <span class="qid">RP4</span>
-    <h3>什么是军事治理现代化，为什么要推进军事治理现代化<span class="rp-newtag">新复习要点</span></h3>
+    <h3>什么是军事治理现代化，为什么要推进军事治理现代化<span class="rp-newtag">复习要点 · 新增</span></h3>
     <span class="qtype">简答</span>
   </header>
   <ul class="ans"><li><b>含义</b>：以治理理念、治理体系、治理能力现代化为核心，通过完善军事制度体系、优化军事治理结构、提升军事治理效能，实现国防和军队建设管理的科学化、制度化、规范化</li><li><b>原因一</b>：是推进国家治理体系和治理能力现代化的重要组成部分</li><li><b>原因二</b>：是破解军队建设管理矛盾问题、提高国防资源使用效益的必然要求</li><li><b>原因三</b>：是实现党在新时代的强军目标、全面建成世界一流军队的重要保障</li><li><b>原因四</b>：是适应现代战争形态变化、提升备战打仗能力的现实需要</li></ul>
@@ -1292,10 +1306,10 @@ body.rp-only .layout{grid-template-columns:minmax(0,1fr)!important}
   <ul class="ans"><li><b>力量对比深刻调整</b>：新兴市场国家和发展中国家群体性崛起，国际力量对比更趋均衡。</li><li><b>全球治理体系变革</b>：全球治理体系和国际秩序变革加速推进，单边主义、保护主义抬头。</li><li><b>科技革命驱动</b>：新一轮科技革命和产业变革深入发展，深刻改变生产生活方式和国际竞争格局。</li><li><b>风险挑战增多</b>：世界进入新的动荡变革期，和平赤字、发展赤字、安全赤字、治理赤字加重。</li><li><b>中国与世界关系</b>：我国日益走近世界舞台中央，中华民族伟大复兴战略全局与世界百年未有之大变局相互交织。</li></ul>
   <div class="qfoot"><span class="src">第十一章 PPT</span></div>
 </article>
-  <article class="qcard" id="c11b" data-cat="c11" data-type="论述" data-text="人类命运共同体的深刻内涵 总目标：建设持久和平、普遍安全、共同繁荣、开放包容、清洁美丽的世界。 持久和平：坚持对话协商，建设一个持久和平的世界。 普遍安全：坚持共建共享，建设一个普遍安全的世界。 共同繁荣：坚持合作共赢，建设一个共同繁荣的世界。 开放包容：坚持交流互鉴，建设一个开放包容的世界。 清洁美丽：坚持绿色低碳，建设一个清洁美丽的世界。 实践路径：推动构建新型国际关系，弘扬全人类共同价值，落实全球发展倡议、全球安全倡议、全球文明倡议。">
+  <article class="qcard" id="c11b" data-rp="1" data-cat="c11" data-type="论述" data-text="人类命运共同体的深刻内涵 总目标：建设持久和平、普遍安全、共同繁荣、开放包容、清洁美丽的世界。 持久和平：坚持对话协商，建设一个持久和平的世界。 普遍安全：坚持共建共享，建设一个普遍安全的世界。 共同繁荣：坚持合作共赢，建设一个共同繁荣的世界。 开放包容：坚持交流互鉴，建设一个开放包容的世界。 清洁美丽：坚持绿色低碳，建设一个清洁美丽的世界。 实践路径：推动构建新型国际关系，弘扬全人类共同价值，落实全球发展倡议、全球安全倡议、全球文明倡议。">
   <header class="qhead">
     <span class="qid">C11B</span>
-    <h3>人类命运共同体的深刻内涵</h3>
+    <h3>人类命运共同体的深刻内涵<span class="rp-tag">复习要点</span></h3>
     <span class="qtype">论述</span>
   </header>
   <ul class="ans"><li><b>总目标</b>：建设<b>持久和平、普遍安全、共同繁荣、开放包容、清洁美丽</b>的世界。</li><li><b>持久和平</b>：坚持对话协商，建设一个持久和平的世界。</li><li><b>普遍安全</b>：坚持共建共享，建设一个普遍安全的世界。</li><li><b>共同繁荣</b>：坚持合作共赢，建设一个共同繁荣的世界。</li><li><b>开放包容</b>：坚持交流互鉴，建设一个开放包容的世界。</li><li><b>清洁美丽</b>：坚持绿色低碳，建设一个清洁美丽的世界。</li><li><b>实践路径</b>：推动构建新型国际关系，弘扬全人类共同价值，落实全球发展倡议、全球安全倡议、全球文明倡议。</li></ul>
@@ -1310,10 +1324,10 @@ body.rp-only .layout{grid-template-columns:minmax(0,1fr)!important}
   <ul class="ans"><li><b>全称</b>：丝绸之路经济带和 21 世纪海上丝绸之路。</li><li><b>原则</b>：共商、共建、共享。</li><li><b>五通</b>：政策沟通、设施联通、贸易畅通、资金融通、民心相通。</li><li><b>理念</b>：和平合作、开放包容、互学互鉴、互利共赢。</li><li><b>意义</b>：是构建人类命运共同体的重要实践平台，为世界经济增长开辟新空间，为完善全球治理提供新方案。</li></ul>
   <div class="qfoot"><span class="src">第十一章 PPT</span></div>
 </article>
-<article class="qcard" id="rp5" data-cat="c11" data-type="简答" data-rpnew="1" data-text="习近平外交思想十个坚持 坚持党对外交工作的集中统一领导；坚持以实现中华民族伟大复兴为使命推进中国特色大国外交；坚持以维护世界和平促进共同发展为宗旨推动构建人类命运共同体；坚持以中国特色社会主义为根本增强战略自信；坚持以共商共建共享为原则推动一带一路建设；坚持以相互尊重合作共赢为基础走和平发展道路；坚持以深化外交布局为依托打造全球伙伴关系；坚持以公平正义为理念引领全球治理体系改革；坚持以国家核心利益为底线维护国家主权安全发展利益；坚持以对外工作优良传统和时代特征相结合为方向塑造中国外交独特风范。">
+<article class="qcard" id="rp5" data-rp="1" data-cat="c11" data-type="简答" data-rpnew="1" data-text="习近平外交思想十个坚持 坚持党对外交工作的集中统一领导；坚持以实现中华民族伟大复兴为使命推进中国特色大国外交；坚持以维护世界和平促进共同发展为宗旨推动构建人类命运共同体；坚持以中国特色社会主义为根本增强战略自信；坚持以共商共建共享为原则推动一带一路建设；坚持以相互尊重合作共赢为基础走和平发展道路；坚持以深化外交布局为依托打造全球伙伴关系；坚持以公平正义为理念引领全球治理体系改革；坚持以国家核心利益为底线维护国家主权安全发展利益；坚持以对外工作优良传统和时代特征相结合为方向塑造中国外交独特风范。">
   <header class="qhead">
     <span class="qid">RP5</span>
-    <h3>习近平外交思想「十个坚持」<span class="rp-newtag">新复习要点</span></h3>
+    <h3>习近平外交思想「十个坚持」<span class="rp-newtag">复习要点 · 新增</span></h3>
     <span class="qtype">简答</span>
   </header>
   <ul class="ans"><li><b>一</b>：坚持党对外交工作的集中统一领导</li><li><b>二</b>：坚持以实现中华民族伟大复兴为使命推进中国特色大国外交</li><li><b>三</b>：坚持以维护世界和平、促进共同发展为宗旨推动构建人类命运共同体</li><li><b>四</b>：坚持以中国特色社会主义为根本增强战略自信</li><li><b>五</b>：坚持以共商共建共享为原则推动「一带一路」建设</li><li><b>六</b>：坚持以相互尊重、合作共赢为基础走和平发展道路</li><li><b>七</b>：坚持以深化外交布局为依托打造全球伙伴关系</li><li><b>八</b>：坚持以公平正义为理念引领全球治理体系改革</li><li><b>九</b>：坚持以国家核心利益为底线维护国家主权、安全、发展利益</li><li><b>十</b>：坚持以对外工作优良传统和时代特征相结合为方向塑造中国外交独特风范</li></ul>
@@ -1326,10 +1340,10 @@ body.rp-only .layout{grid-template-columns:minmax(0,1fr)!important}
     <div><p class="cat-en">CHAPTER 12</p><h2>第十二章 · 党的领导和全面从严治党</h2></div>
     <p class="cat-desc">党的领导是最本质特征、“两个确立”“四个意识”“四个自信”“两个维护”、政治建设为统领。</p>
   </header>
-  <article class="qcard" id="c12a" data-cat="c12" data-type="论述" data-text="为什么说中国共产党的领导是中国特色社会主义最本质的特征 马克思主义政党理论：党的领导是社会主义运动的必然要求，是科学社会主义的基本原则。 历史逻辑：没有中国共产党就没有新中国，就没有中国特色社会主义。 制度逻辑：党的领导是中国特色社会主义制度的最大优势，是其他各方面制度优势发挥的根本保证。 实践逻辑：新时代取得历史性成就、发生历史性变革，根本在于党的坚强领导。 本质要求：党政军民学，东西南北中，党是领导一切的。">
+  <article class="qcard" id="c12a" data-rp="1" data-cat="c12" data-type="论述" data-text="为什么说中国共产党的领导是中国特色社会主义最本质的特征 马克思主义政党理论：党的领导是社会主义运动的必然要求，是科学社会主义的基本原则。 历史逻辑：没有中国共产党就没有新中国，就没有中国特色社会主义。 制度逻辑：党的领导是中国特色社会主义制度的最大优势，是其他各方面制度优势发挥的根本保证。 实践逻辑：新时代取得历史性成就、发生历史性变革，根本在于党的坚强领导。 本质要求：党政军民学，东西南北中，党是领导一切的。">
   <header class="qhead">
     <span class="qid">C12A</span>
-    <h3>为什么说中国共产党的领导是中国特色社会主义最本质的特征</h3>
+    <h3>为什么说中国共产党的领导是中国特色社会主义最本质的特征<span class="rp-tag">复习要点</span></h3>
     <span class="qtype">论述</span>
   </header>
   <ul class="ans"><li><b>马克思主义政党理论</b>：党的领导是社会主义运动的必然要求，是科学社会主义的基本原则。</li><li><b>历史逻辑</b>：没有中国共产党就没有新中国，就没有中国特色社会主义。</li><li><b>制度逻辑</b>：党的领导是中国特色社会主义制度的最大优势，是其他各方面制度优势发挥的根本保证。</li><li><b>实践逻辑</b>：新时代取得历史性成就、发生历史性变革，根本在于党的坚强领导。</li><li><b>本质要求</b>：党政军民学，东西南北中，党是领导一切的。</li></ul>
@@ -1495,27 +1509,43 @@ body.rp-only .layout{grid-template-columns:minmax(0,1fr)!important}
 </script>
 <script src="js/sidebar-toggle.js"></script>
 
-<script id="rp-js">
+<script id="rp-js-v2">
 (function(){
-  var btns = document.querySelectorAll('[data-rp]');
+  var btns = [].slice.call(document.querySelectorAll('.rp-filter [data-rp]'));
   var wrap = document.getElementById('rpNewWrap');
-  var CH = { c4:'第四章 · 推动高质量发展', c5:'第五章 · 中国特色社会主义政治发展道路',
-             c10:'第十章 · 把人民军队全面建成世界一流军队', c11:'第十一章 · 中国特色大国外交' };
-  function build(){
-    if (wrap.dataset.built) return;
-    var out = [];
-    document.querySelectorAll('.qcard[data-rpnew]').forEach(function(n){
+  var CH = {
+    daolun:'导论 · 马克思主义中国化时代化新的飞跃',
+    c1:'第一章 · 新时代坚持和发展中国特色社会主义',
+    c2:'第二章 · 坚持以人民为中心',
+    c3:'第三章 · 全面深化改革 教育科技人才战略',
+    c4:'第四章 · 推动高质量发展',
+    c5:'第五章 · 中国特色社会主义政治发展道路',
+    c6:'第六章 · 建设社会主义文化强国',
+    c7:'第七章 · 保障和改善民生 加强社会建设',
+    c8:'第八章 · 建设社会主义生态文明',
+    c9:'第九章 · 总体国家安全观 推进祖国统一',
+    c10:'第十章 · 习近平强军思想',
+    c11:'第十一章 · 中国特色大国外交',
+    c12:'第十二章 · 党的领导和全面从严治党'
+  };
+  function build(sel){
+    wrap.innerHTML = '';                 /* 先清空，避免把克隆体再收集一次 */
+    var list = [].slice.call(document.querySelectorAll('.qcard' + sel));
+    wrap.innerHTML = list.map(function(n){
       var ch = CH[n.getAttribute('data-cat')] || '';
-      out.push('<div class="rp-clone"><div class="rp-clone-ch">' + ch + '</div>' + n.outerHTML + '</div>');
-    });
-    wrap.innerHTML = out.join('');
-    wrap.dataset.built = '1';
+      return '<div class="rp-clone"><div class="rp-clone-ch">' + ch + '</div>' + n.outerHTML + '</div>';
+    }).join('');
   }
   btns.forEach(function(b){
     b.addEventListener('click', function(){
       btns.forEach(function(x){ x.classList.toggle('on', x === b); });
-      if (b.getAttribute('data-rp') === 'new') { build(); document.body.classList.add('rp-only'); }
-      else { document.body.classList.remove('rp-only'); }
+      var v = b.getAttribute('data-rp');
+      if (v === 'all') {
+        document.body.classList.remove('rp-only');
+      } else {
+        build(v === 'new' ? '[data-rpnew]' : '[data-rp]');
+        document.body.classList.add('rp-only');
+      }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   });

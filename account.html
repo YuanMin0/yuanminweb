@@ -93,7 +93,7 @@
   }
   .ac-field select:focus{outline:none;border-color:var(--brand,#2563eb);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
   .ac-note{font-size:11.5px;line-height:1.7;color:var(--text-3,#8a939e);margin:-4px 0 12px}
-  .ac-nick-hint{font-size:12px;line-height:1.6;margin:-8px 0 12px;min-height:17px;font-weight:600}
+  .ac-nick-hint{font-size:12px;line-height:1.6;margin:-8px 0 12px;min-height:17px;font-weight:600;color:#8a939e}
   .ac-nick-hint.ok{color:#16794a}
   .ac-nick-hint.bad{color:#c0392b}
 
@@ -313,10 +313,12 @@
       var hint = document.getElementById('nickHint');
       if (!el || !hint) return;
       var t = 0, seq = 0;
+      var IDLE = '留空将自动用邮箱前缀作为昵称';
       function paint(cls, msg) { hint.className = 'ac-nick-hint ' + (cls || ''); hint.textContent = msg || ''; }
+      paint('', IDLE);
       function check() {
         var v = el.value.trim();
-        if (!v) { paint('', ''); return; }
+        if (!v) { paint('', IDLE); return; }
         var my = ++seq;
         var q = API + '/nick-check?nickname=' + encodeURIComponent(v) +
                 '&email=' + encodeURIComponent(val('email'));

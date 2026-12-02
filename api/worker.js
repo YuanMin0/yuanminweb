@@ -349,9 +349,9 @@ async function apiRegister(request, env) {
   const grade = String(body.grade || '').trim().slice(0, 4);
 
   if (!EMAIL_RE.test(email)) return failRes(request, env, '邮箱格式不正确');
-  /* 实名与年级是排行榜的前提，注册时必填；确认后不可自行修改 */
-  if (realName.length < 2) return failRes(request, env, '请填写真实姓名（至少 2 个字）');
-  if (!/^\d{4}$/.test(grade)) return failRes(request, env, '请选择入学年级');
+  /* 实名与年级是可选项：填了就记录（仅本人与管理员可见），不填也能注册 */
+  if (realName && realName.length < 2) return failRes(request, env, '真实姓名至少 2 个字');
+  if (grade && !/^\d{4}$/.test(grade)) return failRes(request, env, '年级格式不正确');
   const pwErr = passwordProblem(password);
   if (pwErr) return failRes(request, env, pwErr);
 
@@ -370,12 +370,15 @@ async function apiRegister(request, env) {
 
   const passHash = await hashPassword(password, env);
   await ensureProfileSchema(env);
+  const rnVal = realName || null;
+  const grVal = grade || null;
+  const rnAt = realName ? now : null;
   if (exist) {
     await env.DB.prepare(
       'UPDATE users SET pass_hash = ?, nickname = COALESCE(NULLIF(?, \'\'), nickname), ' +
       'real_name = COALESCE(NULLIF(?, \'\'), real_name), grade = COALESCE(NULLIF(?, \'\'), grade), ' +
       'real_name_at = COALESCE(real_name_at, ?), updated_at = ? WHERE id = ?'
-    ).bind(passHash, nickname, realName, grade, now, now, exist.id).run();
+    ).bind(passHash, nickname, rnVal, grVal, rnAt, now, exist.id).run();
   } else {
     const _admins = String(env.ADMIN_EMAILS || ADMIN_DEFAULT).split(',').map((x) => normEmail(x));
     const pid = _admins.indexOf(email) > -1 ? 'superadmin' : await nextPublicId(env);
@@ -383,7 +386,7 @@ async function apiRegister(request, env) {
       'INSERT INTO users (id, email, pass_hash, email_verified, nickname, public_id, created_at, real_name, grade, real_name_at) ' +
       'VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?, ?)'
     ).bind('u_' + randHex(12), email, passHash,
-      nickname || email.split('@')[0].slice(0, 20), pid, now, realName, grade, now).run();
+      nickname || email.split('@')[0].slice(0, 20), pid, now, rnVal, grVal, rnAt).run();
   }
 
   const code = randCode();
@@ -1521,9 +1524,9 @@ async function apiLeaderboard(request, env) {
       'SELECT a.uid AS uid, COUNT(*) AS total, SUM(a.correct) AS ok, ' +
       'u.nickname AS nickname, u.real_name AS real_name, u.grade AS grade, ' +
       'u.avatar_key AS avatar_key, u.updated_at AS updated_at, n.note AS lb_note ' +
-      'FROM answer_log a JOIN users u ON u.id = a.uid ' +
+      'FROM answer_log a LEFT JOIN users u ON u.id = a.uid ' +
       'LEFT JOIN lb_notes n ON n.uid = a.uid AND n.sid = ? ' +
-      "WHERE a.qid LIKE ? AND u.real_name IS NOT NULL AND u.real_name <> '' " +
+      'WHERE a.qid LIKE ? ' +
       'GROUP BY a.uid HAVING COUNT(*) >= ? ' +
       'ORDER BY (CAST(SUM(a.correct) AS REAL) / COUNT(*)) DESC, COUNT(*) DESC ' +
       'LIMIT 100'
@@ -1535,8 +1538,9 @@ async function apiLeaderboard(request, env) {
 
   const items = rows.map((x, i) => ({
     rank: i + 1,
-    name: x.real_name || x.nickname || '同学',
-    nickname: x.nickname || '',
+    /* 榜单只展示昵称；真实姓名仅本人与管理员可见 */
+    nickname: x.nickname || '同学',
+    verified: !!x.real_name,
     grade: x.grade || '',
     avatar: x.avatar_key ? avatarUrl(x.avatar_key, env) + '?v=' + (x.updated_at || 0) : '',
     total: x.total || 0,
@@ -1557,13 +1561,13 @@ async function apiLeaderboard(request, env) {
         'SELECT COUNT(*) AS total, SUM(correct) AS ok FROM answer_log WHERE uid = ? AND qid LIKE ?'
       ).bind(me.user.id, like).first();
       const myTotal = (m && m.total) || 0;
-      if (myTotal >= LB_MIN && me.user.real_name) {
+      if (myTotal >= LB_MIN) {
         const myRate = (m.ok || 0) / myTotal;
         const better = await env.DB.prepare(
           'SELECT COUNT(*) AS n FROM (' +
           'SELECT a.uid, CAST(SUM(a.correct) AS REAL) / COUNT(*) AS r, COUNT(*) AS c ' +
-          'FROM answer_log a JOIN users u ON u.id = a.uid ' +
-          "WHERE a.qid LIKE ? AND u.real_name IS NOT NULL AND u.real_name <> '' " +
+          'FROM answer_log a ' +
+          'WHERE a.qid LIKE ? ' +
           'GROUP BY a.uid HAVING COUNT(*) >= ?' +
           ') WHERE r > ? OR (r = ? AND c > ?)'
         ).bind(like, LB_MIN, myRate, myRate, myTotal).first();
@@ -1572,8 +1576,8 @@ async function apiLeaderboard(request, env) {
           .bind(me.user.id, sid).first();
         items.push({
           rank: myRank,
-          name: me.user.real_name,
-          nickname: me.user.nickname || '',
+          nickname: me.user.nickname || String(me.user.email || '').split('@')[0] || '同学',
+          verified: !!me.user.real_name,
           grade: me.user.grade || '',
           avatar: me.user.avatar_key ? avatarUrl(me.user.avatar_key, env) + '?v=' + (me.user.updated_at || 0) : '',
           total: myTotal,
@@ -1602,7 +1606,6 @@ async function apiLeaderboardNote(request, env) {
   const sid = String(b.sid || '').slice(0, 40);
   const note = String(b.note || '').trim().slice(0, 30);
   if (!sid) return failRes(request, env, '缺少科目');
-  if (!me.user.real_name) return failRes(request, env, '完成实名后才能留言', 403);
 
   const like = sid + '|%';
   let rank = 0;
@@ -1616,8 +1619,8 @@ async function apiLeaderboardNote(request, env) {
     const better = await env.DB.prepare(
       'SELECT COUNT(*) AS n FROM (' +
       'SELECT a.uid, CAST(SUM(a.correct) AS REAL) / COUNT(*) AS r, COUNT(*) AS c ' +
-      'FROM answer_log a JOIN users u ON u.id = a.uid ' +
-      "WHERE a.qid LIKE ? AND u.real_name IS NOT NULL AND u.real_name <> '' " +
+      'FROM answer_log a ' +
+      'WHERE a.qid LIKE ? ' +
       'GROUP BY a.uid HAVING COUNT(*) >= ?' +
       ') WHERE r > ? OR (r = ? AND c > ?)'
     ).bind(like, LB_MIN, myRate, myRate, myTotal).first();

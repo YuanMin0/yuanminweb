@@ -161,7 +161,7 @@
     <p class="ac-cf-line">入学年级：<b id="cfGrade">—</b></p>
     <p class="ac-cf-warn">
       确认后<b>不能自行修改</b>，如需更正请联系管理员。<br>
-      真实姓名只用于正确率排行榜展示，<b>不会出现在评论区</b>等其他公开位置。
+      真实姓名<b>只有你自己和管理员能看到</b>，其他人在排行榜、评论区等任何地方都看不到。
     </p>
     <div class="ac-cf-btns">
       <button type="button" class="ac-cf-cancel" id="cfCancel">返回修改</button>
@@ -271,9 +271,9 @@
   }
 
   function renderRegister() {
-    var yOpts = '';
+    var yOpts = '<option value="">暂不填写</option>';
     for (var y = 2030; y >= 2015; y--) {
-      yOpts += '<option value="' + y + '"' + (y === 2024 ? ' selected' : '') + '>' + y + ' 级</option>';
+      yOpts += '<option value="' + y + '">' + y + ' 级</option>';
     }
 
     pane.innerHTML =
@@ -287,13 +287,13 @@
       field('email', '邮箱（用于绑定与找回密码）', 'email', 'you@example.com', 'autocomplete="email"') +
       field('nick', '昵称（可留空）', 'text', '比如：元泯', 'maxlength="20"') +
       '<div class="ac-row2">' +
-        '<label class="ac-field"><span>真实姓名</span>' +
+        '<label class="ac-field"><span>真实姓名（可选）</span>' +
           '<input id="realName" type="text" placeholder="填写真实姓名" maxlength="20" autocomplete="name"></label>' +
         '<label class="ac-field"><span>入学年级</span>' +
           '<select id="grade">' + yOpts + '</select></label>' +
       '</div>' +
-      '<p class="ac-note">真实姓名只用于正确率排行榜展示，不会出现在评论区等公开位置；' +
-        '确认后不可自行修改，如需更正请联系管理员。</p>' +
+      '<p class="ac-note">真实姓名<b>只有你自己和管理员能看到</b>，其他人在任何地方都看不到；' +
+        '填写后不可自行修改，如需更正请联系管理员。</p>' +
       field('pass', '密码（至少 8 位，不能纯数字/纯字母）', 'password', '设置密码', 'autocomplete="new-password"') +
       field('pass2', '确认密码', 'password', '再输入一次', 'autocomplete="new-password"') +
       '<label class="ac-consent"><input type="checkbox" id="consent">' +
@@ -415,17 +415,19 @@
     var grade = gEl ? gEl.value : '';
 
     if (!email) return say('请输入邮箱', 'bad');
-    if (realName.length < 2) { mark('realName'); return say('请填写真实姓名（至少 2 个字）', 'bad'); }
-    if (!/^\d{4}$/.test(grade)) return say('请选择入学年级', 'bad');
+    if (realName && realName.length < 2) { mark('realName'); return say('真实姓名至少 2 个字', 'bad'); }
+    if (grade && !/^\d{4}$/.test(grade)) return say('年级格式不正确', 'bad');
     if (pass.length < 8) { mark('pass'); return say('密码至少 8 位', 'bad'); }
     if (pass !== pass2) { mark('pass2'); return say('两次输入的密码不一致', 'bad'); }
     var agree = document.getElementById('consent');
     if (!agree || !agree.checked) return say('请先阅读并同意《用户知情同意书与隐私政策》', 'bad');
 
-    /* 实名与年级确认后不可自行修改，提交前再确认一次 */
     pendingReg = { email: email, nick: nick, pass: pass, realName: realName, grade: grade };
-    document.getElementById('cfName').textContent = realName;
-    document.getElementById('cfGrade').textContent = grade + ' 级';
+    /* 实名和年级都是可选项：都没填就直接注册，填了才需要二次确认 */
+    if (!realName && !grade) return submitRegister();
+
+    document.getElementById('cfName').textContent = realName || '未填写';
+    document.getElementById('cfGrade').textContent = grade ? grade + ' 级' : '未填写';
     var mask = document.getElementById('acConfirm');
     mask.hidden = false;
     var okBtn = document.getElementById('cfOk');

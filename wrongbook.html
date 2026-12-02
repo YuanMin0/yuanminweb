@@ -88,8 +88,8 @@
     var beta = (j.beta && j.beta.claimed)
       ? '<span class="me-beta">内测人员</span>' : '';
     var real = u.realName
-      ? '实名 <b>' + WB.esc(u.realName) + '</b> · ' + WB.esc(u.grade) + ' 级'
-      : '<span class="me-todo">未实名</span> · 补全后才能进正确率榜';
+      ? '实名 <b>' + WB.esc(u.realName) + '</b> · ' + WB.esc(u.grade) + ' 级（仅自己可见）'
+      : '<span class="me-todo">未实名</span> · 可选填，只有自己和管理员可见';
 
     return '<div class="me-card">' +
       '<div class="me-ava">' + av + '</div>' +

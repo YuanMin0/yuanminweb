@@ -22,20 +22,6 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const normEmail = (s) => String(s || '').trim().toLowerCase();
 const isCode = (s) => /^\d{6}$/.test(String(s || ''));
 
-/* 注册邮箱白名单（校园邮箱实名）：
-   环境变量 ALLOWED_EMAIL_DOMAINS 形如 "sdu.edu.cn,stu.sdu.edu.cn"，留空 = 不限制。
-   子域自动放行：填 sdu.edu.cn 时 xxx.stu.sdu.edu.cn 也能通过。 */
-function allowedDomains(env) {
-  return String((env && env.ALLOWED_EMAIL_DOMAINS) || '')
-    .split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
-}
-function emailDomainAllowed(email, env) {
-  const list = allowedDomains(env);
-  if (!list.length) return true;
-  const d = String(email || '').split('@')[1] || '';
-  return list.some((x) => d === x || d.endsWith('.' + x));
-}
-
 function esc(s) {
   return String(s == null ? '' : s)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -348,10 +334,6 @@ async function apiRegister(request, env) {
   const nickname = String(body.nickname || '').trim().slice(0, 20);
 
   if (!EMAIL_RE.test(email)) return failRes(request, env, '邮箱格式不正确');
-  if (!emailDomainAllowed(email, env)) {
-    return failRes(request, env,
-      '仅限校园邮箱注册：' + allowedDomains(env).map((x) => '@' + x).join(' / '), 403);
-  }
   const pwErr = passwordProblem(password);
   if (pwErr) return failRes(request, env, pwErr);
 
@@ -499,11 +481,6 @@ async function apiSendCode(request, env) {
   const email = normEmail(body.email);
   const purpose = body.purpose === 'reset' ? 'reset' : 'register';
   if (!EMAIL_RE.test(email)) return failRes(request, env, '邮箱格式不正确');
-  /* 注册用途同样受白名单约束；找回密码不限制，避免老账号（非校园邮箱）被锁死 */
-  if (purpose === 'register' && !emailDomainAllowed(email, env)) {
-    return failRes(request, env,
-      '仅限校园邮箱注册：' + allowedDomains(env).map((x) => '@' + x).join(' / '), 403);
-  }
 
   const user = await env.DB.prepare('SELECT id, email_verified FROM users WHERE email = ?')
     .bind(email).first();
@@ -628,11 +605,6 @@ async function apiMe(request, env) {
     entitlement,
     beta
   }, 200, request, env);
-}
-
-/* 注册策略：前端据此提示「仅限校园邮箱」 */
-function apiAuthPolicy(request, env) {
-  return jsonRes({ ok: true, domains: allowedDomains(env) }, 200, request, env);
 }
 
 /* 退出 */
@@ -1801,7 +1773,6 @@ const ROUTES = {
   '/api/auth/send-code': { POST: apiSendCode },
   '/api/auth/reset-password': { POST: apiResetPassword },
   '/api/auth/me': { GET: apiMe },
-  '/api/auth/policy': { GET: apiAuthPolicy },
   '/api/auth/logout': { POST: apiLogout },
   '/api/profile': { GET: apiProfile, PATCH: apiProfile },
   '/api/avatar': { POST: apiAvatar },

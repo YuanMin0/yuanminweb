@@ -28,6 +28,3 @@ bucket_name = "study"
 
 [vars]
 SITE_NAME = "MediLearn"
-# 注册邮箱白名单（校园邮箱实名）：逗号分隔，如 "sdu.edu.cn,stu.sdu.edu.cn"
-# 留空 = 不限制；子域自动放行。只影响注册，登录/找回密码不受限。
-ALLOWED_EMAIL_DOMAINS = ""

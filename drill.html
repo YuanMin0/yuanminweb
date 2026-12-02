@@ -59,6 +59,8 @@ body::after{
 .pill-link{background:var(--cream); color:var(--ink); text-decoration:none; transition:transform .18s ease, box-shadow .18s ease}
 .pill-link:hover{transform:translate(-2px,-2px); box-shadow:8px 8px 0 rgba(11,18,32,.9)}
 .pill-link:active{transform:translate(1px,1px); box-shadow:2px 2px 0 rgba(11,18,32,.9)}
+/* button 复用 pill 外观时重置默认字体与光标 */
+button.pill{font-family:inherit; font-weight:800; cursor:pointer}
 
 /* ── 进度 ── */
 .progress{display:flex; align-items:center; gap:10px; margin-bottom:18px; padding:10px 14px;
@@ -506,6 +508,7 @@ body.mode-pick .wrap{padding-bottom:40px}
   <div class="top">
     <div class="logo"><span class="spark">✦</span> <span id="brand">刷题</span></div>
     <div class="top-right">
+      <button class="pill pill-link" id="prevPageBtn" type="button">← 上一页</button>
       <a class="pill pill-link" id="backLink" href="bank.html">← 返回</a>
       <span class="pill">题号 <b id="pos">— / —</b></span>
       <span class="pill">战绩 <b id="score">✓ 0　✕ 0</b></span>
@@ -850,6 +853,13 @@ body.mode-pick .wrap{padding-bottom:40px}
   document.title = (single ? subject.name : '全科') + ' 刷题 · MediLearn';
   backLink.href = single ? ('subject.html?s=' + encodeURIComponent(subject.id)) : 'bank.html';
   backLink.textContent = single ? '← 返回科目' : '← 返回题库';
+
+  /* 返回上一页：按浏览器历史回退；直接打开（无历史）时回首页 */
+  var prevPageBtn = document.getElementById('prevPageBtn');
+  if (prevPageBtn) prevPageBtn.addEventListener('click', function () {
+    if (history.length > 1) history.back();
+    else location.href = 'index.html';
+  });
 
   function sticker(cls, text, title) {
     return '<span class="sticker ' + cls + '"' + (title ? ' title="' + WB.esc(title) + '"' : '') + '><span>' + WB.esc(text) + '</span></span>';

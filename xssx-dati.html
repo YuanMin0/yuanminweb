@@ -364,6 +364,31 @@ main{min-width:0}
   .qfoot .src{ color:#777 !important; font-size:8pt !important; }
   a{ color:#111 !important; text-decoration:none !important; }
 }
+
+<style id="rp-css">
+.rp-filter{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px}
+.rp-filter button{padding:8px 16px;border-radius:999px;cursor:pointer;font:700 14px var(--font-head,inherit);
+  border:1.5px solid rgba(255,255,255,.5);background:rgba(255,255,255,.14);color:#fff;
+  transition:background .18s,color .18s,border-color .18s}
+.rp-filter button:hover{background:rgba(255,255,255,.26)}
+.rp-filter button.on{background:#fff;color:#8A1050;border-color:#fff}
+.rp-filter .rp-hint{font:14px var(--font-kai,inherit);color:#F3E6EE}
+
+.qcard[data-rpnew]{border-left:5px solid #E91379;background:linear-gradient(180deg,#FFF8FB,#FFF4F8)}
+.qcard[data-rpnew] .qid{background:#E91379;color:#fff}
+.rp-newtag{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;
+  background:#E91379;color:#fff;font:700 11.5px var(--font-head,inherit);vertical-align:2px}
+
+#rpNewWrap{display:none}
+#rpNewWrap .rp-clone-ch{display:inline-block;margin:0 0 8px;padding:2px 10px;border-radius:999px;
+  background:#FDE9F2;color:#8A1050;font:700 12.5px var(--font-head,inherit)}
+#rpNewWrap .rp-clone{margin-bottom:20px}
+body.rp-only main > *:not(#rpNewWrap){display:none}
+body.rp-only #rpNewWrap{display:block}
+body.rp-only .sidebar{display:none!important}
+body.rp-only .layout{grid-template-columns:minmax(0,1fr)!important}
+@media print{.rp-filter{display:none!important}}
+</style>
 </style>
 </head>
 <body>
@@ -397,14 +422,20 @@ main{min-width:0}
   <h1>考前大题速背</h1>
   <p class="lede">按 <b>导论 + 十二章</b> 编排，覆盖《复习要点（2026 秋）总》的考点清单，并补充往年常考条目。每条给出可直接背诵的分点答案，并标注对应的 <b>PPT 章节</b>，按章背诵、按条核对。</p>
   <div class="hero-meta">
-    <span><b>88</b> 条</span><span>简答 <b>67</b></span><span>论述 <b>21</b></span><span>覆盖 <b>13</b> 章</span>
+    <span><b>93</b> 条</span><span>简答 <b>67</b></span><span>论述 <b>21</b></span><span>覆盖 <b>13</b> 章</span>
   </div>
   <div class="hero-ctas">
     <a class="hero-cta" href="mn/xssx.html">📖 考前速记<em>知识点版</em></a>
     <button class="hero-cta" id="exportPdf" type="button" title="按 A4 打印排版导出为 PDF（在打印对话框里选「另存为 PDF」）">⇩ 导出 PDF<em>A4 · 打印排版</em></button>
     <a class="hero-cta ghost" href="drill.html?s=xssx">✎ 刷题<em>212 题</em></a>
   </div>
-</div></header>
+</div>
+<div class="rp-filter" role="group" aria-label="复习要点筛选">
+  <button type="button" data-rp="all" class="on">全部大题</button>
+  <button type="button" data-rp="new">只看新复习要点</button>
+  <span class="rp-hint">按 2026 秋复习要点核对：本次补 5 条，其余已在正文</span>
+</div>
+</header>
 
 <div class="layout">
 <aside class="sidebar">
@@ -417,7 +448,7 @@ main{min-width:0}
     <div><i style="background:#D9A75E"></i>来源标注到 PPT 页码</div>
   </div>
 </aside>
-<main>
+<main><div id="rpNewWrap"></div>
   <section class="exam-brief" id="intro">
     <div class="eb-head"><span class="eb-icon" aria-hidden="true">📋</span><h2>怎么用这一页</h2>
       <span class="eb-src">依据：复习要点（2026 秋）总 + 课堂 PPT；标「往年常考」的条目来自 2024 秋</span></div>
@@ -664,6 +695,16 @@ main{min-width:0}
   <ul class="ans"><li><b>第一句</b>：毫不动摇<b>巩固和发展公有制经济</b>，坚持公有制主体地位，发挥国有经济战略支撑作用。</li><li><b>第二句</b>：毫不动摇<b>鼓励、支持、引导非公有制经济发展</b>，促进非公有制经济健康发展和非公有制经济人士健康成长。</li><li><b>内在统一</b>：公有制经济和非公有制经济都是社会主义市场经济的重要组成部分，都是我国经济社会发展的重要基础。</li><li><b>实践要求</b>：坚持权利平等、机会平等、规则平等，构建亲清政商关系，优化民营企业发展环境。</li></ul>
   <div class="qfoot"><span class="src">第四章 PPT</span></div>
 </article>
+<article class="qcard" id="rp1" data-cat="c4" data-type="简答" data-rpnew="1" data-text="构建新发展格局的战略意义 新发展格局是以国内大循环为主体、国内国际双循环相互促进的发展格局。意义：一是把握发展主动权的先手棋；二是重塑国际合作和竞争新优势的必然选择；三是实现高质量发展的重大举措；四是关系我国发展全局的重大战略任务。">
+  <header class="qhead">
+    <span class="qid">RP1</span>
+    <h3>构建新发展格局的战略意义<span class="rp-newtag">新复习要点</span></h3>
+    <span class="qtype">简答</span>
+  </header>
+  <ul class="ans"><li><b>把握发展主动权的先手棋</b>：全球产业链供应链加速重构、外部环境不确定性上升，把发展立足点放在国内，才能增强生存力、竞争力、发展力、持续力</li><li><b>重塑国际合作和竞争新优势的必然选择</b>：以国内大循环吸引全球资源要素，更好利用国内国际两个市场、两种资源</li><li><b>实现高质量发展的重大举措</b>：打通生产、分配、流通、消费各环节，提升供给体系对国内需求的适配性，形成需求牵引供给、供给创造需求的更高水平动态平衡</li><li><b>关系我国发展全局的重大战略任务</b>：不是封闭的国内循环，而是开放的国内国际双循环，是把握未来发展主动权的战略性布局</li></ul>
+  <div class="qfoot"><span class="src">2026 秋复习要点 · 第四章</span></div>
+</article>
+
 
   <article class="qcard old" id="c4x1" data-cat="c4" data-type="简答" data-text="新发展阶段的内涵 定义：全面建设社会主义现代化国家、向第二个百年奋斗目标进军的阶段。 定位：社会主义初级阶段中的一个阶段，是经过几十年积累、站到新起点上的一个阶段。 依据：我国仍处于并将长期处于社会主义初级阶段。">
   <header class="qhead"><span class="qid">C4X1</span><h3>新发展阶段的内涵</h3><span class="qtype">简答</span><span class="old-tag">往年</span></header>
@@ -739,6 +780,16 @@ main{min-width:0}
   <ul class="ans"><li><b>中国共产党领导的多党合作和政治协商制度</b>：我国的一项基本政治制度，是从中国土壤中生长出来的新型政党制度。</li><li><b>民族区域自治制度</b>：在国家统一领导下，各少数民族聚居地方实行区域自治，设立自治机关，行使自治权。</li><li><b>基层群众自治制度</b>：村民委员会、居民委员会等基层群众性自治组织，实行自我管理、自我服务、自我教育、自我监督。</li><li><b>地位</b>：三者共同构成我国基本政治制度体系，与人民代表大会制度这一根本政治制度相辅相成。</li></ul>
   <div class="qfoot"><span class="src">第五章 PPT</span></div>
 </article>
+<article class="qcard" id="rp2" data-cat="c5" data-type="论述" data-rpnew="1" data-text="坚持依法治国和以德治国相结合的理论依据和实践要求 理论依据：法律是成文的道德，道德是内心的法律；法治与德治相辅相成、相得益彰；国家治理需要法律和道德协同发力。实践要求：把道德要求贯彻到立法执法司法全过程；用法治手段解决道德领域突出问题；提高全民法治意识和道德自觉；发挥领导干部关键少数示范作用。">
+  <header class="qhead">
+    <span class="qid">RP2</span>
+    <h3>坚持依法治国和以德治国相结合的理论依据与实践要求<span class="rp-newtag">新复习要点</span></h3>
+    <span class="qtype">论述</span>
+  </header>
+  <ul class="ans"><li><b>理论依据一</b>：法律是成文的道德，道德是内心的法律，二者都是规范社会行为、维护社会秩序的重要手段</li><li><b>理论依据二</b>：法治与德治相辅相成、相得益彰：法治体现道德理念，对道德建设有促进作用；道德滋养法治精神，为法治实施提供文化支撑</li><li><b>理论依据三</b>：国家治理需要法律和道德协同发力，这是中国特色社会主义法治道路的鲜明特点</li><li><b>实践要求一</b>：把道德要求贯彻到立法、执法、司法全过程，使法律法规更好体现道德理念和人文关怀</li><li><b>实践要求二</b>：用法治手段解决道德领域突出问题，对失德败德行为依法予以惩戒</li><li><b>实践要求三</b>：提高全民法治意识和道德自觉，引导人们自觉履行法定义务、社会责任、家庭责任</li><li><b>实践要求四</b>：发挥领导干部「关键少数」的示范作用，带头尊法学法守法用法，带头讲道德、守公德、严私德</li></ul>
+  <div class="qfoot"><span class="src">2026 秋复习要点 · 第五章</span></div>
+</article>
+
 </section>
 <section class="cat" id="cat-c6">
   <header class="cat-head">
@@ -1201,6 +1252,25 @@ main{min-width:0}
   <ul class="ans"><li><b>坚定理想信念</b>：筑牢信仰之基，增强斗争底气。</li><li><b>增强忧患意识</b>：居安思危，保持清醒头脑和战略定力。</li><li><b>敢于担当作为</b>：面对困难矛盾敢于迎难而上。</li><li><b>锤炼本领</b>：在实践中经风雨、见世面、壮筋骨、长才干。</li><li><b>讲究策略</b>：把握斗争方向、立场、原则，做到有理有利有节。</li></ul>
   <div class="qfoot"><span class="src">第十章第八节 PPT</span></div>
 </article>
+<article class="qcard" id="rp3" data-cat="c10" data-type="简答" data-rpnew="1" data-text="军委主席负责制的科学内涵及其地位 科学内涵：军委实行主席负责制，军委主席对全军和武警部队实施集中统一领导；全军坚决听从党中央中央军委和军委主席指挥；军委主席领导指挥全国武装力量，重大问题由军委主席决策。地位：是党对军队绝对领导的根本制度和根本实现形式，是重大政治设计，居于党领导军队制度体系最高层次，确保最高领导权和指挥权集中。">
+  <header class="qhead">
+    <span class="qid">RP3</span>
+    <h3>军委主席负责制的科学内涵及其在党领导军队制度体系中的地位<span class="rp-newtag">新复习要点</span></h3>
+    <span class="qtype">简答</span>
+  </header>
+  <ul class="ans"><li><b>科学内涵一</b>：中央军事委员会实行主席负责制，军委主席对全军和武警部队实施集中统一领导</li><li><b>科学内涵二</b>：全军必须坚决听从党中央、中央军委和军委主席指挥，任何时候任何情况下都一切行动听指挥</li><li><b>科学内涵三</b>：军委主席领导指挥全国武装力量，军委其他成员协助军委主席工作，重大问题由军委主席决策</li><li><b>地位一</b>：是党对军队绝对领导的根本制度和根本实现形式</li><li><b>地位二</b>：是中国特色社会主义政治制度和军事制度的重大政治设计，居于党领导军队制度体系的最高层次</li><li><b>地位三</b>：确保全军最高领导权和指挥权集中于党中央、中央军委和军委主席，是党和国家长治久安的根本保障</li></ul>
+  <div class="qfoot"><span class="src">2026 秋复习要点 · 第十章第二节</span></div>
+</article>
+<article class="qcard" id="rp4" data-cat="c10" data-type="简答" data-rpnew="1" data-text="什么是军事治理现代化为什么要推进 含义：以治理理念治理体系治理能力现代化为核心，完善军事制度体系、优化治理结构、提升治理效能，实现科学化制度化规范化。原因：是国家治理现代化的重要组成部分；破解建设管理矛盾、提高资源效益的必然要求；实现强军目标的重要保障；适应现代战争形态变化、提升备战打仗能力的现实需要。">
+  <header class="qhead">
+    <span class="qid">RP4</span>
+    <h3>什么是军事治理现代化，为什么要推进军事治理现代化<span class="rp-newtag">新复习要点</span></h3>
+    <span class="qtype">简答</span>
+  </header>
+  <ul class="ans"><li><b>含义</b>：以治理理念、治理体系、治理能力现代化为核心，通过完善军事制度体系、优化军事治理结构、提升军事治理效能，实现国防和军队建设管理的科学化、制度化、规范化</li><li><b>原因一</b>：是推进国家治理体系和治理能力现代化的重要组成部分</li><li><b>原因二</b>：是破解军队建设管理矛盾问题、提高国防资源使用效益的必然要求</li><li><b>原因三</b>：是实现党在新时代的强军目标、全面建成世界一流军队的重要保障</li><li><b>原因四</b>：是适应现代战争形态变化、提升备战打仗能力的现实需要</li></ul>
+  <div class="qfoot"><span class="src">2026 秋复习要点 · 第十章第五节</span></div>
+</article>
+
 
   <article class="qcard old" id="c10x1" data-cat="c10" data-type="简答" data-text="强军成效的五个伟大实践 重振政治纲纪、重塑组织形态、重整斗争格局、重构建设布局、重树作风形象。">
   <header class="qhead"><span class="qid">C10X1</span><h3>强军成效的「五个伟大实践」</h3><span class="qtype">简答</span><span class="old-tag">往年</span></header>
@@ -1240,6 +1310,16 @@ main{min-width:0}
   <ul class="ans"><li><b>全称</b>：丝绸之路经济带和 21 世纪海上丝绸之路。</li><li><b>原则</b>：共商、共建、共享。</li><li><b>五通</b>：政策沟通、设施联通、贸易畅通、资金融通、民心相通。</li><li><b>理念</b>：和平合作、开放包容、互学互鉴、互利共赢。</li><li><b>意义</b>：是构建人类命运共同体的重要实践平台，为世界经济增长开辟新空间，为完善全球治理提供新方案。</li></ul>
   <div class="qfoot"><span class="src">第十一章 PPT</span></div>
 </article>
+<article class="qcard" id="rp5" data-cat="c11" data-type="简答" data-rpnew="1" data-text="习近平外交思想十个坚持 坚持党对外交工作的集中统一领导；坚持以实现中华民族伟大复兴为使命推进中国特色大国外交；坚持以维护世界和平促进共同发展为宗旨推动构建人类命运共同体；坚持以中国特色社会主义为根本增强战略自信；坚持以共商共建共享为原则推动一带一路建设；坚持以相互尊重合作共赢为基础走和平发展道路；坚持以深化外交布局为依托打造全球伙伴关系；坚持以公平正义为理念引领全球治理体系改革；坚持以国家核心利益为底线维护国家主权安全发展利益；坚持以对外工作优良传统和时代特征相结合为方向塑造中国外交独特风范。">
+  <header class="qhead">
+    <span class="qid">RP5</span>
+    <h3>习近平外交思想「十个坚持」<span class="rp-newtag">新复习要点</span></h3>
+    <span class="qtype">简答</span>
+  </header>
+  <ul class="ans"><li><b>一</b>：坚持党对外交工作的集中统一领导</li><li><b>二</b>：坚持以实现中华民族伟大复兴为使命推进中国特色大国外交</li><li><b>三</b>：坚持以维护世界和平、促进共同发展为宗旨推动构建人类命运共同体</li><li><b>四</b>：坚持以中国特色社会主义为根本增强战略自信</li><li><b>五</b>：坚持以共商共建共享为原则推动「一带一路」建设</li><li><b>六</b>：坚持以相互尊重、合作共赢为基础走和平发展道路</li><li><b>七</b>：坚持以深化外交布局为依托打造全球伙伴关系</li><li><b>八</b>：坚持以公平正义为理念引领全球治理体系改革</li><li><b>九</b>：坚持以国家核心利益为底线维护国家主权、安全、发展利益</li><li><b>十</b>：坚持以对外工作优良传统和时代特征相结合为方向塑造中国外交独特风范</li></ul>
+  <div class="qfoot"><span class="src">2026 秋复习要点 · 第十一章</span></div>
+</article>
+
 </section>
 <section class="cat" id="cat-c12">
   <header class="cat-head">
@@ -1414,5 +1494,32 @@ main{min-width:0}
 })();
 </script>
 <script src="js/sidebar-toggle.js"></script>
+
+<script id="rp-js">
+(function(){
+  var btns = document.querySelectorAll('[data-rp]');
+  var wrap = document.getElementById('rpNewWrap');
+  var CH = { c4:'第四章 · 推动高质量发展', c5:'第五章 · 中国特色社会主义政治发展道路',
+             c10:'第十章 · 把人民军队全面建成世界一流军队', c11:'第十一章 · 中国特色大国外交' };
+  function build(){
+    if (wrap.dataset.built) return;
+    var out = [];
+    document.querySelectorAll('.qcard[data-rpnew]').forEach(function(n){
+      var ch = CH[n.getAttribute('data-cat')] || '';
+      out.push('<div class="rp-clone"><div class="rp-clone-ch">' + ch + '</div>' + n.outerHTML + '</div>');
+    });
+    wrap.innerHTML = out.join('');
+    wrap.dataset.built = '1';
+  }
+  btns.forEach(function(b){
+    b.addEventListener('click', function(){
+      btns.forEach(function(x){ x.classList.toggle('on', x === b); });
+      if (b.getAttribute('data-rp') === 'new') { build(); document.body.classList.add('rp-only'); }
+      else { document.body.classList.remove('rp-only'); }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+})();
+</script>
 </body>
 </html>

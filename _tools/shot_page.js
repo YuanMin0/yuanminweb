@@ -54,6 +54,8 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   await send('Page.enable');
   await send('Network.enable');
   await send('Network.setCacheDisabled', { cacheDisabled: true });
+  /* 站内页面注册了 Service Worker，不绕过会一直截到旧版本 */
+  try { await send('Network.setBypassServiceWorker', { bypass: true }); } catch (e) {}
   await send('Emulation.setDeviceMetricsOverride', {
     width: W, height: H, deviceScaleFactor: 1, mobile: W < 600
   });

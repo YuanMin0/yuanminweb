@@ -396,14 +396,14 @@
   })();
 
   /* ---------------- 站点外壳（页头 / 页脚） ---------------- */
-  /* 四项主导航：学习 → 刷题 → 资料 → 我的。
+  /* 主导航：学习 → 刷题 → 资料 → 考前速记 → 我的。
      题库/关于等次级入口分别收进「刷题」与页脚，避免首屏选择过载。 */
   var NAV = [
     { href: 'subjects.html', label: '学习', key: 'subjects' },
     { href: 'drill.html', label: '刷题', key: 'drill' },
     { href: 'materials.html', label: '资料库', key: 'materials' },
-    { href: 'wrongbook.html', label: '我的学习', key: 'wrong' },
-    { href: 'mn/index.html', label: '考前速记', key: 'mn' }
+    { href: 'mn/index.html', label: '考前速记', key: 'mn' },
+    { href: 'wrongbook.html', label: '我的', key: 'me' }
   ];
   WB.mountChrome = function (active) {
     /* doc/<科目>/ 这类子目录页要回退两级，否则导航链接会 404 */
@@ -530,6 +530,14 @@
         if (window.__betaWelcome) return;
         var s = document.createElement('script');
         s.src = B + 'js/beta-welcome.js';
+        document.head.appendChild(s);
+      })();
+
+      /* 实名补全提醒：未填真实姓名/年级的用户每天提醒一次 */
+      (function () {
+        if (window.__rnPrompt) return;
+        var s = document.createElement('script');
+        s.src = B + 'js/realname-prompt.js';
         document.head.appendChild(s);
       })();
     }

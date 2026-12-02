@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>错题本 · MediLearn</title>
-<meta name="description" content="错题本：自动收录答错的题目，支持按科目筛选、重做与移除，考前集中攻克薄弱环节。">
+<title>我的 · MediLearn</title>
+<meta name="description" content="我的：个人资料、实名信息、学习数据与错题本，支持按科目筛选与重做。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M14 7h4v7h7v4h-7v7h-4v-7H7v-4h7z' fill='white'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
 <link rel="manifest" href="manifest.webmanifest">
@@ -14,6 +14,29 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="MediLearn">
 <link rel="stylesheet" href="css/changelog.css">
+<style>
+  /* 我的：个人资料卡 */
+  .me-card{display:flex;align-items:center;gap:14px;padding:18px 20px;margin-bottom:16px;
+    background:var(--surface,#fff);border:1px solid var(--border,#e6eaf0);border-radius:16px;
+    box-shadow:0 6px 20px rgba(20,30,60,.05)}
+  .me-ava{width:58px;height:58px;border-radius:50%;flex:none;overflow:hidden;display:grid;place-items:center;
+    background:linear-gradient(135deg,#2563eb,#4f8bff);color:#fff;font:700 22px/1 var(--font,system-ui)}
+  .me-ava img{width:100%;height:100%;object-fit:cover}
+  .me-info{flex:1;min-width:0}
+  .me-name{font-size:17px;font-weight:700;color:var(--text,#1f2328);
+    display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .me-beta{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px;letter-spacing:.03em;
+    background:linear-gradient(120deg,#F5D9A0,#D9A75E);color:#3A2A12}
+  .me-sub{font-size:12.5px;color:var(--text-3,#8a939e);margin-top:4px;line-height:1.6}
+  .me-sub b{color:var(--text-2,#5b6570);font-weight:600}
+  .me-todo{color:#c2410c;font-weight:600}
+  .me-acts{flex:none;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+  @media(max-width:560px){
+    .me-card{padding:14px 15px;gap:11px;flex-wrap:wrap}
+    .me-ava{width:50px;height:50px}
+    .me-acts{width:100%;justify-content:flex-start;margin-top:2px}
+  }
+</style>
 <!-- 访问门禁：未登录直接跳转登录页（置于 head 内，避免内容闪现） -->
 <script src="js/auth.js"></script>
 <script>if(window.WB&&WB.auth)WB.auth.guard();</script>
@@ -41,9 +64,46 @@
 <script src="js/fx.js"></script>
 <script>
 (function () {
-  WB.mountChrome('wrong');
+  WB.mountChrome('me');
   var root = document.getElementById('root');
   var filter = WB.qs('s') || 'all';
+  var meData = null;   /* {user, beta, entitlement} */
+
+  /* 个人资料卡：头像 / 昵称 / 实名 / 年级 / 内测标识 */
+  function meCard() {
+    var j = meData;
+    var u = j && j.user;
+    if (!u) {
+      return '<div class="me-card">' +
+        '<div class="me-ava">·</div>' +
+        '<div class="me-info"><div class="me-name">未登录</div>' +
+          '<div class="me-sub">登录后可同步学习数据、参与正确率排行榜</div></div>' +
+        '<div class="me-acts"><a class="gbtn gbtn-sm gbtn-primary" href="account.html">登录</a></div>' +
+      '</div>';
+    }
+    var ch = (u.nickname || u.email || '?').trim().charAt(0).toUpperCase();
+    var av = u.avatar
+      ? '<img src="' + WB.esc(u.avatar) + '" alt="头像">'
+      : '<span>' + WB.esc(ch) + '</span>';
+    var beta = (j.beta && j.beta.claimed)
+      ? '<span class="me-beta">内测人员</span>' : '';
+    var real = u.realName
+      ? '实名 <b>' + WB.esc(u.realName) + '</b> · ' + WB.esc(u.grade) + ' 级'
+      : '<span class="me-todo">未实名</span> · 补全后才能进正确率榜';
+
+    return '<div class="me-card">' +
+      '<div class="me-ava">' + av + '</div>' +
+      '<div class="me-info">' +
+        '<div class="me-name">' + WB.esc(u.nickname || u.email) + beta + '</div>' +
+        '<div class="me-sub">' + real + '</div>' +
+        '<div class="me-sub">账户 ID ' + WB.esc(u.id) + '</div>' +
+      '</div>' +
+      '<div class="me-acts">' +
+        (u.realName ? '' : '<a class="gbtn gbtn-sm gbtn-primary" href="settings.html#realname">补全实名</a>') +
+        '<a class="gbtn gbtn-sm" href="settings.html">设置</a>' +
+      '</div>' +
+    '</div>';
+  }
 
   function render() {
     var all = WB.store.wrongList();
@@ -97,6 +157,7 @@
     if (!all.length) {
       root.innerHTML =
         WB.crumb([{ text: '首页', href: 'index.html' }, { text: '我的' }]) +
+        meCard() +
         dash +
         WB.empty('🎯', '错题本还是空的', '做错的题会自动出现在这里。先去练习几道题吧！',
           '<a class="gbtn gbtn-primary" href="subjects.html">去练习</a>' +
@@ -113,11 +174,12 @@
 
     root.innerHTML =
       WB.crumb([{ text: '首页', href: 'index.html' }, { text: '我的' }]) +
+      meCard() +
 
       '<section class="hero hero-fx rv" style="padding:30px 32px">' +
         '<span class="orb o1"></span><span class="orb o2"></span>' +
         '<div class="hero-tag"><span class="badge-dot"></span> 自动收录 · 本地保存</div>' +
-        '<h1 style="font-size:clamp(23px,3vw,31px)">我的学习</h1>' +
+        '<h1 style="font-size:clamp(23px,3vw,31px)">错题本</h1>' +
         '<p class="lead">共 ' + all.length + ' 道错题，涉及 ' + Object.keys(bySub).length + ' 个科目。反复出错的知识点，就是你的提分点。</p>' +
         '<div class="hero-actions">' +
           '<a class="gbtn gbtn-primary gbtn-lg" href="' + WB.link('quiz.html', { mode: 'wrong' }) + '"><span class="gbtn-ico">↻</span> 重做全部错题</a>' +
@@ -219,7 +281,10 @@
     WB.fx.init();
   }
 
-  render();
+  /* 先取用户资料再首渲染，避免资料卡闪一下「未登录」 */
+  var loadMe = (WB.me ? WB.me() : Promise.resolve(null));
+  loadMe.then(function (j) { meData = j || null; render(); })
+    .catch(function () { render(); });
 })();
 </script>
 <script src="js/changelog.js"></script>

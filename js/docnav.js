@@ -21,8 +21,8 @@
     ['学习', base + 'subjects.html', 'subjects'],
     ['刷题', base + 'drill.html', 'drill'],
     ['资料库', base + 'materials.html', 'materials'],
-    ['我的学习', base + 'wrongbook.html', 'wrong'],
-    ['考前速记', base + 'mn/index.html', 'mn']
+    ['考前速记', base + 'mn/index.html', 'mn'],
+    ['我的', base + 'wrongbook.html', 'me']
   ];
   var active = cfg.active || 'mn';
   var th = cfg.theme || {};

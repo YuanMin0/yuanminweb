@@ -217,16 +217,24 @@ async function currentUser(request, env) {
   const sess = await env.DB.prepare('SELECT sid, uid, exp FROM sessions WHERE sid = ?')
     .bind(payload.sid).first();
   if (!sess || Date.now() > sess.exp) return null;
-  /* public_id 是 v2 新增列：迁移未执行时回退到旧查询，避免登录直接报错 */
+  /* public_id / 实名等是后加列：迁移未执行时逐级回退，避免登录直接报错 */
   let user = null;
+  const BASE_COLS = 'id, email, nickname, avatar_key, bio, prefs, updated_at';
+  await ensureProfileSchema(env);
   try {
     user = await env.DB.prepare(
-      'SELECT id, public_id, email, nickname, avatar_key, bio, prefs, updated_at FROM users WHERE id = ?'
+      'SELECT ' + BASE_COLS + ', public_id, real_name, grade, real_name_at, lb_note FROM users WHERE id = ?'
     ).bind(sess.uid).first();
   } catch (e) {
-    user = await env.DB.prepare(
-      'SELECT id, email, nickname, avatar_key, bio, prefs, updated_at FROM users WHERE id = ?'
-    ).bind(sess.uid).first();
+    try {
+      user = await env.DB.prepare(
+        'SELECT ' + BASE_COLS + ', public_id FROM users WHERE id = ?'
+      ).bind(sess.uid).first();
+    } catch (e2) {
+      user = await env.DB.prepare(
+        'SELECT ' + BASE_COLS + ' FROM users WHERE id = ?'
+      ).bind(sess.uid).first();
+    }
   }
   if (!user) return null;
   return { user, sid: sess.sid };
@@ -252,7 +260,12 @@ function userView(u, env) {
     /* 带版本号：头像文件会被覆盖写入，不加版本浏览器会一直用旧缓存 */
     avatar: u.avatar_key ? avatarUrl(u.avatar_key, env) + '?v=' + (u.updated_at || 0) : '',
     bio: u.bio || '',
-    prefs: prefs || { theme: 'auto', lang: 'zh-CN', tz: 'Asia/Shanghai' }
+    prefs: prefs || { theme: 'auto', lang: 'zh-CN', tz: 'Asia/Shanghai' },
+    /* 实名信息：只用于排行榜展示，不在评论区等公开场景出现 */
+    realName: u.real_name || '',
+    grade: u.grade || '',
+    realNameAt: u.real_name_at || 0,
+    lbNote: u.lb_note || ''
   };
 }
 
@@ -332,8 +345,13 @@ async function apiRegister(request, env) {
   const email = normEmail(body.email);
   const password = String(body.password || '');
   const nickname = String(body.nickname || '').trim().slice(0, 20);
+  const realName = String(body.realName || '').trim().slice(0, 20);
+  const grade = String(body.grade || '').trim().slice(0, 4);
 
   if (!EMAIL_RE.test(email)) return failRes(request, env, '邮箱格式不正确');
+  /* 实名与年级是排行榜的前提，注册时必填；确认后不可自行修改 */
+  if (realName.length < 2) return failRes(request, env, '请填写真实姓名（至少 2 个字）');
+  if (!/^\d{4}$/.test(grade)) return failRes(request, env, '请选择入学年级');
   const pwErr = passwordProblem(password);
   if (pwErr) return failRes(request, env, pwErr);
 
@@ -351,17 +369,21 @@ async function apiRegister(request, env) {
   }
 
   const passHash = await hashPassword(password, env);
+  await ensureProfileSchema(env);
   if (exist) {
     await env.DB.prepare(
-      "UPDATE users SET pass_hash = ?, nickname = COALESCE(NULLIF(?, ''), nickname), updated_at = ? WHERE id = ?"
-    ).bind(passHash, nickname, now, exist.id).run();
+      'UPDATE users SET pass_hash = ?, nickname = COALESCE(NULLIF(?, \'\'), nickname), ' +
+      'real_name = COALESCE(NULLIF(?, \'\'), real_name), grade = COALESCE(NULLIF(?, \'\'), grade), ' +
+      'real_name_at = COALESCE(real_name_at, ?), updated_at = ? WHERE id = ?'
+    ).bind(passHash, nickname, realName, grade, now, now, exist.id).run();
   } else {
     const _admins = String(env.ADMIN_EMAILS || ADMIN_DEFAULT).split(',').map((x) => normEmail(x));
     const pid = _admins.indexOf(email) > -1 ? 'superadmin' : await nextPublicId(env);
     await env.DB.prepare(
-      'INSERT INTO users (id, email, pass_hash, email_verified, nickname, public_id, created_at) VALUES (?, ?, ?, 0, ?, ?, ?)'
+      'INSERT INTO users (id, email, pass_hash, email_verified, nickname, public_id, created_at, real_name, grade, real_name_at) ' +
+      'VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?, ?)'
     ).bind('u_' + randHex(12), email, passHash,
-      nickname || email.split('@')[0].slice(0, 20), pid, now).run();
+      nickname || email.split('@')[0].slice(0, 20), pid, now, realName, grade, now).run();
   }
 
   const code = randCode();
@@ -664,6 +686,36 @@ async function apiProfile(request, env) {
   ).bind(me.user.id).first();
 
   return jsonRes({ ok: true, user: userView(fresh, env) }, 200, request, env);
+}
+
+/* 补全实名 / 年级：只能设置一次，之后需管理员重置 */
+async function apiRealName(request, env) {
+  const me = await currentUser(request, env);
+  if (!me) return failRes(request, env, '未登录', 401);
+  await ensureProfileSchema(env);
+  if (me.user.real_name_at) {
+    return failRes(request, env, '实名信息已确认，如需修改请联系管理员', 409);
+  }
+  const b = await readBody(request);
+  if (!b) return failRes(request, env, '请求格式错误');
+  const realName = String(b.realName || '').trim().slice(0, 20);
+  const grade = String(b.grade || '').trim().slice(0, 4);
+  if (realName.length < 2) return failRes(request, env, '请填写真实姓名（至少 2 个字）');
+  if (!/^\d{4}$/.test(grade)) return failRes(request, env, '请选择入学年级');
+
+  const now = Date.now();
+  try {
+    await env.DB.prepare(
+      'UPDATE users SET real_name = ?, grade = ?, real_name_at = ?, updated_at = ? WHERE id = ?'
+    ).bind(realName, grade, now, now, me.user.id).run();
+  } catch (e) {
+    return failRes(request, env, '保存失败，请稍后再试', 500);
+  }
+  const fresh = await env.DB.prepare(
+    'SELECT id, public_id, email, nickname, avatar_key, bio, prefs, updated_at, real_name, grade, real_name_at, lb_note ' +
+    'FROM users WHERE id = ?'
+  ).bind(me.user.id).first();
+  return okRes(request, env, { user: userView(fresh, env) });
 }
 
 /* 头像上传：前端已裁成 256×256 的 WebP，这里只做校验与落盘 */
@@ -1001,7 +1053,7 @@ async function apiAdminStats(request, env) {
   let users = [];
   try {
     users = await many(
-      'SELECT u.email, u.nickname, u.public_id, u.email_verified, u.created_at, ' +
+      'SELECT u.email, u.nickname, u.real_name, u.grade, u.public_id, u.email_verified, u.created_at, ' +
       '(SELECT MAX(a.day) FROM activity a WHERE a.uid = u.id) AS last_day ' +
       'FROM users u ORDER BY u.created_at DESC LIMIT 500'
     );
@@ -1296,6 +1348,30 @@ async function loadBlockWords(env) {
   }
 }
 
+/* 实名 / 年级 / 榜单留言：懒迁移，进程内只检查一次 */
+let __profileReady = false;
+async function ensureProfileSchema(env) {
+  if (__profileReady) return;
+  try {
+    const r = await env.DB.prepare('PRAGMA table_info(users)').all();
+    const have = {};
+    ((r && r.results) || []).forEach((c) => { have[c.name] = 1; });
+    const add = async (col, type) => {
+      if (have[col]) return;
+      try { await env.DB.prepare('ALTER TABLE users ADD COLUMN ' + col + ' ' + type).run(); } catch (e) {}
+    };
+    await add('real_name', 'TEXT');
+    await add('grade', 'TEXT');
+    await add('real_name_at', 'INTEGER');
+    await add('lb_note', 'TEXT');
+    /* 榜单留言按科目存：一个人在不同科目可以写不同的话 */
+    await env.DB.prepare(
+      'CREATE TABLE IF NOT EXISTS lb_notes (uid TEXT NOT NULL, sid TEXT NOT NULL, note TEXT, ts INTEGER, PRIMARY KEY (uid, sid))'
+    ).run();
+  } catch (e) {}
+  __profileReady = true;
+}
+
 let __cmtReady = false;
 async function ensureCommentSchema(env) {
   if (__cmtReady) return;
@@ -1434,6 +1510,7 @@ async function apiLeaderboard(request, env) {
   if (!sid) return failRes(request, env, '缺少科目');
   const me = await currentUser(request, env);
   await ensureCommentSchema(env);
+  await ensureProfileSchema(env);
 
   /* qid 形如 sid|kid|hash，用前缀匹配；sid 都是字母数字，无需转义通配符 */
   const like = sid + '|%';
@@ -1442,13 +1519,15 @@ async function apiLeaderboard(request, env) {
   try {
     const r = await env.DB.prepare(
       'SELECT a.uid AS uid, COUNT(*) AS total, SUM(a.correct) AS ok, ' +
-      'u.nickname AS nickname, u.avatar_key AS avatar_key, u.updated_at AS updated_at ' +
-      'FROM answer_log a LEFT JOIN users u ON u.id = a.uid ' +
-      'WHERE a.qid LIKE ? ' +
+      'u.nickname AS nickname, u.real_name AS real_name, u.grade AS grade, ' +
+      'u.avatar_key AS avatar_key, u.updated_at AS updated_at, n.note AS lb_note ' +
+      'FROM answer_log a JOIN users u ON u.id = a.uid ' +
+      'LEFT JOIN lb_notes n ON n.uid = a.uid AND n.sid = ? ' +
+      "WHERE a.qid LIKE ? AND u.real_name IS NOT NULL AND u.real_name <> '' " +
       'GROUP BY a.uid HAVING COUNT(*) >= ? ' +
       'ORDER BY (CAST(SUM(a.correct) AS REAL) / COUNT(*)) DESC, COUNT(*) DESC ' +
       'LIMIT 100'
-    ).bind(like, LB_MIN).all();
+    ).bind(sid, like, LB_MIN).all();
     rows = (r && r.results) || [];
   } catch (e) {
     return failRes(request, env, '排行榜暂不可用', 500);
@@ -1456,11 +1535,14 @@ async function apiLeaderboard(request, env) {
 
   const items = rows.map((x, i) => ({
     rank: i + 1,
-    nickname: x.nickname || '同学',
+    name: x.real_name || x.nickname || '同学',
+    nickname: x.nickname || '',
+    grade: x.grade || '',
     avatar: x.avatar_key ? avatarUrl(x.avatar_key, env) + '?v=' + (x.updated_at || 0) : '',
     total: x.total || 0,
     ok: x.ok || 0,
     rate: x.total ? Math.round((x.ok / x.total) * 1000) / 10 : 0,
+    note: x.lb_note || '',
     mine: !!me && x.uid === me.user.id
   }));
 
@@ -1475,22 +1557,29 @@ async function apiLeaderboard(request, env) {
         'SELECT COUNT(*) AS total, SUM(correct) AS ok FROM answer_log WHERE uid = ? AND qid LIKE ?'
       ).bind(me.user.id, like).first();
       const myTotal = (m && m.total) || 0;
-      if (myTotal >= LB_MIN) {
+      if (myTotal >= LB_MIN && me.user.real_name) {
         const myRate = (m.ok || 0) / myTotal;
         const better = await env.DB.prepare(
           'SELECT COUNT(*) AS n FROM (' +
-          'SELECT uid, CAST(SUM(correct) AS REAL) / COUNT(*) AS r, COUNT(*) AS c ' +
-          'FROM answer_log WHERE qid LIKE ? GROUP BY uid HAVING COUNT(*) >= ?' +
+          'SELECT a.uid, CAST(SUM(a.correct) AS REAL) / COUNT(*) AS r, COUNT(*) AS c ' +
+          'FROM answer_log a JOIN users u ON u.id = a.uid ' +
+          "WHERE a.qid LIKE ? AND u.real_name IS NOT NULL AND u.real_name <> '' " +
+          'GROUP BY a.uid HAVING COUNT(*) >= ?' +
           ') WHERE r > ? OR (r = ? AND c > ?)'
         ).bind(like, LB_MIN, myRate, myRate, myTotal).first();
         myRank = ((better && better.n) || 0) + 1;
+        const nt = await env.DB.prepare('SELECT note FROM lb_notes WHERE uid = ? AND sid = ?')
+          .bind(me.user.id, sid).first();
         items.push({
           rank: myRank,
-          nickname: me.user.nickname || String(me.user.email || '').split('@')[0] || '同学',
+          name: me.user.real_name,
+          nickname: me.user.nickname || '',
+          grade: me.user.grade || '',
           avatar: me.user.avatar_key ? avatarUrl(me.user.avatar_key, env) + '?v=' + (me.user.updated_at || 0) : '',
           total: myTotal,
           ok: m.ok || 0,
           rate: Math.round(myRate * 1000) / 10,
+          note: (nt && nt.note) || '',
           mine: true,
           outside: true
         });
@@ -1499,6 +1588,54 @@ async function apiLeaderboard(request, env) {
   }
 
   return okRes(request, env, { sid, min: LB_MIN, items, myRank });
+}
+
+/** 榜单留言：只有本科目前三名可以写，最多 30 字，按科目分别保存 */
+async function apiLeaderboardNote(request, env) {
+  const me = await currentUser(request, env);
+  if (!me) return failRes(request, env, '未登录', 401);
+  await ensureCommentSchema(env);
+  await ensureProfileSchema(env);
+
+  const b = await readBody(request);
+  if (!b) return failRes(request, env, '请求格式错误');
+  const sid = String(b.sid || '').slice(0, 40);
+  const note = String(b.note || '').trim().slice(0, 30);
+  if (!sid) return failRes(request, env, '缺少科目');
+  if (!me.user.real_name) return failRes(request, env, '完成实名后才能留言', 403);
+
+  const like = sid + '|%';
+  let rank = 0;
+  try {
+    const m = await env.DB.prepare(
+      'SELECT COUNT(*) AS total, SUM(correct) AS ok FROM answer_log WHERE uid = ? AND qid LIKE ?'
+    ).bind(me.user.id, like).first();
+    const myTotal = (m && m.total) || 0;
+    if (myTotal < LB_MIN) return failRes(request, env, '答满 ' + LB_MIN + ' 题才能留言', 403);
+    const myRate = (m.ok || 0) / myTotal;
+    const better = await env.DB.prepare(
+      'SELECT COUNT(*) AS n FROM (' +
+      'SELECT a.uid, CAST(SUM(a.correct) AS REAL) / COUNT(*) AS r, COUNT(*) AS c ' +
+      'FROM answer_log a JOIN users u ON u.id = a.uid ' +
+      "WHERE a.qid LIKE ? AND u.real_name IS NOT NULL AND u.real_name <> '' " +
+      'GROUP BY a.uid HAVING COUNT(*) >= ?' +
+      ') WHERE r > ? OR (r = ? AND c > ?)'
+    ).bind(like, LB_MIN, myRate, myRate, myTotal).first();
+    rank = ((better && better.n) || 0) + 1;
+  } catch (e) {
+    return failRes(request, env, '排行榜暂不可用', 500);
+  }
+  if (rank > 3) return failRes(request, env, '只有前三名可以留言', 403);
+
+  try {
+    await env.DB.prepare(
+      'INSERT INTO lb_notes (uid, sid, note, ts) VALUES (?, ?, ?, ?) ' +
+      'ON CONFLICT(uid, sid) DO UPDATE SET note = excluded.note, ts = excluded.ts'
+    ).bind(me.user.id, sid, note, Date.now()).run();
+  } catch (e) {
+    return failRes(request, env, '保存失败', 500);
+  }
+  return okRes(request, env, { note, rank });
 }
 
 /** 评论列表：未答过只给数量，不给内容 */
@@ -1775,6 +1912,7 @@ const ROUTES = {
   '/api/auth/me': { GET: apiMe },
   '/api/auth/logout': { POST: apiLogout },
   '/api/profile': { GET: apiProfile, PATCH: apiProfile },
+  '/api/profile/realname': { POST: apiRealName },
   '/api/avatar': { POST: apiAvatar },
   '/api/sync': { GET: apiSync, PUT: apiSync },
   '/api/download': { GET: apiDownloadStatus, POST: apiDownload },
@@ -1784,6 +1922,7 @@ const ROUTES = {
   '/api/announce': { GET: apiAnnounce, POST: apiAnnounce },
   '/api/answer': { POST: apiAnswer },
   '/api/leaderboard': { GET: apiLeaderboard },
+  '/api/leaderboard/note': { POST: apiLeaderboardNote },
   '/api/comments': { GET: apiComments, POST: apiCommentCreate },
   '/api/comment/vote': { POST: apiCommentVote },
   '/api/comment/delete': { POST: apiCommentDelete },

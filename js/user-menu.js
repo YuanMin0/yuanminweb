@@ -31,6 +31,7 @@
   ];
 
   var me = null;          // 当前用户
+  var betaClaimed = false; // 是否已领取内测资格
   var menuEl = null;
   var btnEl = null;
 
@@ -146,7 +147,8 @@
         item('复制帐户 ID', '', { action: 'copyid' }) +
       '</div>' +
       '<div class="um-group"><a class="um-item um-beta" href="' + (WB.BASE || '') + 'beta.html">' +
-        '<span>申请内测资格</span><span class="um-arrow">›</span></a></div>' +
+        '<span>' + (betaClaimed ? '内测人员' : '申请内测资格') + '</span>' +
+        '<span class="um-arrow">›</span></a></div>' +
       (isAdmin()
         ? '<div class="um-group"><a class="um-item um-admin" href="' + (WB.BASE || '') + 'admin.html">' +
             '<span>管理后台</span><span class="um-arrow">›</span></a></div>'
@@ -445,6 +447,7 @@
     loadMe
       .then(function (j) {
         me = (j && j.user) ? j.user : null;
+        betaClaimed = !!(j && j.beta && j.beta.claimed);
         if (me && me.prefs) {
           try { localStorage.setItem(PREFS_KEY, JSON.stringify(me.prefs)); } catch (e) {}
           if (me.prefs.theme) applyTheme(me.prefs.theme);

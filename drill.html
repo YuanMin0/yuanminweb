@@ -391,6 +391,47 @@ body.mode-pick .wrap{padding-bottom:40px}
 .lb-right{flex:none; display:flex; flex-direction:column; align-items:flex-end; line-height:1.15}
 .lb-rate{font:900 16px var(--font); color:var(--mint)}
 .lb-meta{font-size:10.5px; color:#8FA3BC; font-weight:700}
+
+/* ── 前三名领奖台 ── */
+.lb-podium{display:flex; flex-direction:column; gap:9px; margin-bottom:14px}
+.lb-pod{position:relative; display:flex; align-items:center; gap:11px; padding:13px 14px;
+  border-radius:14px; border:2px solid rgba(255,255,255,.10); background:rgba(255,255,255,.05); overflow:hidden}
+.lb-pod.p1{border-color:rgba(255,210,74,.75);
+  background:linear-gradient(120deg,rgba(255,210,74,.16),rgba(255,210,74,.04));
+  box-shadow:0 8px 26px -12px rgba(255,210,74,.5)}
+.lb-pod.p2{border-color:rgba(215,227,242,.55);
+  background:linear-gradient(120deg,rgba(215,227,242,.12),rgba(215,227,242,.03))}
+.lb-pod.p3{border-color:rgba(224,162,106,.55);
+  background:linear-gradient(120deg,rgba(224,162,106,.12),rgba(224,162,106,.03))}
+.lb-pod.me{outline:2px solid var(--lemon); outline-offset:1px}
+.lb-medal{width:30px; height:30px; flex:none; border-radius:50%; display:grid; place-items:center;
+  font:900 14px var(--font); color:#0B1220; background:linear-gradient(135deg,#FFE49B,#D9A75E)}
+.lb-pod.p2 .lb-medal{background:linear-gradient(135deg,#EEF4FB,#B9C8DA)}
+.lb-pod.p3 .lb-medal{background:linear-gradient(135deg,#F3C79A,#C98A52)}
+.lb-pod-ava{width:44px; height:44px; flex:none; border-radius:50%; object-fit:cover;
+  border:2px solid rgba(11,18,32,.8); background:#1B2A4A}
+.lb-pod-ava-txt{display:grid; place-items:center; background:var(--lemon); color:var(--ink); font:900 17px var(--font)}
+.lb-pod-main{flex:1; min-width:0}
+.lb-pod-name{font:900 15px var(--font); color:#F2F7FF; display:flex; align-items:center; gap:6px; flex-wrap:wrap}
+.lb-grade{font:700 10.5px var(--font); padding:1px 6px; border-radius:999px;
+  background:rgba(255,255,255,.14); color:#C7D6E8}
+.lb-pod-note{margin-top:4px; font-size:12px; line-height:1.5; color:#A9BBD2; font-style:italic;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+.lb-pod-right{flex:none; text-align:right}
+.lb-pod-rate{font:900 20px var(--font); color:var(--mint)}
+.lb-pod-meta{font-size:10.5px; color:#8FA3BC; font-weight:700; margin-top:1px}
+.lb-note-btn{margin-top:6px; padding:3px 9px; border-radius:999px; cursor:pointer;
+  border:1px dashed rgba(240,255,10,.5); background:transparent;
+  color:var(--lemon); font:700 10.5px var(--font)}
+.lb-note-btn:hover{background:rgba(240,255,10,.1)}
+.lb-note-edit{display:flex; gap:8px; margin-bottom:12px}
+.lb-note-edit[hidden]{display:none}
+.lb-note-edit input{flex:1; min-width:0; padding:9px 12px; border-radius:10px;
+  border:2px solid rgba(255,255,255,.14); background:rgba(255,255,255,.06);
+  color:#EAF3FF; font:inherit; font-size:13px}
+.lb-note-edit input:focus{outline:none; border-color:var(--lemon)}
+.lb-note-edit button{padding:9px 14px; border-radius:10px; border:none; cursor:pointer;
+  background:var(--lemon); color:var(--ink); font:900 13px var(--font)}
 .chbar{display:flex; gap:7px; flex-wrap:wrap; margin-bottom:16px}
 .chip{
   padding:6px 11px; background:rgba(255,255,255,.08); color:#D8E6F7;
@@ -507,7 +548,11 @@ body.mode-pick .wrap{padding-bottom:40px}
     <button class="dr-close" id="lbClose" type="button" aria-label="关闭">✕</button>
   </div>
   <div class="dr-body">
-    <div class="lb-note" id="lbNote">按每题<b>第一次作答</b>统计 · 至少答 <b id="lbMin">5</b> 题才进榜</div>
+    <div class="lb-note" id="lbNote">按每题<b>第一次作答</b>统计 · 答满 <b id="lbMin">5</b> 题且完成实名才能进榜</div>
+    <div class="lb-note-edit" id="lbNoteEdit" hidden>
+      <input id="lbNoteInput" maxlength="30" placeholder="写一句给对手的话（30 字内）">
+      <button id="lbNoteSave" type="button">保存</button>
+    </div>
     <div id="lbList" class="lb-list"><div class="lb-empty">加载中…</div></div>
   </div>
 </div>
@@ -1262,6 +1307,8 @@ body.mode-pick .wrap{padding-bottom:40px}
     closeDrawer();
     var sub = document.getElementById('lbSubj');
     if (sub) sub.textContent = '· ' + subject.name;
+    var ne = document.getElementById('lbNoteEdit');
+    if (ne) ne.hidden = true;
     lbDrawer.classList.add('on');
     lbDrawer.setAttribute('aria-hidden', 'false');
     mask.classList.add('on');
@@ -1284,23 +1331,62 @@ body.mode-pick .wrap{padding-bottom:40px}
     }
     if (j.min) document.getElementById('lbMin').textContent = j.min;
     if (!j.items || !j.items.length) {
-      list.innerHTML = '<div class="lb-empty">还没有人上榜<br>答满 ' + (j.min || 5) + ' 题就能进榜</div>';
+      list.innerHTML = '<div class="lb-empty">还没有人上榜<br>答满 ' + (j.min || 5) + ' 题并完成实名就能进榜</div>';
       return;
     }
-    list.innerHTML = j.items.map(function (x) {
-      var ch = (x.nickname || '同').slice(0, 1);
-      var av = x.avatar
-        ? '<img class="lb-ava" src="' + escLb(x.avatar) + '" alt="" loading="lazy" data-ch="' + escLb(ch) + '">'
-        : '<span class="lb-ava lb-ava-txt">' + escLb(ch) + '</span>';
-      return '<div class="lb-row' + (x.mine ? ' me' : '') + (x.outside ? ' outside' : '') + '">' +
-        '<span class="lb-rank">' + x.rank + '</span>' + av +
-        '<span class="lb-name">' + escLb(x.nickname) + (x.mine ? '<i class="lb-me">我</i>' : '') + '</span>' +
-        '<span class="lb-right"><b class="lb-rate">' + x.rate + '%</b>' +
-        '<span class="lb-meta">' + x.ok + ' / ' + x.total + ' 题</span></span>' +
-      '</div>';
-    }).join('');
+
+    var top = j.items.slice(0, 3);
+    var rest = j.items.slice(3);
+    var html = '';
+
+    if (top.length) {
+      html += '<div class="lb-podium">' + top.map(function (x) {
+        var ch = (x.name || '同').slice(0, 1);
+        var av = x.avatar
+          ? '<img class="lb-pod-ava" src="' + escLb(x.avatar) + '" alt="" loading="lazy" data-ch="' + escLb(ch) + '">'
+          : '<span class="lb-pod-ava lb-pod-ava-txt">' + escLb(ch) + '</span>';
+        var grade = x.grade ? '<span class="lb-grade">' + escLb(x.grade) + ' 级</span>' : '';
+        var note = x.note ? '<div class="lb-pod-note">「' + escLb(x.note) + '」</div>' : '';
+        var edit = (x.mine && x.rank <= 3)
+          ? '<button class="lb-note-btn" type="button" data-note="1">' + (x.note ? '改留言' : '写留言') + '</button>'
+          : '';
+        return '<div class="lb-pod p' + x.rank + (x.mine ? ' me' : '') + '">' +
+          '<div class="lb-medal">' + x.rank + '</div>' + av +
+          '<div class="lb-pod-main">' +
+            '<div class="lb-pod-name">' + escLb(x.name) + grade +
+              (x.mine ? '<i class="lb-me">我</i>' : '') + '</div>' +
+            note + edit +
+          '</div>' +
+          '<div class="lb-pod-right">' +
+            '<div class="lb-pod-rate">' + x.rate + '%</div>' +
+            '<div class="lb-pod-meta">' + x.ok + ' / ' + x.total + ' 题</div>' +
+          '</div>' +
+        '</div>';
+      }).join('') + '</div>';
+    }
+
+    if (rest.length) {
+      html += '<div class="lb-list">' + rest.map(function (x) {
+        var ch = (x.name || '同').slice(0, 1);
+        var av = x.avatar
+          ? '<img class="lb-ava" src="' + escLb(x.avatar) + '" alt="" loading="lazy" data-ch="' + escLb(ch) + '">'
+          : '<span class="lb-ava lb-ava-txt">' + escLb(ch) + '</span>';
+        var grade = x.grade ? '<span class="lb-grade">' + escLb(x.grade) + '</span>' : '';
+        return '<div class="lb-row' + (x.mine ? ' me' : '') + (x.outside ? ' outside' : '') + '">' +
+          '<span class="lb-rank">' + x.rank + '</span>' + av +
+          '<span class="lb-name">' + escLb(x.name) + grade +
+            (x.mine ? '<i class="lb-me">我</i>' : '') + '</span>' +
+          '<span class="lb-right"><b class="lb-rate">' + x.rate + '%</b>' +
+          '<span class="lb-meta">' + x.ok + ' / ' + x.total + ' 题</span></span>' +
+        '</div>';
+      }).join('') + '</div>';
+    }
+
+    list.innerHTML = html;
+    lastLb = j;
   }
 
+  var lastLb = null;
   var lbBusy = false;
   function loadLb() {
     if (lbBusy) return;
@@ -1309,11 +1395,11 @@ body.mode-pick .wrap{padding-bottom:40px}
       renderLb({
         ok: true, min: 5, myRank: 3,
         items: [
-          { rank: 1, nickname: '林小满', avatar: 'icons/icon-192.png', total: 126, ok: 118, rate: 93.7, mine: false },
-          { rank: 2, nickname: '陈默', avatar: '', total: 98, ok: 88, rate: 89.8, mine: false },
-          { rank: 3, nickname: '测试同学', avatar: '', total: 64, ok: 55, rate: 85.9, mine: true },
-          { rank: 4, nickname: '周雨桐', avatar: 'icons/icon-192.png', total: 210, ok: 150, rate: 71.4, mine: false },
-          { rank: 5, nickname: '阿吉', avatar: '', total: 40, ok: 30, rate: 75, mine: false, outside: true }
+          { rank: 1, name: '林小满', grade: '2024', avatar: 'icons/icon-192.png', total: 126, ok: 118, rate: 93.7, note: '冲刺中，别掉队', mine: false },
+          { rank: 2, name: '陈默', grade: '2023', avatar: '', total: 98, ok: 88, rate: 89.8, note: '', mine: false },
+          { rank: 3, name: '测试同学', grade: '2024', avatar: '', total: 64, ok: 55, rate: 85.9, note: '', mine: true },
+          { rank: 4, name: '周雨桐', grade: '2022', avatar: 'icons/icon-192.png', total: 210, ok: 150, rate: 71.4, note: '', mine: false },
+          { rank: 5, name: '阿吉', grade: '2025', avatar: '', total: 40, ok: 26, rate: 65, note: '', mine: false, outside: true }
         ]
       });
       return;
@@ -1326,6 +1412,36 @@ body.mode-pick .wrap{padding-bottom:40px}
       .catch(function () { renderLb(null); })
       .then(function () { lbBusy = false; });
   }
+
+  /* 前三名留言：点按钮展开编辑条，保存后刷新榜单 */
+  document.getElementById('lbList').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-note]');
+    if (!b) return;
+    var box = document.getElementById('lbNoteEdit');
+    var inp = document.getElementById('lbNoteInput');
+    var mine = lastLb && lastLb.items.filter(function (x) { return x.mine; })[0];
+    box.hidden = false;
+    inp.value = (mine && mine.note) || '';
+    inp.focus();
+    inp.select();
+  });
+
+  document.getElementById('lbNoteSave').addEventListener('click', function () {
+    var inp = document.getElementById('lbNoteInput');
+    var note = inp.value.trim().slice(0, 30);
+    if (!single) return;
+    fetch('/api/leaderboard/note', {
+      method: 'POST', credentials: 'include',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ sid: subject.id, note: note })
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.ok) { if (WB.toast) WB.toast((j && j.error) || '保存失败'); return; }
+      document.getElementById('lbNoteEdit').hidden = true;
+      if (WB.toast) WB.toast('留言已保存');
+      lbBusy = false;
+      loadLb();
+    }).catch(function () { if (WB.toast) WB.toast('网络异常，请稍后重试'); });
+  });
 
   if (lbBtnEl) lbBtnEl.addEventListener('click', openLb);
   var lbCloseEl = document.getElementById('lbClose');

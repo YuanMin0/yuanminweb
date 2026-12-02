@@ -173,6 +173,42 @@
           </div>
         </div>
 
+        <div class="st-card" id="realname">
+          <h3>实名信息</h3>
+          <p class="st-desc">
+            真实姓名只用于<b>正确率排行榜</b>展示，不会出现在评论区等公开位置。
+            提交后<b>不能自行修改</b>，如需更正请联系管理员。
+          </p>
+
+          <div class="st-row">
+            <div class="st-row-l">
+              <div class="st-row-t">真实姓名</div>
+              <div class="st-row-d">至少 2 个字</div>
+            </div>
+            <div class="st-row-r">
+              <input class="st-input" id="realName" maxlength="20" placeholder="填写真实姓名" autocomplete="name">
+            </div>
+          </div>
+
+          <div class="st-row">
+            <div class="st-row-l">
+              <div class="st-row-t">入学年级</div>
+              <div class="st-row-d">用于排行榜显示</div>
+            </div>
+            <div class="st-row-r">
+              <select class="st-input" id="grade"></select>
+            </div>
+          </div>
+
+          <div class="st-row">
+            <div class="st-row-l"></div>
+            <div class="st-row-r" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+              <button class="gbtn gbtn-primary gbtn-sm" id="saveRealName" type="button">确认实名</button>
+              <span class="st-desc" id="rnState" style="margin:0"></span>
+            </div>
+          </div>
+        </div>
+
         <div class="st-card" id="account">
           <h3>账号信息</h3>
           <p class="st-desc">邮箱用于登录、找回密码，以及接收验证码。</p>
@@ -344,6 +380,42 @@ setTimeout(function () { if (WB.i18n) WB.i18n.apply(); }, 350);
     document.getElementById('theme').value = p.theme || 'auto';
     document.getElementById('lang').value = p.lang || 'zh-CN';
     document.getElementById('tz').value = p.tz || 'Asia/Shanghai';
+
+    paintRealName();
+  }
+
+  /* 实名区块：已确认则只读，未确认可填一次 */
+  function paintRealName() {
+    var rnEl = document.getElementById('realName');
+    var grEl = document.getElementById('grade');
+    var btn = document.getElementById('saveRealName');
+    var state = document.getElementById('rnState');
+    if (!rnEl || !grEl || !me) return;
+
+    if (!grEl.options.length) {
+      var html = '';
+      for (var y = 2030; y >= 2015; y--) {
+        html += '<option value="' + y + '">' + y + ' 级</option>';
+      }
+      grEl.innerHTML = html;
+    }
+
+    var locked = !!me.realNameAt;
+    rnEl.value = me.realName || '';
+    grEl.value = me.grade || '2024';
+    rnEl.readOnly = locked;
+    grEl.disabled = locked;
+    rnEl.classList.toggle('is-locked', locked);
+
+    if (locked) {
+      btn.hidden = true;
+      state.textContent = '已确认，如需修改请联系管理员';
+      state.style.color = '#16794a';
+    } else {
+      btn.hidden = false;
+      state.textContent = '确认后不可自行修改';
+      state.style.color = '';
+    }
   }
 
   /* ---------------- 头像裁剪 ---------------- */
@@ -554,6 +626,37 @@ setTimeout(function () { if (WB.i18n) WB.i18n.apply(); }, 350);
       paint();
       toast('已保存');
     }).catch(function () { btn.disabled = false; toast('网络异常', true); });
+  });
+
+  /* 实名确认：提交前二次确认，确认后锁定 */
+  document.getElementById('saveRealName').addEventListener('click', function () {
+    if (!me) return;
+    if (me.realNameAt) return toast('已确认，如需修改请联系管理员', true);
+    var rn = document.getElementById('realName').value.trim();
+    var gr = document.getElementById('grade').value;
+    if (rn.length < 2) return toast('请填写真实姓名（至少 2 个字）', true);
+    if (!/^\d{4}$/.test(gr)) return toast('请选择入学年级', true);
+
+    WB.confirm({
+      title: '确认实名信息',
+      desc: '真实姓名：' + rn + '　年级：' + gr + ' 级。' +
+        '确认后不能自行修改，如需更正请联系管理员。真实姓名只用于排行榜展示，不会出现在评论区。',
+      ok: '确认提交',
+      cancel: '再想想',
+      onOk: function () {
+        api('/profile/realname', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ realName: rn, grade: gr })
+        }).then(function (j) {
+          if (!j.ok) return toast(j.error || '提交失败', true);
+          me = j.user;
+          if (WB.me && WB.me.clear) WB.me.clear();
+          paint();
+          toast('实名信息已确认');
+        }).catch(function () { toast('网络异常', true); });
+      }
+    });
   });
 
   /* 偏好 */

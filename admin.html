@@ -87,6 +87,8 @@
     font:700 11.5px var(--font-head);border:1px solid #E8CFA0}
   .badge-user{color:var(--text-3);font-size:12px}
   #userTbl tr.row-admin{background:#FFFBF0}
+  .adm-real{font-size:11.5px;font-weight:600;color:#16794a;margin-top:3px;line-height:1.4}
+  .adm-real.adm-no{color:#b45309;font-weight:500}
 
   .cmt-row{padding:11px 12px;border:1px solid var(--border);border-radius:10px;margin-bottom:9px;background:var(--surface-2)}
   .cmt-row-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
@@ -339,7 +341,11 @@
           var isAdmin = ADMINS.indexOf(String(u.email || '').toLowerCase()) > -1;
           var sc = SYNC[String(u.email || '').toLowerCase()] || 0;
           return '<tr' + (isAdmin ? ' class="row-admin"' : '') + '><td class="mail">' + WB.esc(u.email) + '</td>' +
-            '<td>' + WB.esc(u.nickname || '—') + '</td>' +
+            '<td>' + WB.esc(u.nickname || '—') +
+              (u.real_name
+                ? '<div class="adm-real">' + WB.esc(u.real_name) + (u.grade ? ' · ' + WB.esc(u.grade) + ' 级' : '') + '</div>'
+                : '<div class="adm-real adm-no">未实名</div>') +
+            '</td>' +
             '<td class="mail"><span class="pid" data-copy="' + WB.esc(u.public_id || '') + '" title="点击复制">' + WB.esc(u.public_id || '—') + '</span></td>' +
             '<td>' + (isAdmin ? '<span class="badge-admin">超级管理员</span>' : '<span class="badge-user">普通</span>') + '</td>' +
             '<td class="' + (u.email_verified ? 'tag-ok' : 'tag-no') + '">' + (u.email_verified ? '已验证' : '未激活') + '</td>' +

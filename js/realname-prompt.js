@@ -65,7 +65,7 @@
         '<span class="rn-badge">实名信息（可选）</span>' +
         '<h2 class="rn-t" id="rnT">补全实名信息</h2>' +
         '<p class="rn-d">补充真实姓名和入学年级，方便管理员核对身份。' +
-        '真实姓名<b>只有你自己和管理员能看到</b>，其他人在排行榜、评论区等任何地方都看不到。</p>' +
+        '真实姓名<b>只有你自己能看到</b>，其他人在排行榜、评论区等任何地方都看不到。</p>' +
         '<div class="rn-warn">填写后不能自行修改，如需更正请联系管理员。不填也不影响刷题和评论。</div>' +
         '<div class="rn-btns">' +
           '<button type="button" class="rn-later">以后再说</button>' +

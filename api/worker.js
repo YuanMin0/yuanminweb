@@ -349,7 +349,7 @@ async function apiRegister(request, env) {
   const grade = String(body.grade || '').trim().slice(0, 4);
 
   if (!EMAIL_RE.test(email)) return failRes(request, env, '邮箱格式不正确');
-  /* 实名与年级是可选项：填了就记录（仅本人与管理员可见），不填也能注册 */
+  /* 实名与年级是可选项：填了就记录（仅本人可见），不填也能注册 */
   if (realName && realName.length < 2) return failRes(request, env, '真实姓名至少 2 个字');
   if (grade && !/^\d{4}$/.test(grade)) return failRes(request, env, '年级格式不正确');
   const pwErr = passwordProblem(password);
@@ -1538,7 +1538,7 @@ async function apiLeaderboard(request, env) {
 
   const items = rows.map((x, i) => ({
     rank: i + 1,
-    /* 榜单只展示昵称；真实姓名仅本人与管理员可见 */
+    /* 榜单只展示昵称；真实姓名仅本人可见 */
     nickname: x.nickname || '同学',
     verified: !!x.real_name,
     grade: x.grade || '',

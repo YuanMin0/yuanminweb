@@ -920,13 +920,27 @@ const ADMIN_DEFAULT = '1959940664@qq.com';
    ============================================================ */
 
 const NICK_MAX = 20;
-const OWNER_WORD = '元泯';
 /* 形近 / 异体写法，一并拦掉 */
-const OWNER_VARIANTS = ['元泯', '元冺', '元凕', '元敃'];
+const OWNER_VARIANTS = ['元泯', '元冺', '元凕', '元敃', '沅泯'];
+/* 拼音写法：yuan min / yuan-min / YuanMin 都算，但 yuanming（元明）不算 */
+const OWNER_PINYIN_RE = /(^|[^a-z])yuan[^a-z]{0,3}min([^a-z]|$)/i;
+/* 中英混写：小元min / yuan泯 */
+const OWNER_MIX_RE = /([元沅][^a-z]{0,2}min)|(yuan[^a-z]{0,3}[泯冺凕敃])/i;
 
 /** 是否为站长本人（只有这个邮箱能用「元泯」） */
 function isSiteOwner(email) {
   return normEmail(email) === normEmail(ADMIN_DEFAULT);
+}
+
+/** 昵称里是否出现站长专属名（中文变体 或 拼音） */
+function hasOwnerName(raw) {
+  const s = String(raw || '');
+  const key = nickKey(s);
+  if (OWNER_VARIANTS.some((w) => key.indexOf(nickKey(w)) > -1)) return true;
+  /* 全角字母转半角后再跑拼音规则，避免「ｙｕａｎｍｉｎ」漏网 */
+  const half = s.replace(/[\uFF21-\uFF3A\uFF41-\uFF5A]/g, (c) =>
+    String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+  return OWNER_PINYIN_RE.test(half) || OWNER_MIX_RE.test(half);
 }
 
 /** 昵称比对键：去控制字符、零宽字符、空白与常见分隔符，再转小写 */
@@ -956,7 +970,7 @@ async function checkNickname(env, raw, self) {
 
   /* 专属词：只放行站长本人 */
   const key = nickKey(nk);
-  const ownWord = OWNER_VARIANTS.some((w) => key.indexOf(nickKey(w)) > -1);
+  const ownWord = hasOwnerName(nk);
   if (ownWord && !(self && isSiteOwner(self.email))) {
     return { ok: false, error: '「元泯」是站长专属昵称，不能使用' };
   }

@@ -58,6 +58,14 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
     width: W, height: H, deviceScaleFactor: 1, mobile: W < 600
   });
   await send('Page.navigate', { url });
+
+  /* 可选：在页面脚本执行前注入（例如伪造登录态绕过 guard），--init="localStorage.setItem(...)" */
+  const initArg = process.argv.find((a) => a.startsWith('--init='));
+  if (initArg) {
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: initArg.slice('--init='.length) });
+    await send('Page.navigate', { url });
+  }
+
   await sleep(wait);
 
   /* 可选：截图前在页面里执行一段 JS，例如 --eval="document.getElementById('lbBtn').click()" */

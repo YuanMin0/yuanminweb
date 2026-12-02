@@ -1525,8 +1525,8 @@ async function apiAnswer(request, env) {
 
 /* ========================= 正确率榜 ========================= */
 
-/* 至少答过这么多题才进榜，避免「只答 1 题且答对」霸占榜首 */
-const LB_MIN = 5;
+/* 至少答过这么多题才进榜：题量太小（如 7 题全对 100%）会让榜单失真 */
+const LB_MIN = 20;
 
 /** 科目正确率榜：按每题第一次作答统计，含头像与昵称 */
 async function apiLeaderboard(request, env) {

@@ -563,7 +563,7 @@ body.mode-pick .wrap{padding-bottom:40px}
     <button class="dr-close" id="lbClose" type="button" aria-label="关闭">✕</button>
   </div>
   <div class="dr-body">
-    <div class="lb-note" id="lbNote">按每题<b>第一次作答</b>统计 · 答满 <b id="lbMin">5</b> 题即可进榜</div>
+    <div class="lb-note" id="lbNote">按每题<b>第一次作答</b>统计 · 答满 <b id="lbMin">20</b> 题即可进榜</div>
     <div class="lb-toggle" id="lbToggle" hidden>
       <span class="lb-toggle-t">在排行榜显示真实姓名</span>
       <button class="lb-switch" id="lbSwitch" type="button" role="switch" aria-checked="false" aria-label="在排行榜显示真实姓名"><i></i></button>
@@ -1350,7 +1350,7 @@ body.mode-pick .wrap{padding-bottom:40px}
     }
     if (j.min) document.getElementById('lbMin').textContent = j.min;
     if (!j.items || !j.items.length) {
-      list.innerHTML = '<div class="lb-empty">还没有人上榜<br>答满 ' + (j.min || 5) + ' 题就能进榜</div>';
+      list.innerHTML = '<div class="lb-empty">还没有人上榜<br>答满 ' + (j.min || 20) + ' 题就能进榜</div>';
       return;
     }
 
@@ -1427,7 +1427,7 @@ body.mode-pick .wrap{padding-bottom:40px}
     /* 本地调试：?lbdemo=1 用假数据渲染榜单（仅 localhost 生效，线上无效） */
     if (/[?&]lbdemo\b/.test(location.search) && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
       renderLb({
-        ok: true, min: 5, myRank: 3,
+        ok: true, min: 20, myRank: 3,
         items: [
           { rank: 1, name: '林小满', nickname: '小满', verified: true, showReal: true, grade: '2024', avatar: 'icons/icon-192.png', total: 126, ok: 118, rate: 93.7, note: '冲刺中，别掉队', mine: false },
           { rank: 2, name: '陈默', nickname: '陈默', verified: false, showReal: false, grade: '2023', avatar: '', total: 98, ok: 88, rate: 89.8, note: '', mine: false },

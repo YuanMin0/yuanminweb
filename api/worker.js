@@ -1207,15 +1207,26 @@ async function apiAdminStats(request, env) {
   let users = [];
   try {
     users = await many(
-      'SELECT u.email, u.nickname, u.real_name, u.grade, u.public_id, u.email_verified, u.created_at, ' +
+      'SELECT u.id, u.email, u.nickname, u.real_name, u.grade, u.public_id, u.email_verified, u.created_at, ' +
       '(SELECT MAX(a.day) FROM activity a WHERE a.uid = u.id) AS last_day ' +
       'FROM users u ORDER BY u.created_at DESC LIMIT 500'
     );
   } catch (e) {
     users = await many(
-      'SELECT email, nickname, email_verified, created_at, NULL AS last_day ' +
+      'SELECT id, email, nickname, email_verified, created_at, NULL AS last_day ' +
       'FROM users ORDER BY created_at DESC LIMIT 500'
     );
+  }
+
+  /* 内测资格：单独查，表不存在时不影响上面 */
+  try {
+    const bs = await env.DB.prepare('SELECT uid FROM beta_claims WHERE code = ?')
+      .bind(BETA_CODE).all();
+    const set = {};
+    ((bs && bs.results) || []).forEach((r) => { if (r && r.uid) set[r.uid] = 1; });
+    users = users.map((u) => Object.assign({}, u, { beta: !!set[u.id] }));
+  } catch (e) {
+    users = users.map((u) => Object.assign({}, u, { beta: false }));
   }
 
   /* 登录日志（最近 60 条） */

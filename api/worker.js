@@ -346,7 +346,7 @@ async function apiRegister(request, env) {
 
   const email = normEmail(body.email);
   const password = String(body.password || '');
-  const nickname = String(body.nickname || '').trim().slice(0, 20);
+  const rawNick = String(body.nickname || '');
   const realName = String(body.realName || '').trim().slice(0, 20);
   const grade = String(body.grade || '').trim().slice(0, 4);
 
@@ -370,6 +370,14 @@ async function apiRegister(request, env) {
     return failRes(request, env, '该邮箱已注册，请直接登录', 409);
   }
 
+  /* 昵称：全局唯一 + 「元泯」站长专属。老账号重复提交时允许保留自己原来的昵称 */
+  let nickVal = '';
+  if (cleanNick(rawNick)) {
+    const chk = await checkNickname(env, rawNick, { id: exist ? exist.id : '', email });
+    if (!chk.ok) return failRes(request, env, chk.error, 409);
+    nickVal = chk.nickname;
+  }
+
   const passHash = await hashPassword(password, env);
   await ensureProfileSchema(env);
   const rnVal = realName || null;
@@ -380,15 +388,16 @@ async function apiRegister(request, env) {
       'UPDATE users SET pass_hash = ?, nickname = COALESCE(NULLIF(?, \'\'), nickname), ' +
       'real_name = COALESCE(NULLIF(?, \'\'), real_name), grade = COALESCE(NULLIF(?, \'\'), grade), ' +
       'real_name_at = COALESCE(real_name_at, ?), updated_at = ? WHERE id = ?'
-    ).bind(passHash, nickname, rnVal, grVal, rnAt, now, exist.id).run();
+    ).bind(passHash, nickVal, rnVal, grVal, rnAt, now, exist.id).run();
   } else {
     const _admins = String(env.ADMIN_EMAILS || ADMIN_DEFAULT).split(',').map((x) => normEmail(x));
     const pid = _admins.indexOf(email) > -1 ? 'superadmin' : await nextPublicId(env);
+    const finalNick = nickVal || await defaultNickname(env, email);
     await env.DB.prepare(
       'INSERT INTO users (id, email, pass_hash, email_verified, nickname, public_id, created_at, real_name, grade, real_name_at) ' +
       'VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?, ?)'
     ).bind('u_' + randHex(12), email, passHash,
-      nickname || email.split('@')[0].slice(0, 20), pid, now, rnVal, grVal, rnAt).run();
+      finalNick, pid, now, rnVal, grVal, rnAt).run();
   }
 
   const code = randCode();
@@ -606,6 +615,25 @@ async function apiResetPassword(request, env) {
   return okRes(request, env, { reset: true });
 }
 
+/* 昵称预检：注册 / 改名时前端即时提示，不写库 */
+async function apiNickCheck(request, env) {
+  const u = new URL(request.url);
+  const raw = u.searchParams.get('nickname') || '';
+  /* 注册场景还没登录，允许带 email 参数；该邮箱最终仍要过验证码，伪造无意义 */
+  const emailHint = u.searchParams.get('email') || '';
+  const me = await currentUser(request, env);
+  const self = me
+    ? { id: me.user.id, email: me.user.email }
+    : (emailHint ? { id: '', email: emailHint } : null);
+  const r = await checkNickname(env, raw, self);
+  return jsonRes({
+    ok: true,
+    available: !!r.ok,
+    nickname: r.ok ? r.nickname : '',
+    error: r.ok ? '' : r.error
+  }, 200, request, env);
+}
+
 /* 当前用户 */
 async function apiMe(request, env) {
   const me = await currentUser(request, env);
@@ -658,9 +686,14 @@ async function apiProfile(request, env) {
   const vals = [];
 
   if (body.nickname !== undefined) {
-    const nk = String(body.nickname || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 20);
+    const nk = cleanNick(body.nickname);
     if (!nk) return failRes(request, env, '昵称不能为空');
-    sets.push('nickname = ?'); vals.push(nk);
+    /* 昵称没改动就不用重复校验 */
+    if (nk !== (me.user.nickname || '')) {
+      const chk = await checkNickname(env, nk, { id: me.user.id, email: me.user.email });
+      if (!chk.ok) return failRes(request, env, chk.error, 409);
+      sets.push('nickname = ?'); vals.push(chk.nickname);
+    }
   }
 
   if (body.bio !== undefined) {
@@ -880,6 +913,90 @@ async function apiDownload(request, env) {
 /* ========================= 活跃统计 / 管理后台 ========================= */
 
 const ADMIN_DEFAULT = '1959940664@qq.com';
+
+/* ========================= 昵称规则 =========================
+   1. 全局唯一（忽略大小写、首尾空格、内部空白与常见分隔符）
+   2. 「元泯」为站长专属，其他账号不得使用（含拆字、加空格等变体）
+   ============================================================ */
+
+const NICK_MAX = 20;
+const OWNER_WORD = '元泯';
+/* 形近 / 异体写法，一并拦掉 */
+const OWNER_VARIANTS = ['元泯', '元冺', '元凕', '元敃'];
+
+/** 是否为站长本人（只有这个邮箱能用「元泯」） */
+function isSiteOwner(email) {
+  return normEmail(email) === normEmail(ADMIN_DEFAULT);
+}
+
+/** 昵称比对键：去控制字符、零宽字符、空白与常见分隔符，再转小写 */
+function nickKey(s) {
+  return String(s || '')
+    .replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202f\ufeff]/g, '')
+    .replace(/[\s\u3000·・.\-_~|/\\'"`^*+=,;:!?()[\]{}<>，。、；：！？…—～《》「」【】]/g, '')
+    .toLowerCase();
+}
+
+/** 清洗昵称：去控制字符与首尾空白，截断长度 */
+function cleanNick(s) {
+  return String(s || '')
+    .replace(/[\u0000-\u001f\u007f\u200b-\u200f\ufeff]/g, '')
+    .trim()
+    .slice(0, NICK_MAX);
+}
+
+/**
+ * 校验昵称是否可用。
+ * @returns {Promise<{ok:boolean, nickname?:string, error?:string}>}
+ */
+async function checkNickname(env, raw, self) {
+  const nk = cleanNick(raw);
+  if (!nk) return { ok: false, error: '请填写昵称' };
+  if (nk.replace(/\s/g, '').length < 2) return { ok: false, error: '昵称至少 2 个字' };
+
+  /* 专属词：只放行站长本人 */
+  const key = nickKey(nk);
+  const ownWord = OWNER_VARIANTS.some((w) => key.indexOf(nickKey(w)) > -1);
+  if (ownWord && !(self && isSiteOwner(self.email))) {
+    return { ok: false, error: '「元泯」是站长专属昵称，不能使用' };
+  }
+
+  /* 唯一性：先精确匹配（忽略大小写与首尾空格），再兜底比对归一化键 */
+  const selfId = (self && self.id) || '';
+  const selfMail = (self && self.email) ? normEmail(self.email) : '';
+  try {
+    const hit = await env.DB.prepare(
+      'SELECT id FROM users WHERE LOWER(TRIM(nickname)) = LOWER(?) ' +
+      'AND id <> ? AND LOWER(email) <> ? LIMIT 1'
+    ).bind(nk, selfId, selfMail).first();
+    if (hit) return { ok: false, error: '该昵称已被使用，换一个吧' };
+
+    const all = await env.DB.prepare(
+      'SELECT id, email, nickname FROM users WHERE nickname IS NOT NULL AND nickname <> \'\' LIMIT 20000'
+    ).all();
+    const rows = (all && all.results) || [];
+    const dup = rows.some((u) => u.id !== selfId &&
+      normEmail(u.email) !== selfMail && nickKey(u.nickname) === key);
+    if (dup) return { ok: false, error: '该昵称已被使用，换一个吧' };
+  } catch (e) {
+    /* 查询失败不阻断注册，但放行前再确认一次专属词已拦过 */
+    if (ownWord) return { ok: false, error: '「元泯」是站长专属昵称，不能使用' };
+  }
+
+  return { ok: true, nickname: nk };
+}
+
+/** 没填昵称时用邮箱前缀，并保证不与已有昵称冲突 */
+async function defaultNickname(env, email) {
+  const base = cleanNick(String(email || '').split('@')[0].replace(/[^\w\u4e00-\u9fa5]/g, '')) || '同学';
+  let cand = base;
+  for (let i = 0; i < 50; i++) {
+    const r = await checkNickname(env, cand, null);
+    if (r.ok) return cand;
+    cand = base.slice(0, NICK_MAX - String(i + 2).length) + (i + 2);
+  }
+  return base.slice(0, NICK_MAX - 6) + randHex(3);
+}
 
 /** 东八区日期键：2026-11-29 */
 function dayKey(ts) {
@@ -1941,6 +2058,7 @@ const ROUTES = {
   '/api/auth/send-code': { POST: apiSendCode },
   '/api/auth/reset-password': { POST: apiResetPassword },
   '/api/auth/me': { GET: apiMe },
+  '/api/auth/nick-check': { GET: apiNickCheck },
   '/api/auth/logout': { POST: apiLogout },
   '/api/profile': { GET: apiProfile, PATCH: apiProfile },
   '/api/profile/realname': { POST: apiRealName },

@@ -93,6 +93,9 @@
   }
   .ac-field select:focus{outline:none;border-color:var(--brand,#2563eb);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
   .ac-note{font-size:11.5px;line-height:1.7;color:var(--text-3,#8a939e);margin:-4px 0 12px}
+  .ac-nick-hint{font-size:12px;line-height:1.6;margin:-8px 0 12px;min-height:17px;font-weight:600}
+  .ac-nick-hint.ok{color:#16794a}
+  .ac-nick-hint.bad{color:#c0392b}
 
   /* 二次确认弹层 */
   .ac-confirm{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:20px;
@@ -285,7 +288,8 @@
         '</div>' +
       '</div>' +
       field('email', '邮箱（用于绑定与找回密码）', 'email', 'you@example.com', 'autocomplete="email"') +
-      field('nick', '昵称（可留空）', 'text', '比如：元泯', 'maxlength="20"') +
+      field('nick', '昵称（可留空，全站唯一）', 'text', '比如：小满', 'maxlength="20"') +
+      '<p class="ac-nick-hint" id="nickHint"></p>' +
       '<div class="ac-row2">' +
         '<label class="ac-field"><span>真实姓名</span>' +
           '<input id="realName" type="text" placeholder="填写真实姓名" maxlength="20" autocomplete="name"></label>' +
@@ -302,6 +306,36 @@
       '<button class="ac-btn" id="go">注册并发送验证码</button>';
 
     document.getElementById('go').onclick = doRegister;
+
+    /* 昵称实时查重：全站唯一，「元泯」为站长专属 */
+    (function () {
+      var el = document.getElementById('nick');
+      var hint = document.getElementById('nickHint');
+      if (!el || !hint) return;
+      var t = 0, seq = 0;
+      function paint(cls, msg) { hint.className = 'ac-nick-hint ' + (cls || ''); hint.textContent = msg || ''; }
+      function check() {
+        var v = el.value.trim();
+        if (!v) { paint('', ''); return; }
+        var my = ++seq;
+        var q = API + '/nick-check?nickname=' + encodeURIComponent(v) +
+                '&email=' + encodeURIComponent(val('email'));
+        fetch(q, { credentials: 'include' })
+          .then(function (r) { return r.json(); })
+          .then(function (j) {
+            if (my !== seq) return;
+            if (!j || !j.ok) return;
+            if (j.available) paint('ok', '✓ 这个昵称可以用');
+            else paint('bad', j.error || '该昵称已被使用，换一个吧');
+          })
+          .catch(function () {});
+      }
+      el.addEventListener('input', function () {
+        clearTimeout(t);
+        t = setTimeout(check, 500);
+      });
+      el.addEventListener('blur', function () { clearTimeout(t); check(); });
+    })();
 
     var avFile = document.getElementById('avFile');
     var pick = document.getElementById('avPick');

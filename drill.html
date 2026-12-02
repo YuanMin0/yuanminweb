@@ -434,6 +434,19 @@ body.mode-pick .wrap{padding-bottom:40px}
 .lb-note-edit input:focus{outline:none; border-color:var(--lemon)}
 .lb-note-edit button{padding:9px 14px; border-radius:10px; border:none; cursor:pointer;
   background:var(--lemon); color:var(--ink); font:900 13px var(--font)}
+
+/* 实名上榜开关 */
+.lb-toggle{display:flex; align-items:center; justify-content:space-between; gap:10px;
+  padding:9px 12px; margin-bottom:12px; border-radius:11px;
+  background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.09)}
+.lb-toggle[hidden]{display:none}
+.lb-toggle-t{font-size:12.5px; color:#C7D6E8; font-weight:700}
+.lb-switch{width:44px; height:24px; flex:none; border-radius:999px; border:none; cursor:pointer;
+  background:rgba(255,255,255,.16); position:relative; transition:background .2s; padding:0}
+.lb-switch i{position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%;
+  background:#fff; transition:transform .2s}
+.lb-switch[aria-checked="true"]{background:var(--mint)}
+.lb-switch[aria-checked="true"] i{transform:translateX(20px)}
 .chbar{display:flex; gap:7px; flex-wrap:wrap; margin-bottom:16px}
 .chip{
   padding:6px 11px; background:rgba(255,255,255,.08); color:#D8E6F7;
@@ -551,6 +564,10 @@ body.mode-pick .wrap{padding-bottom:40px}
   </div>
   <div class="dr-body">
     <div class="lb-note" id="lbNote">按每题<b>第一次作答</b>统计 · 答满 <b id="lbMin">5</b> 题即可进榜</div>
+    <div class="lb-toggle" id="lbToggle" hidden>
+      <span class="lb-toggle-t">在排行榜显示真实姓名</span>
+      <button class="lb-switch" id="lbSwitch" type="button" role="switch" aria-checked="false" aria-label="在排行榜显示真实姓名"><i></i></button>
+    </div>
     <div class="lb-note-edit" id="lbNoteEdit" hidden>
       <input id="lbNoteInput" maxlength="30" placeholder="写一句给对手的话（30 字内）">
       <button id="lbNoteSave" type="button">保存</button>
@@ -1343,7 +1360,7 @@ body.mode-pick .wrap{padding-bottom:40px}
 
     if (top.length) {
       html += '<div class="lb-podium">' + top.map(function (x) {
-        var ch = (x.nickname || '同').slice(0, 1);
+        var ch = (x.name || '同').slice(0, 1);
         var av = x.avatar
           ? '<img class="lb-pod-ava" src="' + escLb(x.avatar) + '" alt="" loading="lazy" data-ch="' + escLb(ch) + '">'
           : '<span class="lb-pod-ava lb-pod-ava-txt">' + escLb(ch) + '</span>';
@@ -1356,7 +1373,7 @@ body.mode-pick .wrap{padding-bottom:40px}
         return '<div class="lb-pod p' + x.rank + (x.mine ? ' me' : '') + '">' +
           '<div class="lb-medal">' + x.rank + '</div>' + av +
           '<div class="lb-pod-main">' +
-            '<div class="lb-pod-name">' + escLb(x.nickname) + vf + grade +
+            '<div class="lb-pod-name">' + escLb(x.name) + vf + grade +
               (x.mine ? '<i class="lb-me">我</i>' : '') + '</div>' +
             note + edit +
           '</div>' +
@@ -1370,7 +1387,7 @@ body.mode-pick .wrap{padding-bottom:40px}
 
     if (rest.length) {
       html += '<div class="lb-list">' + rest.map(function (x) {
-        var ch = (x.nickname || '同').slice(0, 1);
+        var ch = (x.name || '同').slice(0, 1);
         var av = x.avatar
           ? '<img class="lb-ava" src="' + escLb(x.avatar) + '" alt="" loading="lazy" data-ch="' + escLb(ch) + '">'
           : '<span class="lb-ava lb-ava-txt">' + escLb(ch) + '</span>';
@@ -1378,7 +1395,7 @@ body.mode-pick .wrap{padding-bottom:40px}
         var vf = x.verified ? '<span class="lb-verified">已实名</span>' : '';
         return '<div class="lb-row' + (x.mine ? ' me' : '') + (x.outside ? ' outside' : '') + '">' +
           '<span class="lb-rank">' + x.rank + '</span>' + av +
-          '<span class="lb-name">' + escLb(x.nickname) + vf + grade +
+          '<span class="lb-name">' + escLb(x.name) + vf + grade +
             (x.mine ? '<i class="lb-me">我</i>' : '') + '</span>' +
           '<span class="lb-right"><b class="lb-rate">' + x.rate + '%</b>' +
           '<span class="lb-meta">' + x.ok + ' / ' + x.total + ' 题</span></span>' +
@@ -1388,6 +1405,19 @@ body.mode-pick .wrap{padding-bottom:40px}
 
     list.innerHTML = html;
     lastLb = j;
+
+    /* 自己已实名时显示「实名上榜」开关，状态跟随账号设置 */
+    var mineItem = j.items.filter(function (x) { return x.mine; })[0];
+    var tg = document.getElementById('lbToggle');
+    var sw = document.getElementById('lbSwitch');
+    if (tg && sw) {
+      if (mineItem && mineItem.verified) {
+        tg.hidden = false;
+        sw.setAttribute('aria-checked', mineItem.showReal ? 'true' : 'false');
+      } else {
+        tg.hidden = true;
+      }
+    }
   }
 
   var lastLb = null;
@@ -1399,11 +1429,11 @@ body.mode-pick .wrap{padding-bottom:40px}
       renderLb({
         ok: true, min: 5, myRank: 3,
         items: [
-          { rank: 1, nickname: '林小满', verified: true, grade: '2024', avatar: 'icons/icon-192.png', total: 126, ok: 118, rate: 93.7, note: '冲刺中，别掉队', mine: false },
-          { rank: 2, nickname: '陈默', verified: false, grade: '2023', avatar: '', total: 98, ok: 88, rate: 89.8, note: '', mine: false },
-          { rank: 3, nickname: '测试同学', verified: true, grade: '2024', avatar: '', total: 64, ok: 55, rate: 85.9, note: '', mine: true },
-          { rank: 4, nickname: '周雨桐', verified: false, grade: '2022', avatar: 'icons/icon-192.png', total: 210, ok: 150, rate: 71.4, note: '', mine: false },
-          { rank: 5, nickname: '阿吉', verified: false, grade: '2025', avatar: '', total: 40, ok: 26, rate: 65, note: '', mine: false, outside: true }
+          { rank: 1, name: '林小满', nickname: '小满', verified: true, showReal: true, grade: '2024', avatar: 'icons/icon-192.png', total: 126, ok: 118, rate: 93.7, note: '冲刺中，别掉队', mine: false },
+          { rank: 2, name: '陈默', nickname: '陈默', verified: false, showReal: false, grade: '2023', avatar: '', total: 98, ok: 88, rate: 89.8, note: '', mine: false },
+          { rank: 3, name: '测试同学', nickname: '测试同学', verified: true, showReal: false, grade: '2024', avatar: '', total: 64, ok: 55, rate: 85.9, note: '', mine: true },
+          { rank: 4, name: '周雨桐', nickname: '周雨桐', verified: false, showReal: false, grade: '2022', avatar: 'icons/icon-192.png', total: 210, ok: 150, rate: 71.4, note: '', mine: false },
+          { rank: 5, name: '阿吉', nickname: '阿吉', verified: false, showReal: false, grade: '2025', avatar: '', total: 40, ok: 26, rate: 65, note: '', mine: false, outside: true }
         ]
       });
       return;
@@ -1444,6 +1474,22 @@ body.mode-pick .wrap{padding-bottom:40px}
       if (WB.toast) WB.toast('留言已保存');
       lbBusy = false;
       loadLb();
+    }).catch(function () { if (WB.toast) WB.toast('网络异常，请稍后重试'); });
+  });
+
+  /* 实名上榜开关：切换后重新拉榜，名字立刻变 */
+  document.getElementById('lbSwitch').addEventListener('click', function () {
+    var next = this.getAttribute('aria-checked') !== 'true';
+    fetch('/api/profile/showname', {
+      method: 'POST', credentials: 'include',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ show: next })
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.ok) { if (WB.toast) WB.toast((j && j.error) || '保存失败'); return; }
+      if (WB.me && WB.me.clear) WB.me.clear();
+      lbBusy = false;
+      loadLb();
+      if (WB.toast) WB.toast(next ? '排行榜将显示你的真实姓名' : '排行榜改回显示昵称');
     }).catch(function () { if (WB.toast) WB.toast('网络异常，请稍后重试'); });
   });
 

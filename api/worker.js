@@ -223,7 +223,7 @@ async function currentUser(request, env) {
   await ensureProfileSchema(env);
   try {
     user = await env.DB.prepare(
-      'SELECT ' + BASE_COLS + ', public_id, real_name, grade, real_name_at, lb_note FROM users WHERE id = ?'
+      'SELECT ' + BASE_COLS + ', public_id, real_name, grade, real_name_at, lb_note, show_real_name FROM users WHERE id = ?'
     ).bind(sess.uid).first();
   } catch (e) {
     try {
@@ -265,7 +265,9 @@ function userView(u, env) {
     realName: u.real_name || '',
     grade: u.grade || '',
     realNameAt: u.real_name_at || 0,
-    lbNote: u.lb_note || ''
+    lbNote: u.lb_note || '',
+    /* 是否愿意在排行榜以真实姓名出现 */
+    showRealName: !!u.show_real_name
   };
 }
 
@@ -349,9 +351,9 @@ async function apiRegister(request, env) {
   const grade = String(body.grade || '').trim().slice(0, 4);
 
   if (!EMAIL_RE.test(email)) return failRes(request, env, '邮箱格式不正确');
-  /* 实名与年级是可选项：填了就记录（仅本人可见），不填也能注册 */
-  if (realName && realName.length < 2) return failRes(request, env, '真实姓名至少 2 个字');
-  if (grade && !/^\d{4}$/.test(grade)) return failRes(request, env, '年级格式不正确');
+  /* 真实姓名与年级注册时必填；是否在排行榜展示由用户自己决定 */
+  if (realName.length < 2) return failRes(request, env, '请填写真实姓名（至少 2 个字）');
+  if (!/^\d{4}$/.test(grade)) return failRes(request, env, '请选择入学年级');
   const pwErr = passwordProblem(password);
   if (pwErr) return failRes(request, env, pwErr);
 
@@ -719,6 +721,24 @@ async function apiRealName(request, env) {
     'FROM users WHERE id = ?'
   ).bind(me.user.id).first();
   return okRes(request, env, { user: userView(fresh, env) });
+}
+
+/* 是否在排行榜以真实姓名出现（默认关闭，显示昵称） */
+async function apiShowRealName(request, env) {
+  const me = await currentUser(request, env);
+  if (!me) return failRes(request, env, '未登录', 401);
+  await ensureProfileSchema(env);
+  if (!me.user.real_name) return failRes(request, env, '请先补全实名信息', 403);
+  const b = await readBody(request);
+  if (!b) return failRes(request, env, '请求格式错误');
+  const on = b.show ? 1 : 0;
+  try {
+    await env.DB.prepare('UPDATE users SET show_real_name = ?, updated_at = ? WHERE id = ?')
+      .bind(on, Date.now(), me.user.id).run();
+  } catch (e) {
+    return failRes(request, env, '保存失败', 500);
+  }
+  return okRes(request, env, { showRealName: !!on });
 }
 
 /* 头像上传：前端已裁成 256×256 的 WebP，这里只做校验与落盘 */
@@ -1367,6 +1387,8 @@ async function ensureProfileSchema(env) {
     await add('grade', 'TEXT');
     await add('real_name_at', 'INTEGER');
     await add('lb_note', 'TEXT');
+    /* 是否在排行榜展示真实姓名：0 显示昵称（默认），1 显示实名 */
+    await add('show_real_name', 'INTEGER DEFAULT 0');
     /* 榜单留言按科目存：一个人在不同科目可以写不同的话 */
     await env.DB.prepare(
       'CREATE TABLE IF NOT EXISTS lb_notes (uid TEXT NOT NULL, sid TEXT NOT NULL, note TEXT, ts INTEGER, PRIMARY KEY (uid, sid))'
@@ -1522,7 +1544,7 @@ async function apiLeaderboard(request, env) {
   try {
     const r = await env.DB.prepare(
       'SELECT a.uid AS uid, COUNT(*) AS total, SUM(a.correct) AS ok, ' +
-      'u.nickname AS nickname, u.real_name AS real_name, u.grade AS grade, ' +
+      'u.nickname AS nickname, u.real_name AS real_name, u.grade AS grade, u.show_real_name AS show_real_name, ' +
       'u.avatar_key AS avatar_key, u.updated_at AS updated_at, n.note AS lb_note ' +
       'FROM answer_log a LEFT JOIN users u ON u.id = a.uid ' +
       'LEFT JOIN lb_notes n ON n.uid = a.uid AND n.sid = ? ' +
@@ -1538,9 +1560,11 @@ async function apiLeaderboard(request, env) {
 
   const items = rows.map((x, i) => ({
     rank: i + 1,
-    /* 榜单只展示昵称；真实姓名仅本人可见 */
+    /* 用户选择「实名上榜」时显示真实姓名，否则显示昵称 */
+    name: (x.show_real_name && x.real_name) ? x.real_name : (x.nickname || '同学'),
     nickname: x.nickname || '同学',
     verified: !!x.real_name,
+    showReal: !!x.show_real_name,
     grade: x.grade || '',
     avatar: x.avatar_key ? avatarUrl(x.avatar_key, env) + '?v=' + (x.updated_at || 0) : '',
     total: x.total || 0,
@@ -1576,8 +1600,12 @@ async function apiLeaderboard(request, env) {
           .bind(me.user.id, sid).first();
         items.push({
           rank: myRank,
+          name: (me.user.show_real_name && me.user.real_name)
+            ? me.user.real_name
+            : (me.user.nickname || String(me.user.email || '').split('@')[0] || '同学'),
           nickname: me.user.nickname || String(me.user.email || '').split('@')[0] || '同学',
           verified: !!me.user.real_name,
+          showReal: !!me.user.show_real_name,
           grade: me.user.grade || '',
           avatar: me.user.avatar_key ? avatarUrl(me.user.avatar_key, env) + '?v=' + (me.user.updated_at || 0) : '',
           total: myTotal,
@@ -1916,6 +1944,7 @@ const ROUTES = {
   '/api/auth/logout': { POST: apiLogout },
   '/api/profile': { GET: apiProfile, PATCH: apiProfile },
   '/api/profile/realname': { POST: apiRealName },
+  '/api/profile/showname': { POST: apiShowRealName },
   '/api/avatar': { POST: apiAvatar },
   '/api/sync': { GET: apiSync, PUT: apiSync },
   '/api/download': { GET: apiDownloadStatus, POST: apiDownload },

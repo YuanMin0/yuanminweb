@@ -88,8 +88,8 @@
     var beta = (j.beta && j.beta.claimed)
       ? '<span class="me-beta">内测人员</span>' : '';
     var real = u.realName
-      ? '实名 <b>' + WB.esc(u.realName) + '</b> · ' + WB.esc(u.grade) + ' 级（仅自己可见）'
-      : '<span class="me-todo">未实名</span> · 可选填，只有自己可见';
+      ? '实名 <b>' + WB.esc(u.realName) + '</b> · ' + WB.esc(u.grade) + ' 级'
+      : '<span class="me-todo">未实名</span> · 补全后可选择是否在榜单显示实名';
 
     return '<div class="me-card">' +
       '<div class="me-ava">' + av + '</div>' +
@@ -99,11 +99,36 @@
         '<div class="me-sub">账户 ID ' + WB.esc(u.id) + '</div>' +
       '</div>' +
       '<div class="me-acts">' +
-        (u.realName ? '' : '<a class="gbtn gbtn-sm gbtn-primary" href="settings.html#realname">补全实名</a>') +
+        (u.realName
+          ? '<button class="gbtn gbtn-sm" id="showRealBtn" type="button">' +
+              (u.showRealName ? '榜单显示：实名' : '榜单显示：昵称') + '</button>'
+          : '<a class="gbtn gbtn-sm gbtn-primary" href="settings.html#realname">补全实名</a>') +
         '<a class="gbtn gbtn-sm" href="settings.html">设置</a>' +
       '</div>' +
     '</div>';
   }
+
+  /* 切换「榜单显示实名 / 昵称」 */
+  function toggleShowReal() {
+    var u = meData && meData.user;
+    if (!u) return;
+    var next = !u.showRealName;
+    fetch('/api/profile/showname', {
+      method: 'POST', credentials: 'include',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ show: next })
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.ok) { if (WB.toast) WB.toast((j && j.error) || '保存失败'); return; }
+      u.showRealName = !!j.showRealName;
+      if (WB.me && WB.me.clear) WB.me.clear();
+      render();
+      if (WB.toast) WB.toast(next ? '排行榜将显示你的真实姓名' : '排行榜改回显示昵称');
+    }).catch(function () { if (WB.toast) WB.toast('网络异常，请稍后重试'); });
+  }
+
+  root.addEventListener('click', function (e) {
+    if (e.target && e.target.id === 'showRealBtn') toggleShowReal();
+  });
 
   function render() {
     var all = WB.store.wrongList();

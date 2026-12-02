@@ -62,11 +62,11 @@
     mask.id = 'rnMask';
     mask.innerHTML =
       '<div class="rn-box" role="dialog" aria-modal="true" aria-labelledby="rnT">' +
-        '<span class="rn-badge">实名信息（可选）</span>' +
+        '<span class="rn-badge">需要补全实名</span>' +
         '<h2 class="rn-t" id="rnT">补全实名信息</h2>' +
-        '<p class="rn-d">补充真实姓名和入学年级，方便管理员核对身份。' +
-        '真实姓名<b>只有你自己能看到</b>，其他人在排行榜、评论区等任何地方都看不到。</p>' +
-        '<div class="rn-warn">填写后不能自行修改，如需更正请联系管理员。不填也不影响刷题和评论。</div>' +
+        '<p class="rn-d">注册需要填写真实姓名和入学年级，你的账号还缺这一项。' +
+        '真实姓名<b>只有你自己能看到</b>，是否在排行榜显示由你决定。</p>' +
+        '<div class="rn-warn">填写后不能自行修改，如需更正请联系管理员。</div>' +
         '<div class="rn-btns">' +
           '<button type="button" class="rn-later">以后再说</button>' +
           '<button type="button" class="rn-go">去填写</button>' +

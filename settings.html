@@ -177,7 +177,7 @@
           <h3>实名信息</h3>
           <p class="st-desc">
             真实姓名<b>只有你自己能看到</b>，其他人在排行榜、评论区等任何地方都看不到。
-            提交后<b>不能自行修改</b>，如需更正请联系管理员。
+            是否在排行榜显示真实姓名由你决定（默认显示昵称）。提交后<b>不能自行修改</b>，如需更正请联系管理员。
           </p>
 
           <div class="st-row">
@@ -197,6 +197,16 @@
             </div>
             <div class="st-row-r">
               <select class="st-input" id="grade"></select>
+            </div>
+          </div>
+
+          <div class="st-row" id="showRealRow" hidden>
+            <div class="st-row-l">
+              <div class="st-row-t">在排行榜显示真实姓名</div>
+              <div class="st-row-d">关闭时显示昵称（默认）</div>
+            </div>
+            <div class="st-row-r">
+              <input type="checkbox" id="showRealChk" style="width:18px;height:18px;accent-color:var(--brand)">
             </div>
           </div>
 
@@ -415,6 +425,14 @@ setTimeout(function () { if (WB.i18n) WB.i18n.apply(); }, 350);
       btn.hidden = false;
       state.textContent = '确认后不可自行修改';
       state.style.color = '';
+    }
+
+    /* 已实名才显示「榜单显示实名」开关 */
+    var row = document.getElementById('showRealRow');
+    var chk = document.getElementById('showRealChk');
+    if (row && chk) {
+      row.hidden = !locked;
+      chk.checked = !!me.showRealName;
     }
   }
 
@@ -657,6 +675,21 @@ setTimeout(function () { if (WB.i18n) WB.i18n.apply(); }, 350);
         }).catch(function () { toast('网络异常', true); });
       }
     });
+  });
+
+  /* 榜单显示实名开关 */
+  document.getElementById('showRealChk').addEventListener('change', function () {
+    var on = this.checked;
+    api('/profile/showname', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ show: on })
+    }).then(function (j) {
+      if (!j.ok) { toast(j.error || '保存失败', true); return; }
+      if (me) me.showRealName = !!j.showRealName;
+      if (WB.me && WB.me.clear) WB.me.clear();
+      toast(on ? '排行榜将显示你的真实姓名' : '排行榜改回显示昵称');
+    }).catch(function () { toast('网络异常', true); });
   });
 
   /* 偏好 */

@@ -128,6 +128,18 @@
   var mode = 'login';          // login | register | verify | forgot | reset
   var pendingEmail = '';       // 待验证/待重置的邮箱
   var cooldownTimer = 0;
+  var policyDomains = [];      // 校园邮箱白名单（空 = 不限制）
+
+  /* 注册策略：后端配置了 ALLOWED_EMAIL_DOMAINS 才会返回域名 */
+  fetch(API + '/policy', { cache: 'no-store' })
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      if (j && j.ok && j.domains && j.domains.length) {
+        policyDomains = j.domains;
+        if (mode === 'register') render();
+      }
+    })
+    .catch(function () {});
 
   /* ---------------- 工具 ---------------- */
   function say(msg, kind) {
@@ -212,8 +224,15 @@
   }
 
   function renderRegister() {
-    pane.innerHTML =
-      field('email', '邮箱（用于绑定与找回密码）', 'email', 'you@example.com', 'autocomplete="email"') +
+    /* 配置了校园邮箱白名单时，把域名直接告诉用户，避免提交后才被拒 */
+    var domTip = policyDomains.length
+      ? '<p class="ac-code-tip">仅限校园邮箱注册：' +
+        policyDomains.map(function (d) { return '@' + d; }).join(' / ') + '</p>'
+      : '';
+    var emailPh = policyDomains.length ? ('学号@' + policyDomains[0]) : 'you@example.com';
+
+    pane.innerHTML = domTip +
+      field('email', '邮箱（用于绑定与找回密码）', 'email', emailPh, 'autocomplete="email"') +
       field('nick', '昵称（可留空）', 'text', '比如：元泯', 'maxlength="20"') +
       field('pass', '密码（至少 8 位，不能纯数字/纯字母）', 'password', '设置密码', 'autocomplete="new-password"') +
       field('pass2', '确认密码', 'password', '再输入一次', 'autocomplete="new-password"') +
@@ -308,6 +327,18 @@
   function doRegister() {
     var email = val('email'), nick = val('nick'), pass = val('pass'), pass2 = val('pass2');
     if (!email) return say('请输入邮箱', 'bad');
+    /* 白名单预校验：不让用户白等一封发不出去的邮件 */
+    if (policyDomains.length) {
+      var dom = (email.split('@')[1] || '').toLowerCase();
+      var okDom = policyDomains.some(function (x) {
+        return dom === x || dom.slice(-(x.length + 1)) === '.' + x;
+      });
+      if (!okDom) {
+        mark('email');
+        return say('请使用校园邮箱注册：' +
+          policyDomains.map(function (x) { return '@' + x; }).join(' / '), 'bad');
+      }
+    }
     if (pass.length < 8) { mark('pass'); return say('密码至少 8 位', 'bad'); }
     if (pass !== pass2) { mark('pass2'); return say('两次输入的密码不一致', 'bad'); }
     var agree = document.getElementById('consent');

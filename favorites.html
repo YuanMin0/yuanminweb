@@ -139,7 +139,7 @@
         '</details>' +
         '<div class="mt-2 row" style="flex-wrap:wrap">' +
           '<a class="gbtn gbtn-sm gbtn-primary" href="' + drillLink(f) + '">✎ 去做这道题</a>' +
-          (f.kid ? '<a class="gbtn gbtn-sm" href="' + WB.link('knowledge.html', { s: f.subjectId, k: f.kid }) + '">📖 复习知识点</a>' : '') +
+          (f.kid && String(f.kid).indexOf('|') === -1 ? '<a class="gbtn gbtn-sm" href="' + WB.link('knowledge.html', { s: f.subjectId, k: f.kid }) + '">📖 复习知识点</a>' : '') +
           '<button class="gbtn gbtn-sm" data-rm="' + WB.esc(f.uid) + '">★ 取消收藏</button>' +
         '</div>' +
       '</div>';

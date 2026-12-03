@@ -1205,7 +1205,7 @@ body.mode-pick .wrap{padding-bottom:40px}
     if (!WB.isCorrect(q, my)) {
       WB.store.addWrong({
         uid: q.uid, subjectId: q.subjectId, subjectName: q.subjectName,
-        kid: q.uid, kTitle: q.kTitle, chapterTitle: q.chapterTitle,
+        kid: q.kid, kTitle: q.kTitle, chapterTitle: q.chapterTitle,
         stem: q.stem, type: q.type, options: q.options || null,
         answer: q.answer, explain: q.explain || '', myAnswer: my
       });

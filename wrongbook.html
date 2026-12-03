@@ -253,8 +253,15 @@
         '<div class="wrow-line">正确答案：<b style="color:var(--ok)">' + WB.esc(WB.answerPlain(w)) + '</b></div>' +
         (w.explain ? '<div class="wrow-line muted mt-1" style="line-height:1.75">' + WB.rich(w.explain) + '</div>' : '') +
         '<div class="mt-2 row" style="flex-wrap:wrap">' +
-          (w.kid ? '<a class="gbtn gbtn-sm" href="' + WB.link('knowledge.html', { s: w.subjectId, k: w.kid }) + '">📖 复习知识点</a>' : '') +
-          '<a class="gbtn gbtn-sm" href="' + WB.link('quiz.html', { s: w.subjectId, k: w.kid }) + '">◉ 重做该知识点</a>' +
+          /* 旧版错题把题目 uid 存进了 kid（形如 s|k|i），这类记录无法定位知识点，降级为科目练习 */
+          (function () {
+            var kidOk = !!w.kid && String(w.kid).indexOf('|') === -1;
+            if (kidOk) {
+              return '<a class="gbtn gbtn-sm" href="' + WB.link('knowledge.html', { s: w.subjectId, k: w.kid }) + '">📖 复习知识点</a>' +
+                '<a class="gbtn gbtn-sm" href="' + WB.link('quiz.html', { s: w.subjectId, k: w.kid }) + '">◉ 重做该知识点</a>';
+            }
+            return '<a class="gbtn gbtn-sm" href="' + WB.link('drill.html', { s: w.subjectId }) + '">◉ 去该科目练习</a>';
+          })() +
           '<button class="gbtn gbtn-sm" data-rm="' + WB.esc(w.uid) + '">✕ 移除</button>' +
         '</div>' +
       '</div>';
@@ -306,9 +313,56 @@
     WB.fx.init();
   }
 
-  /* 先取用户资料再首渲染，避免资料卡闪一下「未登录」 */
+  /* 老版本错题把题目 uid 存进了 kid（形如 s|k|i），导致「复习知识点」跳转失败。
+     这里按题干在当前题库里找回真正的知识点 id，只在唯一匹配时回填。 */
+  function migrateWrong() {
+    var w = WB.store.wrong();
+    var bad = [];
+    for (var k in w) {
+      if (w[k] && w[k].kid && String(w[k].kid).indexOf('|') > -1) bad.push(k);
+    }
+    if (!bad.length) return Promise.resolve(0);
+    var sids = {};
+    bad.forEach(function (uid) { if (w[uid].subjectId) sids[w[uid].subjectId] = 1; });
+    var jobs = Object.keys(sids).map(function (sid) {
+      return WB.ensureSubject(sid).catch(function () {});
+    });
+    return Promise.all(jobs).then(function () {
+      var fixed = 0;
+      bad.forEach(function (uid) {
+        var it = w[uid];
+        var s = WB.subjectOf(it.subjectId);
+        if (!s || !it.stem) return;
+        var hit = null, multi = false;
+        (s.chapters || []).forEach(function (ch) {
+          (ch.knowledge || []).forEach(function (kk) {
+            (kk.quiz || []).forEach(function (q) {
+              if (q.stem !== it.stem) return;
+              if (hit) multi = true;
+              else hit = { kid: kk.id, kTitle: kk.title, chapterTitle: ch.title };
+            });
+          });
+        });
+        if (hit && !multi) {
+          it.kid = hit.kid;
+          it.kTitle = hit.kTitle || it.kTitle;
+          it.chapterTitle = hit.chapterTitle || it.chapterTitle;
+          fixed++;
+        }
+      });
+      if (fixed) {
+        try { localStorage.setItem('medilearn.wrong.v1', JSON.stringify(w)); } catch (e) {}
+      }
+      return fixed;
+    }).catch(function () { return 0; });
+  }
+
+  /* 先取用户资料再首渲染，避免资料卡闪一下「未登录」。
+     资料接口失败时也要继续（迁移与渲染不能被 me 拖垮） */
   var loadMe = (WB.me ? WB.me() : Promise.resolve(null));
-  loadMe.then(function (j) { meData = j || null; render(); })
+  loadMe.catch(function () { return null; })
+    .then(function (j) { meData = j || null; return migrateWrong(); })
+    .then(function () { render(); })
     .catch(function () { render(); });
 })();
 </script>

@@ -343,6 +343,16 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 28px 0; }
 .chip-quiz:active { transform: translateY(0) scale(.97); }
 .chip-quiz:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
 .chip-quiz-i { font-size: 11px; margin-right: 1px; }
+
+/* 卡片内的「导图」入口：浅蓝描边，比刷题低调一档 */
+.chip-mind {
+  background: #EAF2F9; color: #2F4C68; font-weight: 700;
+  border-color: #BFD5E6; cursor: pointer; user-select: none;
+  transition: transform .18s var(--spring-fast), background .18s ease, border-color .18s ease;
+}
+.chip-mind:hover { background: #DFECF7; border-color: #9FC0D8; transform: translateY(-1px); }
+.chip-mind:active { transform: translateY(0) scale(.97); }
+.chip-mind:focus-visible { outline: 2px solid #5B84A8; outline-offset: 3px; }
 .subj-foot .chip + .chip { margin-left: -5px; }
 /* 考频 / 重难点标记 */
 .chip-hot { background: var(--bad-soft); color: var(--bad); border-color: color-mix(in srgb, var(--bad) 26%, transparent); }
@@ -443,6 +453,13 @@ mark.hl {
 .subj-desc { font-size: 13.5px; color: var(--text-2); margin: 0 0 16px; min-height: 42px; }
 .subj-foot { display: flex; align-items: center; gap: 12px; padding-top: 14px; border-top: 1px solid var(--border); }
 .subj-meta { display: flex; gap: 14px; font-size: 12.5px; color: var(--text-3); font-weight: 600; }
+
+/* 卡片里有「导图」入口时，统计信息单独一行，三个入口整齐排在下一行 */
+.subj-foot .chip { flex: none; white-space: nowrap; }
+.subj-foot:has(.chip-mind) { flex-wrap: wrap; gap: 8px 10px; }
+.subj-foot:has(.chip-mind) .subj-meta { flex: 1 0 100%; }
+.subj-foot:has(.chip-mind) .spacer { display: none; }
+.subj-foot:has(.chip-mind) .chip + .chip { margin-left: 0; }
 .subj-meta b { color: var(--text); font-weight: 750; }
 
 /* Progress ring */

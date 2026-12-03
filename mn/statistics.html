@@ -1425,13 +1425,21 @@ main p, main li, main td, main th, main dd, main dt,
     @media (max-width:640px){.hero-cta{padding:9px 16px;font-size:14px}.hero-cta em{font-size:12px}
       .hero-cta-tip{font-size:13px}}
     @media print{.hero-ctas{display:none!important}}
-</style></head>
+</style><style id="mind-cta-css">
+/* 加了「思维导图」按钮后按钮变四个，收紧间距保证桌面端一行放下 */
+.hero-ctas:has(.hero-cta-mind) .hero-cta{padding:10px 17px;font-size:14.5px}
+.hero-ctas:has(.hero-cta-mind){gap:6px}
+@media (max-width:760px){
+  .hero-ctas:has(.hero-cta-mind) .hero-cta{padding:9px 14px;font-size:13.5px}
+}
+</style>
+</head>
 <body><script>window.DOCNAV={subject:"医学统计学",subjectId:"statistics",page:"考前速记",base:"../",active:"mn",theme:{bg:"rgba(255,255,255,.86)",ink:"#232A16",accent:"#E91379"}};</script><script src="../js/docnav.js"></script>
 <header class="hero"><div class="hero-inner">
 <h1>医学统计学 · 考前速记</h1>
 <p>从基本概念到 t 检验：资料类型、集中与离散趋势、正态分布与参考值范围、参数估计、假设检验。</p>
 <div class="hero-meta"><span>大三上</span><span>共 12 讲 · 24 个知识点</span></div>
-<div class="hero-ctas"><a class="hero-cta" href="../drill.html?s=statistics"><span class="hero-cta-ico" aria-hidden="true">✎</span>刷题<em>189 题 · 即时判分</em></a><a class="hero-cta hero-cta-dati" href="../statistics-dati.html" title="考前大题速背：20 条主观题，含考频与来源"><span class="hero-cta-ico" aria-hidden="true">📝</span>考前大题速背<em>20 条</em></a><a class="hero-cta hero-cta-pdf" href="../pdf/statistics.pdf" download="医学统计学-考前速记.pdf" title="导出为 PDF（A4，含知识点与图示）"><span class="hero-cta-ico" aria-hidden="true">⇩</span>导出 PDF</a></div>
+<div class="hero-ctas"><a class="hero-cta" href="../drill.html?s=statistics"><span class="hero-cta-ico" aria-hidden="true">✎</span>刷题<em>189 题 · 即时判分</em></a><a class="hero-cta hero-cta-dati" href="../statistics-dati.html" title="考前大题速背：20 条主观题，含考频与来源"><span class="hero-cta-ico" aria-hidden="true">📝</span>考前大题速背<em>20 条</em></a><a class="hero-cta hero-cta-pdf" href="../pdf/statistics.pdf" download="医学统计学-考前速记.pdf" title="导出为 PDF（A4，含知识点与图示）"><span class="hero-cta-ico" aria-hidden="true">⇩</span>导出 PDF</a><a class="hero-cta hero-cta-mind" style="background:#EAF2F9;color:#2F4C68;border-color:#BFD5E6" href="../mind.html?s=statistics" title="把章节和知识点展开成一张可缩放的知识地图"><span class="hero-cta-ico" aria-hidden="true">🧠</span>思维导图</a></div>
 </div></header>
 <div class="layout">
 <aside class="sidebar"><h2 class="sidebar-title">章节目录</h2><div class="nav-group"><a class="nav-chapter" href="#chapter-01">绪论：医学统计学基本概念</a></div><div class="nav-group"><a class="nav-chapter" href="#chapter-02">频数分布表与频数分布图</a></div><div class="nav-group"><a class="nav-chapter" href="#chapter-03">集中趋势与离散趋势的描述</a></div><div class="nav-group"><a class="nav-chapter" href="#chapter-04">正态分布与医学参考值范围</a></div><div class="nav-group"><a class="nav-chapter" href="#chapter-05">参数估计：总体均数与总体率的置信区间</a></div><div class="nav-group"><a class="nav-chapter" href="#chapter-06">假设检验与 t 检验</a></div><div class="nav-group"><a class="nav-chapter" href="#chapter-07">统计表与统计图</a></div><div class="nav-group"><a class="nav-chapter" href="#chapter-08">方差分析</a></div><div class="nav-group"><a class="nav-chapter" href="#chapter-09">χ² 检验与计数资料</a></div><div class="nav-group"><a class="nav-chapter" href="#chapter-10">非参数检验</a></div><div class="nav-group"><a class="nav-chapter" href="#chapter-11">直线相关与回归</a></div><div class="nav-group"><a class="nav-chapter" href="#chapter-12">历年考点与简答</a></div></aside>

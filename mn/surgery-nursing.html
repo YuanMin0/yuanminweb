@@ -1425,13 +1425,21 @@ main p, main li, main td, main th, main dd, main dt,
     @media (max-width:640px){.hero-cta{padding:9px 16px;font-size:14px}.hero-cta em{font-size:12px}
       .hero-cta-tip{font-size:13px}}
     @media print{.hero-ctas{display:none!important}}
-</style></head>
+</style><style id="mind-cta-css">
+/* 加了「思维导图」按钮后按钮变四个，收紧间距保证桌面端一行放下 */
+.hero-ctas:has(.hero-cta-mind) .hero-cta{padding:10px 17px;font-size:14.5px}
+.hero-ctas:has(.hero-cta-mind){gap:6px}
+@media (max-width:760px){
+  .hero-ctas:has(.hero-cta-mind) .hero-cta{padding:9px 14px;font-size:13.5px}
+}
+</style>
+</head>
 <body><script>window.DOCNAV={subject:"外科护理学",subjectId:"surgery-nursing",page:"考前速记",base:"../",active:"mn",theme:{bg:"rgba(255,255,255,.86)",ink:"#232A16",accent:"#E91379"}};</script><script src="../js/docnav.js"></script>
 <header class="hero"><div class="hero-inner">
 <h1>外科护理学 · 考前速记</h1>
 <p>围着「手术」转：术前准备、术后并发症、引流与补液是三条主线，水电解质和休克是必考地基。</p>
 <div class="hero-meta"><span>大三上</span><span>共 5 讲 · 12 个知识点</span></div>
-<div class="hero-ctas"><a class="hero-cta" href="../drill.html?s=surgery-nursing"><span class="hero-cta-ico" aria-hidden="true">✎</span>刷题<em>76 题 · 即时判分</em></a><a class="hero-cta hero-cta-dati" href="../surgery-nursing-dati.html" title="考前大题速背：14 条主观题，含考频与来源"><span class="hero-cta-ico" aria-hidden="true">📝</span>考前大题速背<em>14 条</em></a><a class="hero-cta hero-cta-pdf" href="../pdf/surgery-nursing.pdf" download="外科护理学-考前速记.pdf" title="导出为 PDF（A4，含知识点与图示）"><span class="hero-cta-ico" aria-hidden="true">⇩</span>导出 PDF</a></div>
+<div class="hero-ctas"><a class="hero-cta" href="../drill.html?s=surgery-nursing"><span class="hero-cta-ico" aria-hidden="true">✎</span>刷题<em>76 题 · 即时判分</em></a><a class="hero-cta hero-cta-dati" href="../surgery-nursing-dati.html" title="考前大题速背：14 条主观题，含考频与来源"><span class="hero-cta-ico" aria-hidden="true">📝</span>考前大题速背<em>14 条</em></a><a class="hero-cta hero-cta-pdf" href="../pdf/surgery-nursing.pdf" download="外科护理学-考前速记.pdf" title="导出为 PDF（A4，含知识点与图示）"><span class="hero-cta-ico" aria-hidden="true">⇩</span>导出 PDF</a><a class="hero-cta hero-cta-mind" style="background:#EAF2F9;color:#2F4C68;border-color:#BFD5E6" href="../mind.html?s=surgery-nursing" title="把章节和知识点展开成一张可缩放的知识地图"><span class="hero-cta-ico" aria-hidden="true">🧠</span>思维导图</a></div>
 </div></header>
 <div class="layout">
 <aside class="sidebar"><h2 class="sidebar-title">章节目录</h2><div class="nav-group"><a class="nav-chapter" href="#chapter-01">水、电解质与酸碱平衡失调</a></div><div class="nav-group"><a class="nav-chapter" href="#chapter-02">外科休克</a></div><div class="nav-group"><a class="nav-chapter" href="#chapter-03">麻醉与围手术期护理</a></div><div class="nav-group"><a class="nav-chapter" href="#chapter-04">外科感染、损伤与肿瘤</a></div><div class="nav-group"><a class="nav-chapter" href="#chapter-05">胸部、腹部与骨科护理</a></div></aside>

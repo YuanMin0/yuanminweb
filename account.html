@@ -163,8 +163,10 @@
     <p class="ac-cf-line">真实姓名：<b id="cfName">—</b></p>
     <p class="ac-cf-line">入学年级：<b id="cfGrade">—</b></p>
     <p class="ac-cf-warn">
-      确认后<b>不能自行修改</b>，如需更正请联系管理员。<br>
-      真实姓名<b>只有你自己能看到</b>，其他人在排行榜、评论区等任何地方都看不到。
+      本站仅面向<b>本校在读学生</b>开放。填写真实姓名是为了核验本校身份、<b>防止校外人员注册</b>，
+      请务必填写你本人的真实姓名，不要乱填或借用他人姓名。<br>
+      确认后<b>不能自行修改</b>，如需更正请联系管理员。真实姓名<b>只有你自己能看到</b>，
+      其他人在排行榜、评论区等任何地方都看不到。
     </p>
     <div class="ac-cf-btns">
       <button type="button" class="ac-cf-cancel" id="cfCancel">返回修改</button>
@@ -177,6 +179,7 @@
 
 <script src="js/auth.js"></script>
 <script src="js/i18n.js"></script>
+<script src="js/realname-rules.js"></script>
 <script>
 (function () {
   'use strict';
@@ -292,10 +295,11 @@
       '<p class="ac-nick-hint" id="nickHint"></p>' +
       '<div class="ac-row2">' +
         '<label class="ac-field"><span>真实姓名</span>' +
-          '<input id="realName" type="text" placeholder="填写真实姓名" maxlength="20" autocomplete="name"></label>' +
+          '<input id="realName" type="text" placeholder="2–4 个汉字" maxlength="4" autocomplete="name"></label>' +
         '<label class="ac-field"><span>入学年级</span>' +
           '<select id="grade">' + yOpts + '</select></label>' +
       '</div>' +
+      '<p class="ac-nick-hint" id="rnHint">用于确认本校身份，防止校外人员注册</p>' +
       '<p class="ac-note">真实姓名<b>只有你自己能看到</b>，其他人在任何地方都看不到；' +
         '是否在正确率榜显示真实姓名由你决定（默认显示昵称）。确认后不可自行修改。</p>' +
       field('pass', '密码（至少 8 位，不能纯数字/纯字母）', 'password', '设置密码', 'autocomplete="new-password"') +
@@ -337,6 +341,35 @@
         t = setTimeout(check, 500);
       });
       el.addEventListener('blur', function () { clearTimeout(t); check(); });
+    })();
+
+    /* 真实姓名：只允许中文、2–4 字、姓氏须为常见姓氏 */
+    (function () {
+      var el = document.getElementById('realName');
+      var hint = document.getElementById('rnHint');
+      if (!el || !hint || !window.RN) return;
+      var IDLE = '用于确认本校身份，防止校外人员注册';
+      function paint(cls, msg) {
+        hint.className = 'ac-nick-hint ' + (cls || '');
+        hint.textContent = msg || '';
+      }
+      paint('', IDLE);
+      el.addEventListener('input', function () {
+        var raw = el.value;
+        var clean = RN.clean(raw);
+        if (clean !== raw) el.value = clean;
+        if (!clean) { paint('', IDLE); return; }
+        /* 还没打够两个字时先不报错，避免打字过程一路飘红 */
+        if (clean.length < 2) { paint('', IDLE); return; }
+        var p = RN.problem(clean);
+        paint(p ? 'bad' : 'ok', p || '✓ 格式正确');
+      });
+      el.addEventListener('blur', function () {
+        var v = (el.value || '').trim();
+        if (!v) { paint('', IDLE); return; }
+        var p = RN.problem(v);
+        paint(p ? 'bad' : 'ok', p || '✓ 格式正确');
+      });
     })();
 
     var avFile = document.getElementById('avFile');
@@ -451,7 +484,14 @@
     var grade = gEl ? gEl.value : '';
 
     if (!email) return say('请输入邮箱', 'bad');
-    if (realName.length < 2) { mark('realName'); return say('请填写真实姓名（至少 2 个字）', 'bad'); }
+    if (window.RN) {
+      var rnErr = RN.problem(realName);
+      if (rnErr) { mark('realName'); return say(rnErr, 'bad'); }
+      realName = realName.replace(/[\s\u3000]/g, '');
+      if (rnEl) rnEl.value = realName;
+    } else if (realName.length < 2) {
+      mark('realName'); return say('请填写真实姓名（至少 2 个字）', 'bad');
+    }
     if (!/^\d{4}$/.test(grade)) return say('请选择入学年级', 'bad');
     if (pass.length < 8) { mark('pass'); return say('密码至少 8 位', 'bad'); }
     if (pass !== pass2) { mark('pass2'); return say('两次输入的密码不一致', 'bad'); }

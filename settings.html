@@ -176,6 +176,8 @@
         <div class="st-card" id="realname">
           <h3>实名信息</h3>
           <p class="st-desc">
+            本站仅面向<b>本校在读学生</b>开放，实名用于核验本校身份、防止校外人员注册。
+            请填写本人真实姓名（2–4 个汉字，须为真实姓氏），不要乱填。
             真实姓名<b>只有你自己能看到</b>，其他人在排行榜、评论区等任何地方都看不到。
             是否在排行榜显示真实姓名由你决定（默认显示昵称）。提交后<b>不能自行修改</b>，如需更正请联系管理员。
           </p>
@@ -183,10 +185,10 @@
           <div class="st-row">
             <div class="st-row-l">
               <div class="st-row-t">真实姓名</div>
-              <div class="st-row-d">至少 2 个字</div>
+              <div class="st-row-d">2–4 个汉字，须为真实姓氏</div>
             </div>
             <div class="st-row-r">
-              <input class="st-input" id="realName" maxlength="20" placeholder="填写真实姓名" autocomplete="name">
+              <input class="st-input" id="realName" maxlength="4" placeholder="填写真实姓名" autocomplete="name">
             </div>
           </div>
 
@@ -339,7 +341,7 @@
 <script src="js/auth.js"></script>
 <script>if (window.WB && WB.auth) WB.auth.guard();</script>
 <script src="js/core.js"></script>
-<script>
+<script src="js/realname-rules.js"></script><script>
 WB.mountChrome('settings');
 </script>
 <script src="js/i18n.js"></script>
@@ -647,18 +649,35 @@ setTimeout(function () { if (WB.i18n) WB.i18n.apply(); }, 350);
   });
 
   /* 实名确认：提交前二次确认，确认后锁定 */
+  (function () {
+    var el = document.getElementById('realName');
+    if (!el || !window.RN) return;
+    el.addEventListener('input', function () {
+      var c = RN.clean(el.value);
+      if (c !== el.value) el.value = c;
+    });
+  })();
+
   document.getElementById('saveRealName').addEventListener('click', function () {
     if (!me) return;
     if (me.realNameAt) return toast('已确认，如需修改请联系管理员', true);
     var rn = document.getElementById('realName').value.trim();
     var gr = document.getElementById('grade').value;
-    if (rn.length < 2) return toast('请填写真实姓名（至少 2 个字）', true);
+    if (window.RN) {
+      var rnErr = RN.problem(rn);
+      if (rnErr) return toast(rnErr, true);
+      rn = rn.replace(/[\s\u3000]/g, '');
+      document.getElementById('realName').value = rn;
+    } else if (rn.length < 2) {
+      return toast('请填写真实姓名（至少 2 个字）', true);
+    }
     if (!/^\d{4}$/.test(gr)) return toast('请选择入学年级', true);
 
     WB.confirm({
       title: '确认实名信息',
       desc: '真实姓名：' + rn + '　年级：' + gr + ' 级。' +
-        '确认后不能自行修改，如需更正请联系管理员。真实姓名只用于排行榜展示，不会出现在评论区。',
+        '本站仅面向本校在读学生开放，实名用于核验本校身份、防止校外人员注册，请勿乱填或借用他人姓名。' +
+        '确认后不能自行修改，如需更正请联系管理员。真实姓名只有你自己能看到。',
       ok: '确认提交',
       cancel: '再想想',
       onOk: function () {

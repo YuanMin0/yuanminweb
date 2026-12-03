@@ -64,7 +64,8 @@
       '<div class="rn-box" role="dialog" aria-modal="true" aria-labelledby="rnT">' +
         '<span class="rn-badge">需要补全实名</span>' +
         '<h2 class="rn-t" id="rnT">补全实名信息</h2>' +
-        '<p class="rn-d">注册需要填写真实姓名和入学年级，你的账号还缺这一项。' +
+        '<p class="rn-d">本站仅面向<b>本校在读学生</b>开放，注册需要填写真实姓名和入学年级，' +
+        '用于核验本校身份、防止校外人员注册。请填本人真实姓名（2–4 个汉字），不要乱填。' +
         '真实姓名<b>只有你自己能看到</b>，是否在排行榜显示由你决定。</p>' +
         '<div class="rn-warn">填写后不能自行修改，如需更正请联系管理员。</div>' +
         '<div class="rn-btns">' +

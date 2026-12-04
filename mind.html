@@ -42,23 +42,28 @@
   #mind{width:100%;height:100%;display:block}
 
   /* markmap 外观：纯文字 + 分层字重 */
-  .markmap-node > line{display:none !important}
+  .markmap-node > line{display:none}
   /* 章节节点：只靠颜色和字重区分，不加背景（foreignObject 里画背景会裁字/错位） */
   g[data-depth="2"] > .markmap-foreign > div{color:#2F4C68;font-weight:700}
-  .markmap-node > circle{fill:#fff;stroke:#9DB8CE;stroke-width:1.5;r:3.5;cursor:pointer}
-  .markmap-node > circle:hover{fill:#DCE9F2;stroke:#5B84A8}
-  .markmap-node.markmap-fold > circle{fill:#3E5F7D;stroke:#3E5F7D}
-  .markmap-link{stroke:var(--mind-line) !important;stroke-width:1.4px}
+  .markmap-node > circle{fill:#fff;stroke:#9DB8CE;stroke-width:1.4;r:3;cursor:pointer}
+  .markmap-node > circle:hover{fill:#DCE9F2;stroke:#5B84A8;r:4}
+  .markmap-node.markmap-fold > circle{fill:#8FA9C0;stroke:#8FA9C0;r:3}
+  .markmap-link{stroke:#BCD0E0 !important;stroke-width:1.5px}
   .markmap-foreign{overflow:visible}
-  .markmap-foreign > div{background:none;color:var(--mind-sub);font-size:13px;line-height:1.5}
+  .markmap-foreign > div{background:none;color:#64798C;font-size:13px;line-height:1.55}
   g[data-depth="1"] > .markmap-foreign > div{color:var(--mind-ink);font-weight:800;font-size:17px}
   g[data-depth="1"] > .markmap-foreign > div{position:relative}
   g[data-depth="1"] > .markmap-foreign > div::before{
     content:'';position:absolute;left:-15px;top:50%;transform:translateY(-50%);
     width:5px;height:18px;border-radius:3px;background:linear-gradient(180deg,#D9A75E,#C0554A)}
   g[data-depth="2"] > .markmap-foreign > div{color:#3E5F7D;font-weight:700;font-size:14.5px}
-  g[data-depth="3"] > .markmap-foreign > div{color:#4E6478}
-  g[data-depth="4"] > .markmap-foreign > div{color:#8697A6}
+  /* 章节左侧彩色竖条：颜色由 JS 按分支顺序分配 */
+  g[data-depth="2"] > .markmap-foreign > div{position:relative}
+  g[data-depth="2"] > .markmap-foreign > div::before{
+    content:'';position:absolute;left:-13px;top:50%;transform:translateY(-50%);
+    width:4px;height:16px;border-radius:2px;background:var(--ch-color,#9DB8CE)}
+  g[data-depth="3"] > .markmap-foreign > div{color:#3F5568}
+  g[data-depth="4"] > .markmap-foreign > div{color:#6B8095}
 
   /* 右下角缩放提示 */
   .mhint{position:fixed;right:16px;bottom:16px;z-index:15;
@@ -137,39 +142,77 @@
       .trim();
   }
 
-  /* 取第一个分句，超长截断（节点太长会把图撑爆） */
-  function clause(t, max) {
-    var v = cleanText(t);
-    var i = v.search(/[；;。]/);
-    if (i > 6 && i < max) v = v.slice(0, i);
-    if (v.length > max) v = v.slice(0, max - 1) + '…';
-    return v;
+  /* 按分句切开，不截断也不丢内容。
+     先按 。； 切，某段仍过长再按 ， 切，最后再兜底按字数硬切。 */
+  function splitClauses(text, soft) {
+    soft = soft || 30;
+    var s = cleanText(text);
+    if (!s) return [];
+    var out = [];
+    function push(t) {
+      t = String(t || '').replace(/^[，,、；;：:。\s]+/, '').replace(/[，,、；;：:\s]+$/, '');
+      if (t.length >= 2) out.push(t);
+    }
+    s.split(/[。；;]/).forEach(function (seg) {
+      seg = seg.trim();
+      if (!seg) return;
+      if (seg.length <= soft) { push(seg); return; }
+      seg.split(/[，,]/).forEach(function (part) {
+        part = part.trim();
+        if (!part) return;
+        if (part.length <= soft * 1.6) { push(part); return; }
+        /* 极长的单句：按软长度硬切，切成可读块 */
+        for (var i = 0; i < part.length; i += soft) {
+          push(part.slice(i, i + soft));
+        }
+      });
+    });
+    return out;
   }
 
-  /* 从一个知识点里抽出要点：小标题 > 列表项 > 段落首句 */
+  /* 从一个知识点里抽出全部要点：小标题 / 列表 / 段落 / 表格行 / 键值对 */
   function pointsOf(k) {
     var out = [], seen = {};
     function push(t) {
       var v = String(t || '').trim();
       if (v.length < 2) return;
-      var key = v.slice(0, 14);
+      var key = v.slice(0, 20);
       if (seen[key]) return;
       seen[key] = 1;
       out.push(v);
     }
+    function pushText(t) {
+      splitClauses(t, 30).forEach(push);
+    }
+
     (k.content || []).forEach(function (blk) {
       if (!blk || !blk.type) return;
+
       if (blk.type === 'h' && blk.text) {
-        push(clause(blk.text, 20));
+        /* 小标题整条保留，作为分组节点 */
+        push(cleanText(blk.text));
+
       } else if ((blk.type === 'list' || blk.type === 'ul') && blk.items) {
-        (blk.items || []).forEach(function (it) { push(clause(it, 26)); });
+        (blk.items || []).forEach(function (it) { pushText(it); });
+
       } else if (blk.type === 'kv' && blk.items) {
-        (blk.items || []).forEach(function (it) { push(clause(it, 26)); });
-      } else if ((blk.type === 'p' || blk.type === 'note') && blk.text) {
-        push(clause(blk.text, 26));
+        (blk.items || []).forEach(function (it) { pushText(it); });
+
+      } else if ((blk.type === 'p' || blk.type === 'note' || blk.type === 'quote') && blk.text) {
+        pushText(blk.text);
+
+      } else if (blk.type === 'table' && blk.rows) {
+        /* 表格：每行拼成「列1：列2：列3」，再按句切开 */
+        (blk.rows || []).forEach(function (row) {
+          if (!row || !row.length) return;
+          var cells = row.map(cleanText).filter(Boolean);
+          if (!cells.length) return;
+          pushText(cells.join('：'));
+        });
       }
     });
-    return out.slice(0, 8);
+
+    return out;
   }
 
   /* ---------- 科目 → 树 ---------- */
@@ -195,6 +238,20 @@
     return { content: cleanText(s.name) || '科目', children: children };
   }
 
+  /* 章节色条：每个一级分支一种柔和色，方便肉眼区分 */
+  var PALETTE = ['#5B84A8', '#8E7BA8', '#8FA96B', '#D9A75E', '#C0554A', '#4FA3A5', '#B08968'];
+  function paintChapters() {
+    var list = svgEl.querySelectorAll('g[data-depth="2"]');
+    for (var i = 0; i < list.length; i++) {
+      var color = PALETTE[i % PALETTE.length];
+      var div = list[i].querySelector('.markmap-foreign > div');
+      if (div) div.style.setProperty('--ch-color', color);
+      /* 圆点跟着分支色走（下划线会像超链接，已弃用，只留左侧竖条） */
+      var dot = list[i].querySelector('circle');
+      if (dot) dot.style.stroke = color;
+    }
+  }
+
   function boot() {
     var s = WB.subjectOf(sid);
     if (!s) return fail('科目不存在', '这个科目可能已被移除。');
@@ -215,6 +272,9 @@
       paddingX: 20,
       fitRatio: 0.92
     }, data);
+
+    /* 给每个章节分配一个柔和色，画成左侧竖条（绝对定位，不影响布局） */
+    paintChapters();
 
     /* 首次适应窗口后淡出提示 */
     setTimeout(function () { hint.classList.add('hide'); }, 4200);
@@ -237,6 +297,7 @@
       }
     })(mm.state.data, 1);
     mm.renderData();
+    setTimeout(paintChapters, 120);
     /* 全展开时整图很高，fit 会把字缩到看不清：给一个最小缩放兜底 */
     setTimeout(function () {
       mm.fit();

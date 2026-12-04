@@ -18,7 +18,8 @@
   function seen() { try { return localStorage.getItem(KEY) === today; } catch (e) { return false; } }
 
   if (seen()) return;
-  if (/settings\.html$/.test(location.pathname)) return;
+  /* 设置页、管理后台不弹（后台要能直接操作，别被遮挡） */
+  if (/(settings|admin)\.html$/.test(location.pathname)) return;
 
   function show() {
     var css = document.createElement('style');

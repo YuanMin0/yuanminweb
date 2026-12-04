@@ -31,7 +31,7 @@ $env:CLOUDFLARE_API_TOKEN = ($line -replace '^CLOUDFLARE_API_TOKEN=', '').Trim()
 Write-Host 'Deploying medilearn-api ...' -ForegroundColor Cyan
 Push-Location $root
 try {
-    npx wrangler deploy
+    npx --yes wrangler deploy
 } finally {
     Pop-Location
 }

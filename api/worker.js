@@ -1159,12 +1159,45 @@ async function apiAdminUser(request, env) {
   const body = await readBody(request);
   if (!body) return failRes(request, env, '请求格式错误');
   const email = normEmail(body.email);
-  const action = ['ban', 'unban', 'purge'].indexOf(body.action) > -1 ? body.action : '';
+  const action = ['ban', 'unban', 'purge', 'realname'].indexOf(body.action) > -1 ? body.action : '';
   if (!action) return failRes(request, env, '参数不完整');
   if (action !== 'purge' && !email) return failRes(request, env, '参数不完整');
-  if (admins.includes(email)) return failRes(request, env, '不能封禁管理员');
+  if (action !== 'realname' && admins.includes(email)) return failRes(request, env, '不能封禁管理员');
 
   await ensureAdminSchema(env);
+
+  /* 管理员代改实名：用户端「确认后不可自行修改」，只能由管理员更正 */
+  if (action === 'realname') {
+    await ensureProfileSchema(env);
+    const rn = String(body.realName || '').trim();
+    const gr = String(body.grade || '').trim();
+    const rnErr = realNameProblem(rn);
+    if (rnErr) return failRes(request, env, rnErr);
+    if (!/^\d{4}$/.test(gr)) return failRes(request, env, '请选择入学年级');
+
+    const u = await env.DB.prepare(
+      'SELECT id, real_name, real_name_at FROM users WHERE email = ?'
+    ).bind(email).first();
+    if (!u) return failRes(request, env, '用户不存在', 404);
+
+    const clean = rn.replace(/[\s\u3000]/g, '');
+    const now = Date.now();
+    try {
+      if (u.real_name_at) {
+        /* 已有确认记录：只改内容，保留原确认时间 */
+        await env.DB.prepare(
+          'UPDATE users SET real_name = ?, grade = ?, updated_at = ? WHERE id = ?'
+        ).bind(clean, gr, now, u.id).run();
+      } else {
+        await env.DB.prepare(
+          'UPDATE users SET real_name = ?, grade = ?, real_name_at = ?, updated_at = ? WHERE id = ?'
+        ).bind(clean, gr, now, now, u.id).run();
+      }
+    } catch (e) {
+      return failRes(request, env, '保存失败，请稍后再试', 500);
+    }
+    return okRes(request, env, { email: email, realName: clean, grade: gr });
+  }
 
   /* 清理：删除 7 天前注册但从未激活的账号 */
   if (action === 'purge') {

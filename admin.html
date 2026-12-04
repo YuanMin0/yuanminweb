@@ -76,6 +76,12 @@
   .ad-btn{padding:6px 14px;border:1px solid var(--border);border-radius:9px;background:#fff;
     color:var(--text-2);font:600 12.5px var(--font-head);cursor:pointer}
   .ad-btn:hover{border-color:var(--brand);color:var(--brand)}
+  /* 详情抽屉是白底，深色主题下必须固定深色文字，否则白底浅字看不清 */
+  #uPanel{color:#1F2937}
+  #uPanel b{color:#111827}
+  #uPanel .hint{color:#6B7280}
+  #uPanel .ad-btn{color:#374151}
+  #uPanel .ad-btn:hover{color:var(--brand)}
   #userTbl tbody tr{transition:background .14s}
   #userTbl tbody tr:hover{background:#F7FAFF}
   #userTbl th{position:sticky;top:0;background:#fff;z-index:1}
@@ -259,14 +265,33 @@
     </div>
     <div id="uBody" style="font-size:14px;line-height:2"></div>
     <div class="ad-tools" style="margin-top:18px">
+      <button class="ad-btn" type="button" id="uRealname">✎ 修改实名</button>
       <button class="ad-btn" type="button" id="uBan">封禁</button>
       <button class="ad-btn" type="button" id="uUnban">解封</button>
     </div>
+
+    <!-- 管理员代改实名：用户端确认后自己不能改，只能走这里 -->
+    <div id="rnBox" style="display:none;margin-top:14px;padding:14px;border:1px solid #E5E7EB;
+      border-radius:12px;background:#FAFAF9">
+      <div style="font-size:13px;font-weight:700;color:#374151;margin-bottom:10px">修改实名信息</div>
+      <input id="rnName" maxlength="4" placeholder="真实姓名（2–4 个汉字）" autocomplete="off"
+        style="width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid #D1D5DB;
+        border-radius:8px;font-size:14px;font-family:inherit">
+      <select id="rnGrade" style="width:100%;box-sizing:border-box;margin-top:8px;padding:9px 11px;
+        border:1px solid #D1D5DB;border-radius:8px;font-size:14px;font-family:inherit"></select>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button class="ad-btn" type="button" id="rnSave">保存</button>
+        <button class="ad-btn" type="button" id="rnCancel">取消</button>
+      </div>
+      <p class="hint" id="rnTip" style="margin:8px 0 0"></p>
+    </div>
+
     <p class="hint" id="uTip" style="margin-top:10px"></p>
   </aside>
 </div>
 
 <script src="js/core.js"></script>
+<script src="js/realname-rules.js"></script>
 <script>
 (function () {
   'use strict';
@@ -549,16 +574,87 @@
     document.getElementById('uBody').innerHTML =
       '<div><b>邮箱</b>　' + WB.esc(u.email) + '</div>' +
       '<div><b>昵称</b>　' + WB.esc(u.nickname || '—') + '</div>' +
+      '<div><b>实名</b>　' + (u.real_name
+        ? WB.esc(u.real_name) + (u.grade ? '　·　' + WB.esc(u.grade) + ' 级' : '')
+        : '<span style="color:#b45309">未填写</span>') + '</div>' +
       '<div><b>账户 ID</b>　' + WB.esc(u.public_id || '—') + '</div>' +
       '<div><b>角色</b>　' + (isAdmin ? '超级管理员' : (u.beta ? '内测人员' : '普通用户')) + '</div>' +
       '<div><b>状态</b>　' + (u.status === 1 ? '<span style="color:#C0392B">已封禁</span>' : (u.email_verified ? '已验证' : '待验证')) + '</div>' +
       '<div><b>注册</b>　' + fmt(u.created_at) + '（第 ' + days + ' 天）</div>' +
       '<div><b>最后活跃</b>　' + (u.last_day || '—') + '</div>' +
       '<div><b>同步数据</b>　' + (sc ? sc + ' 项' : '未同步') + '</div>';
+    /* 重置实名编辑区 */
+    var box = document.getElementById('rnBox');
+    if (box) box.style.display = 'none';
+    var rnName = document.getElementById('rnName');
+    var rnGrade = document.getElementById('rnGrade');
+    if (rnName) rnName.value = u.real_name || '';
+    if (rnGrade) rnGrade.value = u.grade || '';
+    var rnTip = document.getElementById('rnTip');
+    if (rnTip) rnTip.textContent = '';
     document.getElementById('uDrawer').style.display = 'block';
     document.getElementById('uTip').textContent = '';
   }
   function closeUser() { document.getElementById('uDrawer').style.display = 'none'; }
+
+  /* 管理员代改实名 */
+  (function () {
+    var gradeSel = document.getElementById('rnGrade');
+    if (gradeSel) {
+      var nowY = new Date().getFullYear();
+      var opts = ['<option value="">选择年级</option>'];
+      for (var y = nowY; y >= nowY - 8; y--) {
+        opts.push('<option value="' + y + '">' + y + ' 级</option>');
+      }
+      gradeSel.innerHTML = opts.join('');
+    }
+
+    var btn = document.getElementById('uRealname');
+    if (btn) btn.addEventListener('click', function () {
+      var box = document.getElementById('rnBox');
+      if (!box) return;
+      box.style.display = box.style.display === 'none' ? 'block' : 'none';
+      if (box.style.display === 'block') {
+        var el = document.getElementById('rnName');
+        if (el) el.focus();
+      }
+    });
+
+    var cancel = document.getElementById('rnCancel');
+    if (cancel) cancel.addEventListener('click', function () {
+      document.getElementById('rnBox').style.display = 'none';
+    });
+
+    var save = document.getElementById('rnSave');
+    if (save) save.addEventListener('click', function () {
+      if (!CUR) return;
+      var name = (document.getElementById('rnName').value || '').trim();
+      var grade = document.getElementById('rnGrade').value || '';
+      var tip = document.getElementById('rnTip');
+      if (!name) { tip.textContent = '请填写真实姓名'; return; }
+      if (window.RN) { var rnErr = RN.problem(name); if (rnErr) { tip.textContent = rnErr; return; } }
+      if (!/^\d{4}$/.test(grade)) { tip.textContent = '请选择入学年级'; return; }
+      save.disabled = true;
+      tip.textContent = '保存中…';
+      fetch('/api/admin/user', {
+        method: 'POST', credentials: 'include',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email: CUR.email, action: 'realname', realName: name, grade: grade })
+      }).then(function (r) { return r.json(); }).then(function (j) {
+        save.disabled = false;
+        if (!j || !j.ok) { tip.textContent = (j && j.error) || '保存失败'; return; }
+        CUR.real_name = j.realName;
+        CUR.grade = j.grade;
+        document.getElementById('rnBox').style.display = 'none';
+        openUser(CUR);
+        document.getElementById('uTip').textContent = '实名已更新：' + j.realName + ' · ' + j.grade + ' 级';
+        load();
+      }).catch(function () {
+        save.disabled = false;
+        tip.textContent = '网络异常，请重试';
+      });
+    });
+  })();
 
   function userAction(action) {
     if (!CUR) return;

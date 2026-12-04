@@ -43,6 +43,8 @@
 
   /* markmap 外观：纯文字 + 分层字重 */
   .markmap-node > line{display:none !important}
+  /* 章节节点：只靠颜色和字重区分，不加背景（foreignObject 里画背景会裁字/错位） */
+  g[data-depth="2"] > .markmap-foreign > div{color:#2F4C68;font-weight:700}
   .markmap-node > circle{fill:#fff;stroke:#9DB8CE;stroke-width:1.5;r:3.5;cursor:pointer}
   .markmap-node > circle:hover{fill:#DCE9F2;stroke:#5B84A8}
   .markmap-node.markmap-fold > circle{fill:#3E5F7D;stroke:#3E5F7D}
@@ -55,7 +57,8 @@
     content:'';position:absolute;left:-15px;top:50%;transform:translateY(-50%);
     width:5px;height:18px;border-radius:3px;background:linear-gradient(180deg,#D9A75E,#C0554A)}
   g[data-depth="2"] > .markmap-foreign > div{color:#3E5F7D;font-weight:700;font-size:14.5px}
-  g[data-depth="3"] > .markmap-foreign > div{color:var(--mind-sub)}
+  g[data-depth="3"] > .markmap-foreign > div{color:#4E6478}
+  g[data-depth="4"] > .markmap-foreign > div{color:#8697A6}
 
   /* 右下角缩放提示 */
   .mhint{position:fixed;right:16px;bottom:16px;z-index:15;
@@ -122,19 +125,74 @@
 
   if (!sid) { fail('缺少科目参数', '请从科目页或速记页进入。'); return; }
 
+  /* ---------- 正文 → 要点 ---------- */
+
+  /* 去掉 markdown 标记（**加粗**、==高亮==、`代码`） */
+  function cleanText(t) {
+    return String(t == null ? '' : t)
+      .replace(/==/g, '')
+      .replace(/\*\*/g, '')
+      .replace(/[*_`>]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  /* 取第一个分句，超长截断（节点太长会把图撑爆） */
+  function clause(t, max) {
+    var v = cleanText(t);
+    var i = v.search(/[；;。]/);
+    if (i > 6 && i < max) v = v.slice(0, i);
+    if (v.length > max) v = v.slice(0, max - 1) + '…';
+    return v;
+  }
+
+  /* 从一个知识点里抽出要点：小标题 > 列表项 > 段落首句 */
+  function pointsOf(k) {
+    var out = [], seen = {};
+    function push(t) {
+      var v = String(t || '').trim();
+      if (v.length < 2) return;
+      var key = v.slice(0, 14);
+      if (seen[key]) return;
+      seen[key] = 1;
+      out.push(v);
+    }
+    (k.content || []).forEach(function (blk) {
+      if (!blk || !blk.type) return;
+      if (blk.type === 'h' && blk.text) {
+        push(clause(blk.text, 20));
+      } else if ((blk.type === 'list' || blk.type === 'ul') && blk.items) {
+        (blk.items || []).forEach(function (it) { push(clause(it, 26)); });
+      } else if (blk.type === 'kv' && blk.items) {
+        (blk.items || []).forEach(function (it) { push(clause(it, 26)); });
+      } else if ((blk.type === 'p' || blk.type === 'note') && blk.text) {
+        push(clause(blk.text, 26));
+      }
+    });
+    return out.slice(0, 8);
+  }
+
+  /* ---------- 科目 → 树 ---------- */
   function build(s) {
     var children = [];
     (s.chapters || []).forEach(function (ch) {
       /* 跳过「往年真题 / 模拟卷」这类外挂章节，思维导图只放教材结构 */
       if (ch._exam) return;
-      var kids = [];
+      var knodes = [];
       (ch.knowledge || []).forEach(function (k) {
-        if (k && k.title) kids.push({ content: k.title });
+        if (!k || !k.title) return;
+        knodes.push({
+          content: cleanText(k.title),
+          children: pointsOf(k).map(function (t) { return { content: t }; })
+        });
       });
-      if (!kids.length) return;
-      children.push({ content: ch.title || '未命名章节', children: kids });
+      var node = {
+        content: cleanText(ch.title) || '未命名章节',
+        children: knodes
+      };
+      children.push(node);
     });
-    return { content: s.name || '科目', children: children };
+    return { content: cleanText(s.name) || '科目', children: children };
   }
 
   function boot() {
@@ -149,9 +207,9 @@
     mm = window.markmap.Markmap.create(svgEl, {
       autoFit: true,
       duration: 360,
-      /* 手机屏窄，默认只展开到章节层，字号才看得清；桌面全展开 */
+      /* 默认展开到知识点层（全部可见），点「展开要点」看细节 */
       initialExpandLevel: (window.innerWidth < 760 ? 2 : 3),
-      maxWidth: 320,
+      maxWidth: 250,
       spacingVertical: 12,
       spacingHorizontal: 84,
       paddingX: 20,
@@ -167,14 +225,31 @@
   document.getElementById('zOut').addEventListener('click', function () { if (mm) mm.rescale(0.8); });
   document.getElementById('zFit').addEventListener('click', function () { if (mm) mm.fit(); });
 
+  /* 层级切换：直接改 markmap 内部节点的 fold 状态再重排。
+     （initialExpandLevel 只在 create 时可靠，setData 不会重读） */
   function level(n) {
-    if (!mm) return;
-    mm.setOptions({ initialExpandLevel: n });
-    mm.setData(data);
-    setTimeout(function () { mm.fit(); }, 60);
+    if (!mm || !mm.state || !mm.state.data) return;
+    (function walk(node, depth) {
+      if (node.children && node.children.length) {
+        node.payload = node.payload || {};
+        node.payload.fold = depth >= n;
+        node.children.forEach(function (c) { walk(c, depth + 1); });
+      }
+    })(mm.state.data, 1);
+    mm.renderData();
+    /* 全展开时整图很高，fit 会把字缩到看不清：给一个最小缩放兜底 */
+    setTimeout(function () {
+      mm.fit();
+      setTimeout(function () {
+        try {
+          var k = d3.zoomTransform(svgEl).k;
+          if (k && k < 0.55) mm.rescale(0.55 / k);
+        } catch (e) {}
+      }, 420);
+    }, 120);
   }
-  /* markmap 0.18 对 initialExpandLevel:-1 有 bug，用大数字代替「全展开」 */
-  document.getElementById('expand').addEventListener('click', function () { level(9); });
+
+  document.getElementById('expand').addEventListener('click', function () { level(4); });
   document.getElementById('collapse').addEventListener('click', function () { level(2); });
 
   /* 拖拽时换光标 */

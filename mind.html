@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5,user-scalable=yes">
 <title>思维导图 · MediLearn</title>
-<meta name="description" content="MediLearn 科目思维导图：把章节与知识点展开成一张可缩放、可拖拽的知识地图，支持折叠分支、一键适应窗口。">
+<meta name="description" content="MediLearn 科目思维导图：把章节、知识点与要点展开成一张可缩放、可拖拽的卡片地图。">
 <script src="js/auth.js"></script>
 <script>if (window.WB && WB.auth) WB.auth.guard();</script>
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="js/vendor/mind-elixir.css">
 <style>
-  :root{--mind-bg:#FAF6EC;--mind-ink:#2F4C68;--mind-sub:#5F7285;--mind-line:#CBD9E5}
+  :root{--mind-bg:#FAF6EC;--mind-ink:#2F4C68}
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;overflow:hidden;background:var(--mind-bg)}
   body{font-family:var(--font-body,"Microsoft YaHei",system-ui,sans-serif)}
@@ -17,7 +18,7 @@
   /* 顶栏 */
   .mtop{position:fixed;top:0;left:0;right:0;height:56px;z-index:20;
     display:flex;align-items:center;gap:12px;padding:0 16px;
-    background:rgba(250,246,236,.92);backdrop-filter:blur(10px);
+    background:rgba(250,246,236,.94);backdrop-filter:blur(10px);
     border-bottom:1px solid #E6DCC6}
   .mtop .back{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:9px;
     border:1px solid #E2D6BC;background:#fff;color:#3E5F7D;text-decoration:none;
@@ -37,42 +38,39 @@
   .mtools .sep{width:1px;height:20px;background:#E6DCC6;margin:0 3px}
 
   /* 画布 */
-  #stage{position:fixed;top:56px;left:0;right:0;bottom:0;overflow:hidden;cursor:grab;touch-action:none}
-  #stage.dragging{cursor:grabbing}
-  #mind{width:100%;height:100%;display:block}
+  #stage{position:fixed;top:56px;left:0;right:0;bottom:0;overflow:hidden}
+  #map{width:100%;height:100%}
 
-  /* markmap 外观：纯文字 + 分层字重 */
-  .markmap-node > line{display:none}
-  /* 章节节点：只靠颜色和字重区分，不加背景（foreignObject 里画背景会裁字/错位） */
-  g[data-depth="2"] > .markmap-foreign > div{color:#2F4C68;font-weight:700}
-  .markmap-node > circle{fill:#fff;stroke:#9DB8CE;stroke-width:1.4;r:3;cursor:pointer}
-  .markmap-node > circle:hover{fill:#DCE9F2;stroke:#5B84A8;r:4}
-  .markmap-node.markmap-fold > circle{fill:#8FA9C0;stroke:#8FA9C0;r:3}
-  .markmap-link{stroke:#BCD0E0 !important;stroke-width:1.5px}
-  .markmap-foreign{overflow:visible}
-  .markmap-foreign > div{background:none;color:#64798C;font-size:13px;line-height:1.55}
-  g[data-depth="1"] > .markmap-foreign > div{color:var(--mind-ink);font-weight:800;font-size:17px}
-  g[data-depth="1"] > .markmap-foreign > div{position:relative}
-  g[data-depth="1"] > .markmap-foreign > div::before{
-    content:'';position:absolute;left:-15px;top:50%;transform:translateY(-50%);
-    width:5px;height:18px;border-radius:3px;background:linear-gradient(180deg,#D9A75E,#C0554A)}
-  g[data-depth="2"] > .markmap-foreign > div{color:#3E5F7D;font-weight:700;font-size:14.5px}
-  /* 章节左侧彩色竖条：颜色由 JS 按分支顺序分配 */
-  g[data-depth="2"] > .markmap-foreign > div{position:relative}
-  g[data-depth="2"] > .markmap-foreign > div::before{
-    content:'';position:absolute;left:-13px;top:50%;transform:translateY(-50%);
-    width:4px;height:16px;border-radius:2px;background:var(--ch-color,#9DB8CE)}
-  g[data-depth="3"] > .markmap-foreign > div{color:#3F5568}
-  g[data-depth="4"] > .markmap-foreign > div{color:#6B8095}
+  /* 节点卡片：覆盖 mind-elixir 默认样式 */
+  .me-tpc{
+    font-size:13px;line-height:1.55;max-width:250px;
+    white-space:normal;word-break:break-word;
+    background:#fff;border:1px solid #DCE9F2;border-radius:9px;
+    box-shadow:0 1px 4px rgba(62,95,125,.07);
+    padding:7px 12px;
+    transition:box-shadow .18s,transform .18s;
+  }
+  .me-tpc:hover{box-shadow:0 4px 14px -4px rgba(62,95,125,.22)}
+  .me-tpc .text{white-space:normal}
+  .me-parent>.me-tpc{border:1px solid #DCE9F2;background:#fff}
+  /* 根节点 */
+  .me-root>.me-tpc{
+    background:#2F4C68 !important;color:#fff !important;border-color:#2F4C68 !important;
+    font-size:16px !important;font-weight:800 !important;border-radius:12px !important;
+    padding:11px 20px !important;box-shadow:0 8px 22px -10px rgba(47,76,104,.55) !important;
+  }
+  /* 章节节点 */
+  .me-main>.me-tpc{font-weight:700;border-radius:11px}
+  /* 要点节点（第四层起）字小一档 */
+  .me-parent>.me-parent>.me-tpc{font-size:12.5px;color:#5F7285;border-color:#E4EDF4}
 
-  /* 右下角缩放提示 */
+  /* 右下角提示 */
   .mhint{position:fixed;right:16px;bottom:16px;z-index:15;
-    padding:7px 12px;border-radius:9px;background:rgba(255,255,255,.9);
+    padding:7px 12px;border-radius:9px;background:rgba(255,255,255,.92);
     border:1px solid #E6DCC6;color:#8C9AA8;font-size:12px;line-height:1.5;
-    pointer-events:none;opacity:1;transition:opacity .5s}
+    pointer-events:none;transition:opacity .5s}
   .mhint.hide{opacity:0}
 
-  /* 空态 */
   .mempty{position:fixed;inset:56px 0 0;display:flex;flex-direction:column;
     align-items:center;justify-content:center;gap:14px;color:#8C9AA8;text-align:center;padding:24px}
   .mempty b{font-size:17px;color:#3E5F7D}
@@ -92,7 +90,7 @@
 
 <div class="mtop">
   <a class="back" id="back" href="javascript:history.length>1?history.back():location.href='subjects.html'">← 返回</a>
-  <div class="ttl"><b id="subj">思维导图</b><i>· 章节 / 知识点</i></div>
+  <div class="ttl"><b id="subj">思维导图</b><i>· 章节 / 知识点 / 要点</i></div>
   <div class="mtools">
     <button type="button" id="zOut" title="缩小" aria-label="缩小">−</button>
     <button type="button" id="zIn" title="放大" aria-label="放大">＋</button>
@@ -103,230 +101,274 @@
   </div>
 </div>
 
-<div id="stage"><svg id="mind"></svg></div>
-<div class="mhint" id="hint">滚轮缩放 · 拖拽平移 · 点圆点折叠</div>
+<div id="stage"><div id="map"></div></div>
+<div class="mhint" id="hint">滚轮缩放 · 拖拽平移 · 点节点左侧圆点折叠</div>
 
 <script src="js/core.js"></script>
 <script src="js/loader.js"></script>
 <script src="data/_meta.js"></script>
-<script src="js/vendor/d3.min.js"></script>
-<script src="js/vendor/markmap-view.min.js"></script>
-<script>
-(function () {
-  var sid = WB.qs('s');
-  var stage = document.getElementById('stage');
-  var svgEl = document.getElementById('mind');
-  var hint = document.getElementById('hint');
-  var mm = null, data = null;
+<script type="module">
+import MindElixir, { SIDE } from './js/vendor/mind-elixir.min.js';
 
-  function fail(title, desc) {
-    document.getElementById('stage').style.display = 'none';
-    var d = document.createElement('div');
-    d.className = 'mempty';
-    d.innerHTML = '<b>' + title + '</b><div>' + (desc || '') + '</div>' +
-      '<a href="subjects.html">返回科目列表</a>';
-    document.body.appendChild(d);
+var WB = window.WB;
+var sid = WB.qs('s');
+var hint = document.getElementById('hint');
+var mind = null;
+var tree = null;      /* mind-elixir 数据（含 expanded 状态） */
+var rawTree = null;   /* 未转换的原始树，切层级时重建 */
+var depthNow = 3;
+
+/* ---------- 正文 → 要点 ---------- */
+
+function cleanText(t) {
+  return String(t == null ? '' : t)
+    .replace(/==/g, '')
+    .replace(/\*\*/g, '')
+    .replace(/[*_`>]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/* 按分句切开，不截断也不丢内容 */
+function splitClauses(text, soft) {
+  soft = soft || 30;
+  var s = cleanText(text);
+  if (!s) return [];
+  var out = [];
+  function push(t) {
+    t = String(t || '').replace(/^[，,、；;：:。\s]+/, '').replace(/[，,、；;：:\s]+$/, '');
+    if (t.length >= 2) out.push(t);
   }
-
-  if (!sid) { fail('缺少科目参数', '请从科目页或速记页进入。'); return; }
-
-  /* ---------- 正文 → 要点 ---------- */
-
-  /* 去掉 markdown 标记（**加粗**、==高亮==、`代码`） */
-  function cleanText(t) {
-    return String(t == null ? '' : t)
-      .replace(/==/g, '')
-      .replace(/\*\*/g, '')
-      .replace(/[*_`>]/g, '')
-      .replace(/\s+/g, ' ')
-      .trim();
-  }
-
-  /* 按分句切开，不截断也不丢内容。
-     先按 。； 切，某段仍过长再按 ， 切，最后再兜底按字数硬切。 */
-  function splitClauses(text, soft) {
-    soft = soft || 30;
-    var s = cleanText(text);
-    if (!s) return [];
-    var out = [];
-    function push(t) {
-      t = String(t || '').replace(/^[，,、；;：:。\s]+/, '').replace(/[，,、；;：:\s]+$/, '');
-      if (t.length >= 2) out.push(t);
-    }
-    s.split(/[。；;]/).forEach(function (seg) {
-      seg = seg.trim();
-      if (!seg) return;
-      if (seg.length <= soft) { push(seg); return; }
-      seg.split(/[，,]/).forEach(function (part) {
-        part = part.trim();
-        if (!part) return;
-        if (part.length <= soft * 1.6) { push(part); return; }
-        /* 极长的单句：按软长度硬切，切成可读块 */
-        for (var i = 0; i < part.length; i += soft) {
-          push(part.slice(i, i + soft));
-        }
-      });
+  s.split(/[。；;]/).forEach(function (seg) {
+    seg = seg.trim();
+    if (!seg) return;
+    if (seg.length <= soft) { push(seg); return; }
+    seg.split(/[，,]/).forEach(function (part) {
+      part = part.trim();
+      if (!part) return;
+      if (part.length <= soft * 1.6) { push(part); return; }
+      for (var i = 0; i < part.length; i += soft) push(part.slice(i, i + soft));
     });
-    return out;
-  }
-
-  /* 从一个知识点里抽出全部要点：小标题 / 列表 / 段落 / 表格行 / 键值对 */
-  function pointsOf(k) {
-    var out = [], seen = {};
-    function push(t) {
-      var v = String(t || '').trim();
-      if (v.length < 2) return;
-      var key = v.slice(0, 20);
-      if (seen[key]) return;
-      seen[key] = 1;
-      out.push(v);
-    }
-    function pushText(t) {
-      splitClauses(t, 30).forEach(push);
-    }
-
-    (k.content || []).forEach(function (blk) {
-      if (!blk || !blk.type) return;
-
-      if (blk.type === 'h' && blk.text) {
-        /* 小标题整条保留，作为分组节点 */
-        push(cleanText(blk.text));
-
-      } else if ((blk.type === 'list' || blk.type === 'ul') && blk.items) {
-        (blk.items || []).forEach(function (it) { pushText(it); });
-
-      } else if (blk.type === 'kv' && blk.items) {
-        (blk.items || []).forEach(function (it) { pushText(it); });
-
-      } else if ((blk.type === 'p' || blk.type === 'note' || blk.type === 'quote') && blk.text) {
-        pushText(blk.text);
-
-      } else if (blk.type === 'table' && blk.rows) {
-        /* 表格：每行拼成「列1：列2：列3」，再按句切开 */
-        (blk.rows || []).forEach(function (row) {
-          if (!row || !row.length) return;
-          var cells = row.map(cleanText).filter(Boolean);
-          if (!cells.length) return;
-          pushText(cells.join('：'));
-        });
-      }
-    });
-
-    return out;
-  }
-
-  /* ---------- 科目 → 树 ---------- */
-  function build(s) {
-    var children = [];
-    (s.chapters || []).forEach(function (ch) {
-      /* 跳过「往年真题 / 模拟卷」这类外挂章节，思维导图只放教材结构 */
-      if (ch._exam) return;
-      var knodes = [];
-      (ch.knowledge || []).forEach(function (k) {
-        if (!k || !k.title) return;
-        knodes.push({
-          content: cleanText(k.title),
-          children: pointsOf(k).map(function (t) { return { content: t }; })
-        });
-      });
-      var node = {
-        content: cleanText(ch.title) || '未命名章节',
-        children: knodes
-      };
-      children.push(node);
-    });
-    return { content: cleanText(s.name) || '科目', children: children };
-  }
-
-  /* 章节色条：每个一级分支一种柔和色，方便肉眼区分 */
-  var PALETTE = ['#5B84A8', '#8E7BA8', '#8FA96B', '#D9A75E', '#C0554A', '#4FA3A5', '#B08968'];
-  function paintChapters() {
-    var list = svgEl.querySelectorAll('g[data-depth="2"]');
-    for (var i = 0; i < list.length; i++) {
-      var color = PALETTE[i % PALETTE.length];
-      var div = list[i].querySelector('.markmap-foreign > div');
-      if (div) div.style.setProperty('--ch-color', color);
-      /* 圆点跟着分支色走（下划线会像超链接，已弃用，只留左侧竖条） */
-      var dot = list[i].querySelector('circle');
-      if (dot) dot.style.stroke = color;
-    }
-  }
-
-  function boot() {
-    var s = WB.subjectOf(sid);
-    if (!s) return fail('科目不存在', '这个科目可能已被移除。');
-    document.getElementById('subj').textContent = s.name;
-    document.title = s.name + ' · 思维导图 · MediLearn';
-
-    data = build(s);
-    if (!data.children.length) return fail('这个科目还没有知识点', '先到科目页看看资料。');
-
-    mm = window.markmap.Markmap.create(svgEl, {
-      autoFit: true,
-      duration: 360,
-      /* 默认展开到知识点层（全部可见），点「展开要点」看细节 */
-      initialExpandLevel: (window.innerWidth < 760 ? 2 : 3),
-      maxWidth: 250,
-      spacingVertical: 12,
-      spacingHorizontal: 84,
-      paddingX: 20,
-      fitRatio: 0.92
-    }, data);
-
-    /* 给每个章节分配一个柔和色，画成左侧竖条（绝对定位，不影响布局） */
-    paintChapters();
-
-    /* 首次适应窗口后淡出提示 */
-    setTimeout(function () { hint.classList.add('hide'); }, 4200);
-  }
-
-  /* 工具条 */
-  document.getElementById('zIn').addEventListener('click', function () { if (mm) mm.rescale(1.25); });
-  document.getElementById('zOut').addEventListener('click', function () { if (mm) mm.rescale(0.8); });
-  document.getElementById('zFit').addEventListener('click', function () { if (mm) mm.fit(); });
-
-  /* 层级切换：直接改 markmap 内部节点的 fold 状态再重排。
-     （initialExpandLevel 只在 create 时可靠，setData 不会重读） */
-  function level(n) {
-    if (!mm || !mm.state || !mm.state.data) return;
-    (function walk(node, depth) {
-      if (node.children && node.children.length) {
-        node.payload = node.payload || {};
-        node.payload.fold = depth >= n;
-        node.children.forEach(function (c) { walk(c, depth + 1); });
-      }
-    })(mm.state.data, 1);
-    mm.renderData();
-    setTimeout(paintChapters, 120);
-    /* 全展开时整图很高，fit 会把字缩到看不清：给一个最小缩放兜底 */
-    setTimeout(function () {
-      mm.fit();
-      setTimeout(function () {
-        try {
-          var k = d3.zoomTransform(svgEl).k;
-          if (k && k < 0.55) mm.rescale(0.55 / k);
-        } catch (e) {}
-      }, 420);
-    }, 120);
-  }
-
-  document.getElementById('expand').addEventListener('click', function () { level(4); });
-  document.getElementById('collapse').addEventListener('click', function () { level(2); });
-
-  /* 拖拽时换光标 */
-  stage.addEventListener('pointerdown', function () { stage.classList.add('dragging'); });
-  window.addEventListener('pointerup', function () { stage.classList.remove('dragging'); });
-
-  /* 键盘：+/- 缩放，0 适应 */
-  window.addEventListener('keydown', function (e) {
-    if (!mm) return;
-    if (e.key === '+' || e.key === '=') { mm.rescale(1.25); }
-    else if (e.key === '-' || e.key === '_') { mm.rescale(0.8); }
-    else if (e.key === '0') { mm.fit(); }
   });
+  return out;
+}
 
+function pointsOf(k) {
+  var out = [], seen = {};
+  function push(t) {
+    var v = String(t || '').trim();
+    if (v.length < 2) return;
+    var key = v.slice(0, 20);
+    if (seen[key]) return;
+    seen[key] = 1;
+    out.push(v);
+  }
+  function pushText(t) { splitClauses(t, 30).forEach(push); }
+
+  (k.content || []).forEach(function (blk) {
+    if (!blk || !blk.type) return;
+    if (blk.type === 'h' && blk.text) {
+      push(cleanText(blk.text));
+    } else if ((blk.type === 'list' || blk.type === 'ul') && blk.items) {
+      (blk.items || []).forEach(function (it) { pushText(it); });
+    } else if (blk.type === 'kv' && blk.items) {
+      (blk.items || []).forEach(function (it) { pushText(it); });
+    } else if ((blk.type === 'p' || blk.type === 'note' || blk.type === 'quote') && blk.text) {
+      pushText(blk.text);
+    } else if (blk.type === 'table' && blk.rows) {
+      (blk.rows || []).forEach(function (row) {
+        if (!row || !row.length) return;
+        var cells = row.map(cleanText).filter(Boolean);
+        if (!cells.length) return;
+        pushText(cells.join('：'));
+      });
+    }
+  });
+  return out;
+}
+
+/* ---------- 章节配色 ---------- */
+var CH_COLORS = [
+  ['#EAF2F9', '#2F4C68'],
+  ['#F3EFF8', '#5B4A6B'],
+  ['#F0F6EA', '#3F5535'],
+  ['#FBF3E4', '#7A5A22'],
+  ['#FBECEA', '#8A3B33'],
+  ['#E8F4F4', '#2E5B5B'],
+  ['#F5EFE8', '#6B5442']
+];
+
+var seq = 0;
+function conv(node, depth, chIndex) {
+  var o = { id: 'n' + (seq++), topic: node.content };
+  if (depth === 1) {
+    o.style = { background: '#2F4C68', color: '#fff', fontWeight: '700', fontSize: '15px', borderRadius: '12px' };
+  } else if (depth === 2) {
+    var c = CH_COLORS[chIndex % CH_COLORS.length];
+    o.style = { background: c[0], color: c[1], fontWeight: '700' };
+  } else if (depth === 3) {
+    o.style = { background: '#FFFFFF', color: '#2F4C68', fontWeight: '600' };
+  }
+  if (node.children && node.children.length) {
+    o.children = node.children.map(function (c, i) {
+      return conv(c, depth + 1, depth === 1 ? i : chIndex);
+    });
+  }
+  return o;
+}
+
+function build(s) {
+  var chapters = [];
+  (s.chapters || []).forEach(function (ch) {
+    if (ch._exam) return;
+    var knodes = [];
+    (ch.knowledge || []).forEach(function (k) {
+      if (!k || !k.title) return;
+      var pts = pointsOf(k);
+      var kn = { content: cleanText(k.title) };
+      if (pts.length) kn.children = pts.map(function (t) { return { content: t }; });
+      knodes.push(kn);
+    });
+    chapters.push({ content: cleanText(ch.title) || '未命名章节', children: knodes });
+  });
+  return { content: cleanText(s.name) || '科目', children: chapters };
+}
+
+/* 按深度设置展开状态 */
+function setDepth(node, depth, max) {
+  if (!node.children || !node.children.length) return;
+  node.expanded = depth < max;
+  node.children.forEach(function (c) { setDepth(c, depth + 1, max); });
+}
+
+function fail(title, desc) {
+  document.getElementById('stage').style.display = 'none';
+  var d = document.createElement('div');
+  d.className = 'mempty';
+  d.innerHTML = '<b>' + title + '</b><div>' + (desc || '') + '</div>' +
+    '<a href="subjects.html">返回科目列表</a>';
+  document.body.appendChild(d);
+}
+
+if (!sid) { fail('缺少科目参数', '请从科目页或速记页进入。'); }
+else {
   WB.ensureSubject(sid).then(boot).catch(function () { fail('加载失败', '网络异常，请稍后重试。'); });
-})();
+}
+
+function boot() {
+  var s = WB.subjectOf(sid);
+  if (!s) return fail('科目不存在', '这个科目可能已被移除。');
+  document.getElementById('subj').textContent = s.name;
+  document.title = s.name + ' · 思维导图 · MediLearn';
+
+  var raw = build(s);
+  rawTree = raw;
+  if (!raw.children.length) return fail('这个科目还没有知识点', '先到科目页看看资料。');
+
+  tree = conv(raw, 1, 0);
+  setDepth(tree, 1, window.innerWidth < 760 ? 2 : 3);
+
+  MIND_OPT = {
+    el: '#map',
+    direction: SIDE,
+    draggable: true,
+    contextMenu: false,
+    toolBar: false,
+    keypress: false,
+    allowUndo: false,
+    theme: {
+      name: 'medilearn',
+      type: 'light',
+      palette: ['#5B84A8', '#8E7BA8', '#8FA96B', '#D9A75E', '#C0554A', '#4FA3A5', '#B08968'],
+      cssVar: {
+        '--bgcolor': '#FAF6EC',
+        '--main-color': '#2F4C68',
+        '--main-bgcolor': '#FFFFFF',
+        '--main-border': '1px solid #D7E3EE',
+        '--root-bgcolor': '#2F4C68',
+        '--root-color': '#FFFFFF',
+        '--root-border-color': '#2F4C68',
+        '--root-radius': '12px',
+        '--panel-color': '#3F5568',
+        '--panel-bgcolor': '#FFFFFF',
+        '--panel-border-color': '#DCE9F2',
+        '--node-gap-x': '42px',
+        '--node-gap-y': '12px',
+        '--topic-padding': '7px 12px',
+        '--main-radius': '10px',
+        '--map-padding': '60px',
+        '--selected': '#5B84A8',
+        '--accent-color': '#5B84A8'
+      }
+    }
+  };
+  render(tree);
+  setTimeout(function () { try { mind.scaleFit(); } catch (e) {} }, 60);
+
+  setTimeout(function () { hint.classList.add('hide'); }, 5000);
+}
+
+/* ---------- 工具条 ---------- */
+function curScale() {
+  var c = document.querySelector('.map-canvas');
+  if (!c) return 1;
+  var m = /scale\(([\d.]+)\)/.exec(c.style.transform || '');
+  return m ? parseFloat(m[1]) : 1;
+}
+
+document.getElementById('zIn').addEventListener('click', function () {
+  if (mind) mind.scale(Math.min(2.5, curScale() * 1.2));
+});
+document.getElementById('zOut').addEventListener('click', function () {
+  if (mind) mind.scale(Math.max(0.2, curScale() * 0.8));
+});
+document.getElementById('zFit').addEventListener('click', function () {
+  if (mind) mind.scaleFit();
+});
+
+/* 按层级裁剪：超过 n 层的节点不再挂 children，相当于折叠 */
+/* 按层级裁剪：超过 n 层的节点不再挂 children，相当于折叠 */
+function trimTo(node, depth, max) {
+  var o = { id: node.id, topic: node.topic, style: node.style };
+  if (node.children && node.children.length && depth < max) {
+    o.children = node.children.map(function (c) { return trimTo(c, depth + 1, max); });
+  }
+  return o;
+}
+
+var MIND_OPT = null;
+function render(data) {
+  var el = document.getElementById("map");
+  if (mind) { try { mind.destroy(); } catch (e) {} }
+  el.innerHTML = "";
+  mind = new MindElixir(MIND_OPT);
+  mind.init({ nodeData: data });
+  setTimeout(function () {
+    try {
+      mind.scaleFit();
+      /* 全展开时整图很高，scaleFit 会缩到看不清，给个下限 */
+      if (curScale() < 0.5) mind.scale(0.5);
+    } catch (e) {}
+  }, 150);
+}
+
+function level(n) {
+  if (!rawTree) return;
+  depthNow = n;
+  seq = 0;
+  render(trimTo(conv(rawTree, 1, 0), 1, n));
+}
+
+document.getElementById('expand').addEventListener('click', function () { level(4); });
+document.getElementById('collapse').addEventListener('click', function () { level(2); });
+
+/* 键盘 */
+window.addEventListener('keydown', function (e) {
+  if (!mind) return;
+  if (e.key === '+' || e.key === '=') mind.scale(Math.min(2.5, curScale() * 1.2));
+  else if (e.key === '-' || e.key === '_') mind.scale(Math.max(0.2, curScale() * 0.8));
+  else if (e.key === '0') mind.scaleFit();
+});
 </script>
 </body>
 </html>

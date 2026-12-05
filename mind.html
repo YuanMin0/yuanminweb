@@ -382,7 +382,9 @@ mapEl.addEventListener('wheel', function (e) {
   mind.scale(next);
 }, { passive: false, capture: true });
 
-/* ---------- 左键拖拽平移（自己接管，库的拖拽只对节点生效） ---------- */
+/* ---------- 左键拖拽平移 ----------
+   规则：按在卡片 / 展开按钮上完全交给库（折叠、展开、选中）；
+   只有按在纯空白处才接管为平移，并阻止库的框选。 */
 var pan = { on: false, sx: 0, sy: 0, bx: 0, by: 0, id: null };
 
 function readTf() {
@@ -398,34 +400,34 @@ function writeTf(x, y, k) {
 
 stageEl.addEventListener('pointerdown', function (e) {
   if (e.button !== 0 || !mind) return;
-  /* 点在卡片上就交给库处理（折叠/选中），只拖空白处 */
-  if (e.target.closest && e.target.closest('.me-tpc')) return;
+  /* 命中交互元素就放行：节点卡片、展开圆点、右键菜单等 */
+  var hit = e.target.closest && e.target.closest('.me-tpc, .me-epd, .me-root, .me-menu');
+  if (hit) return;
+
   var t = readTf();
   if (!t) return;
   pan.on = true; pan.id = e.pointerId;
   pan.sx = e.clientX; pan.sy = e.clientY;
   pan.bx = t.x; pan.by = t.y;
   mapEl.classList.add('dragging');
-  try { stageEl.setPointerCapture(e.pointerId); } catch (err) {}
   e.preventDefault();
-});
+  e.stopPropagation();   /* 挡住库在空白处的框选 */
+}, true);
 
-stageEl.addEventListener('pointermove', function (e) {
+window.addEventListener('pointermove', function (e) {
   if (!pan.on || e.pointerId !== pan.id) return;
   var t = readTf();
   if (!t) return;
   writeTf(pan.bx + (e.clientX - pan.sx), pan.by + (e.clientY - pan.sy), t.k);
-});
+}, true);
 
 function endPan(e) {
   if (!pan.on) return;
   pan.on = false;
   mapEl.classList.remove('dragging');
-  try { if (e && e.pointerId != null) stageEl.releasePointerCapture(e.pointerId); } catch (err) {}
 }
-stageEl.addEventListener('pointerup', endPan);
-stageEl.addEventListener('pointercancel', endPan);
-stageEl.addEventListener('pointerleave', endPan);
+window.addEventListener('pointerup', endPan, true);
+window.addEventListener('pointercancel', endPan, true);
 
 /* 键盘 */
 window.addEventListener('keydown', function (e) {

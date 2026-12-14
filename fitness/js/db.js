@@ -91,6 +91,15 @@ export const DEFAULT_PROFILE = {
   activityFactor: 1.55,
   targetWeight: 80,
   nutritionEnabled: false,
+  /* 专业数据（选填） */
+  vo2max: null,
+  restingHr: null,
+  maxHr: null,
+  waist: null,
+  trainingYears: null,
+  /* 记录偏好 */
+  recordFreq: 'weekly',
+  onboardingDone: false,
   updatedAt: 0
 };
 

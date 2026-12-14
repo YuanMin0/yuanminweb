@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>开始 · MediFit</title>
+<link rel="stylesheet" href="css/fitness2.css?v=11">
+<script src="../js/auth.js"></script>
+<script src="js/auth-guard.js"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="index.html"><span class="dot"></span>MediFit</a>
+  <nav></nav>
+  <a class="back" href="../subjects.html">← 学习站</a>
+</header>
+
+<main class="shell" style="max-width:680px">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px">
+    <h1>先认识一下你</h1>
+    <span class="badge red" id="stepBadge">1 / 4</span>
+  </div>
+  <p style="color:var(--muted);font-weight:600;font-size:13.5px;margin-bottom:16px" id="stepHint">
+    这些数据决定训练怎么排、吃多少。只存本机，也可以随时在「档案」里改。
+  </p>
+
+  <div class="onboard-progress"><i id="progFill"></i></div>
+
+  <!-- Step 1 基本信息 -->
+  <section class="card" data-step="1">
+    <h2 style="margin-bottom:14px">基本信息</h2>
+    <div class="grid g2">
+      <div class="field">
+        <label>性别</label>
+        <div class="seg" data-name="sex">
+          <button type="button" data-v="male" class="on">男</button>
+          <button type="button" data-v="female">女</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>年龄</label>
+        <input class="input" type="number" name="age" min="14" max="80" value="21">
+      </div>
+      <div class="field">
+        <label>身高（cm）</label>
+        <input class="input" type="number" name="height" min="120" max="230" step="0.5" value="182">
+      </div>
+      <div class="field">
+        <label>体重（kg）</label>
+        <input class="input" type="number" name="weight" min="35" max="200" step="0.1" value="76">
+      </div>
+    </div>
+  </section>
+
+  <!-- Step 2 训练背景 -->
+  <section class="card" data-step="2" hidden>
+    <h2 style="margin-bottom:14px">训练背景</h2>
+    <div class="grid g2">
+      <div class="field">
+        <label>训练经验</label>
+        <div class="seg" data-name="experience">
+          <button type="button" data-v="novice">新手</button>
+          <button type="button" data-v="intermediate" class="on">进阶</button>
+          <button type="button" data-v="advanced">高级</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>主要目标</label>
+        <select class="input" name="goal">
+          <option value="strength">力量提升</option>
+          <option value="muscle">增肌</option>
+          <option value="fatloss">减脂</option>
+          <option value="maintain">维持</option>
+          <option value="endurance">耐力</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>每周可练天数</label>
+        <select class="input" name="daysPerWeek">
+          <option value="2">2 天</option>
+          <option value="3">3 天</option>
+          <option value="4">4 天</option>
+          <option value="5" selected>5 天</option>
+          <option value="6">6 天</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>单次时长（分钟）</label>
+        <select class="input" name="sessionMinutes">
+          <option value="30">30</option>
+          <option value="45">45</option>
+          <option value="60" selected>60</option>
+          <option value="75">75</option>
+          <option value="90">90</option>
+          <option value="120">120</option>
+        </select>
+      </div>
+      <div class="field" style="grid-column:1/-1">
+        <label>可用器械</label>
+        <div class="seg" data-name="equipment">
+          <button type="button" data-v="gym" class="on">健身房全套</button>
+          <button type="button" data-v="dumbbell">仅哑铃</button>
+          <button type="button" data-v="bodyweight">仅自重</button>
+        </div>
+      </div>
+      <div class="field" style="grid-column:1/-1">
+        <label>日常活动水平</label>
+        <select class="input" name="activityFactor">
+          <option value="1.2">久坐（几乎不运动）</option>
+          <option value="1.375">轻度（每周 1–2 次）</option>
+          <option value="1.55" selected>中等（每周 3–5 次）</option>
+          <option value="1.725">高强度（每周 6–7 次）</option>
+          <option value="1.9">极高（体力工作 + 训练）</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <!-- Step 3 专业数据 -->
+  <section class="card" data-step="3" hidden>
+    <h2 style="margin-bottom:6px">专业数据 <span class="badge">选填</span></h2>
+    <p style="color:var(--muted);font-size:13px;font-weight:600;margin-bottom:14px">
+      有就填，没有留空。填了会让计划更准（比如 VO2max 影响有氧强度）。
+    </p>
+    <div class="grid g2">
+      <div class="field">
+        <label>体脂率（%）</label>
+        <input class="input" type="number" name="bodyFat" min="3" max="50" step="0.1" placeholder="如 15.0">
+      </div>
+      <div class="field">
+        <label>最大摄氧量 VO2max（ml/kg/min）</label>
+        <input class="input" type="number" name="vo2max" min="15" max="90" step="0.1" placeholder="如 50.0">
+      </div>
+      <div class="field">
+        <label>静息心率（次/分）</label>
+        <input class="input" type="number" name="restingHr" min="30" max="120" step="1" placeholder="如 60">
+      </div>
+      <div class="field">
+        <label>最大心率（次/分）</label>
+        <input class="input" type="number" name="maxHr" min="100" max="230" step="1" placeholder="如 190">
+      </div>
+      <div class="field">
+        <label>腰围（cm）</label>
+        <input class="input" type="number" name="waist" min="40" max="160" step="0.5" placeholder="如 80">
+      </div>
+      <div class="field">
+        <label>训练年限（年）</label>
+        <input class="input" type="number" name="trainingYears" min="0" max="50" step="0.5" placeholder="如 2">
+      </div>
+      <div class="field">
+        <label>目标体重（kg）</label>
+        <input class="input" type="number" name="targetWeight" min="35" max="200" step="0.1" placeholder="如 80">
+      </div>
+    </div>
+  </section>
+
+  <!-- Step 4 记录偏好 -->
+  <section class="card" data-step="4" hidden>
+    <h2 style="margin-bottom:14px">记录习惯</h2>
+    <div class="field">
+      <label>体重 / 体脂多久记一次？</label>
+      <div class="seg" data-name="recordFreq">
+        <button type="button" data-v="daily">每天</button>
+        <button type="button" data-v="every2">隔天</button>
+        <button type="button" data-v="weekly" class="on">每周</button>
+      </div>
+    </div>
+    <p style="color:var(--muted);font-size:13px;font-weight:600;margin-top:10px">
+      选了之后，「进度」页会按这个频率提醒你记录，并生成体重 / 体脂曲线。随时可以改。
+    </p>
+    <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:700;margin-top:16px">
+      <input type="checkbox" name="nutritionEnabled" style="width:20px;height:20px;accent-color:#CDFF00">
+      同时启用饮食模块（按份数记录，不称重）
+    </label>
+  </section>
+
+  <div style="display:flex;gap:12px;margin-top:20px;flex-wrap:wrap">
+    <button class="btn" id="prevBtn" type="button" hidden>← 上一步</button>
+    <span style="flex:1"></span>
+    <button class="btn primary" id="nextBtn" type="button">下一步 →</button>
+    <button class="btn primary" id="doneBtn" type="button" hidden>完成，生成我的计划 →</button>
+  </div>
+
+  <p class="note" style="margin-top:18px">
+    <span>🔒</span>
+    <span>数据存本机并同步到你的学习站账号，换设备登录后自动恢复。</span>
+  </p>
+</main>
+
+<footer class="foot">
+  <div class="warn">
+    ⚠️ 本计划由算法生成，不构成医疗建议。有伤病史、心血管或代谢疾病请先咨询医生。
+  </div>
+</footer>
+
+<script type="module">
+import './js/cloud.js';
+import { getProfile, saveProfile } from './js/db.js';
+import { $, $$, toast } from './js/ui.js';
+
+const p = await getProfile();
+let step = 1;
+const TOTAL = 4;
+
+/* 回填已有档案 */
+$$('input[name], select[name]').forEach((el) => {
+  const v = p[el.name];
+  if (v != null && el.type !== 'checkbox') el.value = v;
+  if (el.type === 'checkbox') el.checked = !!v;
+});
+$$('.seg').forEach((seg) => {
+  const name = seg.dataset.name;
+  const cur = p[name];
+  if (cur != null) {
+    $$('button', seg).forEach((b) => b.classList.toggle('on', b.dataset.v === String(cur)));
+  }
+  seg.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-v]');
+    if (!btn) return;
+    $$('button', seg).forEach((b) => b.classList.remove('on'));
+    btn.classList.add('on');
+  });
+});
+
+function paint() {
+  $$('[data-step]').forEach((s) => { s.hidden = +s.dataset.step !== step; });
+  $('#stepBadge').textContent = step + ' / ' + TOTAL;
+  $('#progFill').style.width = (step / TOTAL * 100) + '%';
+  $('#prevBtn').hidden = step === 1;
+  $('#nextBtn').hidden = step === TOTAL;
+  $('#doneBtn').hidden = step !== TOTAL;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function collect() {
+  const getSeg = (name) => {
+    const on = document.querySelector(`.seg[data-name="${name}"] button.on`);
+    return on ? on.dataset.v : null;
+  };
+  const num = (name) => {
+    const el = document.querySelector(`[name="${name}"]`);
+    if (!el || el.value === '') return null;
+    return +el.value;
+  };
+  const patch = {
+    sex: getSeg('sex'),
+    experience: getSeg('experience'),
+    equipment: getSeg('equipment'),
+    recordFreq: getSeg('recordFreq'),
+    age: num('age'), height: num('height'), weight: num('weight'),
+    bodyFat: num('bodyFat'), vo2max: num('vo2max'),
+    restingHr: num('restingHr'), maxHr: num('maxHr'),
+    waist: num('waist'), trainingYears: num('trainingYears'),
+    targetWeight: num('targetWeight'),
+    goal: document.querySelector('[name="goal"]').value,
+    daysPerWeek: +document.querySelector('[name="daysPerWeek"]').value,
+    sessionMinutes: +document.querySelector('[name="sessionMinutes"]').value,
+    activityFactor: +document.querySelector('[name="activityFactor"]').value,
+    nutritionEnabled: document.querySelector('[name="nutritionEnabled"]').checked
+  };
+  return patch;
+}
+
+function validate() {
+  const d = collect();
+  if (step === 1) {
+    if (!(d.age >= 14 && d.age <= 80)) return '年龄请填 14–80';
+    if (!(d.height >= 120 && d.height <= 230)) return '身高请填 120–230 cm';
+    if (!(d.weight >= 35 && d.weight <= 200)) return '体重请填 35–200 kg';
+  }
+  return '';
+}
+
+$('#nextBtn').addEventListener('click', () => {
+  const err = validate();
+  if (err) return toast(err);
+  if (step < TOTAL) { step++; paint(); }
+});
+
+$('#prevBtn').addEventListener('click', () => {
+  if (step > 1) { step--; paint(); }
+});
+
+$('#doneBtn').addEventListener('click', async () => {
+  const d = collect();
+  if (!(d.age >= 14 && d.age <= 80)) return toast('年龄请填 14–80');
+  if (!(d.height >= 120 && d.height <= 230)) return toast('身高请填 120–230 cm');
+  if (!(d.weight >= 35 && d.weight <= 200)) return toast('体重请填 35–200 kg');
+  await saveProfile(Object.assign({}, d, { onboardingDone: true }));
+  toast('已生成你的专属计划');
+  setTimeout(() => location.href = 'index.html', 600);
+});
+
+paint();
+</script>
+</body>
+</html>

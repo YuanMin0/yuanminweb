@@ -775,3 +775,18 @@ select.input{
   .fit-user em{display:none}
   .fit-user{padding:2px;border:0;background:none}
 }
+
+/* 首次引导进度条 */
+.onboard-progress{
+  height:6px;border-radius:99px;background:rgba(255,255,255,.07);
+  overflow:hidden;margin-bottom:16px;
+}
+.onboard-progress > i{
+  display:block;height:100%;width:25%;border-radius:99px;
+  background:linear-gradient(90deg,var(--fire),var(--fire-2));
+  box-shadow:0 0 10px rgba(205,255,0,.5);
+  transition:width .35s var(--ease);
+}
+
+/* hidden 属性必须优先于 .btn 的 display，否则按钮藏不住 */
+[hidden]{display:none !important}

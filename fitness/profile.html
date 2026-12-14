@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>档案 · MediFit</title>
-<link rel="stylesheet" href="css/fitness2.css?v=10">
+<link rel="stylesheet" href="css/fitness2.css?v=11">
 <script src="../js/auth.js"></script>
 <script src="js/auth-guard.js"></script>
 </head>
@@ -151,6 +151,44 @@
       </div>
     </section>
 
+    <!-- 专业数据（选填） -->
+    <section class="card" style="margin-top:16px">
+      <h2 style="margin-bottom:6px">专业数据 <span class="badge">选填</span></h2>
+      <p style="color:var(--muted);font-size:13px;font-weight:600;margin-bottom:14px">
+        有就填，没有留空。VO2max、静息心率会影响有氧强度建议。
+      </p>
+      <div class="grid g2">
+        <div class="field">
+          <label>最大摄氧量 VO2max（ml/kg/min）</label>
+          <input class="input" type="number" name="vo2max" min="15" max="90" step="0.1" placeholder="如 50.0">
+        </div>
+        <div class="field">
+          <label>静息心率（次/分）</label>
+          <input class="input" type="number" name="restingHr" min="30" max="120" step="1" placeholder="如 60">
+        </div>
+        <div class="field">
+          <label>最大心率（次/分）</label>
+          <input class="input" type="number" name="maxHr" min="100" max="230" step="1" placeholder="如 190">
+        </div>
+        <div class="field">
+          <label>腰围（cm）</label>
+          <input class="input" type="number" name="waist" min="40" max="160" step="0.5" placeholder="如 80">
+        </div>
+        <div class="field">
+          <label>训练年限（年）</label>
+          <input class="input" type="number" name="trainingYears" min="0" max="50" step="0.5" placeholder="如 2">
+        </div>
+        <div class="field">
+          <label>体重 / 体脂记录频率</label>
+          <div class="seg" data-name="recordFreq">
+            <button type="button" data-v="daily">每天</button>
+            <button type="button" data-v="every2">隔天</button>
+            <button type="button" data-v="weekly">每周</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- 其他 -->
     <section class="card" style="margin-top:16px">
       <h2 style="margin-bottom:14px">其他</h2>
@@ -201,6 +239,7 @@ function fill(p) {
   form.daysPerWeek.value = p.daysPerWeek;
   form.sessionMinutes.value = p.sessionMinutes;
   form.activityFactor.value = p.activityFactor;
+  ['vo2max','restingHr','maxHr','waist','trainingYears'].forEach((k) => { if (form[k]) form[k].value = p[k] == null ? '' : p[k]; });
   form.nutritionEnabled.checked = !!p.nutritionEnabled;
 
   $$('.seg').forEach((seg) => {
@@ -252,6 +291,12 @@ form.addEventListener('submit', async (e) => {
     daysPerWeek: +form.daysPerWeek.value,
     sessionMinutes: +form.sessionMinutes.value,
     activityFactor: +form.activityFactor.value,
+    vo2max: form.vo2max.value === '' ? null : +form.vo2max.value,
+    restingHr: form.restingHr.value === '' ? null : +form.restingHr.value,
+    maxHr: form.maxHr.value === '' ? null : +form.maxHr.value,
+    waist: form.waist.value === '' ? null : +form.waist.value,
+    trainingYears: form.trainingYears.value === '' ? null : +form.trainingYears.value,
+    recordFreq: getSeg('recordFreq') || profile.recordFreq || 'weekly',
     nutritionEnabled: form.nutritionEnabled.checked,
     injuries
   };

@@ -3,7 +3,7 @@
    - 页面加载时先拉云端；本地每次写入后防抖推送
    - 静默失败：接口异常不影响本地使用
 */
-import { dbAll, dbPut, dbClear } from './db.js';
+import { dbAll, dbPut, dbClear, getProfile } from './db.js';
 
 const KEY = 'fitness';
 const STORES = ['profile', 'plans', 'sessions', 'bodyMetrics', 'nutritionLogs', 'runLogs'];
@@ -88,3 +88,10 @@ window.addEventListener('pagehide', () => { pushAll(); });
 
 /* 模块被 import 时自动启动 */
 initCloud();
+
+/* 首次进入：没填过基本信息 → 去引导页 */
+getProfile().then((p) => {
+  var here = (location.pathname.split('/').pop() || 'index.html');
+  if (here === 'onboarding.html') return;
+  if (!p || !p.onboardingDone) location.replace('onboarding.html');
+}).catch(function () {});

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>设置 · MediFit</title>
-<link rel="stylesheet" href="css/fitness.css?v=3">
+<link rel="stylesheet" href="css/fitness.css?v=7">
 <script src="../js/auth.js"></script>
 <script src="js/auth-guard.js"></script>
 </head>
@@ -57,12 +57,12 @@
   </section>
 
   <!-- 危险区 -->
-  <section class="card" style="border-color:#E03131">
-    <h2 style="color:#E03131">清空数据</h2>
+  <section class="card" style="border-color:#E5322D">
+    <h2 style="color:#E5322D">清空数据</h2>
     <p style="color:var(--muted);font-size:13px;font-weight:600;margin:6px 0 12px">
       删除本机所有记录，回到初始状态。不可恢复。
     </p>
-    <button class="btn" id="clearBtn" type="button" style="border-color:#E03131;color:#E03131">清空全部数据</button>
+    <button class="btn" id="clearBtn" type="button" style="border-color:#E5322D;color:#E5322D">清空全部数据</button>
   </section>
 
   <p class="note" style="margin-top:18px">
@@ -154,7 +154,7 @@ $('#csvFile').addEventListener('change', async (e) => {
       <span>可导入 <b>${ok.length}</b> 条${errors.length ? '，' + errors.length + ' 行有问题已跳过' : ''}</span>
     </div>
     ${ok.length ? `<button class="btn green sm" id="csvGo" type="button">确认导入 ${ok.length} 条</button>` : ''}`;
-  if (errors.length) el.innerHTML += `<p style="font-size:12px;color:#E03131;font-weight:700;margin-top:6px">${errors.slice(0, 5).join('；')}</p>`;
+  if (errors.length) el.innerHTML += `<p style="font-size:12px;color:#E5322D;font-weight:700;margin-top:6px">${errors.slice(0, 5).join('；')}</p>`;
   const go = $('#csvGo');
   if (go) go.addEventListener('click', async () => {
     for (const row of ok) {
@@ -162,7 +162,7 @@ $('#csvFile').addEventListener('change', async (e) => {
       await dbPut('runLogs', row);
     }
     toast('已导入 ' + ok.length + ' 条跑步记录');
-    el.innerHTML = '<p style="font-weight:800;color:#2F9E44">✓ 导入完成</p>';
+    el.innerHTML = '<p style="font-weight:800;color:#C8FF2E">✓ 导入完成</p>';
   });
   e.target.value = '';
 });

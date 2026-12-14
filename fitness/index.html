@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>今日 · MediFit</title>
 <meta name="description" content="个人健身计划系统：训练计划、饮食份数、进度曲线，全部本地存储。">
-<link rel="stylesheet" href="css/fitness.css?v=13">
+<link rel="stylesheet" href="css/fitness.css?v=15">
 <script src="../js/auth.js"></script>
 <script src="js/auth-guard.js"></script>
 </head>
@@ -155,7 +155,7 @@ $('#stats').innerHTML = `
 function ringSVG(done, total) {
   const R = 26, C = 2 * Math.PI * R;
   /* 0% 时也留 2% 的起点弧，避免看起来像个空圈 */
-  const pct = total ? Math.max(0.02, Math.min(1, done / total)) : 0.02;
+  const pct = total ? Math.max(0.06, Math.min(1, done / total)) : 0.06;
   return `
     <svg class="ring" width="70" height="70" viewBox="0 0 70 70" aria-hidden="true">
       <circle class="track" cx="35" cy="35" r="${R}" fill="none" stroke-width="6"/>

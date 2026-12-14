@@ -5,11 +5,11 @@
 
 :root{
   /* 底色 */
-  --bg:#0A0A0E;
+  --bg:#08080B;
   --bg-2:#101017;
-  --surface:#16161E;
-  --surface-2:#1D1D27;
-  --line:#2E2E3C;
+  --surface:#141419;
+  --surface-2:#1A1A21;
+  --line:#32323F;
   --line-2:#3A3A4A;
 
   /* 文字 */
@@ -18,8 +18,8 @@
   --muted:#7A7E8C;
 
   /* 主色 */
-  --fire:#FF4D00;
-  --fire-2:#FF7A1A;
+  --fire:#CDFF00;
+  --fire-2:#A9DB00;
   --volt:#C8FF2E;
   --ice:#4DA3FF;
   --blood:#E5322D;
@@ -43,7 +43,7 @@ body{
   line-height:1.6;
   -webkit-font-smoothing:antialiased;
   background-image:
-    radial-gradient(900px 420px at 50% -160px, rgba(255,77,0,.14), transparent 70%),
+    radial-gradient(900px 420px at 50% -160px, rgba(205,255,0,.14), transparent 70%),
     radial-gradient(600px 300px at 100% 0%, rgba(77,163,255,.06), transparent 70%);
   background-attachment:fixed;
 }
@@ -146,14 +146,14 @@ p{margin:0}
   transition:transform var(--fast) var(--ease),border-color var(--fast) var(--ease),
              box-shadow var(--mid) var(--ease),background var(--fast) var(--ease);
 }
-.btn:hover{border-color:var(--fire);box-shadow:0 0 0 3px rgba(255,77,0,.12)}
+.btn:hover{border-color:var(--fire);box-shadow:0 0 0 3px rgba(205,255,0,.12)}
 .btn:active{transform:scale(.97)}
 .btn.primary{
   background:linear-gradient(135deg,var(--fire),var(--fire-2));
-  border-color:transparent;color:#fff;
-  box-shadow:0 6px 20px -6px rgba(255,77,0,.6);
+  border-color:transparent;color:#0A0A0E;
+  box-shadow:0 6px 22px -8px rgba(205,255,0,.55);
 }
-.btn.primary:hover{box-shadow:0 8px 28px -6px rgba(255,77,0,.8);border-color:transparent}
+.btn.primary:hover{box-shadow:0 8px 28px -6px rgba(205,255,0,.8);border-color:transparent}
 .btn.blue{background:linear-gradient(135deg,#2D6FDB,var(--ice));border-color:transparent;color:#fff}
 .btn.green{background:linear-gradient(135deg,#6DA800,var(--volt));border-color:transparent;color:#0A0A0E}
 .btn.yellow{background:linear-gradient(135deg,#C98B00,var(--gold));border-color:transparent;color:#0A0A0E}
@@ -169,7 +169,7 @@ p{margin:0}
   color:var(--text-2);
   font-size:11.5px;font-weight:800;line-height:1.6;letter-spacing:.02em;
 }
-.badge.red{background:rgba(255,77,0,.14);border-color:rgba(255,77,0,.4);color:var(--fire-2)}
+.badge.red{background:rgba(205,255,0,.14);border-color:rgba(205,255,0,.4);color:var(--fire-2)}
 .badge.blue{background:rgba(77,163,255,.12);border-color:rgba(77,163,255,.35);color:var(--ice)}
 .badge.yellow{background:rgba(255,197,61,.12);border-color:rgba(255,197,61,.35);color:var(--gold)}
 .badge.green{background:rgba(200,255,46,.1);border-color:rgba(200,255,46,.32);color:var(--volt)}
@@ -211,7 +211,7 @@ p{margin:0}
 .bar > i{
   display:block;height:100%;border-radius:99px;
   background:linear-gradient(90deg,var(--fire),var(--fire-2));
-  box-shadow:0 0 12px rgba(255,77,0,.55);
+  box-shadow:0 0 12px rgba(205,255,0,.55);
   transition:width .6s var(--ease);
 }
 .bar.blue > i{background:linear-gradient(90deg,#2D6FDB,var(--ice));box-shadow:0 0 12px rgba(77,163,255,.5)}
@@ -232,7 +232,7 @@ p{margin:0}
 .input:focus{
   border-color:var(--fire);
   background:#14141B;
-  box-shadow:0 0 0 3px rgba(255,77,0,.16);
+  box-shadow:0 0 0 3px rgba(205,255,0,.16);
 }
 select.input{
   appearance:none;
@@ -266,8 +266,8 @@ select.input{
 }
 .chip:hover{background:rgba(255,255,255,.07);color:var(--text)}
 .chip.on{
-  background:rgba(255,77,0,.16);border-color:var(--fire);color:var(--fire-2);
-  box-shadow:0 0 0 3px rgba(255,77,0,.1);
+  background:rgba(205,255,0,.16);border-color:var(--fire);color:var(--fire-2);
+  box-shadow:0 0 0 3px rgba(205,255,0,.1);
 }
 
 /* ---------- 提示 ---------- */
@@ -307,9 +307,9 @@ select.input{
 .day.done{background:rgba(200,255,46,.07);border-color:rgba(200,255,46,.28)}
 .day.done .t{color:var(--volt)}
 .day.today{
-  background:linear-gradient(160deg,rgba(255,77,0,.2),rgba(255,77,0,.06));
+  background:linear-gradient(160deg,rgba(205,255,0,.2),rgba(205,255,0,.06));
   border-color:var(--fire);
-  box-shadow:0 0 22px -6px rgba(255,77,0,.5);
+  box-shadow:0 0 22px -6px rgba(205,255,0,.5);
 }
 .day.today .t{color:#fff}
 .day.rest{opacity:.42}
@@ -328,7 +328,7 @@ select.input{
 .ex:hover{background:rgba(255,255,255,.02)}
 .ex .idx{
   width:28px;height:28px;flex:none;border-radius:8px;
-  background:rgba(255,77,0,.14);border:1px solid rgba(255,77,0,.35);
+  background:rgba(205,255,0,.14);border:1px solid rgba(205,255,0,.35);
   color:var(--fire-2);
   display:grid;place-items:center;font-size:12.5px;font-weight:900;
   font-variant-numeric:tabular-nums;
@@ -352,7 +352,7 @@ select.input{
 .sec-title .line{flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
 .tape{
   display:inline-block;padding:2px 9px;border-radius:4px;
-  background:rgba(255,77,0,.14);border:1px solid rgba(255,77,0,.35);
+  background:rgba(205,255,0,.14);border:1px solid rgba(205,255,0,.35);
   color:var(--fire-2);font-size:11px;font-weight:800;letter-spacing:.06em;
 }
 .stripe{height:1px;background:linear-gradient(90deg,transparent,var(--line-2),transparent)}
@@ -398,7 +398,7 @@ select.input{
 /* 今日训练卡：左侧橙光，比整块染色干净 */
 #todayCard .card{
   background:
-    linear-gradient(110deg, rgba(255,77,0,.11), rgba(255,77,0,0) 46%),
+    linear-gradient(110deg, rgba(205,255,0,.08), rgba(205,255,0,0) 42%),
     linear-gradient(180deg, var(--surface-2), var(--surface));
 }
 
@@ -445,7 +445,7 @@ select.input{
 .ring .fill{
   stroke:var(--fire);
   transition:stroke-dashoffset 1s var(--ease);
-  filter:drop-shadow(0 0 6px rgba(255,77,0,.55));
+  filter:drop-shadow(0 0 6px rgba(205,255,0,.55));
 }
 .ring-num{font-size:17px;font-weight:900;fill:var(--text);font-variant-numeric:tabular-nums}
 
@@ -538,7 +538,7 @@ select.input{
 .rest-track i{
   display:block;height:100%;width:0;border-radius:99px;
   background:linear-gradient(90deg,var(--fire),var(--fire-2));
-  box-shadow:0 0 10px rgba(255,77,0,.6);
+  box-shadow:0 0 10px rgba(205,255,0,.6);
   transition:width .3s linear;
 }
 @media(max-width:760px){

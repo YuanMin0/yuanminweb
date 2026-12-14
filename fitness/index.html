@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>今日 · MediFit</title>
 <meta name="description" content="个人健身计划系统：训练计划、饮食份数、进度曲线，全部本地存储。">
-<link rel="stylesheet" href="css/fitness2.css?v=1">
+<link rel="stylesheet" href="css/fitness2.css?v=2">
 <script src="../js/auth.js"></script>
 <script src="js/auth-guard.js"></script>
 </head>
@@ -46,15 +46,22 @@
     </p>
   </section>
 
-  <!-- 饮食（开关关闭时不显示） -->
-  <section id="nutritionBlock" style="display:none">
-    <div class="sec-title">
-      <h2>今日饮食</h2>
-      <span class="line"></span>
-      <a class="btn sm" href="nutrition.html">记录</a>
-    </div>
-    <div class="card" id="nutritionCard"></div>
-  </section>
+  <!-- 今天练什么 -->
+  <div class="sec-title">
+    <h2>今天练什么</h2>
+    <span class="line"></span>
+    <button class="btn sm" id="editTrain" type="button">✎ 编辑</button>
+  </div>
+  <section class="card" id="trainList"></section>
+
+  <!-- 今天吃什么 -->
+  <div class="sec-title">
+    <h2>今天吃什么</h2>
+    <span class="line"></span>
+    <span class="badge yellow" id="foodTarget"></span>
+    <button class="btn sm" id="editFood" type="button">✎ 编辑</button>
+  </div>
+  <section class="card" id="foodList"></section>
 
 </main>
 
@@ -66,23 +73,60 @@
 </footer>
 
 <script type="module">
-import { getProfile, dbAll } from './js/db.js';
+import { getProfile, dbAll, dbGet, dbPut } from './js/db.js';
 import { summary } from './js/calc.js';
 import { generateWeek, estimateMinutes } from './js/planner.js';
-import { $, todayStr, mondayOf, weekdayCN, toast } from './js/ui.js';
+import { $, $$, todayStr, mondayOf, weekdayCN, toast } from './js/ui.js';
 
-const [profile, exercises] = await Promise.all([
+const date = todayStr();
+
+const [profile, exercises, foods] = await Promise.all([
   getProfile(),
-  fetch('./data/exercises.json').then((r) => r.json())
+  fetch('./data/exercises.json').then((r) => r.json()),
+  fetch('./data/foods.json').then((r) => r.json())
 ]);
 
 const s = summary(profile);
 const week = generateWeek(profile, exercises, mondayOf());
-const today = week.days.find((d) => d.date === todayStr());
+let today = week.days.find((d) => d.date === date);
 const sessions = await dbAll('sessions');
 
-/* ---------- 今日训练 ---------- */
-const isRest = !today || today.status === 'rest' || !today.items.length;
+/* 已保存的自定义计划 / 饮食，优先于算法结果 */
+const savedPlan = await dbGet('plans', 'day-' + date);
+const savedFood = await dbGet('nutritionLogs', date);
+
+let trainItems = savedPlan ? JSON.parse(JSON.stringify(savedPlan.items)) : (today && today.items ? JSON.parse(JSON.stringify(today.items)) : []);
+let mealState = savedFood ? JSON.parse(JSON.stringify(savedFood.meals)) : defaultMeals(s.macros);
+let editingTrain = false;
+let editingFood = false;
+
+const SLOTS = [
+  { key: 'breakfast', name: '早餐', ico: '🌅' },
+  { key: 'snack1', name: '上午加餐', ico: '🍎' },
+  { key: 'lunch', name: '午餐', ico: '🍚' },
+  { key: 'snack2', name: '下午加餐', ico: '🥜' },
+  { key: 'dinner', name: '晚餐', ico: '🌙' }
+];
+
+/* 默认配餐：按目标热量缩放模板 */
+function defaultMeals(m) {
+  const scale = m.kcal / 2600;
+  const r = (x) => Math.max(0.5, Math.round(x * scale * 2) / 2);
+  const tpl = [
+    ['breakfast', [['oats', 2], ['egg', 2], ['milk', 1]]],
+    ['snack1', [['banana', 1]]],
+    ['lunch', [['rice', 3.5], ['chicken-breast', 2], ['broccoli', 1]]],
+    ['snack2', [['yogurt', 1], ['almond', 1]]],
+    ['dinner', [['rice', 3.5], ['beef', 2], ['spinach', 1]]]
+  ];
+  return tpl.map(([slot, items]) => ({
+    slot,
+    items: items.map(([foodId, servings]) => ({ foodId, servings: r(servings) }))
+  }));
+}
+
+/* ---------- 今日训练卡 ---------- */
+const isRest = !today || today.status === 'rest' || !trainItems.length;
 if (isRest) {
   $('#todayCard').innerHTML = `
     <div class="card accent" style="--accent:var(--green)">
@@ -98,7 +142,7 @@ if (isRest) {
       </div>
     </div>`;
 } else {
-  const mins = estimateMinutes(today);
+  const mins = estimateMinutes({ items: trainItems });
   $('#todayCard').innerHTML = `
     <div class="card accent" style="--accent:var(--red)">
       <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
@@ -106,10 +150,10 @@ if (isRest) {
           <span class="badge red">⚡ 今日训练</span>
           <h2 style="font-size:24px;margin-top:8px">${today.name}</h2>
           <p style="color:var(--muted);font-weight:700;font-size:13.5px;margin-top:4px">
-            ${today.items.length} 个动作 · 预计 ${mins} 分钟 · 周${weekdayCN(new Date(today.date))}
+            ${trainItems.length} 个动作 · 预计 ${mins} 分钟 · 周${weekdayCN(new Date(today.date))}
           </p>
         </div>
-        <a class="btn primary" href="session.html?date=${today.date}">开始训练 →</a>
+        <a class="btn primary" href="session.html?date=${date}">开始训练 →</a>
       </div>
     </div>`;
 }
@@ -151,10 +195,8 @@ $('#stats').innerHTML = `
     </div>
   </div>`;
 
-/* 环形进度：半径 26，周长 163.4 */
 function ringSVG(done, total) {
   const R = 26, C = 2 * Math.PI * R;
-  /* 0% 时也留 2% 的起点弧，避免看起来像个空圈 */
   const pct = total ? Math.max(0.06, Math.min(1, done / total)) : 0.06;
   return `
     <svg class="ring" width="70" height="70" viewBox="0 0 70 70" aria-hidden="true">
@@ -173,7 +215,7 @@ const splitName = { 'full-body': '全身 3 分', 'upper-lower': '上下肢 4 分
 $('#splitBadge').textContent = splitName[week.split] || week.split;
 
 $('#week').innerHTML = week.days.map((d) => {
-  const isToday = d.date === todayStr();
+  const isToday = d.date === date;
   const isDone = sessions.some((x) => x.date === d.date);
   const cls = ['day'];
   if (d.status === 'rest') cls.push('rest');
@@ -187,35 +229,227 @@ $('#week').innerHTML = week.days.map((d) => {
   </a>`;
 }).join('');
 
-/* ---------- 饮食（可选） ---------- */
-if (profile.nutritionEnabled) {
-  $('#nutritionBlock').style.display = 'block';
-  $('#nutritionCard').innerHTML = `
-    <div style="display:flex;gap:20px;flex-wrap:wrap;align-items:center">
-      <div style="flex:1;min-width:200px">
-        <p style="font-weight:800">今天还没记录</p>
-        <p style="color:var(--muted);font-size:13px;font-weight:600;margin-top:3px">
-          按「份数」记就行，不用称重。坚持比精确重要。
-        </p>
-      </div>
-      <a class="btn green" href="nutrition.html">去记录 →</a>
+/* ============================================================
+   今天练什么（可编辑）
+   ============================================================ */
+
+function renderTrain() {
+  const el = $('#trainList');
+  if (!editingTrain) {
+    if (!trainItems.length) {
+      el.innerHTML = `<div class="empty" style="padding:24px"><b>今天没有安排训练</b><p style="margin-top:6px">点右上角「编辑」加动作。</p></div>`;
+      return;
+    }
+    el.innerHTML = trainItems.map((it, i) => `
+      <div class="ex">
+        <div class="idx">${i + 1}</div>
+        <div class="nm">
+          <a class="nm-link" href="exercise.html?id=${it.exerciseId}"><b>${it.name}</b></a>
+          <span class="nm-mus">${(it.primary || []).join(' · ')}</span>
+        </div>
+        <div class="spec">
+          ${it.sets} 组 × ${it.repsLow}–${it.repsHigh}${it.unit === 's' ? ' 秒' : ' 次'}
+          <div style="font-size:11.5px;color:var(--muted);font-weight:700">RPE ${it.rpe || 8} · 休 ${it.restSec || 90}s</div>
+        </div>
+      </div>`).join('');
+    return;
+  }
+
+  /* 编辑态 */
+  el.innerHTML = trainItems.map((it, i) => `
+    <div class="edit-row">
+      <select class="input" data-ex="${i}">
+        ${exercises.map((e) => `<option value="${e.id}" ${e.id === it.exerciseId ? 'selected' : ''}>${e.name}</option>`).join('')}
+      </select>
+      <input class="input" type="number" min="1" max="8" step="1" value="${it.sets}" data-sets="${i}" style="width:66px" title="组数">
+      <span style="color:var(--muted);font-weight:700;font-size:12px">组</span>
+      <button class="btn sm" data-del-ex="${i}" type="button" style="border-color:#E5322D;color:#E5322D">×</button>
+    </div>`).join('') + `
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+      <button class="btn sm" id="addEx" type="button">＋ 加动作</button>
+      <button class="btn sm primary" id="saveTrain" type="button">保存</button>
+      <button class="btn sm" id="cancelTrain" type="button">取消</button>
     </div>`;
-}
-</script>
-<nav class="tabbar">
-  <a href="index.html" data-t="index"><span class="ico">⚡</span>今日</a>
-  <a href="plan.html" data-t="plan"><span class="ico">📋</span>计划</a>
-  <a href="progress.html" data-t="progress"><span class="ico">📈</span>进度</a>
-  <a href="profile.html" data-t="profile"><span class="ico">👤</span>我的</a>
-</nav>
-<script>
-(function(){
-  var here = (location.pathname.split('/').pop() || 'index.html');
-  document.querySelectorAll('.tabbar a').forEach(function(a){
-    var href = a.getAttribute('href');
-    if (href === here || (here === '' && href === 'index.html')) a.classList.add('on');
+
+  $$('[data-ex]').forEach((sel) => sel.addEventListener('change', () => {
+    const i = +sel.dataset.ex;
+    const e = exercises.find((x) => x.id === sel.value);
+    if (!e) return;
+    trainItems[i] = Object.assign({}, trainItems[i], {
+      exerciseId: e.id, name: e.name, primary: e.primary, pattern: e.pattern
+    });
+  }));
+  $$('[data-sets]').forEach((inp) => inp.addEventListener('change', () => {
+    trainItems[+inp.dataset.sets].sets = Math.min(8, Math.max(1, +inp.value || 3));
+  }));
+  $$('[data-del-ex]').forEach((btn) => btn.addEventListener('click', () => {
+    trainItems.splice(+btn.dataset.delEx, 1);
+    renderTrain();
+  }));
+  $('#addEx').addEventListener('click', () => {
+    const e = exercises[0];
+    trainItems.push({
+      exerciseId: e.id, name: e.name, primary: e.primary, pattern: e.pattern,
+      sets: 3, repsLow: 8, repsHigh: 12, rpe: 8, restSec: 90, unit: ''
+    });
+    renderTrain();
   });
-})();
+  $('#saveTrain').addEventListener('click', saveTrain);
+  $('#cancelTrain').addEventListener('click', () => { editingTrain = false; renderTrain(); });
+}
+
+async function saveTrain() {
+  const rec = {
+    id: 'day-' + date,
+    date,
+    name: today ? today.name : '自定义',
+    items: trainItems,
+    generatedBy: 'manual',
+    savedAt: Date.now()
+  };
+  await dbPut('plans', rec);
+  editingTrain = false;
+  renderTrain();
+  toast('训练计划已保存');
+}
+
+$('#editTrain').addEventListener('click', () => {
+  editingTrain = !editingTrain;
+  $('#editTrain').textContent = editingTrain ? '完成' : '✎ 编辑';
+  renderTrain();
+});
+
+/* ============================================================
+   今天吃什么（可编辑）
+   ============================================================ */
+
+const CATS = ['主食', '蛋白', '蔬菜', '水果', '乳品', '坚果'];
+
+function foodById(id) { return foods.find((f) => f.id === id); }
+
+function mealTotals() {
+  let kcal = 0, p = 0, f = 0, c = 0;
+  mealState.forEach((m) => m.items.forEach((it) => {
+    const food = foodById(it.foodId);
+    if (!food) return;
+    kcal += food.kcalPerServing * it.servings;
+    p += food.pPerServing * it.servings;
+    f += food.fPerServing * it.servings;
+    c += food.cPerServing * it.servings;
+  }));
+  return { kcal: Math.round(kcal), p: Math.round(p), f: Math.round(f), c: Math.round(c) };
+}
+
+function renderFood() {
+  const el = $('#foodList');
+  const t = mealTotals();
+  $('#foodTarget').textContent = `目标 ${s.target} kcal`;
+
+  if (!editingFood) {
+    el.innerHTML = `
+      <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:12px">
+        <span class="badge ${t.kcal >= s.target * 0.9 ? 'green' : 'yellow'}">${t.kcal} / ${s.target} kcal</span>
+        <span class="badge">蛋白 ${t.p} / ${s.macros.protein} g</span>
+        <span class="badge">脂肪 ${t.f} / ${s.macros.fat} g</span>
+        <span class="badge">碳水 ${t.c} / ${s.macros.carb} g</span>
+      </div>
+      ${mealState.map((m, mi) => {
+        const slot = SLOTS.find((x) => x.key === m.slot) || { name: m.slot, ico: '🍽' };
+        const kcal = m.items.reduce((n, it) => {
+          const food = foodById(it.foodId);
+          return n + (food ? food.kcalPerServing * it.servings : 0);
+        }, 0);
+        return `
+          <div class="meal-line">
+            <div class="meal-head">
+              <span>${slot.ico} ${slot.name}</span>
+              <span style="color:var(--muted);font-weight:700;font-size:12px">${Math.round(kcal)} kcal</span>
+            </div>
+            <div class="meal-items">
+              ${m.items.length ? m.items.map((it) => {
+                const food = foodById(it.foodId);
+                if (!food) return '';
+                return `<span class="badge">${food.name} × ${it.servings} 份</span>`;
+              }).join('') : '<span style="color:var(--muted);font-size:12px;font-weight:600">—</span>'}
+            </div>
+          </div>`;
+      }).join('')}
+      <p style="font-size:11.5px;color:var(--muted);font-weight:600;margin-top:10px">
+        份数按「1 小碗 / 1 个 / 1 份」估算，不要求称重。点「编辑」可换食物或改份数。
+      </p>`;
+    return;
+  }
+
+  /* 编辑态 */
+  el.innerHTML = mealState.map((m, mi) => {
+    const slot = SLOTS.find((x) => x.key === m.slot) || { name: m.slot, ico: '🍽' };
+    return `
+      <div class="meal-line">
+        <div class="meal-head"><span>${slot.ico} ${slot.name}</span></div>
+        ${m.items.map((it, ii) => {
+          const food = foodById(it.foodId);
+          return `
+            <div class="edit-row">
+              <select class="input" data-food="${mi}-${ii}">
+                ${CATS.map((cat) => `<optgroup label="${cat}">${foods.filter((f) => f.category === cat).map((f) =>
+                  `<option value="${f.id}" ${f.id === it.foodId ? 'selected' : ''}>${f.name}（${f.kcalPerServing} kcal/份）</option>`).join('')}</optgroup>`).join('')}
+              </select>
+              <select class="input" data-srv="${mi}-${ii}" style="width:78px">
+                ${[0.5, 1, 1.5, 2, 2.5, 3, 4].map((v) => `<option value="${v}" ${v === it.servings ? 'selected' : ''}>${v} 份</option>`).join('')}
+              </select>
+              <button class="btn sm" data-del-food="${mi}-${ii}" type="button" style="border-color:#E5322D;color:#E5322D">×</button>
+            </div>`;
+        }).join('')}
+        <button class="btn sm" data-add-food="${mi}" type="button" style="margin-top:6px">＋ 加食物</button>
+      </div>`;
+  }).join('') + `
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+      <button class="btn sm primary" id="saveFood" type="button">保存</button>
+      <button class="btn sm" id="cancelFood" type="button">取消</button>
+    </div>`;
+
+  $$('[data-food]').forEach((sel) => sel.addEventListener('change', () => {
+    const [mi, ii] = sel.dataset.food.split('-').map(Number);
+    mealState[mi].items[ii].foodId = sel.value;
+  }));
+  $$('[data-srv]').forEach((sel) => sel.addEventListener('change', () => {
+    const [mi, ii] = sel.dataset.srv.split('-').map(Number);
+    mealState[mi].items[ii].servings = +sel.value;
+  }));
+  $$('[data-del-food]').forEach((btn) => btn.addEventListener('click', () => {
+    const [mi, ii] = btn.dataset.delFood.split('-').map(Number);
+    mealState[mi].items.splice(ii, 1);
+    renderFood();
+  }));
+  $$('[data-add-food]').forEach((btn) => btn.addEventListener('click', () => {
+    const mi = +btn.dataset.addFood;
+    mealState[mi].items.push({ foodId: foods[0].id, servings: 1 });
+    renderFood();
+  }));
+  $('#saveFood').addEventListener('click', saveFood);
+  $('#cancelFood').addEventListener('click', () => { editingFood = false; renderFood(); });
+}
+
+async function saveFood() {
+  await dbPut('nutritionLogs', {
+    date,
+    enabled: true,
+    meals: mealState,
+    totals: mealTotals()
+  });
+  editingFood = false;
+  renderFood();
+  toast('饮食计划已保存');
+}
+
+$('#editFood').addEventListener('click', () => {
+  editingFood = !editingFood;
+  $('#editFood').textContent = editingFood ? '完成' : '✎ 编辑';
+  renderFood();
+});
+
+renderTrain();
+renderFood();
 </script>
 </body>
 </html>

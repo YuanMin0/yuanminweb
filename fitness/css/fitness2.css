@@ -575,3 +575,19 @@ select.input{
   text-decoration:none;opacity:.9;
 }
 .ex .nm .nm-more:hover{opacity:1;text-decoration:underline}
+
+/* ==========================================================================
+   首页：今天练什么 / 今天吃什么（可编辑）
+   ========================================================================== */
+
+.edit-row{display:flex;gap:6px;align-items:center;margin:6px 0}
+.edit-row .input{padding:7px 9px;font-size:13px;background:#0D0D12}
+.edit-row select.input{flex:1;min-width:0}
+
+.meal-line{padding:10px 0;border-top:1px solid var(--line)}
+.meal-line:first-child{border-top:0;padding-top:0}
+.meal-head{
+  display:flex;justify-content:space-between;align-items:center;
+  font-weight:800;font-size:13.5px;margin-bottom:6px;color:var(--text);
+}
+.meal-items{display:flex;flex-wrap:wrap;gap:6px}

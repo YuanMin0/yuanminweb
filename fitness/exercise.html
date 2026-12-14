@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>动作详情 · MediFit</title>
+<link rel="stylesheet" href="css/fitness.css?v=13">
+<script src="../js/auth.js"></script>
+<script src="js/auth-guard.js"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="index.html"><span class="dot"></span>MediFit</a>
+  <nav>
+    <a href="index.html">今日</a>
+    <a href="plan.html">计划</a>
+    <a href="metrics.html">指标</a>
+    <a href="progress.html">进度</a>
+    <a href="profile.html">档案</a>
+    <a href="settings.html">设置</a>
+  </nav>
+  <a class="back" href="../subjects.html">← 学习站</a>
+</header>
+
+<main class="shell" id="main">
+  <div class="empty"><div class="big">⏳</div><b>加载中…</b></div>
+</main>
+
+<footer class="foot">
+  <div class="warn">
+    ⚠️ 本计划由算法生成，不构成医疗建议。有伤病史、心血管或代谢疾病请先咨询医生。
+  </div>
+</footer>
+
+<nav class="tabbar">
+  <a href="index.html" data-t="index"><span class="ico">⚡</span>今日</a>
+  <a href="plan.html" data-t="plan"><span class="ico">📋</span>计划</a>
+  <a href="progress.html" data-t="progress"><span class="ico">📈</span>进度</a>
+  <a href="profile.html" data-t="profile"><span class="ico">👤</span>我的</a>
+</nav>
+
+<script type="module">
+import { dbAll } from './js/db.js';
+import { $, weekdayCN, toast } from './js/ui.js';
+
+const id = new URLSearchParams(location.search).get('id');
+const all = await fetch('./data/exercises.json').then((r) => r.json());
+const ex = all.find((x) => x.id === id);
+
+const DIFF = ['', '入门', '简单', '中等', '较难', '高难'];
+const PATTERN = {
+  squat: '蹲', hinge: '髋铰链', push: '水平推', 'push-vertical': '垂直推',
+  pull: '拉', lunge: '弓步', core: '核心'
+};
+
+if (!ex) {
+  $('#main').innerHTML = `
+    <div class="card">
+      <div class="empty">
+        <div class="big">🔍</div>
+        <b style="font-size:18px">没找到这个动作</b>
+        <p style="margin-top:6px">可能链接过期了，回 <a href="plan.html">计划页</a> 看看。</p>
+      </div>
+    </div>`;
+} else {
+  document.title = ex.name + ' · MediFit';
+  render();
+}
+
+
+function render() {
+  const alts = (ex.alternatives || []).map((aid) => {
+    const a = all.find((x) => x.id === aid);
+    return a ? `<a class="btn sm" href="exercise.html?id=${a.id}">${a.name}</a>` : '';
+  }).join('');
+
+  $('#main').innerHTML = `
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap">
+      <a class="btn sm" href="javascript:history.back()">← 返回</a>
+      <span class="badge">${PATTERN[ex.pattern] || ex.pattern}</span>
+      <span class="badge blue">难度 ${DIFF[ex.difficulty] || ex.difficulty}</span>
+      ${(ex.equipment || []).length ? `<span class="badge">${ex.equipment.join(' · ')}</span>` : '<span class="badge green">自重</span>'}
+    </div>
+
+    <h1 style="margin-bottom:4px">${ex.name}</h1>
+    <p style="color:var(--muted);font-weight:600;font-size:13px;margin-bottom:18px">
+      ${ex.nameEn || ''}
+    </p>
+
+    <div class="grid g2" style="margin-bottom:16px">
+      <section class="card tight">
+        <span class="k" style="font-size:10.5px;font-weight:800;color:var(--muted);letter-spacing:.1em">主练肌群</span>
+        <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">
+          ${(ex.primary || []).map((m) => `<span class="badge red">${m}</span>`).join('')}
+        </div>
+        ${(ex.secondary || []).length ? `
+          <span class="k" style="display:block;margin-top:12px;font-size:10.5px;font-weight:800;color:var(--muted);letter-spacing:.1em">协同肌群</span>
+          <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">
+            ${(ex.secondary || []).map((m) => `<span class="badge">${m}</span>`).join('')}
+          </div>` : ''}
+      </section>
+
+      <section class="card tight">
+        <span class="k" style="font-size:10.5px;font-weight:800;color:var(--muted);letter-spacing:.1em">适用水平</span>
+        <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">
+          ${(ex.level || []).map((l) => {
+            const cn = { novice: '新手', intermediate: '进阶', advanced: '高级' }[l] || l;
+            return `<span class="badge yellow">${cn}</span>`;
+          }).join('')}
+        </div>
+        <p style="font-size:12px;color:var(--muted);font-weight:600;margin-top:10px">
+          出处：${ex.source || '—'}
+        </p>
+      </section>
+    </div>
+
+    <div class="sec-title"><h2>技术要点</h2><span class="line"></span></div>
+    <section class="card">
+      <ol style="margin:0;padding-left:20px;font-weight:600;color:var(--text-2);line-height:2">
+        ${(ex.technique || []).map((t) => `<li>${t}</li>`).join('')}
+      </ol>
+    </section>
+
+    ${(ex.commonFaults || []).length ? `
+      <div class="sec-title"><h2>常见错误</h2><span class="line"></span></div>
+      <section class="card">
+        <ul style="margin:0;padding-left:20px;font-weight:600;color:#E8908C;line-height:2">
+          ${ex.commonFaults.map((t) => `<li>${t}</li>`).join('')}
+        </ul>
+      </section>` : ''}
+
+    ${(ex.contraIndications || []).length ? `
+      <div class="note" style="margin-top:14px">
+        <span>⚠️</span>
+        <span>有这个情况请避开或换动作：<b>${ex.contraIndications.map((c) => ({
+          'knee-pain': '膝前痛', 'low-back-acute': '腰不适', 'shoulder-impingement': '肩峰撞击',
+          'shoulder-pain': '肩痛', 'elbow-pain': '肘痛', 'wrist-pain': '腕痛',
+          'achilles-pain': '跟腱痛', 'hernia': '疝气'
+        }[c] || c)).join('、')}</b></span>
+      </div>` : ''}
+
+    ${alts ? `
+      <div class="sec-title"><h2>做不了？换这些</h2><span class="line"></span></div>
+      <section class="card tight" style="display:flex;flex-wrap:wrap;gap:8px">${alts}</section>` : ''}
+
+    <div class="sec-title"><h2>我的记录</h2><span class="line"></span></div>
+    <section class="card" id="history">
+      <div class="empty" style="padding:24px"><b>加载中…</b></div>
+    </section>`;
+
+  drawHistory();
+}
+
+async function drawHistory() {
+  const sessions = (await dbAll('sessions')).sort((a, b) => a.date.localeCompare(b.date));
+  const rows = [];
+
+  sessions.forEach((s) => {
+    const it = (s.items || []).find((x) => x.exerciseId === ex.id);
+    if (!it) return;
+    const done = (it.sets || []).filter((x) => x.done && x.weight && x.reps);
+    if (!done.length) return;
+    const maxW = Math.max(...done.map((x) => x.weight));
+    const volume = done.reduce((n, x) => n + x.weight * x.reps, 0);
+    const topSet = done.reduce((a, b) => (a.weight * a.reps >= b.weight * b.reps ? a : b));
+    rows.push({ date: s.date, sets: done.length, maxW, volume, topSet });
+  });
+
+  const el = $('#history');
+  if (!rows.length) {
+    el.innerHTML = `
+      <div class="empty" style="padding:28px">
+        <div class="big">📊</div>
+        <b>还没有这个动作的记录</b>
+        <p style="margin-top:6px">练完并保存后，这里会出现重量曲线。</p>
+      </div>`;
+    return;
+  }
+
+  // 1RM 估算（Epley）
+  const e1rm = (w, r) => Math.round(w * (1 + r / 30));
+  const points = rows.map((r) => ({ date: r.date, v: e1rm(r.topSet.weight, r.topSet.reps) }));
+  const vals = points.map((p) => p.v);
+  const min = Math.min(...vals) - 2, max = Math.max(...vals) + 2;
+  const W = 860, H = 180, PAD = 30;
+  const x = (i) => PAD + (points.length === 1 ? (W - PAD * 2) / 2 : (i / (points.length - 1)) * (W - PAD * 2));
+  const y = (v) => PAD + (1 - (v - min) / (max - min || 1)) * (H - PAD * 2);
+
+  const poly = points.map((p, i) => `${x(i)},${y(p.v)}`).join(' ');
+  const dots = points.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.v)}" r="4.5" fill="#FF7A1A" stroke="#0A0A0E" stroke-width="2"/>`).join('');
+  const labels = points.map((p, i) => {
+    const step = Math.ceil(points.length / 6);
+    if (i % step !== 0 && i !== points.length - 1) return '';
+    return `<text x="${x(i)}" y="${H - 6}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#7A7E8C">${p.date.slice(5)}</text>`;
+  }).join('');
+
+  const last = rows[rows.length - 1];
+  const prev = rows.length > 1 ? rows[rows.length - 2] : null;
+  const delta = prev ? last.maxW - prev.maxW : 0;
+
+  el.innerHTML = `
+    <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:baseline;margin-bottom:12px">
+      <div><span class="k" style="font-size:10px;font-weight:800;color:var(--muted);letter-spacing:.1em">最近最大重量</span>
+        <div style="font-size:24px;font-weight:900;font-variant-numeric:tabular-nums">${last.maxW}<small style="font-size:12px;color:var(--muted)"> kg</small></div></div>
+      <div><span class="k" style="font-size:10px;font-weight:800;color:var(--muted);letter-spacing:.1em">估算 1RM</span>
+        <div style="font-size:24px;font-weight:900;font-variant-numeric:tabular-nums">${points[points.length - 1].v}<small style="font-size:12px;color:var(--muted)"> kg</small></div></div>
+      ${prev ? `<span class="badge ${delta >= 0 ? 'green' : 'red'}">${delta >= 0 ? '▲' : '▼'} ${Math.abs(delta)} kg</span>` : ''}
+    </div>
+
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">
+      <polyline points="${poly}" fill="none" stroke="#FF4D00" stroke-width="2.5"
+        stroke-linejoin="round" stroke-linecap="round" opacity=".85"/>
+      ${dots}${labels}
+    </svg>
+
+    <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:4px">
+      ${rows.slice().reverse().slice(0, 8).map((r) => `
+        <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)">
+          <span style="font-size:12.5px;font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums">${r.date.slice(5)}</span>
+          <span style="font-size:12.5px;font-weight:700;color:var(--text-2)">周${weekdayCN(new Date(r.date))}</span>
+          <span style="flex:1"></span>
+          <span style="font-size:12.5px;font-weight:800">${r.maxW} kg × ${r.topSet.reps}</span>
+          <span style="font-size:11.5px;font-weight:700;color:var(--muted)">容量 ${Math.round(r.volume)}</span>
+        </div>`).join('')}
+    </div>`;
+}
+</script>
+</body>
+</html>

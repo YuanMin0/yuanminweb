@@ -723,3 +723,35 @@ select.input{
 /* 按钮按下更干脆 */
 .btn:active{transform:scale(.96)}
 .btn.primary:active{box-shadow:0 2px 10px -4px rgba(205,255,0,.5)}
+
+/* ==========================================================================
+   页面切换过渡：跨文档 View Transitions
+   旧页淡出 → 新页淡入 + 轻微上浮；不支持的浏览器自动降级为普通跳转
+   ========================================================================== */
+@view-transition { navigation: auto; }
+
+::view-transition-old(root) {
+  animation: vtOut .16s ease-in both;
+}
+::view-transition-new(root) {
+  animation: vtIn .3s cubic-bezier(.2,.8,.3,1) both;
+}
+@keyframes vtOut {
+  to { opacity: 0; }
+}
+@keyframes vtIn {
+  from { opacity: 0; transform: translateY(10px) scale(.995); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* 顶部栏与底部标签栏在过渡中保持静止（不跟着淡出） */
+.topbar { view-transition-name: topbar; }
+.tabbar { view-transition-name: tabbar; }
+::view-transition-old(topbar), ::view-transition-new(topbar),
+::view-transition-old(tabbar), ::view-transition-new(tabbar) {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+}

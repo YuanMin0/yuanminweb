@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>训练 · MediFit</title>
-<link rel="stylesheet" href="css/fitness2.css?v=9">
+<link rel="stylesheet" href="css/fitness2.css?v=10">
 <script src="../js/auth.js"></script>
 <script src="js/auth-guard.js"></script>
 </head>
@@ -52,6 +52,7 @@
 </nav>
 
 <script type="module">
+import './js/cloud.js';
 import { getProfile, dbGet, dbPut, dbAll } from './js/db.js';
 import { generateWeek, estimateMinutes } from './js/planner.js';
 import { $, $$, todayStr, mondayOf, weekdayCN, toast } from './js/ui.js';

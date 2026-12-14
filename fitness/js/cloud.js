@@ -85,3 +85,6 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') pushAll();
 });
 window.addEventListener('pagehide', () => { pushAll(); });
+
+/* 模块被 import 时自动启动 */
+initCloud();

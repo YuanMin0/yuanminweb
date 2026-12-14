@@ -591,3 +591,29 @@ select.input{
   font-weight:800;font-size:13.5px;margin-bottom:6px;color:var(--text);
 }
 .meal-items{display:flex;flex-wrap:wrap;gap:6px}
+
+/* ==========================================================================
+   移动端组行：一行放下、触摸目标 ≥ 44px
+   ========================================================================== */
+@media(max-width:760px){
+  .swipe-inner{flex-wrap:nowrap;gap:5px;padding:6px 4px}
+  .swipe-inner .badge{
+    flex:none;min-width:0 !important;padding:3px 5px;font-size:10px;
+    white-space:nowrap;letter-spacing:0;
+  }
+  .swipe-inner .input{
+    min-height:44px;padding:8px 4px;font-size:15px;min-width:0;
+    text-align:center;border-radius:9px;
+  }
+  .swipe-inner .set-w{flex:1.45;max-width:none}
+  .swipe-inner .set-r{flex:1;max-width:none}
+  .swipe-inner .set-rpe{flex:.85;max-width:none}
+  .set-check{
+    flex:none;width:44px;height:44px;margin-left:0;
+    justify-content:center;gap:0;
+  }
+  .set-check .set-txt{display:none}
+  .set-check input{width:24px;height:24px;margin:0}
+  /* 组行间距，防止手抖误触 */
+  .swipe{margin:5px 0}
+}

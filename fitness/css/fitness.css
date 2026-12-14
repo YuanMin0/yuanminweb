@@ -433,3 +433,51 @@ select.input{
 /* 今日卡已有横向橙光，去掉叠加的顶部光晕，避免发闷 */
 #todayCard .card.accent::after{display:none}
 #todayCard .card.accent::before{opacity:.85}
+
+/* ==========================================================================
+   参考 Strong / Hevy / Whoop 的两处改进：环形进度 + 底部标签栏
+   ========================================================================== */
+
+/* 环形进度 */
+.ring-wrap{display:flex;align-items:center;gap:13px}
+.ring{flex:none;display:block}
+.ring .track{stroke:rgba(255,255,255,.08)}
+.ring .fill{
+  stroke:var(--fire);
+  transition:stroke-dashoffset 1s var(--ease);
+  filter:drop-shadow(0 0 6px rgba(255,77,0,.55));
+}
+.ring-num{font-size:17px;font-weight:900;fill:var(--text);font-variant-numeric:tabular-nums}
+
+/* 底部标签栏：仅移动端 */
+.tabbar{display:none}
+@media(max-width:760px){
+  body{padding-bottom:70px}
+  .topbar nav{display:none}
+  .tabbar{
+    display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;
+    background:rgba(10,10,14,.94);
+    backdrop-filter:blur(16px) saturate(1.2);
+    border-top:1px solid var(--line);
+    padding:7px 0 max(7px, env(safe-area-inset-bottom));
+  }
+  .tabbar a{
+    flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+    text-decoration:none;color:var(--muted);
+    font-size:10.5px;font-weight:800;letter-spacing:.02em;
+    padding:5px 0;border-radius:8px;
+    transition:color var(--fast) var(--ease);
+  }
+  .tabbar a .ico{font-size:19px;line-height:1;filter:grayscale(1) opacity(.55);transition:filter var(--fast)}
+  .tabbar a.on{color:var(--fire-2)}
+  .tabbar a.on .ico{filter:none}
+}
+
+/* 窄屏下环形卡：缩小环、收紧文字，避免「本周完成」折行 */
+@media(max-width:820px){
+  #stats .card:nth-child(2) .ring{width:52px;height:52px}
+  #stats .card:nth-child(2) .ring-wrap{gap:9px}
+  #stats .card:nth-child(2) .d{display:none}
+  #stats .card:nth-child(2) .k{font-size:10px;letter-spacing:.04em;white-space:nowrap}
+  #stats .card:nth-child(2) .ring-num{font-size:15px}
+}

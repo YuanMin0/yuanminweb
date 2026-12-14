@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>饮食 · MediFit</title>
+<link rel="stylesheet" href="css/fitness.css?v=3">
+<script src="../js/auth.js"></script>
+<script src="js/auth-guard.js"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="index.html"><span class="dot"></span>MediFit</a>
+  <nav>
+    <a href="index.html">今日</a>
+    <a href="plan.html">计划</a>
+    <a href="metrics.html">指标</a>
+    <a href="progress.html">进度</a>
+    <a href="profile.html">档案</a>
+    <a href="settings.html">设置</a>
+  </nav>
+  <a class="back" href="../subjects.html">← 学习站</a>
+</header>
+
+<main class="shell">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px;flex-wrap:wrap">
+    <h1>今日饮食</h1>
+    <span class="badge yellow" id="targetBadge">—</span>
+  </div>
+  <p style="color:var(--muted);font-weight:600;font-size:13.5px;margin-bottom:18px">
+    按「份数」记就行，不用称重。<b>坚持比精确重要。</b>
+  </p>
+
+  <div class="grid g3" id="summary" style="margin-bottom:16px"></div>
+
+  <div id="meals"></div>
+
+  <div style="display:flex;gap:12px;margin-top:16px;flex-wrap:wrap">
+    <button class="btn primary" id="saveBtn" type="button">保存今日饮食</button>
+    <a class="btn" href="index.html">回首页</a>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="warn">
+    ⚠️ 本计划由算法生成，不构成医疗建议。有伤病史、心血管或代谢疾病请先咨询医生。
+  </div>
+</footer>
+
+<script type="module">
+import { getProfile, dbGet, dbPut } from './js/db.js';
+import { summary } from './js/calc.js';
+import { $, $$, todayStr, toast } from './js/ui.js';
+
+const profile = await getProfile();
+const s = summary(profile);
+const foods = await fetch('./data/foods.json').then((r) => r.json());
+const date = todayStr();
+const saved = await dbGet('nutritionLogs', date);
+
+const SLOTS = [
+  { key: 'breakfast', name: '早餐', ico: '🌅' },
+  { key: 'snack1', name: '上午加餐', ico: '🍎' },
+  { key: 'lunch', name: '午餐', ico: '🍚' },
+  { key: 'snack2', name: '下午加餐', ico: '🥜' },
+  { key: 'dinner', name: '晚餐', ico: '🌙' }
+];
+
+let state = { date, meals: [] };
+SLOTS.forEach((sl) => {
+  const old = saved && saved.meals ? saved.meals.find((m) => m.slot === sl.key) : null;
+  state.meals.push({ slot: sl.key, items: old ? JSON.parse(JSON.stringify(old.items || [])) : [] });
+});
+
+$('#targetBadge').textContent = `目标 ${s.macros.kcal} kcal · 蛋白 ${s.macros.protein}g`;
+
+function totals() {
+  let kcal = 0, p = 0, f = 0, c = 0;
+  state.meals.forEach((m) => m.items.forEach((it) => {
+    const food = foods.find((x) => x.id === it.foodId);
+    if (!food) return;
+    kcal += food.kcalPerServing * it.servings;
+    p += food.pPerServing * it.servings;
+    f += food.fPerServing * it.servings;
+    c += food.cPerServing * it.servings;
+  }));
+  return { kcal: Math.round(kcal), p: Math.round(p), f: Math.round(f), c: Math.round(c) };
+}
+
+function renderSummary() {
+  const t = totals();
+  const pct = Math.min(100, Math.round((t.kcal / s.macros.kcal) * 100));
+  $('#summary').innerHTML = `
+    <div class="card accent tight" style="--accent:var(--red)">
+      <div class="stat">
+        <span class="k">热量</span>
+        <span class="v">${t.kcal}<small>/ ${s.macros.kcal} kcal</small></span>
+        <div class="bar" style="margin-top:6px"><i style="width:${pct}%"></i></div>
+      </div>
+    </div>
+    <div class="card tight">
+      <div class="stat">
+        <span class="k">蛋白质</span>
+        <span class="v">${t.p}<small>/ ${s.macros.protein} g</small></span>
+        <div class="bar blue" style="margin-top:6px"><i style="width:${Math.min(100, Math.round(t.p / s.macros.protein * 100))}%"></i></div>
+      </div>
+    </div>
+    <div class="card tight">
+      <div class="stat">
+        <span class="k">碳水 / 脂肪</span>
+        <span class="v">${t.c}<small>g</small> · ${t.f}<small>g</small></span>
+        <span class="d">目标 ${s.macros.carb} / ${s.macros.fat}</span>
+      </div>
+    </div>`;
+}
+
+function renderMeals() {
+  $('#meals').innerHTML = SLOTS.map((sl, si) => {
+    const m = state.meals[si];
+    const items = m.items.map((it, ii) => {
+      const food = foods.find((x) => x.id === it.foodId);
+      if (!food) return '';
+      return `
+        <div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-top:2px dashed rgba(26,26,46,.12)">
+          <span style="flex:1;font-weight:700;font-size:13.5px">${food.name}
+            <span style="color:var(--muted);font-weight:600;font-size:12px">· ${it.servings} 份（${food.servingLabel}）</span>
+          </span>
+          <span style="font-size:12.5px;font-weight:800">${Math.round(food.kcalPerServing * it.servings)} kcal</span>
+          <button class="btn sm" data-rm="${si}-${ii}" type="button" style="border-color:#E03131;color:#E03131">×</button>
+        </div>`;
+    }).join('');
+
+    return `
+      <section class="card" style="margin-bottom:12px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+          <span style="font-size:20px">${sl.ico}</span>
+          <h2 style="font-size:17px">${sl.name}</h2>
+          <span style="flex:1"></span>
+          <span class="badge">${m.items.length ? m.items.length + ' 种' : '未记录'}</span>
+        </div>
+        ${items || '<p style="color:var(--muted);font-size:13px;font-weight:600;padding:4px 0">还没加食物</p>'}
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center">
+          <select class="input" id="sel-${si}" style="flex:1;min-width:150px;padding:7px 9px;font-size:13px">
+            ${['主食', '蛋白', '蔬菜', '水果', '乳品', '坚果'].map((cat) =>
+              `<optgroup label="${cat}">${foods.filter((f) => f.category === cat).map((f) =>
+                `<option value="${f.id}">${f.name}（${f.servingLabel} · ${f.kcalPerServing} kcal）</option>`).join('')}</optgroup>`
+            ).join('')}
+          </select>
+          <select class="input" id="srv-${si}" style="width:88px;padding:7px 9px;font-size:13px">
+            ${[0.5, 1, 1.5, 2, 2.5, 3].map((v) => `<option value="${v}" ${v === 1 ? 'selected' : ''}>${v} 份</option>`).join('')}
+          </select>
+          <button class="btn sm green" data-add="${si}" type="button">＋ 添加</button>
+        </div>
+      </section>`;
+  }).join('');
+
+  $$('[data-add]').forEach((btn) => btn.addEventListener('click', () => {
+    const si = +btn.dataset.add;
+    const foodId = $('#sel-' + si).value;
+    const servings = +$('#srv-' + si).value;
+    const m = state.meals[si];
+    const exist = m.items.find((x) => x.foodId === foodId);
+    if (exist) exist.servings = Math.min(10, exist.servings + servings);
+    else m.items.push({ foodId, servings });
+    renderAll();
+  }));
+
+  $$('[data-rm]').forEach((btn) => btn.addEventListener('click', () => {
+    const [si, ii] = btn.dataset.rm.split('-').map(Number);
+    state.meals[si].items.splice(ii, 1);
+    renderAll();
+  }));
+}
+
+function renderAll() {
+  renderSummary();
+  renderMeals();
+}
+
+renderAll();
+
+$('#saveBtn').addEventListener('click', async () => {
+  const t = totals();
+  await dbPut('nutritionLogs', {
+    date,
+    enabled: true,
+    meals: state.meals,
+    totals: t
+  });
+  toast('已保存 · ' + t.kcal + ' kcal');
+});
+</script>
+</body>
+</html>

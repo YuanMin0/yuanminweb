@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>今日 · MediFit</title>
+<meta name="description" content="个人健身计划系统：训练计划、饮食份数、进度曲线，全部本地存储。">
+<link rel="stylesheet" href="css/fitness.css?v=3">
+<script src="../js/auth.js"></script>
+<script src="js/auth-guard.js"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="index.html"><span class="dot"></span>MediFit</a>
+  <nav>
+    <a href="index.html">今日</a>
+    <a href="plan.html">计划</a>
+    <a href="metrics.html">指标</a>
+    <a href="progress.html">进度</a>
+    <a href="profile.html">档案</a>
+    <a href="settings.html">设置</a>
+  </nav>
+  <a class="back" href="../subjects.html">← 学习站</a>
+</header>
+
+<main class="shell">
+
+  <!-- 今日训练 -->
+  <section id="todayCard"></section>
+
+  <!-- 四个指标 -->
+  <div class="grid g4" style="margin-top:16px" id="stats"></div>
+
+  <!-- 本周 -->
+  <div class="sec-title">
+    <h2>本周计划</h2>
+    <span class="line"></span>
+    <span class="badge" id="splitBadge">—</span>
+  </div>
+  <section class="card">
+    <div class="week" id="week"></div>
+    <p class="note" style="margin-top:14px">
+      <span>💡</span>
+      <span>点某一天可以看当天动作；训练完成后回到这里打卡。</span>
+    </p>
+  </section>
+
+  <!-- 饮食（开关关闭时不显示） -->
+  <section id="nutritionBlock" style="display:none">
+    <div class="sec-title">
+      <h2>今日饮食</h2>
+      <span class="line"></span>
+      <a class="btn sm" href="nutrition.html">记录</a>
+    </div>
+    <div class="card" id="nutritionCard"></div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="warn">
+    ⚠️ 本计划由算法生成，不构成医疗建议。有伤病史、心血管或代谢疾病请先咨询医生。
+    BMI 仅作人群粗筛，不作为诊断依据。
+  </div>
+</footer>
+
+<script type="module">
+import { getProfile, dbAll } from './js/db.js';
+import { summary } from './js/calc.js';
+import { generateWeek, estimateMinutes } from './js/planner.js';
+import { $, todayStr, mondayOf, weekdayCN, toast } from './js/ui.js';
+
+const [profile, exercises] = await Promise.all([
+  getProfile(),
+  fetch('./data/exercises.json').then((r) => r.json())
+]);
+
+const s = summary(profile);
+const week = generateWeek(profile, exercises, mondayOf());
+const today = week.days.find((d) => d.date === todayStr());
+const sessions = await dbAll('sessions');
+
+/* ---------- 今日训练 ---------- */
+const isRest = !today || today.status === 'rest' || !today.items.length;
+if (isRest) {
+  $('#todayCard').innerHTML = `
+    <div class="card accent" style="--accent:var(--green)">
+      <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+        <div style="font-size:40px">🌿</div>
+        <div style="flex:1;min-width:180px">
+          <h2 style="font-size:22px">今天休息</h2>
+          <p style="color:var(--muted);font-weight:600;font-size:13.5px;margin-top:2px">
+            好好恢复，明天再练。可以散步、拉伸 10 分钟。
+          </p>
+        </div>
+        <a class="btn" href="plan.html">看本周计划</a>
+      </div>
+    </div>`;
+} else {
+  const mins = estimateMinutes(today);
+  $('#todayCard').innerHTML = `
+    <div class="card accent" style="--accent:var(--red)">
+      <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+        <div style="flex:1;min-width:200px">
+          <span class="badge red">⚡ 今日训练</span>
+          <h2 style="font-size:24px;margin-top:8px">${today.name}</h2>
+          <p style="color:var(--muted);font-weight:700;font-size:13.5px;margin-top:4px">
+            ${today.items.length} 个动作 · 预计 ${mins} 分钟 · 周${weekdayCN(new Date(today.date))}
+          </p>
+        </div>
+        <a class="btn primary" href="session.html?date=${today.date}">开始训练 →</a>
+      </div>
+    </div>`;
+}
+
+/* ---------- 指标卡 ---------- */
+const doneDays = week.days.filter((d) => sessions.some((x) => x.date === d.date)).length;
+const plannedDays = week.days.filter((d) => d.status === 'planned').length;
+
+$('#stats').innerHTML = `
+  <div class="card tight">
+    <div class="stat">
+      <span class="k">体重</span>
+      <span class="v">${profile.weight}<small>kg</small></span>
+      <span class="d down">目标 ${profile.targetWeight || '—'} kg</span>
+    </div>
+  </div>
+  <div class="card tight">
+    <div class="stat">
+      <span class="k">本周完成</span>
+      <span class="v">${doneDays}<small>/ ${plannedDays} 天</small></span>
+      <div class="bar" style="margin-top:6px"><i style="width:${plannedDays ? (doneDays / plannedDays) * 100 : 0}%"></i></div>
+    </div>
+  </div>
+  <div class="card tight">
+    <div class="stat">
+      <span class="k">每日热量</span>
+      <span class="v">${s.target}<small>kcal</small></span>
+      <span class="d">TDEE ${s.tdee}</span>
+    </div>
+  </div>
+  <div class="card tight">
+    <div class="stat">
+      <span class="k">蛋白质目标</span>
+      <span class="v">${s.macros.protein}<small>g</small></span>
+      <span class="d">脂肪 ${s.macros.fat}g · 碳水 ${s.macros.carb}g</span>
+    </div>
+  </div>`;
+
+/* ---------- 本周 ---------- */
+const splitName = { 'full-body': '全身 3 分', 'upper-lower': '上下肢 4 分', 'ppl': '推拉腿 5 分' };
+$('#splitBadge').textContent = splitName[week.split] || week.split;
+
+$('#week').innerHTML = week.days.map((d) => {
+  const isToday = d.date === todayStr();
+  const isDone = sessions.some((x) => x.date === d.date);
+  const cls = ['day'];
+  if (d.status === 'rest') cls.push('rest');
+  if (isToday) cls.push('today');
+  if (isDone) cls.push('done');
+  return `<a class="${cls.join(' ')}" href="${d.status === 'rest' ? 'plan.html' : 'session.html?date=' + d.date}"
+    style="text-decoration:none;color:inherit">
+    <span class="w">周${weekdayCN(new Date(d.date))}</span>
+    <span class="t">${d.status === 'rest' ? '休' : d.name}</span>
+    <span style="font-size:15px">${isDone ? '✅' : isToday ? '●' : ''}</span>
+  </a>`;
+}).join('');
+
+/* ---------- 饮食（可选） ---------- */
+if (profile.nutritionEnabled) {
+  $('#nutritionBlock').style.display = 'block';
+  $('#nutritionCard').innerHTML = `
+    <div style="display:flex;gap:20px;flex-wrap:wrap;align-items:center">
+      <div style="flex:1;min-width:200px">
+        <p style="font-weight:800">今天还没记录</p>
+        <p style="color:var(--muted);font-size:13px;font-weight:600;margin-top:3px">
+          按「份数」记就行，不用称重。坚持比精确重要。
+        </p>
+      </div>
+      <a class="btn green" href="nutrition.html">去记录 →</a>
+    </div>`;
+}
+</script>
+</body>
+</html>

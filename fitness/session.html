@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>训练 · MediFit</title>
+<link rel="stylesheet" href="css/fitness.css?v=3">
+<script src="../js/auth.js"></script>
+<script src="js/auth-guard.js"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="index.html"><span class="dot"></span>MediFit</a>
+  <nav>
+    <a href="index.html">今日</a>
+    <a href="plan.html">计划</a>
+    <a href="metrics.html">指标</a>
+    <a href="progress.html">进度</a>
+    <a href="profile.html">档案</a>
+    <a href="settings.html">设置</a>
+  </nav>
+  <a class="back" href="../subjects.html">← 学习站</a>
+</header>
+
+<main class="shell" id="main">
+  <div class="empty"><div class="big">⏳</div><b>加载中…</b></div>
+</main>
+
+<footer class="foot">
+  <div class="warn">
+    ⚠️ 本计划由算法生成，不构成医疗建议。有伤病史、心血管或代谢疾病请先咨询医生。
+  </div>
+</footer>
+
+<script type="module">
+import { getProfile, dbAll, dbGet, dbPut } from './js/db.js';
+import { generateWeek, estimateMinutes } from './js/planner.js';
+import { $, $$, todayStr, mondayOf, weekdayCN, toast } from './js/ui.js';
+
+const params = new URLSearchParams(location.search);
+const date = params.get('date') || todayStr();
+
+const [profile, exercises] = await Promise.all([
+  getProfile(),
+  fetch('./data/exercises.json').then((r) => r.json())
+]);
+
+const week = generateWeek(profile, exercises, mondayOf());
+const day = week.days.find((d) => d.date === date);
+const saved = await dbGet('sessions', date);
+
+if (!day || day.status === 'rest' || !day.items.length) {
+  $('#main').innerHTML = `
+    <div class="card">
+      <div class="empty">
+        <div class="big">🌿</div>
+        <b style="font-size:18px">${date} 是休息日</b>
+        <p style="margin-top:6px">没有安排训练。可以去 <a href="plan.html">计划页</a> 看看别的天。</p>
+      </div>
+    </div>`;
+} else {
+  render();
+}
+
+function render() {
+  const mins = estimateMinutes(day);
+  const done = saved ? saved.done : false;
+
+  $('#main').innerHTML = `
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px;flex-wrap:wrap">
+      <h1>${day.name}</h1>
+      <span class="badge">${day.items.length} 个动作</span>
+      <span class="badge blue">约 ${mins} 分钟</span>
+      <span class="badge">周${weekdayCN(new Date(date))}</span>
+      ${done ? '<span class="badge green">✓ 已完成</span>' : ''}
+    </div>
+    <p style="color:var(--muted);font-weight:600;font-size:13.5px;margin-bottom:18px">
+      每做完一组就勾上。重量填实际用的，不知道就先填上次的。
+    </p>
+
+    <div id="items"></div>
+
+    <section class="card" style="margin-top:16px">
+      <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:center">
+        <div class="field" style="min-width:160px">
+          <label>今天整体感觉（RPE 1–10）</label>
+          <select class="input" id="sessionRpe">
+            ${[5, 6, 7, 8, 9, 10].map((v) => `<option value="${v}" ${(saved && saved.sessionRpe === v) ? 'selected' : ''}>${v}${v <= 6 ? ' 轻松' : v === 7 ? ' 中等' : v === 8 ? ' 偏累' : v === 9 ? ' 很累' : ' 力竭'}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field" style="flex:1;min-width:200px">
+          <label>备注（选填）</label>
+          <input class="input" id="note" placeholder="比如：卧推肩膀有点紧" value="${saved ? (saved.note || '') : ''}">
+        </div>
+      </div>
+      <div style="display:flex;gap:12px;margin-top:16px;flex-wrap:wrap">
+        <button class="btn primary" id="saveBtn" type="button">${done ? '更新打卡' : '完成训练 · 保存'}</button>
+        <a class="btn" href="index.html">回首页</a>
+      </div>
+    </section>`;
+
+  renderItems();
+  $('#saveBtn').addEventListener('click', save);
+}
+
+function renderItems() {
+  const old = saved && saved.items ? saved.items : [];
+  $('#items').innerHTML = day.items.map((it, idx) => {
+    const prev = old.find((x) => x.exerciseId === it.exerciseId);
+    const sets = [];
+    for (let i = 0; i < it.sets; i++) {
+      const s = (prev && prev.sets && prev.sets[i]) || { weight: '', reps: '', rpe: '', done: false };
+      sets.push(`
+        <div class="set-row" data-ex="${it.exerciseId}" data-idx="${i}"
+          style="display:flex;gap:8px;align-items:center;padding:6px 0;flex-wrap:wrap">
+          <span class="badge" style="min-width:48px;justify-content:center">第 ${i + 1} 组</span>
+          <input class="input set-w" type="number" step="0.5" placeholder="重量 kg" value="${s.weight ?? ''}"
+            style="width:104px;padding:7px 9px;font-size:13px">
+          <input class="input set-r" type="number" step="1" placeholder="次数" value="${s.reps ?? ''}"
+            style="width:78px;padding:7px 9px;font-size:13px">
+          <input class="input set-rpe" type="number" step="1" min="1" max="10" placeholder="RPE" value="${s.rpe ?? ''}"
+            style="width:74px;padding:7px 9px;font-size:13px">
+          <label style="display:flex;align-items:center;gap:5px;font-weight:800;font-size:13px;cursor:pointer;margin-left:auto">
+            <input type="checkbox" class="set-done" ${s.done ? 'checked' : ''}
+              style="width:18px;height:18px;accent-color:#6BCB77"> 完成
+          </label>
+        </div>`);
+    }
+    return `
+      <section class="card" style="margin-bottom:12px">
+        <div class="ex" style="border-top:0;padding-top:0">
+          <div class="idx">${idx + 1}</div>
+          <div class="nm">
+            <b>${it.name}</b>
+            <span>${(it.primary || []).join(' · ')}</span>
+          </div>
+          <div class="spec">
+            ${it.sets} × ${it.repsLow}${it.unit === 's' ? '–' + it.repsHigh + ' 秒' : '–' + it.repsHigh + ' 次'}
+            <div style="font-size:11.5px;color:var(--muted);font-weight:700">RPE ${it.rpe} · 休 ${it.restSec}s</div>
+          </div>
+        </div>
+        <div style="margin-top:10px;border-top:2px dashed rgba(26,26,46,.15);padding-top:6px">
+          ${sets.join('')}
+        </div>
+      </section>`;
+  }).join('');
+}
+
+async function save() {
+  const items = day.items.map((it) => {
+    const rows = $$(`.set-row[data-ex="${it.exerciseId}"]`);
+    const sets = rows.map((row) => ({
+      weight: row.querySelector('.set-w').value === '' ? null : +row.querySelector('.set-w').value,
+      reps: row.querySelector('.set-r').value === '' ? null : +row.querySelector('.set-r').value,
+      rpe: row.querySelector('.set-rpe').value === '' ? null : +row.querySelector('.set-rpe').value,
+      done: row.querySelector('.set-done').checked
+    }));
+    return { exerciseId: it.exerciseId, name: it.name, sets, done: sets.some((s) => s.done) };
+  });
+
+  const doneCount = items.reduce((n, it) => n + it.sets.filter((s) => s.done).length, 0);
+  if (doneCount === 0) return toast('至少勾选一组再保存');
+
+  const rec = {
+    id: 's-' + date,
+    date,
+    planName: day.name,
+    items,
+    sessionRpe: +$('#sessionRpe').value,
+    note: $('#note').value.trim(),
+    done: true,
+    savedAt: Date.now()
+  };
+  await dbPut('sessions', rec);
+  toast('已保存 · 本周完成 +1');
+  setTimeout(() => location.href = 'index.html', 700);
+}
+</script>
+</body>
+</html>

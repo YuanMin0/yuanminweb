@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>设置 · MediFit</title>
+<link rel="stylesheet" href="css/fitness.css?v=3">
+<script src="../js/auth.js"></script>
+<script src="js/auth-guard.js"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="index.html"><span class="dot"></span>MediFit</a>
+  <nav>
+    <a href="index.html">今日</a>
+    <a href="plan.html">计划</a>
+    <a href="metrics.html">指标</a>
+    <a href="progress.html">进度</a>
+    <a href="profile.html">档案</a>
+    <a href="settings.html">设置</a>
+  </nav>
+  <a class="back" href="../subjects.html">← 学习站</a>
+</header>
+
+<main class="shell">
+  <h1 style="margin-bottom:18px">设置与数据</h1>
+
+  <!-- 导出 -->
+  <section class="card" style="margin-bottom:14px">
+    <h2>导出数据</h2>
+    <p style="color:var(--muted);font-size:13px;font-weight:600;margin:6px 0 12px">
+      把档案、计划、打卡、体重、饮食、跑步记录打成一个 JSON 文件，换设备时导入。
+    </p>
+    <button class="btn" id="expBtn" type="button">⇩ 导出全部数据</button>
+  </section>
+
+  <!-- 导入 -->
+  <section class="card" style="margin-bottom:14px">
+    <h2>导入数据</h2>
+    <p style="color:var(--muted);font-size:13px;font-weight:600;margin:6px 0 12px">
+      选择之前导出的 JSON。导入会覆盖当前本机的数据。
+    </p>
+    <input type="file" id="impFile" accept=".json,application/json" style="display:none">
+    <button class="btn" id="impBtn" type="button">⇧ 选择 JSON 文件</button>
+  </section>
+
+  <!-- CSV 导入 -->
+  <section class="card" style="margin-bottom:14px">
+    <h2>跑步数据 CSV 导入</h2>
+    <p style="color:var(--muted);font-size:13px;font-weight:600;margin:6px 0 10px">
+      表头固定（列可缺省）：<code style="font-size:11.5px">date,distance_km,duration_sec,avg_pace_sec,best_pace_sec,avg_hr,lt_hr,lt_pace_sec,vo2max,cadence,ground_contact_ms,vertical_osc_cm,lr_left,lr_right,aerobic_effect,note</code>
+    </p>
+    <input type="file" id="csvFile" accept=".csv,text/csv" style="display:none">
+    <button class="btn" id="csvBtn" type="button">⇧ 选择 CSV 文件</button>
+    <div id="csvPreview" style="margin-top:12px"></div>
+  </section>
+
+  <!-- 危险区 -->
+  <section class="card" style="border-color:#E03131">
+    <h2 style="color:#E03131">清空数据</h2>
+    <p style="color:var(--muted);font-size:13px;font-weight:600;margin:6px 0 12px">
+      删除本机所有记录，回到初始状态。不可恢复。
+    </p>
+    <button class="btn" id="clearBtn" type="button" style="border-color:#E03131;color:#E03131">清空全部数据</button>
+  </section>
+
+  <p class="note" style="margin-top:18px">
+    <span>🔒</span>
+    <span>所有数据只存在本机浏览器 IndexedDB，不会上传。清除浏览器数据会一并删除，建议定期导出备份。</span>
+  </p>
+</main>
+
+<footer class="foot">
+  <div class="warn">
+    ⚠️ 本计划由算法生成，不构成医疗建议。有伤病史、心血管或代谢疾病请先咨询医生。
+    不提供任何药物或补剂剂量建议。
+  </div>
+</footer>
+
+<script type="module">
+import { exportAll, importAll, dbAll, dbPut, dbClear } from './js/db.js';
+import { $, toast } from './js/ui.js';
+
+/* ---------- 导出 ---------- */
+$('#expBtn').addEventListener('click', async () => {
+  const data = await exportAll();
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'medifit-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast('已导出');
+});
+
+/* ---------- 导入 ---------- */
+$('#impBtn').addEventListener('click', () => $('#impFile').click());
+$('#impFile').addEventListener('change', async (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  try {
+    const obj = JSON.parse(await f.text());
+    if (!confirm('导入会覆盖当前本机数据，继续？')) return;
+    await importAll(obj);
+    toast('导入成功');
+    setTimeout(() => location.reload(), 800);
+  } catch (err) {
+    toast('导入失败：文件格式不正确');
+  }
+  e.target.value = '';
+});
+
+/* ---------- CSV ---------- */
+const MAP = {
+  date: 'date', distance_km: 'distanceKm', duration_sec: 'durationSec',
+  avg_pace_sec: 'avgPaceSec', best_pace_sec: 'bestPaceSec', avg_hr: 'avgHr',
+  lt_hr: 'ltHr', lt_pace_sec: 'ltPaceSec', vo2max: 'vo2max', cadence: 'cadence',
+  ground_contact_ms: 'groundContactMs', vertical_osc_cm: 'verticalOscCm',
+  lr_left: 'lrLeft', lr_right: 'lrRight', aerobic_effect: 'aerobicEffect', note: 'note'
+};
+
+function parseCsv(text) {
+  const lines = text.replace(/\r/g, '').split('\n').filter((l) => l.trim());
+  if (lines.length < 2) return { ok: [], errors: ['文件为空'] };
+  const head = lines[0].split(',').map((s) => s.trim());
+  const ok = [], errors = [];
+  for (let i = 1; i < lines.length; i++) {
+    const cells = lines[i].split(',');
+    const obj = {};
+    head.forEach((h, j) => {
+      const k = MAP[h];
+      if (!k) return;
+      const v = (cells[j] || '').trim();
+      if (v === '') return;
+      obj[k] = (k === 'date' || k === 'note') ? v : +v;
+    });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(obj.date || '')) { errors.push('第 ' + (i + 1) + ' 行日期无效'); continue; }
+    if (!(obj.distanceKm > 0 && obj.distanceKm <= 100)) { errors.push('第 ' + (i + 1) + ' 行距离无效'); continue; }
+    ok.push(obj);
+  }
+  return { ok, errors };
+}
+
+$('#csvBtn').addEventListener('click', () => $('#csvFile').click());
+$('#csvFile').addEventListener('change', async (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const { ok, errors } = parseCsv(await f.text());
+  const el = $('#csvPreview');
+  el.innerHTML = `
+    <div class="note" style="margin-bottom:10px">
+      <span>${errors.length ? '⚠️' : '✅'}</span>
+      <span>可导入 <b>${ok.length}</b> 条${errors.length ? '，' + errors.length + ' 行有问题已跳过' : ''}</span>
+    </div>
+    ${ok.length ? `<button class="btn green sm" id="csvGo" type="button">确认导入 ${ok.length} 条</button>` : ''}`;
+  if (errors.length) el.innerHTML += `<p style="font-size:12px;color:#E03131;font-weight:700;margin-top:6px">${errors.slice(0, 5).join('；')}</p>`;
+  const go = $('#csvGo');
+  if (go) go.addEventListener('click', async () => {
+    for (const row of ok) {
+      row.source = 'csv';
+      await dbPut('runLogs', row);
+    }
+    toast('已导入 ' + ok.length + ' 条跑步记录');
+    el.innerHTML = '<p style="font-weight:800;color:#2F9E44">✓ 导入完成</p>';
+  });
+  e.target.value = '';
+});
+
+/* ---------- 清空 ---------- */
+$('#clearBtn').addEventListener('click', async () => {
+  if (!confirm('确定清空本机所有健身数据？此操作不可恢复。')) return;
+  for (const s of ['profile', 'plans', 'sessions', 'bodyMetrics', 'nutritionLogs', 'runLogs']) {
+    await dbClear(s);
+  }
+  toast('已清空');
+  setTimeout(() => location.reload(), 700);
+});
+</script>
+</body>
+</html>

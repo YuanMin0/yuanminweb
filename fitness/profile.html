@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>档案 · MediFit</title>
+<link rel="stylesheet" href="css/fitness.css?v=3">
+<script src="../js/auth.js"></script>
+<script src="js/auth-guard.js"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="index.html"><span class="dot"></span>MediFit</a>
+  <nav>
+    <a href="index.html">今日</a>
+    <a href="plan.html">计划</a>
+    <a href="metrics.html">指标</a>
+    <a href="progress.html">进度</a>
+    <a href="profile.html">档案</a>
+    <a href="settings.html">设置</a>
+  </nav>
+  <a class="back" href="../subjects.html">← 学习站</a>
+</header>
+
+<main class="shell">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px">
+    <h1>我的档案</h1>
+    <span class="tape">只存本机</span>
+  </div>
+  <p style="color:var(--muted);font-weight:600;font-size:13.5px;margin-bottom:20px">
+    这些数字决定计划怎么排、吃多少。改完点保存，计划和指标会跟着变。
+  </p>
+
+  <form id="form">
+    <!-- 基本信息 -->
+    <section class="card">
+      <h2 style="margin-bottom:14px">基本信息</h2>
+
+      <div class="grid g2">
+        <div class="field">
+          <label>性别</label>
+          <div class="seg" data-name="sex">
+            <button type="button" data-v="male">男</button>
+            <button type="button" data-v="female">女</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>年龄</label>
+          <input class="input" type="number" name="age" min="14" max="80" step="1">
+        </div>
+        <div class="field">
+          <label>身高（cm）</label>
+          <input class="input" type="number" name="height" min="120" max="230" step="0.5">
+        </div>
+        <div class="field">
+          <label>体重（kg）</label>
+          <input class="input" type="number" name="weight" min="35" max="200" step="0.1">
+        </div>
+        <div class="field">
+          <label>体脂率（% ，选填）</label>
+          <input class="input" type="number" name="bodyFat" min="3" max="50" step="0.1" placeholder="不知道就留空">
+        </div>
+        <div class="field">
+          <label>目标体重（kg，选填）</label>
+          <input class="input" type="number" name="targetWeight" min="35" max="200" step="0.1">
+        </div>
+      </div>
+    </section>
+
+    <!-- 训练背景 -->
+    <section class="card" style="margin-top:16px">
+      <h2 style="margin-bottom:14px">训练背景</h2>
+
+      <div class="grid g2">
+        <div class="field">
+          <label>训练经验</label>
+          <div class="seg" data-name="experience">
+            <button type="button" data-v="novice">新手</button>
+            <button type="button" data-v="intermediate">进阶</button>
+            <button type="button" data-v="advanced">高级</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>主要目标</label>
+          <select class="input" name="goal">
+            <option value="strength">力量提升</option>
+            <option value="muscle">增肌</option>
+            <option value="fatloss">减脂</option>
+            <option value="maintain">维持</option>
+            <option value="endurance">耐力</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>每周可练天数</label>
+          <select class="input" name="daysPerWeek">
+            <option value="2">2 天</option>
+            <option value="3">3 天</option>
+            <option value="4">4 天</option>
+            <option value="5">5 天</option>
+            <option value="6">6 天</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>单次时长（分钟）</label>
+          <select class="input" name="sessionMinutes">
+            <option value="30">30</option>
+            <option value="45">45</option>
+            <option value="60">60</option>
+            <option value="75">75</option>
+            <option value="90">90</option>
+            <option value="120">120</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>可用器械</label>
+          <div class="seg" data-name="equipment">
+            <button type="button" data-v="gym">健身房全套</button>
+            <button type="button" data-v="dumbbell">仅哑铃</button>
+            <button type="button" data-v="bodyweight">仅自重</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>日常活动水平</label>
+          <select class="input" name="activityFactor">
+            <option value="1.2">久坐（几乎不运动）</option>
+            <option value="1.375">轻度（每周 1–2 次）</option>
+            <option value="1.55">中等（每周 3–5 次）</option>
+            <option value="1.725">高强度（每周 6–7 次）</option>
+            <option value="1.9">极高（体力工作 + 训练）</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- 伤病 -->
+    <section class="card" style="margin-top:16px">
+      <h2 style="margin-bottom:6px">伤病与禁忌</h2>
+      <p style="color:var(--muted);font-size:13px;font-weight:600;margin-bottom:12px">
+        选中的部位会自动排除相关动作，并换成同模式的替代动作。
+      </p>
+      <div class="chips" id="injuries">
+        <span class="chip" data-v="knee-pain">膝前痛</span>
+        <span class="chip" data-v="low-back-acute">腰不适</span>
+        <span class="chip" data-v="shoulder-impingement">肩峰撞击</span>
+        <span class="chip" data-v="shoulder-pain">肩痛</span>
+        <span class="chip" data-v="elbow-pain">肘痛</span>
+        <span class="chip" data-v="wrist-pain">腕痛</span>
+        <span class="chip" data-v="achilles-pain">跟腱痛</span>
+        <span class="chip" data-v="hernia">疝气</span>
+      </div>
+    </section>
+
+    <!-- 其他 -->
+    <section class="card" style="margin-top:16px">
+      <h2 style="margin-bottom:14px">其他</h2>
+      <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:700">
+        <input type="checkbox" name="nutritionEnabled" style="width:20px;height:20px;accent-color:#FF6B6B">
+        启用饮食模块（按份数记录，不称重）
+      </label>
+      <p style="color:var(--muted);font-size:12.5px;font-weight:600;margin-top:6px;padding-left:30px">
+        开启后首页和导航会出现「饮食」，可以记录三餐两点。不想记随时关掉。
+      </p>
+    </section>
+
+    <div style="display:flex;gap:12px;margin-top:22px;flex-wrap:wrap">
+      <button class="btn primary" type="submit" style="min-width:140px">保存档案</button>
+      <a class="btn" href="metrics.html">看指标 →</a>
+      <button class="btn ghost" type="button" id="reset">恢复默认</button>
+    </div>
+  </form>
+
+  <p class="note" style="margin-top:18px">
+    <span>🔒</span>
+    <span>数据只存在这台设备的浏览器里（IndexedDB），不会上传服务器。换设备请用「设置」里的导出/导入。</span>
+  </p>
+</main>
+
+<footer class="foot">
+  <div class="warn">
+    ⚠️ 本计划由算法生成，不构成医疗建议。有伤病史、心血管或代谢疾病请先咨询医生。
+  </div>
+</footer>
+
+<script type="module">
+import { getProfile, saveProfile, DEFAULT_PROFILE } from './js/db.js';
+import { $, $$, toast } from './js/ui.js';
+
+const form = $('#form');
+let profile = await getProfile();
+
+/* ---------- 填充表单 ---------- */
+function fill(p) {
+  form.age.value = p.age;
+  form.height.value = p.height;
+  form.weight.value = p.weight;
+  form.bodyFat.value = p.bodyFat == null ? '' : p.bodyFat;
+  form.targetWeight.value = p.targetWeight == null ? '' : p.targetWeight;
+  form.goal.value = p.goal;
+  form.daysPerWeek.value = p.daysPerWeek;
+  form.sessionMinutes.value = p.sessionMinutes;
+  form.activityFactor.value = p.activityFactor;
+  form.nutritionEnabled.checked = !!p.nutritionEnabled;
+
+  $$('.seg').forEach((seg) => {
+    const name = seg.dataset.name;
+    $$('button', seg).forEach((b) => b.classList.toggle('on', String(b.dataset.v) === String(p[name])));
+  });
+
+  $$('#injuries .chip').forEach((c) => {
+    c.classList.toggle('on', (p.injuries || []).includes(c.dataset.v));
+  });
+}
+fill(profile);
+
+/* ---------- 分段选择 ---------- */
+$$('.seg').forEach((seg) => {
+  seg.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-v]');
+    if (!btn) return;
+    $$('button', seg).forEach((b) => b.classList.remove('on'));
+    btn.classList.add('on');
+  });
+});
+
+/* ---------- 伤病多选 ---------- */
+$('#injuries').addEventListener('click', (e) => {
+  const chip = e.target.closest('.chip');
+  if (chip) chip.classList.toggle('on');
+});
+
+/* ---------- 保存 ---------- */
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const injuries = $$('#injuries .chip.on').map((c) => c.dataset.v);
+  const getSeg = (name) => {
+    const on = document.querySelector(`.seg[data-name="${name}"] button.on`);
+    return on ? on.dataset.v : null;
+  };
+
+  const patch = {
+    sex: getSeg('sex') || profile.sex,
+    experience: getSeg('experience') || profile.experience,
+    equipment: getSeg('equipment') || profile.equipment,
+    age: +form.age.value,
+    height: +form.height.value,
+    weight: +form.weight.value,
+    bodyFat: form.bodyFat.value === '' ? null : +form.bodyFat.value,
+    targetWeight: form.targetWeight.value === '' ? null : +form.targetWeight.value,
+    goal: form.goal.value,
+    daysPerWeek: +form.daysPerWeek.value,
+    sessionMinutes: +form.sessionMinutes.value,
+    activityFactor: +form.activityFactor.value,
+    nutritionEnabled: form.nutritionEnabled.checked,
+    injuries
+  };
+
+  if (!(patch.age >= 14 && patch.age <= 80)) return toast('年龄请填 14–80');
+  if (!(patch.height >= 120 && patch.height <= 230)) return toast('身高请填 120–230 cm');
+  if (!(patch.weight >= 35 && patch.weight <= 200)) return toast('体重请填 35–200 kg');
+
+  profile = await saveProfile(patch);
+  toast('已保存，计划和指标已更新');
+});
+
+/* ---------- 恢复默认 ---------- */
+$('#reset').addEventListener('click', async () => {
+  if (!confirm('恢复成默认档案？（当前设置会被覆盖）')) return;
+  profile = await saveProfile(DEFAULT_PROFILE);
+  fill(profile);
+  toast('已恢复默认');
+});
+</script>
+</body>
+</html>

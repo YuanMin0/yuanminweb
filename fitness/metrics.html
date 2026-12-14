@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>指标 · MediFit</title>
+<link rel="stylesheet" href="css/fitness.css?v=3">
+<script src="../js/auth.js"></script>
+<script src="js/auth-guard.js"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="index.html"><span class="dot"></span>MediFit</a>
+  <nav>
+    <a href="index.html">今日</a>
+    <a href="plan.html">计划</a>
+    <a href="metrics.html">指标</a>
+    <a href="progress.html">进度</a>
+    <a href="profile.html">档案</a>
+    <a href="settings.html">设置</a>
+  </nav>
+  <a class="back" href="../subjects.html">← 学习站</a>
+</header>
+
+<main class="shell">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px">
+    <h1>身体指标</h1>
+    <span class="badge" id="goalBadge">—</span>
+  </div>
+  <p style="color:var(--muted);font-weight:600;font-size:13.5px;margin-bottom:20px">
+    按 Mifflin-St Jeor 公式算的基础代谢，乘活动系数得到每日消耗。
+  </p>
+
+  <!-- 三个核心数字 -->
+  <div class="grid g3" id="core"></div>
+
+  <!-- BMI 说明 -->
+  <div class="note" style="margin-top:14px">
+    <span>ℹ️</span>
+    <span>BMI 只是人群粗筛指标，<b>不区分肌肉与脂肪</b>——力量训练者常被误判为「超重」。它不作为任何诊断依据，也不该单独用来判断胖瘦。</span>
+  </div>
+
+  <!-- 宏量分配 -->
+  <div class="sec-title">
+    <h2>每日摄入建议</h2>
+    <span class="line"></span>
+    <span class="badge yellow" id="kcalBadge">—</span>
+  </div>
+  <section class="card" id="macros"></section>
+
+  <!-- 目标预测 -->
+  <div class="sec-title">
+    <h2>目标预测</h2>
+    <span class="line"></span>
+  </div>
+  <section class="card" id="predict"></section>
+
+  <!-- 计算依据 -->
+  <div class="sec-title">
+    <h2>怎么算的</h2>
+    <span class="line"></span>
+  </div>
+  <section class="card tight">
+    <table class="tbl">
+      <tr><td>基础代谢 BMR</td><td id="f1" style="text-align:right"></td></tr>
+      <tr><td>活动系数</td><td id="f2" style="text-align:right"></td></tr>
+      <tr><td>每日总消耗 TDEE</td><td id="f3" style="text-align:right"></td></tr>
+      <tr><td>目标调整</td><td id="f4" style="text-align:right"></td></tr>
+      <tr><td>蛋白质系数</td><td id="f5" style="text-align:right"></td></tr>
+    </table>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="warn">
+    ⚠️ 本计划由算法生成，不构成医疗建议。有伤病史、心血管或代谢疾病请先咨询医生。
+    不提供任何药物或补剂剂量建议。
+  </div>
+</footer>
+
+<script type="module">
+import { getProfile } from './js/db.js';
+import { summary, ACTIVITY } from './js/calc.js';
+import { $ } from './js/ui.js';
+
+const p = await getProfile();
+const s = summary(p);
+
+const goalCN = {
+  strength: '力量提升', muscle: '增肌', fatloss: '减脂',
+  maintain: '维持', endurance: '耐力'
+};
+$('#goalBadge').textContent = goalCN[p.goal] || p.goal;
+
+/* 三个核心卡 */
+const toneMap = { green: 'green', yellow: 'yellow', red: 'red', blue: 'blue' };
+$('#core').innerHTML = `
+  <div class="card accent" style="--accent:var(--blue)">
+    <div class="stat">
+      <span class="k">BMI</span>
+      <span class="v">${s.bmi}</span>
+      <span class="badge ${toneMap[s.bmiLabel.tone] || ''}" style="align-self:flex-start;margin-top:6px">${s.bmiLabel.text}</span>
+    </div>
+  </div>
+  <div class="card accent" style="--accent:var(--purple)">
+    <div class="stat">
+      <span class="k">基础代谢 BMR</span>
+      <span class="v">${s.bmr}<small>kcal</small></span>
+      <span class="d">躺着不动一天消耗</span>
+    </div>
+  </div>
+  <div class="card accent" style="--accent:var(--red)">
+    <div class="stat">
+      <span class="k">每日总消耗 TDEE</span>
+      <span class="v">${s.tdee}<small>kcal</small></span>
+      <span class="d">含日常活动</span>
+    </div>
+  </div>`;
+
+/* 宏量 */
+const m = s.macros;
+$('#kcalBadge').textContent = `建议 ${m.kcal} kcal`;
+$('#macros').innerHTML = `
+  <div style="display:flex;flex-direction:column;gap:16px">
+    ${barRow('蛋白质', m.protein, 'g', m.pPct, 'var(--red)', `每公斤 ${(m.protein / p.weight).toFixed(1)} g`)}
+    ${barRow('脂肪', m.fat, 'g', m.fPct, 'var(--yellow)', `每公斤 ${(m.fat / p.weight).toFixed(1)} g`)}
+    ${barRow('碳水', m.carb, 'g', m.cPct, 'var(--blue)', '剩余热量')}
+  </div>
+  <div class="stripe" style="margin:18px 0 12px"></div>
+  <p style="font-size:13px;font-weight:600;color:var(--muted)">
+    合计 ${m.pKcal + m.fKcal + m.cKcal} kcal（蛋白质 4 kcal/g · 脂肪 9 kcal/g · 碳水 4 kcal/g）
+  </p>`;
+
+function barRow(name, val, unit, pct, color, hint) {
+  return `
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px">
+        <b style="font-size:14px">${name}</b>
+        <span style="font-size:15px;font-weight:900">${val}<small style="font-size:12px;color:var(--muted)"> ${unit}</small>
+          <span style="font-size:12px;color:var(--muted);font-weight:700"> · ${pct}%</span></span>
+      </div>
+      <div class="bar"><i style="width:${pct}%;background:${color}"></i></div>
+      <div style="font-size:11.5px;color:var(--muted);font-weight:600;margin-top:3px">${hint}</div>
+    </div>`;
+}
+
+/* 预测 */
+const pr = s.predict;
+if (pr.weeks === 0) {
+  $('#predict').innerHTML = `<p style="font-weight:700">目标是维持当前体重，没有增减计划。</p>`;
+} else {
+  const dir = pr.direction === 'up' ? '增重' : '减重';
+  $('#predict').innerHTML = `
+    <div style="display:flex;gap:24px;flex-wrap:wrap;align-items:center">
+      <div style="flex:1;min-width:220px">
+        <p style="font-weight:800;font-size:15px">
+          从 ${p.weight} kg → ${p.targetWeight} kg（${dir} ${Math.abs(pr.diff)} kg）
+        </p>
+        <p style="color:var(--muted);font-size:13px;font-weight:600;margin-top:4px">
+          按每天 ${pr.perWeekKg > 0 ? '+' : ''}${Math.round(pr.perWeekKg * 7700 / 7)} kcal 的${pr.direction === 'up' ? '盈余' : '缺口'}，
+          每周约 ${Math.abs(pr.perWeekKg)} kg
+        </p>
+        <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+          <span class="badge green">约 ${pr.weeks} 周</span>
+          <span class="badge">保守 ${pr.weeksLow} 周</span>
+          <span class="badge">乐观 ${pr.weeksHigh} 周</span>
+        </div>
+      </div>
+      <div style="font-size:52px">${pr.direction === 'up' ? '📈' : '📉'}</div>
+    </div>
+    <p class="note" style="margin-top:16px">
+      <span>⏳</span>
+      <span>按 7700 kcal ≈ 1 kg 体重估算。实际会受水分、糖原、训练量影响，前两周波动属正常。</span>
+    </p>`;
+}
+
+/* 依据 */
+$('#f1').textContent = `10×${p.weight} + 6.25×${p.height} − 5×${p.age} ${p.sex === 'female' ? '− 161' : '+ 5'} = ${s.bmr}`;
+$('#f2').textContent = `${p.activityFactor}（${ACTIVITY[p.activityFactor] || ''}）`;
+$('#f3').textContent = `${s.bmr} × ${p.activityFactor} = ${s.tdee}`;
+$('#f4').textContent = s.target - s.tdee >= 0 ? `+${s.target - s.tdee} kcal` : `${s.target - s.tdee} kcal`;
+$('#f5').textContent = `${(m.protein / p.weight).toFixed(1)} g/kg`;
+</script>
+</body>
+</html>

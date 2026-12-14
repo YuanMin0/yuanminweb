@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>计划 · MediFit</title>
+<link rel="stylesheet" href="css/fitness.css?v=3">
+<script src="../js/auth.js"></script>
+<script src="js/auth-guard.js"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="index.html"><span class="dot"></span>MediFit</a>
+  <nav>
+    <a href="index.html">今日</a>
+    <a href="plan.html">计划</a>
+    <a href="metrics.html">指标</a>
+    <a href="progress.html">进度</a>
+    <a href="profile.html">档案</a>
+    <a href="settings.html">设置</a>
+  </nav>
+  <a class="back" href="../subjects.html">← 学习站</a>
+</header>
+
+<main class="shell">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px;flex-wrap:wrap">
+    <h1>本周计划</h1>
+    <span class="badge red" id="splitBadge">—</span>
+    <span style="flex:1"></span>
+    <button class="btn sm" id="regen">重新生成</button>
+  </div>
+  <p style="color:var(--muted);font-weight:600;font-size:13.5px;margin-bottom:18px">
+    按档案里的「每周天数 / 器械 / 经验 / 伤病」自动排。同样条件每次生成结果一致。
+  </p>
+
+  <div class="week" id="week" style="margin-bottom:20px"></div>
+
+  <section class="card" id="detail"></section>
+
+  <p class="note" style="margin-top:16px">
+    <span>📈</span>
+    <span>渐进规则：同一动作连续两周完成目标组次且 RPE ≤ 8，下一周加重 2.5%；没达标就维持原重量。</span>
+  </p>
+</main>
+
+<footer class="foot">
+  <div class="warn">
+    ⚠️ 本计划由算法生成，不构成医疗建议。有伤病史、心血管或代谢疾病请先咨询医生。
+  </div>
+</footer>
+
+<script type="module">
+import { getProfile, dbAll } from './js/db.js';
+import { generateWeek, estimateMinutes, pickSplit } from './js/planner.js';
+import { $, todayStr, mondayOf, weekdayCN, toast } from './js/ui.js';
+
+const profile = await getProfile();
+const exercises = await fetch('./data/exercises.json').then((r) => r.json());
+const monday = mondayOf();
+const week = generateWeek(profile, exercises, monday);
+
+const splitName = { 'full-body': '全身 3 分', 'upper-lower': '上下肢 4 分', 'ppl': '推拉腿 5 分' };
+$('#splitBadge').textContent = splitName[week.split] || week.split;
+
+let cur = week.days.find((d) => d.date === todayStr()) || week.days[0];
+
+function renderWeek() {
+  $('#week').innerHTML = week.days.map((d) => {
+    const isToday = d.date === todayStr();
+    const sel = d.date === cur.date;
+    const cls = ['day'];
+    if (d.status === 'rest') cls.push('rest');
+    if (isToday) cls.push('today');
+    if (sel && !isToday) cls.push('sel');
+    return `<div class="${cls.join(' ')}" data-date="${d.date}" style="cursor:pointer;${sel ? 'outline:3px solid var(--blue);outline-offset:2px' : ''}">
+      <span class="w">周${weekdayCN(new Date(d.date))}</span>
+      <span class="t">${d.status === 'rest' ? '休' : d.name}</span>
+      <span style="font-size:12px;color:var(--muted);font-weight:700">${d.items.length ? d.items.length + ' 个' : ''}</span>
+    </div>`;
+  }).join('');
+
+  $('#week').querySelectorAll('.day').forEach((el) => {
+    el.addEventListener('click', () => {
+      cur = week.days.find((d) => d.date === el.dataset.date);
+      renderWeek();
+      renderDetail();
+    });
+  });
+}
+
+function renderDetail() {
+  if (cur.status === 'rest' || !cur.items.length) {
+    $('#detail').innerHTML = `
+      <div class="empty">
+        <div class="big">🌿</div>
+        <b>休息日</b>
+        <p style="margin-top:6px">可以散步、拉伸，或者做 10 分钟灵活性训练。</p>
+      </div>`;
+    return;
+  }
+  const mins = estimateMinutes(cur);
+  $('#detail').innerHTML = `
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap">
+      <h2>${cur.name}</h2>
+      <span class="badge">${cur.items.length} 个动作</span>
+      <span class="badge blue">约 ${mins} 分钟</span>
+      <span style="flex:1"></span>
+      <a class="btn primary sm" href="session.html?date=${cur.date}">开始 →</a>
+    </div>
+    ${cur.items.map((it, i) => `
+      <div class="ex">
+        <div class="idx">${i + 1}</div>
+        <div class="nm">
+          <b>${it.name}</b>
+          <span>${(it.primary || []).join(' · ')}</span>
+        </div>
+        <div class="spec">
+          ${it.sets} × ${it.repsLow}${it.unit === 's' ? '–' + it.repsHigh + ' 秒' : '–' + it.repsHigh + ' 次'}
+          <div style="font-size:11.5px;color:var(--muted);font-weight:700">RPE ${it.rpe} · 休 ${it.restSec}s</div>
+        </div>
+      </div>`).join('')}
+    <div class="stripe" style="margin:16px 0 12px"></div>
+    <p style="font-size:12.5px;color:var(--muted);font-weight:600">
+      重量按上次记录自动递进；第一次练先选一个能做完目标次数、最后 2 次略吃力的重量。
+    </p>`;
+}
+
+renderWeek();
+renderDetail();
+
+$('#regen').addEventListener('click', () => {
+  toast('已按当前档案重新生成（规则一致，结果不变）');
+  renderWeek();
+  renderDetail();
+});
+</script>
+</body>
+</html>

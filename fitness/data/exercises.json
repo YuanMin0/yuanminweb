@@ -207,8 +207,7 @@
     ],
     "alternatives": [
       "rdl",
-      "hip-thrust",
-      "kb-swing"
+      "hip-thrust"
     ],
     "contraIndications": [
       "low-back-acute",
@@ -293,7 +292,6 @@
       "幅度不足"
     ],
     "alternatives": [
-      "glute-bridge",
       "rdl"
     ],
     "contraIndications": [],
@@ -465,8 +463,7 @@
       "幅度不足"
     ],
     "alternatives": [
-      "db-bench",
-      "knee-pushup"
+      "db-bench"
     ],
     "contraIndications": [
       "wrist-pain"
@@ -505,7 +502,6 @@
       "下放过深"
     ],
     "alternatives": [
-      "bench-dip",
       "pushup"
     ],
     "contraIndications": [
@@ -548,9 +544,7 @@
       "摆动"
     ],
     "alternatives": [
-      "lat-pulldown",
-      "assisted-pullup",
-      "inverted-row"
+      "lat-pulldown"
     ],
     "contraIndications": [
       "elbow-pain",
@@ -591,8 +585,7 @@
       "拉到颈后"
     ],
     "alternatives": [
-      "pullup",
-      "inverted-row"
+      "pullup"
     ],
     "contraIndications": [],
     "source": "量化健身·动作精讲",
@@ -634,8 +627,7 @@
     ],
     "alternatives": [
       "db-row",
-      "seated-row",
-      "inverted-row"
+      "seated-row"
     ],
     "contraIndications": [
       "low-back-acute"
@@ -763,8 +755,7 @@
       "核心松弛，推起时身体晃动"
     ],
     "alternatives": [
-      "db-shoulder-press",
-      "seated-db-press"
+      "db-shoulder-press"
     ],
     "contraIndications": [
       "shoulder-impingement",
@@ -846,7 +837,6 @@
       "抬过高"
     ],
     "alternatives": [
-      "cable-lateral",
       "db-shoulder-press"
     ],
     "contraIndications": [
@@ -887,10 +877,7 @@
       "重量过大",
       "只用手臂拉"
     ],
-    "alternatives": [
-      "band-pull-apart",
-      "reverse-fly"
-    ],
+    "alternatives": [],
     "contraIndications": [],
     "source": "功能性训练",
     "guide": "面拉是纠正性动作，针对后束三角肌、斜方肌中下部与肩袖肌群，有助于改善圆肩与肩关节健康。绳索调到面部高度，拉向面部并外旋，肩胛后缩。重量宜轻，重在控制与挤压。"
@@ -929,8 +916,7 @@
       "躯干过度前倾"
     ],
     "alternatives": [
-      "lunge",
-      "step-up"
+      "lunge"
     ],
     "contraIndications": [
       "knee-pain"
@@ -971,8 +957,7 @@
       "膝盖内扣"
     ],
     "alternatives": [
-      "bulgarian-split-squat",
-      "step-up"
+      "bulgarian-split-squat"
     ],
     "contraIndications": [
       "knee-pain"
@@ -1011,10 +996,7 @@
       "撅臀",
       "憋气"
     ],
-    "alternatives": [
-      "dead-bug",
-      "hollow-hold"
-    ],
+    "alternatives": [],
     "contraIndications": [],
     "source": "量化健身·动作精讲",
     "guide": "平板支撑是核心抗伸展的基础训练，主要激活腹横肌与腹直肌，同时要求臀大肌与竖脊肌协同。肘在肩正下方，臀部夹紧，身体成一条直线。它训练的是核心「稳住」的能力，而非卷腹式的屈曲。"
@@ -1049,10 +1031,7 @@
       "摆动借力",
       "只抬腿不收骨盆"
     ],
-    "alternatives": [
-      "lying-leg-raise",
-      "dead-bug"
-    ],
+    "alternatives": [],
     "contraIndications": [
       "low-back-acute",
       "shoulder-pain"
@@ -1091,8 +1070,7 @@
       "用惯性"
     ],
     "alternatives": [
-      "rdl",
-      "nordic-curl"
+      "rdl"
     ],
     "contraIndications": [],
     "source": "量化健身·动作精讲",
@@ -1128,9 +1106,7 @@
       "幅度小",
       "弹震"
     ],
-    "alternatives": [
-      "seated-calf-raise"
-    ],
+    "alternatives": [],
     "contraIndications": [
       "achilles-pain"
     ],

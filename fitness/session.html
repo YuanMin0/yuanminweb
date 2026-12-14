@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>训练 · MediFit</title>
-<link rel="stylesheet" href="css/fitness2.css?v=3">
+<link rel="stylesheet" href="css/fitness2.css?v=5">
 <script src="../js/auth.js"></script>
 <script src="js/auth-guard.js"></script>
 </head>
@@ -52,7 +52,7 @@
 </nav>
 
 <script type="module">
-import { getProfile, dbGet, dbPut } from './js/db.js';
+import { getProfile, dbGet, dbPut, dbAll } from './js/db.js';
 import { generateWeek, estimateMinutes } from './js/planner.js';
 import { $, $$, todayStr, mondayOf, weekdayCN, toast } from './js/ui.js';
 
@@ -138,8 +138,16 @@ function renderItems() {
         <div class="swipe" data-ex="${it.exerciseId}">
           <div class="swipe-inner set-row" data-ex="${it.exerciseId}">
             <span class="badge set-no" style="min-width:50px;justify-content:center">第 ${i + 1} 组</span>
-            <input class="input set-w" type="number" step="0.5" inputmode="decimal" placeholder="重量" value="${s.weight ?? ''}">
-            <input class="input set-r" type="number" step="1" inputmode="numeric" placeholder="次数" value="${s.reps ?? ''}">
+            <div class="stepper" data-f="w">
+              <button type="button" class="st-btn st-minus" aria-label="减重量">−</button>
+              <input class="input set-w" type="number" step="0.5" inputmode="decimal" placeholder="重量" value="${s.weight ?? ''}">
+              <button type="button" class="st-btn st-plus" aria-label="加重量">+</button>
+            </div>
+            <div class="stepper" data-f="r">
+              <button type="button" class="st-btn st-minus" aria-label="减次数">−</button>
+              <input class="input set-r" type="number" step="1" inputmode="numeric" placeholder="次数" value="${s.reps ?? ''}">
+              <button type="button" class="st-btn st-plus" aria-label="加次数">+</button>
+            </div>
             <input class="input set-rpe" type="number" step="1" min="1" max="10" inputmode="numeric" placeholder="RPE" value="${s.rpe ?? ''}">
             <label class="set-check" title="完成">
               <input type="checkbox" class="set-done" ${s.done ? 'checked' : ''}><span class="set-txt">完成</span>
@@ -158,6 +166,10 @@ function renderItems() {
             </a>
             <span class="nm-mus">${(it.primary || []).join(' · ')}</span>
             <a class="nm-more" href="exercise.html?id=${it.exerciseId}">详情 ›</a>
+            ${(() => {
+              const info = exercises.find((e) => e.id === it.exerciseId);
+              return info && info.guide ? `<p class="ex-guide">${info.guide}</p>` : '';
+            })()}
           </div>
           <div class="spec">
             <span class="plan-sets">${it.sets} 组</span> × ${it.repsLow}${it.unit === 's' ? '–' + it.repsHigh + ' 秒' : '–' + it.repsHigh + ' 次'}
@@ -172,6 +184,7 @@ function renderItems() {
 
   bindSwipe();
   bindDone();
+  bindSteppers();
 }
 
 /* ---------- 左滑删除 ---------- */
@@ -244,6 +257,30 @@ function renumber(exId) {
     const ps = section.querySelector('.plan-sets');
     if (ps) ps.textContent = n + ' 组';
   }
+}
+
+/* ---------- 步进按钮：重量 ±2.5kg，次数 ±1 ---------- */
+function bindSteppers() {
+  $$('.stepper').forEach((st) => {
+    const inp = st.querySelector('input');
+    const f = st.dataset.f;
+    st.querySelector('.st-minus').addEventListener('click', (e) => { e.preventDefault(); step(inp, f, -1); });
+    st.querySelector('.st-plus').addEventListener('click', (e) => { e.preventDefault(); step(inp, f, 1); });
+  });
+}
+
+function step(inp, f, dir) {
+  const delta = f === 'w' ? 2.5 : 1;
+  const cur = inp.value === '' ? (f === 'w' ? 20 : 8) : +inp.value;
+  let next = cur + dir * delta;
+  if (f === 'w') {
+    next = Math.max(0, Math.round(next * 2) / 2);
+    inp.value = next;
+  } else {
+    next = Math.max(1, Math.round(next));
+    inp.value = next;
+  }
+  inp.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
 /* ---------- 勾选完成 → 开始休息倒计时 ---------- */
@@ -349,8 +386,50 @@ async function save() {
     savedAt: Date.now()
   };
   await dbPut('sessions', rec);
-  toast('已保存 · 本周完成 +1');
-  setTimeout(() => location.href = 'index.html', 700);
+
+  /* 检测个人纪录：本次最大重量 > 历史最大重量 */
+  const history = await dbAll('sessions');
+  const prs = [];
+  items.forEach((it) => {
+    const done = (it.sets || []).filter((s) => s.done && s.weight);
+    if (!done.length) return;
+    const maxW = Math.max(...done.map((s) => s.weight));
+    let histMax = 0;
+    history.forEach((h) => {
+      if (h.date === date) return;
+      const hi = (h.items || []).find((x) => x.exerciseId === it.exerciseId);
+      if (hi) (hi.sets || []).forEach((s) => { if (s.done && s.weight > histMax) histMax = s.weight; });
+    });
+    if (maxW > histMax) prs.push({ name: it.name, weight: maxW, prev: histMax });
+  });
+
+  if (prs.length) {
+    showPR(prs);
+  } else {
+    toast('已保存 · 本周完成 +1');
+    setTimeout(() => location.href = 'index.html', 700);
+  }
+}
+
+function showPR(prs) {
+  const d = document.createElement('div');
+  d.className = 'pr-pop';
+  d.innerHTML = `
+    <div class="pr-card">
+      <div class="pr-ico">🏆</div>
+      <div class="pr-title">新纪录！</div>
+      ${prs.map((p) => `<div class="pr-item"><b>${p.name}</b> ${p.weight} kg <span>${p.prev ? '上次 ' + p.prev + ' kg' : '首次记录'}</span></div>`).join('')}
+      <button class="btn primary" id="prClose" type="button">继续</button>
+    </div>`;
+  document.body.appendChild(d);
+  requestAnimationFrame(() => d.classList.add('on'));
+  try { if (navigator.vibrate) navigator.vibrate([40, 40, 80]); } catch (e) {}
+  const close = () => {
+    d.classList.remove('on');
+    setTimeout(() => { d.remove(); location.href = 'index.html'; }, 260);
+  };
+  d.querySelector('#prClose').addEventListener('click', close);
+  d.addEventListener('click', (e) => { if (e.target === d) close(); });
 }
 </script>
 </body>

@@ -57,7 +57,10 @@ export async function dbAll(store) {
 
 export async function dbPut(store, val) {
   const s = await tx(store, 'readwrite');
-  return reqToPromise(s.put(val));
+  const r = await reqToPromise(s.put(val));
+  /* 每次写入后通知云端同步（防抖） */
+  if (window.__fitSync) { try { window.__fitSync(); } catch (e) {} }
+  return r;
 }
 
 export async function dbDel(store, key) {

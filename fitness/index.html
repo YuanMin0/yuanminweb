@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>今日 · MediFit</title>
 <meta name="description" content="个人健身计划系统：训练计划、饮食份数、进度曲线，全部本地存储。">
-<link rel="stylesheet" href="css/fitness2.css?v=5">
+<link rel="stylesheet" href="css/fitness2.css?v=7">
 <script src="../js/auth.js"></script>
 <script src="js/auth-guard.js"></script>
 </head>
@@ -76,7 +76,7 @@
 import { getProfile, dbAll, dbGet, dbPut } from './js/db.js';
 import { summary } from './js/calc.js';
 import { generateWeek, estimateMinutes } from './js/planner.js';
-import { $, $$, todayStr, mondayOf, weekdayCN, toast } from './js/ui.js';
+import { $, $$, todayStr, mondayOf, weekdayCN, toast, countUp } from './js/ui.js';
 
 const date = todayStr();
 
@@ -166,7 +166,7 @@ $('#stats').innerHTML = `
   <div class="card tight">
     <div class="stat">
       <span class="k">体重</span>
-      <span class="v">${profile.weight}<small>kg</small></span>
+      <span class="v"><span data-to="${profile.weight}">0</span><small>kg</small></span>
       <span class="d down">目标 ${profile.targetWeight || '—'} kg</span>
     </div>
   </div>
@@ -183,14 +183,14 @@ $('#stats').innerHTML = `
   <div class="card tight">
     <div class="stat">
       <span class="k">每日热量</span>
-      <span class="v">${s.target}<small>kcal</small></span>
+      <span class="v"><span data-to="${s.target}">0</span><small>kcal</small></span>
       <span class="d">TDEE ${s.tdee}</span>
     </div>
   </div>
   <div class="card tight">
     <div class="stat">
       <span class="k">蛋白质目标</span>
-      <span class="v">${s.macros.protein}<small>g</small></span>
+      <span class="v"><span data-to="${s.macros.protein}">0</span><small>g</small></span>
       <span class="d">脂肪 ${s.macros.fat}g · 碳水 ${s.macros.carb}g</span>
     </div>
   </div>`;
@@ -450,6 +450,33 @@ $('#editFood').addEventListener('click', () => {
 
 renderTrain();
 renderFood();
+
+/* 数字滚动 + 环形扫入 */
+$$('[data-to]').forEach((el) => countUp(el, +el.dataset.to));
+const ringFill = document.querySelector('.ring .fill');
+if (ringFill) {
+  const C = ringFill.getAttribute('stroke-dasharray');
+  const target = ringFill.getAttribute('stroke-dashoffset');
+  ringFill.setAttribute('stroke-dashoffset', C);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    ringFill.setAttribute('stroke-dashoffset', target);
+  }));
+}
+</script>
+<nav class="tabbar">
+  <a href="index.html" data-t="index"><span class="ico">⚡</span>今日</a>
+  <a href="plan.html" data-t="plan"><span class="ico">📋</span>计划</a>
+  <a href="progress.html" data-t="progress"><span class="ico">📈</span>进度</a>
+  <a href="profile.html" data-t="profile"><span class="ico">👤</span>我的</a>
+</nav>
+<script>
+(function(){
+  var here = (location.pathname.split('/').pop() || 'index.html');
+  document.querySelectorAll('.tabbar a').forEach(function(a){
+    var href = a.getAttribute('href');
+    if (href === here || (here === '' && href === 'index.html')) a.classList.add('on');
+  });
+})();
 </script>
 </body>
 </html>

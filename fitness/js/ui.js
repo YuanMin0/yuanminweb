@@ -64,3 +64,17 @@ export function fmtPace(sec) {
   const s = Math.round(sec % 60);
   return `${m}'${String(s).padStart(2, '0')}"`;
 }
+
+/** 数字滚动：从 0 缓动到目标值 */
+export function countUp(el, to, dur = 900) {
+  if (!el) return;
+  const t0 = performance.now();
+  const from = 0;
+  function tick(t) {
+    const p = Math.min(1, (t - t0) / dur);
+    const e = 1 - Math.pow(1 - p, 3);   /* easeOutCubic */
+    el.textContent = Math.round(from + (to - from) * e);
+    if (p < 1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}

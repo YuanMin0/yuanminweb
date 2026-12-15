@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="今日饮食：按份数记录三餐两点，不称重。">
 <title>饮食 · MediFit</title>
-<link rel="stylesheet" href="css/fitness2.css?v=20">
+<link rel="stylesheet" href="css/fitness2.css?v=21">
 <script src="../js/auth.js"></script>
 <script src="js/auth-guard.js?v=2"></script>
 </head>
@@ -35,6 +35,13 @@
   </p>
 
   <div class="grid g3" id="summary" style="margin-bottom:16px"></div>
+
+  <div class="sec-title">
+    <h2>今日饮水</h2>
+    <span class="line"></span>
+    <span class="badge blue" id="waterBadge">—</span>
+  </div>
+  <section class="card" id="waterCard" style="margin-bottom:16px"></section>
 
   <div class="sec-title">
     <h2>今日配餐建议</h2>
@@ -82,6 +89,11 @@ const runDay = getRunDay(profile, date);
 const isTraining = !!(wday && (wday.status === 'planned' || (wday.items && wday.items.length)));
 const isRun = !!runDay;
 let planVariant = 0;
+
+/* 今日饮水：基础饮水 1.3 L（食物水 0.9 L + 代谢水 0.3 L 另计，合计约 2.5 L）；训练日 / 跑步日 +0.5 L */
+const WATER_BASE = 1300;
+const WATER_TARGET = WATER_BASE + ((isTraining || isRun) ? 500 : 0);
+let waterMl = (saved && Number(saved.waterMl)) || 0;
 
 const SLOTS = [
   { key: 'breakfast', name: '早餐', ico: '🌅' },
@@ -237,8 +249,39 @@ function renderSuggest() {
     </p>`;
 }
 
+/* ---------- 今日饮水 ---------- */
+function renderWater() {
+  const pct = Math.min(100, Math.round((waterMl / WATER_TARGET) * 100));
+  $('#waterBadge').textContent = `${waterMl} / ${WATER_TARGET} ml`;
+  $('#waterCard').innerHTML = `
+    <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+      <div style="flex:1;min-width:220px">
+        <div style="font-size:26px;font-weight:900;font-variant-numeric:tabular-nums">${(waterMl / 1000).toFixed(2)} <small style="font-size:13px;color:var(--muted);font-weight:800">/ ${(WATER_TARGET / 1000).toFixed(1)} L 饮水</small></div>
+        <div class="bar blue" style="margin-top:8px"><i style="width:${pct}%"></i></div>
+        <p style="font-size:12px;color:var(--muted);font-weight:600;margin-top:8px;line-height:1.7">
+          每日总水约 2.5 L ＝ 饮水 1.3 L ＋ 食物水 0.9 L ＋ 代谢水 0.3 L${(isTraining || isRun) ? '；今天有训练 / 跑步，额外 +0.5 L' : ''}。少量多次，训练时按出汗量再补。
+        </p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn sm primary" data-water="250" type="button">＋250 ml</button>
+        <button class="btn sm" data-water="500" type="button">＋500 ml</button>
+        <button class="btn sm" data-water="-250" type="button">−250 ml</button>
+      </div>
+    </div>`;
+  $('#waterCard').querySelectorAll('[data-water]').forEach((b) => b.addEventListener('click', async () => {
+    waterMl = Math.max(0, waterMl + Number(b.dataset.water));
+    renderWater();
+    await saveWater();
+  }));
+}
+async function saveWater() {
+  const cur = (await dbGet('nutritionLogs', date)) || {};
+  await dbPut('nutritionLogs', Object.assign({}, cur, { date, waterMl, updatedAt: Date.now() }));
+}
+
 function renderAll() {
   renderSummary();
+  renderWater();
   renderSuggest();
   renderMeals();
 }
@@ -261,12 +304,13 @@ renderAll();
 
 $('#saveBtn').addEventListener('click', async () => {
   const t = totals();
-  await dbPut('nutritionLogs', {
+  const cur = (await dbGet('nutritionLogs', date)) || {};
+  await dbPut('nutritionLogs', Object.assign({}, cur, {
     date,
     enabled: true,
     meals: state.meals,
     totals: t
-  });
+  }));
   toast('已保存 · ' + t.kcal + ' kcal');
 });
 </script>

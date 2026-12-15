@@ -915,3 +915,9 @@ code,pre{overflow-wrap:anywhere;word-break:break-word}
   .tbl.cap-tbl td:nth-child(4) > div:first-child{flex:1}
   .tbl.cap-tbl td:nth-child(4) > div:last-child{margin-top:0 !important;min-width:34px;text-align:right}
 }
+
+/* 窄屏：区块标题行允许换行，避免徽章被挤成竖条、按钮被裁切 */
+@media(max-width:760px){
+  .sec-title{flex-wrap:wrap;row-gap:8px}
+  .sec-title .line{display:none}
+}

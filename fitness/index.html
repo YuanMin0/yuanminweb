@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>今日 · MediFit</title>
 <meta name="description" content="个人健身计划系统：训练计划、饮食份数、进度曲线，全部本地存储。">
-<link rel="stylesheet" href="css/fitness2.css?v=20">
+<link rel="stylesheet" href="css/fitness2.css?v=21">
 <script src="../js/auth.js"></script>
 <script src="js/auth-guard.js?v=2"></script>
 </head>
@@ -161,7 +161,7 @@ async function loadSelected() {
   const savedFood = await dbGet('nutritionLogs', selectedDate);
   const rd = getRunDay(profile, selectedDate);
   const isTrainDay = !!(selDay && (selDay.status === 'planned' || (selDay.items && selDay.items.length)));
-  mealState = savedFood
+  mealState = (savedFood && Array.isArray(savedFood.meals) && savedFood.meals.length)
     ? JSON.parse(JSON.stringify(savedFood.meals))
     : buildDayMeals(profile, foods, { training: isTrainDay, run: !!rd, date: selectedDate }).meals.map((m) => ({ slot: m.slot, items: m.items }));
   editingTrain = false;
@@ -570,12 +570,13 @@ function renderFood() {
 }
 
 async function saveFood() {
-  await dbPut('nutritionLogs', {
+  const cur = (await dbGet('nutritionLogs', selectedDate)) || {};
+  await dbPut('nutritionLogs', Object.assign({}, cur, {
     date: selectedDate,
     enabled: true,
     meals: mealState,
     totals: mealTotals()
-  });
+  }));
   editingFood = false;
   renderFood();
   toast('饮食计划已保存');

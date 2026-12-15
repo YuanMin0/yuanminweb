@@ -880,3 +880,8 @@ main img{cursor:zoom-in}
 /* 长代码/长串在窄屏自动换行，避免撑出横向滚动 */
 code,pre{overflow-wrap:anywhere;word-break:break-word}
 .card code{display:inline-block;max-width:100%}
+
+/* 解剖图卡片：深色底，与主站一致 */
+.ex-figure.dark{background:#101016;border-color:var(--line);box-shadow:none}
+.ex-figure.dark img{background:transparent}
+.ex-figure.dark figcaption{color:#9A9AA8}

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="动作详情：肌群、技术要点、常见错误与个人记录。">
 <title>动作详情 · MediFit</title>
-<link rel="stylesheet" href="css/fitness2.css?v=16">
+<link rel="stylesheet" href="css/fitness2.css?v=17">
 <script src="../js/auth.js"></script>
 <script src="js/auth-guard.js?v=2"></script>
 </head>
@@ -93,8 +93,14 @@ function render() {
 
     ${ex.image ? `
       <figure class="ex-figure">
-        <img src="${ex.image}" alt="${ex.name}动作示意" loading="lazy">
+        <img src="${ex.image}" alt="${ex.name}标准动作示范" loading="lazy">
         <figcaption>${ex.imageNote || '动作标准示意'} · 出处：${ex.source || '教材'}</figcaption>
+      </figure>` : ''}
+
+    ${ex.anatomyImage ? `
+      <figure class="ex-figure dark">
+        <img src="${ex.anatomyImage}" alt="${ex.name}肌群解剖示意" loading="lazy">
+        <figcaption>肌群解剖示意 · 主练：${(ex.primary || []).join('、')}${(ex.secondary || []).length ? ' · 协同：' + ex.secondary.join('、') : ''}（点击可放大）</figcaption>
       </figure>` : ''}
 
     <div class="grid g2" style="margin-bottom:16px">

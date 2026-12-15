@@ -272,6 +272,7 @@ await cloudReady;
 import { DISTS, vdotFromRace, pacesForVdot, raceTimesForVdot, fmtPace, fmtTime, parseTime, volumeCaps, pacesFromMarathon, detrain, buildPlan } from './js/running.js?v=7';
 import { $, toast, mondayOf } from './js/ui.js';
 import { getProfile, saveProfile, dbAll, dbPut } from './js/db.js?v=3';
+import { getRunDay } from './js/week.js?v=4';
 
 let currentVdot = 51;
 let profile = await getProfile();
@@ -617,6 +618,21 @@ $('#logBtn').addEventListener('click', async () => {
 $('#logDate').value = localDate(new Date());
 toggleCustom();
 await renderLogs();
+
+/* 今日有跑步课：比赛日预选对应距离；从今日页「记录完成」跳转过来时定位到记录表单 */
+const todayRd = getRunDay(profile, localDate(new Date()));
+if (todayRd && todayRd.day && todayRd.day.t === 'RACE') {
+  $('#logDist').value = todayRd.goal === 'half' ? 'half' : todayRd.goal === 'marathon' ? 'marathon' : todayRd.goal === '10k' ? 'km10' : 'km5';
+  toggleCustom();
+  logPreview();
+}
+if (location.hash === '#log') {
+  setTimeout(() => {
+    const sec = $('#logDate').closest('section');
+    if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setTimeout(() => { const t = $('#logTime'); if (t) t.focus({ preventScroll: true }); }, 400);
+  }, 150);
+}
 
 render(51);
 renderGoal();

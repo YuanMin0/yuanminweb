@@ -102,6 +102,7 @@ const s = summary(profile);
 const week = await getWeek(profile, exercises, mondayOf());
 let today = week.days.find((d) => d.date === date);
 const sessions = await dbAll('sessions');
+const runLogs = await dbAll('runLogs');
 
 /* ---------- 未来 7 天切换（训练 + 饮食） ---------- */
 function localDate(d) { const p = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
@@ -254,6 +255,10 @@ if (runToday) {
   const accent = d.t === 'E' ? 'var(--blue)' : d.t === 'L' ? 'var(--green)' : 'var(--fire)';
   const rc = $('#runCard');
   rc.hidden = false;
+  const todayRun = runLogs.find((r) => r && r.date === date && !r.deleted && r.distKm && r.timeSec);
+  const runLine = todayRun
+    ? `<p style="color:var(--fire-2);font-weight:800;font-size:12.5px;margin-top:6px">✓ 今日已记录：${(Math.round(todayRun.distKm * 100) / 100)} km · ${Math.floor(todayRun.timeSec / 60)}:${String(Math.round(todayRun.timeSec) % 60).padStart(2, '0')} · VDOT ${(Math.round(todayRun.vdot * 10) / 10)}</p>`
+    : '';
   rc.innerHTML = `
     <div class="card accent" style="--accent:${accent}">
       <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
@@ -262,12 +267,17 @@ if (runToday) {
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
             <span class="badge ${tag}">${typeLabel}</span>
             <span class="badge">跑步 · 第 ${runToday.weekNo} / ${runToday.total || 20} 周 · 阶段${'一二三四'[runToday.phase - 1]} ${runToday.phaseName}</span>
+            ${todayRun ? '<span class="badge green">已完成</span>' : ''}
           </div>
           <h2 style="font-size:19px;margin-top:8px">${d.text}</h2>
           <p style="color:var(--muted);font-weight:700;font-size:12.5px;margin-top:4px">
             目标 ${runToday.race} · 本周跑量 ${runToday.km} km
           </p>
+          ${runLine}
         </div>
+        ${todayRun
+          ? '<a class="btn" href="run.html#log">查看 / 修改 →</a>'
+          : '<a class="btn primary" href="run.html#log">✓ 记录完成 →</a>'}
         <a class="btn" href="run.html">看课表 →</a>
       </div>
     </div>`;

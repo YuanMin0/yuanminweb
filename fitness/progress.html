@@ -28,7 +28,7 @@
 <main class="shell">
   <h1 style="margin-bottom:6px">进度</h1>
   <p style="color:var(--muted);font-weight:600;font-size:13.5px;margin-bottom:18px">
-    体重、训练、跑量都记在这里。数据只存本机。
+    体重、训练、跑量都记在这里，随账号同步。
   </p>
 
   <!-- 记录体重 -->
@@ -65,6 +65,27 @@
   <section class="card" id="fatChart"></section>
 
   <div class="sec-title">
+    <h2>VDOT 趋势</h2>
+    <span class="line"></span>
+    <span class="badge" id="vDelta">—</span>
+    <a class="btn sm" href="run.html">记录跑步 →</a>
+  </div>
+  <section class="card" id="vdotChart"></section>
+
+  <div class="sec-title">
+    <h2>近 8 周跑量</h2>
+    <span class="line"></span>
+    <span class="badge blue" id="kmBadge">—</span>
+  </div>
+  <section class="card" id="kmChart"></section>
+
+  <div class="sec-title">
+    <h2>跑步记录</h2>
+    <span class="line"></span>
+  </div>
+  <section class="card" id="runList"></section>
+
+  <div class="sec-title">
     <h2>训练记录</h2>
     <span class="line"></span>
   </div>
@@ -82,6 +103,7 @@ import { cloudReady, flushPush } from './js/cloud.js?v=2';
 await cloudReady;
 import { dbAll, dbPut, getProfile } from './js/db.js?v=3';
 import { $, todayStr, weekdayCN, toast } from './js/ui.js';
+import { fmtPace, fmtTime } from './js/running.js?v=4';
 
 const profile = await getProfile();
 $('#bDate').value = todayStr();
@@ -162,6 +184,106 @@ async function drawSessions() {
   }).join('');
 }
 
+/* ---------- 跑步：VDOT 趋势 / 近 8 周跑量 / 跑步记录 ---------- */
+function escHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+const FEEL_CN = { easy: '轻松', moderate: '适中', hard: '吃力', race: '比赛/测试' };
+
+async function drawRuns() {
+  const rows = (await dbAll('runLogs'))
+    .filter((r) => r && r.date && !r.deleted && r.distKm && r.timeSec)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const vEl = $('#vdotChart'), kEl = $('#kmChart'), lEl = $('#runList');
+
+  if (!rows.length) {
+    vEl.innerHTML = `
+      <div class="empty">
+        <div class="big">🏃</div>
+        <b>还没有跑步记录</b>
+        <p style="margin-top:6px">在跑步页记录一次比赛或测试成绩，这里会出现 VDOT 趋势与跑量。</p>
+        <a class="btn sm" href="run.html" style="margin-top:10px">去记录 →</a>
+      </div>`;
+    $('#vDelta').textContent = '暂无数据';
+    kEl.innerHTML = '<div class="empty" style="padding:14px"><b>暂无跑量</b></div>';
+    $('#kmBadge').textContent = '—';
+    lEl.innerHTML = '<div class="empty" style="padding:14px"><b>暂无记录</b></div>';
+    return;
+  }
+
+  /* VDOT 趋势 */
+  const vals = rows.map((r) => r.vdot);
+  const min = Math.floor(Math.min(...vals)) - 1;
+  const max = Math.ceil(Math.max(...vals)) + 1;
+  const W = 900, H = 200, PAD = 32;
+  const n = rows.length;
+  const x = (i) => PAD + (n === 1 ? (W - PAD * 2) / 2 : (i / (n - 1)) * (W - PAD * 2));
+  const y = (v) => PAD + (1 - (v - min) / (max - min || 1)) * (H - PAD * 2);
+  const pts = rows.map((d, i) => `${x(i)},${y(d.vdot)}`).join(' ');
+  const dots = rows.map((d, i) => `<circle cx="${x(i)}" cy="${y(d.vdot)}" r="5" fill="#CDFF00" stroke="#0A0A0E" stroke-width="2.5"><title>${d.date} · VDOT ${d.vdot}</title></circle>`).join('');
+  const labels = rows.map((d, i) => {
+    const step = Math.ceil(n / 6);
+    if (i % step !== 0 && i !== n - 1) return '';
+    return `<text x="${x(i)}" y="${H - 6}" text-anchor="middle" font-size="11" font-weight="700" fill="#7A7E8C">${d.date.slice(5)}</text>`;
+  }).join('');
+  vEl.innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">
+      ${n > 1 ? `<polyline points="${pts}" fill="none" stroke="#CDFF00" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>` : ''}
+      ${dots}${labels}
+    </svg>
+    <p style="font-size:12.5px;color:var(--muted);font-weight:700;margin-top:6px">
+      共 ${n} 次记录 · 最低 VDOT ${Math.min(...vals)} · 最高 VDOT ${Math.max(...vals)}
+    </p>`;
+  const delta = vals[n - 1] - vals[0];
+  $('#vDelta').textContent = (delta >= 0 ? '+' : '') + delta.toFixed(1);
+  $('#vDelta').className = 'badge ' + (delta >= 0 ? 'green' : 'yellow');
+
+  /* 近 8 周跑量（周一为一周开始） */
+  const pad2 = (v) => String(v).padStart(2, '0');
+  const fmtD = (d) => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  const now = new Date();
+  const thisMon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+  const weeks = [];
+  for (let i = 7; i >= 0; i--) {
+    const mon = new Date(thisMon.getFullYear(), thisMon.getMonth(), thisMon.getDate() - i * 7);
+    const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
+    const a = fmtD(mon), b = fmtD(sun);
+    const km = rows.filter((r) => r.date >= a && r.date <= b).reduce((s, r) => s + r.distKm, 0);
+    weeks.push({ label: (mon.getMonth() + 1) + '/' + mon.getDate(), km });
+  }
+  const maxKm = Math.max(1, ...weeks.map((w) => w.km));
+  kEl.innerHTML = `
+    <div style="display:flex;align-items:flex-end;gap:8px;height:124px;padding:4px 0 0">
+      ${weeks.map((w) => {
+        const h = w.km > 0 ? Math.max(6, Math.round((w.km / maxKm) * 72)) : 3;
+        return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end;min-width:0">
+          <span style="font-size:11px;font-weight:800;color:${w.km ? 'var(--text-2)' : 'var(--muted)'};white-space:nowrap">${w.km ? (Math.round(w.km * 10) / 10) : ''}</span>
+          <div style="width:100%;max-width:40px;height:${h}px;border-radius:6px 6px 0 0;background:${w.km ? 'linear-gradient(180deg,var(--fire),var(--fire-2))' : 'rgba(255,255,255,.08)'}"></div>
+          <span style="font-size:10.5px;font-weight:700;color:var(--muted);white-space:nowrap">${w.label}</span>
+        </div>`;
+      }).join('')}
+    </div>`;
+  const last4 = weeks.slice(-4).reduce((s, w) => s + w.km, 0);
+  const prev4 = weeks.slice(0, 4).reduce((s, w) => s + w.km, 0);
+  $('#kmBadge').textContent = `本周 ${(Math.round(weeks[7].km * 10) / 10)} km · 近 4 周 ${(Math.round(last4 * 10) / 10)} km`;
+  if (prev4 > 0 && last4 > 0) $('#kmBadge').title = `前 4 周 ${(Math.round(prev4 * 10) / 10)} km`;
+
+  /* 跑步记录列表 */
+  lEl.innerHTML = rows.slice().reverse().map((r) => {
+    const d = r.date.slice(5).replace('-', '/');
+    const kmTxt = (Math.round(r.distKm * 100) / 100) + ' km';
+    return `
+      <div style="padding:10px 0;border-top:1px solid var(--line)">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <b style="font-size:13.5px">${d}</b>
+          ${r.feel ? `<span class="badge">${FEEL_CN[r.feel] || escHtml(r.feel)}</span>` : ''}
+          <span style="font-size:12.5px;font-weight:700;color:var(--text-2)">${kmTxt} · ${fmtTime(r.timeSec)} · ${fmtPace(r.timeSec / r.distKm)}/km</span>
+          <span style="flex:1"></span>
+          <span class="badge green">VDOT ${(Math.round(r.vdot * 10) / 10)}</span>
+        </div>
+        ${r.note ? `<div style="font-size:12px;color:var(--muted);font-weight:600;margin-top:3px">${escHtml(r.note)}</div>` : ''}
+      </div>`;
+  }).join('');
+}
+
 $('#bSave').addEventListener('click', async () => {
   const date = $('#bDate').value;
   const weight = +$('#bWeight').value;
@@ -176,6 +298,7 @@ $('#bSave').addEventListener('click', async () => {
 drawWeight();
 drawFat();
 drawSessions();
+drawRuns();
 
 async function drawFat() {
   const list = (await dbAll('bodyMetrics')).filter((x) => x.bodyFat != null).sort((a, b) => a.date.localeCompare(b.date));

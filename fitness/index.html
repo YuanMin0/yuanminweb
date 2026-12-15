@@ -261,7 +261,7 @@ if (runToday) {
         <div style="flex:1;min-width:200px">
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
             <span class="badge ${tag}">${typeLabel}</span>
-            <span class="badge">跑步 · 第 ${runToday.weekNo} / 20 周 · 阶段${'一二三四'[runToday.phase - 1]} ${runToday.phaseName}</span>
+            <span class="badge">跑步 · 第 ${runToday.weekNo} / ${runToday.total || 20} 周 · 阶段${'一二三四'[runToday.phase - 1]} ${runToday.phaseName}</span>
           </div>
           <h2 style="font-size:19px;margin-top:8px">${d.text}</h2>
           <p style="color:var(--muted);font-weight:700;font-size:12.5px;margin-top:4px">

@@ -4,7 +4,7 @@
 */
 import { dbAll, dbPut } from './db.js?v=3';
 import { generateWeek, applySkips } from './planner.js?v=3';
-import { build5k10kPlan } from './running.js?v=4';
+import { buildPlan } from './running.js?v=5';
 
 function localDate(d) {
   const p = (n) => String(n).padStart(2, '0');
@@ -92,14 +92,15 @@ export function getRunDay(profile, dateStr) {
   const dt = new Date(dp[0], dp[1] - 1, dp[2]);
   const diff = Math.round((dt - start) / 86400000);
   const weekNo = Math.floor(diff / 7) + 1;
-  if (weekNo < 1 || weekNo > 20) return null;
-  const plan = build5k10kPlan(rp.goal, rp.weeklyKm, rp.vdot);
+  const plan = buildPlan(rp.goal, rp.weeklyKm, rp.vdot);
+  const total = plan.total || 20;
+  if (weekNo < 1 || weekNo > total) return null;
   const w = plan.weeks[weekNo - 1];
   const wd = (dt.getDay() + 6) % 7;   /* 0 = 周一 */
   const day = w.days && w.days[wd];
   if (!day) return null;
   return {
-    weekNo, total: 20, phase: w.phase, phaseName: w.phaseName,
+    weekNo, total, phase: w.phase, phaseName: w.phaseName,
     km: w.km, day, goal: plan.goal, race: plan.race
   };
 }

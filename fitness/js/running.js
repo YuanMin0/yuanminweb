@@ -244,7 +244,7 @@ export function build5k10kPlan(goal, weeklyKm, vdot) {
   ];
 
   return {
-    goal: is5k ? '5k' : '10k', race, weeklyKm: W, vdot: vd, paces: p,
+    goal: is5k ? '5k' : '10k', race, weeklyKm: W, vdot: vd, paces: p, total: 20,
     weeks,
     notes: [
       'Q 课量按周跑量比例封顶：R ≤ 5%、I ≤ 8%（且 ≤10 km）、T ≤ 10%、M ≤ 20%、L ≤ 30%。',
@@ -252,6 +252,111 @@ export function build5k10kPlan(goal, weeklyKm, vdot) {
       '赛前 2–3 个 E 日；赛后按距离每 3 km 安排 1 个 E 日（5 km → 2 天，10 km → 3 天）。'
     ]
   };
+}
+
+/* ---------- 半程马拉松 16 周训练计划（《丹尼尔斯经典跑步训练法》第13章 四阶段）
+   阶段一（4 周）E + 跨步，L = min(25% 周跑量, 150 分钟)
+   阶段二（4 周）R（≤5% 周跑量、≤8 km）+ T（≤10% 周跑量，每段休 1 分钟）+ M（≤20% 周跑量、≤29 km）
+   阶段三（4 周）I（≤ min(10 km, 8% 周跑量)）+ T + R + L
+   阶段四（4 周）T 为主 + 少量 R，最后一周比赛、减量 */
+export function buildHalfPlan(weeklyKm, vdot) {
+  const W = Math.max(25, Math.min(160, Number(weeklyKm) || 40));
+  const vd = Math.max(20, Math.min(90, Number(vdot) || 50));
+  const p = pacesForVdot(vd);
+  const f1 = (x) => (Math.round(x * 10) / 10).toFixed(1);
+  const race = '半程马拉松';
+  const ePace = (p.E_slow + p.E_fast) / 2;
+  const l1 = Math.min(0.25 * W, (150 * 60) / ePace);
+  const l2 = 0.25 * W;
+
+  /* R 课：≤ min(5% W, 8 km) */
+  const rBudget = Math.min(0.05 * W, 8);
+  const rA = rBudget >= 2.4 ? `6×400 m R（${fmtPace(p.R * 0.4)}/400 m，休 400 m 慢跑）`
+    : rBudget >= 1.6 ? `8×200 m R（${fmtPace(p.R * 0.2)}/200 m，休 200 m 慢跑）`
+      : `6×200 m R（${fmtPace(p.R * 0.2)}/200 m，休 200 m 慢跑）`;
+  const rB = rBudget >= 2.0 ? `5×400 m R（${fmtPace(p.R * 0.4)}/400 m，休 400 m 慢跑）`
+    : `8×200 m R（${fmtPace(p.R * 0.2)}/200 m，休 200 m 慢跑）`;
+
+  /* T 课：≤ 10% W（半马计划至少 6.4 km 的目标，周跑量不足时按 10% 封顶） */
+  const tBudget = Math.min(0.10 * W, 24);
+  const tS = tBudget >= 8 ? `5×1.6 km T（${fmtPace(p.T * 1.6)}/1.6 km，每段休 1 分钟）`
+    : tBudget >= 6.4 ? `4×1.6 km T（${fmtPace(p.T * 1.6)}/1.6 km，每段休 1 分钟）`
+      : tBudget >= 4 ? `${Math.floor(tBudget)}×1 km T（${fmtPace(p.T)}/km，每段休 1 分钟）`
+        : `${Math.max(2, Math.floor(tBudget / 0.8))}×800 m T（${fmtPace(p.T * 0.8)}/800 m，每段休 1 分钟）`;
+  const t20 = `20 分钟 T（约 ${f1((20 * 60) / p.T)} km，${fmtPace(p.T)}/km）`;
+  const mKm = Math.round(Math.min(0.20 * W, 29));
+  const mS = `${mKm} km M 配速（${fmtPace(p.M)}/km）`;
+
+  /* I 课：≤ min(8% W, 10 km) */
+  const iBudget = Math.min(0.08 * W, 10);
+  let iMain;
+  if (iBudget >= 4) iMain = `${Math.min(8, Math.floor(iBudget))}×1000 m I（${fmtPace(p.I)}/km，休 2–3 分钟慢跑）`;
+  else if (iBudget >= 2.4) iMain = `${Math.floor(iBudget / 0.8)}×800 m I（${fmtPace(p.I * 0.8)}/800 m，休 2–3 分钟慢跑）`;
+  else iMain = `${Math.max(3, Math.floor(iBudget / 0.6))}×600 m I（${fmtPace(p.I * 0.6)}/600 m，休 2 分钟慢跑）`;
+
+  const EDAY = 'E 跑（轻松配速，30–60 分钟）';
+  const mkDays = (q1, q2, q3, l) => [
+    { t: 'E', text: EDAY },
+    { t: 'Q1', text: q1 },
+    { t: 'E', text: EDAY },
+    { t: 'Q2', text: q2 },
+    { t: 'E', text: EDAY },
+    { t: 'Q3', text: q3 === 'E 跑' ? EDAY : q3 },
+    { t: 'L', text: l }
+  ];
+  const weeks = [];
+  const add = (w) => { w.days = mkDays(w.q1, w.q2, w.q3, w.l); weeks.push(w); };
+  const L2 = `L 跑 ${f1(l2)} km（E 配速）`;
+
+  /* 阶段一：4 周 */
+  for (let n = 1; n <= 4; n++) {
+    add({
+      n, phase: 1, phaseName: '基础（E + 跨步）', km: Math.round(W),
+      q1: 'E 跑 + 10×ST（10–15 秒，休 45 秒）', q2: 'E 跑', q3: 'E 跑',
+      l: `L 跑 ${f1(l1)} km（E 配速）`
+    });
+  }
+  /* 阶段二：4 周 */
+  const km2 = Math.round(W * 1.1);
+  add({ n: 5, phase: 2, phaseName: '重复跑 + 门槛（R + T）', km: km2, q1: rA, q2: tS, q3: 'E 跑', l: L2 });
+  add({ n: 6, phase: 2, phaseName: '重复跑 + 门槛（R + T）', km: km2, q1: rA, q2: mS, q3: 'E 跑', l: L2 });
+  add({ n: 7, phase: 2, phaseName: '重复跑 + 门槛（R + T）', km: km2, q1: rA, q2: `${tS} + 4×200 m R`, q3: 'E 跑', l: L2 });
+  add({ n: 8, phase: 2, phaseName: '重复跑 + 门槛（R + T）', km: km2, q1: mS, q2: rA, q3: 'E 跑', l: L2 });
+
+  /* 阶段三：4 周 */
+  const km3 = Math.round(W * 1.2);
+  const L3 = `L 跑 ${f1(0.25 * W)} km（E 配速）`;
+  add({ n: 9, phase: 3, phaseName: '间歇（I）+ 门槛', km: km3, q1: iMain, q2: `${tS} + 4×200 m R`, q3: 'E 跑', l: L3 });
+  add({ n: 10, phase: 3, phaseName: '间歇（I）+ 门槛', km: km3, q1: iMain, q2: tS, q3: 'E 跑', l: L3 });
+  add({ n: 11, phase: 3, phaseName: '间歇（I）+ 门槛', km: km3, q1: iMain, q2: `${tS} + 4×200 m R`, q3: 'E 跑', l: L3 });
+  add({ n: 12, phase: 3, phaseName: '间歇（I）+ 门槛', km: km3, q1: '5×3 分钟 H（休 2 分钟慢跑）', q2: tS, q3: 'E 跑', l: L3 });
+
+  /* 阶段四：4 周，T 为主 → 比赛 */
+  add({ n: 13, phase: 4, phaseName: '门槛（T）+ 比赛', km: Math.round(W), q1: `${tS} + 4×200 m R`, q2: `3×1.6 km T（${fmtPace(p.T * 1.6)}/1.6 km，休 2 分钟）`, q3: 'E 跑', l: L3 });
+  add({ n: 14, phase: 4, phaseName: '门槛（T）+ 比赛', km: Math.round(W), q1: `${t20} + 4×200 m R`, q2: t20, q3: rB, l: L3 });
+  add({ n: 15, phase: 4, phaseName: '门槛（T）+ 比赛', km: Math.round(W * 0.85), q1: `${t20} + 4×200 m R`, q2: '15 分钟 T（约 ' + f1((15 * 60) / p.T) + ' km）', q3: '4×200 m R（减量）', l: `L 跑 ${f1(0.25 * W * 0.8)} km（E 配速）` });
+  add({ n: 16, phase: 4, phaseName: '门槛（T）+ 比赛', km: Math.round(W * 0.6), q1: '15 分钟 T + 4×200 m R（赛前 4–5 天）', q2: `🏁 ${race} 比赛`, q3: '—', l: '赛前 2–3 个 E 日；赛后每 3 km 安排 1 个 E 日' });
+  weeks[weeks.length - 1].days = [
+    { t: 'E', text: EDAY },
+    { t: 'Q1', text: '15 分钟 T + 4×200 m R（赛前 4–5 天）' },
+    { t: 'E', text: EDAY }, { t: 'E', text: EDAY }, { t: 'E', text: EDAY }, { t: 'E', text: EDAY },
+    { t: 'RACE', text: `🏁 ${race} 比赛` }
+  ];
+
+  return {
+    goal: 'half', race, weeklyKm: W, vdot: vd, paces: p, total: 16,
+    weeks,
+    notes: [
+      '半马配速接近 T 配速：精英几乎就是 T 配速，普通跑者比自己的 T 配速每公里慢约 5–7 秒。',
+      'Q 课量按周跑量比例封顶：R ≤ 5%（≤8 km）、T ≤ 10%、I ≤ 8%（≤10 km）、M ≤ 20%（≤29 km）、L ≤ 25%（≤150 分钟）。',
+      '赛前 2–3 个 E 日；赛后每 3 km 安排 1 个 E 日（半马 → 7 天轻松跑）。'
+    ]
+  };
+}
+
+/** 统一入口：goal = '5k' | '10k' | 'half' */
+export function buildPlan(goal, weeklyKm, vdot) {
+  return goal === 'half' ? buildHalfPlan(weeklyKm, vdot) : build5k10kPlan(goal, weeklyKm, vdot);
 }
 
 /** 解析时间输入：25:30 / 1:50:00 / 45（分钟） */

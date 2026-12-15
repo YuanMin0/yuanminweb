@@ -123,7 +123,7 @@ function renderRunWeek() {
   el.innerHTML = `
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px">
       <h2 style="font-size:16px;margin:0">🏃 本周跑步课</h2>
-      <span class="badge blue">${first.r.race} · 第 ${first.r.weekNo} / 20 周</span>
+      <span class="badge blue">${first.r.race} · 第 ${first.r.weekNo} / ${first.r.total || 20} 周</span>
       <span class="badge">阶段${'一二三四'[first.r.phase - 1]} · 周跑量 ${first.r.km} km</span>
       <span style="flex:1"></span>
       <a class="btn sm" href="run.html">调整跑步计划</a>

@@ -159,12 +159,12 @@
   </section>
 
   <div class="sec-title" style="margin-top:24px">
-    <h2>5K / 10K 训练计划</h2>
+    <h2>5K / 10K / 半马 训练计划</h2>
     <span class="line"></span>
   </div>
   <section class="card">
     <p style="color:var(--muted);font-weight:600;font-size:13px;margin-bottom:12px">
-      按第 10 章的四阶段规则生成 20 周计划：基础 → 重复跑 → 间歇 → 门槛 + 比赛。每堂 Q 课的量按你的周跑量封顶，配速用上方当前 VDOT。
+      按丹尼尔斯四阶段规则生成训练计划：5 公里 / 10 公里为 20 周（第 10 章），半程马拉松为 16 周（第 13 章）。每堂 Q 课的量按你的周跑量封顶，配速用上方当前 VDOT。
     </p>
     <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
       <div class="field" style="width:150px">
@@ -172,13 +172,14 @@
         <select class="input" id="planGoal">
           <option value="5k" selected>5 公里</option>
           <option value="10k">10 公里</option>
+          <option value="half">半程马拉松</option>
         </select>
       </div>
       <div class="field" style="width:160px">
         <label>周跑量（公里）</label>
         <input class="input" id="planKm" type="number" min="25" max="160" step="1" value="40">
       </div>
-      <button class="btn primary" id="planBtn" type="button">生成 20 周计划</button>
+      <button class="btn primary" id="planBtn" type="button">生成训练计划</button>
     </div>
     <div id="planOut" style="margin-top:14px"></div>
   </section>
@@ -265,7 +266,7 @@
 <script type="module">
 import { cloudReady } from './js/cloud.js?v=2';
 await cloudReady;
-import { DISTS, vdotFromRace, pacesForVdot, raceTimesForVdot, fmtPace, fmtTime, parseTime, volumeCaps, pacesFromMarathon, detrain, build5k10kPlan } from './js/running.js?v=4';
+import { DISTS, vdotFromRace, pacesForVdot, raceTimesForVdot, fmtPace, fmtTime, parseTime, volumeCaps, pacesFromMarathon, detrain, buildPlan } from './js/running.js?v=5';
 import { $, toast, mondayOf } from './js/ui.js';
 import { getProfile, saveProfile, dbAll, dbPut } from './js/db.js?v=3';
 
@@ -377,7 +378,7 @@ function renderPlan() {
   const goal = $('#planGoal').value;
   const km = Number($('#planKm').value);
   if (!km || km < 25 || km > 160) { $('#planOut').innerHTML = '<div class="empty"><b>请输入 25–160 之间的周跑量</b></div>'; return; }
-  const plan = build5k10kPlan(goal, km, currentVdot);
+  const plan = buildPlan(goal, km, currentVdot);
   const p = plan.paces;
   const phaseColor = { 1: 'green', 2: 'blue', 3: 'red', 4: 'yellow' };
   const cn = ['一', '二', '三', '四'];
@@ -385,10 +386,12 @@ function renderPlan() {
   const cell = (label, text, color) => `<div><b style="color:${color || 'var(--fire-2)'}">${label}</b> ${nb(text)}</div>`;
   const rp = profile.runPlan;
   const wkNo = runPlanWeekNo(rp);
+  const rpTotal = rp && rp.goal === 'half' ? 16 : 20;
+  const rpRace = rp ? (rp.goal === 'half' ? '半程马拉松' : rp.goal === '10k' ? '10 公里' : '5 公里') : '';
   const stateHtml = rp
     ? `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
         <span class="badge green">✓ 已设为我的跑步计划</span>
-        <span style="font-size:12.5px;font-weight:700;color:var(--text-2)">${rp.goal === '10k' ? '10 公里' : '5 公里'} · 周跑量 ${rp.weeklyKm} km · VDOT ${rp.vdot} · ${wkNo >= 1 && wkNo <= 20 ? '第 ' + wkNo + ' / 20 周' : (wkNo > 20 ? '20 周已完成' : '尚未开始')}</span>
+        <span style="font-size:12.5px;font-weight:700;color:var(--text-2)">${rpRace} · 周跑量 ${rp.weeklyKm} km · VDOT ${rp.vdot} · ${wkNo >= 1 && wkNo <= rpTotal ? '第 ' + wkNo + ' / ' + rpTotal + ' 周' : (wkNo > rpTotal ? rpTotal + ' 周已完成' : '尚未开始')}</span>
         <span style="flex:1"></span>
         <button class="btn sm" id="setPlanBtn" type="button">更新为当前设置</button>
         <button class="btn sm" id="clearPlanBtn" type="button" style="border-color:#E5322D;color:#E5322D">取消跑步计划</button>

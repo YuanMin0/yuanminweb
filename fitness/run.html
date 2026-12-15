@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="跑步配速计算：基于丹尼尔斯 VDOT 体系，输入比赛成绩得到 E/M/T/I/R 训练配速与等效成绩。">
 <title>跑步配速 · MediFit</title>
-<link rel="stylesheet" href="css/fitness2.css?v=19">
+<link rel="stylesheet" href="css/fitness2.css?v=20">
 <script src="../js/auth.js"></script>
 <script src="js/auth-guard.js?v=2"></script>
 </head>
@@ -78,6 +78,85 @@
       依据：《丹尼尔斯经典跑步训练法》第 4–5 章（VDOT 体系）。配速表按 Daniels 公式计算，已与原书示例（VDOT 51、60）核对。
     </p>
   </section>
+
+  <div class="sec-title" style="margin-top:24px">
+    <h2>训练量红线</h2>
+    <span class="line"></span>
+  </div>
+  <section class="card">
+    <p style="color:var(--muted);font-weight:600;font-size:13px;margin-bottom:12px">
+      丹尼尔斯对每档训练的「单次 / 每周总量」都给了硬上限。输入你的周跑量，看各档最多能跑多少（时间上限按上方当前 VDOT 的配速估算）。
+    </p>
+    <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
+      <div class="field" style="width:160px">
+        <label>周跑量（公里）</label>
+        <input class="input" id="wk" type="number" min="0" max="300" step="1" value="50">
+      </div>
+      <button class="btn primary" id="capBtn" type="button">计算红线</button>
+    </div>
+    <div id="capOut" style="margin-top:14px"></div>
+  </section>
+
+  <div class="sec-title" style="margin-top:24px">
+    <h2>目标配速反推</h2>
+    <span class="line"></span>
+  </div>
+  <section class="card">
+    <p style="color:var(--muted);font-weight:600;font-size:13px;margin-bottom:12px">
+      不用 VDOT 时，可用目标全马成绩反推：T = M − 9.375 秒/公里，I = T − 6 秒/400 米，R = I − 3 秒/200 米。
+    </p>
+    <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
+      <div class="field" style="width:180px">
+        <label>目标全马成绩</label>
+        <input class="input" id="goal" placeholder="如 3:30:00" value="3:30:00">
+      </div>
+      <button class="btn primary" id="goalBtn" type="button">反推训练配速</button>
+    </div>
+    <div id="goalOut" style="margin-top:14px"></div>
+  </section>
+
+  <div class="sec-title" style="margin-top:24px">
+    <h2>停跑恢复</h2>
+    <span class="line"></span>
+  </div>
+  <section class="card">
+    <p style="color:var(--muted);font-weight:600;font-size:13px;margin-bottom:12px">
+      停跑 5 天内不损失；6 周完全不练腿 VDOT 约降 11%，坚持交叉训练只降约 5.5%；约 10 周接近 20% 的下降上限。恢复时不要试图把损失补回来。
+    </p>
+    <div class="grid g2" style="gap:10px">
+      <div class="field">
+        <label>停跑天数</label>
+        <input class="input" id="offDays" type="number" min="0" max="365" step="1" value="21">
+      </div>
+      <div class="field">
+        <label>停跑期间是否做腿部有氧交叉训练</label>
+        <div class="seg" id="crossSeg">
+          <button type="button" data-v="0" class="on">没有</button>
+          <button type="button" data-v="1">有（椭圆仪 / 单车 / 游泳等）</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>停跑前体重（kg）</label>
+        <input class="input" id="preW" type="number" min="20" max="250" step="0.1" value="65">
+      </div>
+      <div class="field">
+        <label>现在体重（kg）</label>
+        <input class="input" id="curW" type="number" min="20" max="250" step="0.1" value="65">
+      </div>
+      <div class="field">
+        <label>停跑前 VDOT</label>
+        <input class="input" id="preV" type="number" min="15" max="90" step="0.1" value="50">
+      </div>
+      <div class="field">
+        <label>停跑前周跑量（公里）</label>
+        <input class="input" id="preKm" type="number" min="0" max="300" step="1" value="50">
+      </div>
+    </div>
+    <div style="margin-top:12px">
+      <button class="btn primary" id="detBtn" type="button">估算恢复 VDOT 与跑量梯度</button>
+    </div>
+    <div id="detOut" style="margin-top:14px"></div>
+  </section>
 </main>
 
 <footer class="foot">
@@ -105,8 +184,102 @@
 <script type="module">
 import { cloudReady } from './js/cloud.js?v=2';
 await cloudReady;
-import { DISTS, vdotFromRace, pacesForVdot, raceTimesForVdot, fmtPace, fmtTime, parseTime } from './js/running.js?v=1';
+import { DISTS, vdotFromRace, pacesForVdot, raceTimesForVdot, fmtPace, fmtTime, parseTime, volumeCaps, pacesFromMarathon, detrain } from './js/running.js?v=2';
 import { $, toast } from './js/ui.js';
+
+let currentVdot = 51;
+
+function bar(pct, color) {
+  const w = Math.max(0, Math.min(100, pct));
+  return `<div style="height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden"><div style="height:100%;width:${w}%;background:${color || 'linear-gradient(90deg,var(--fire),var(--fire-2))'};border-radius:99px;transition:width .5s var(--ease)"></div></div>`;
+}
+
+function renderCaps() {
+  const w = Number($('#wk').value);
+  if (!w || w <= 0 || w > 300) { $('#capOut').innerHTML = '<div class="empty"><b>请输入 1–300 之间的周跑量</b></div>'; return; }
+  const c = volumeCaps(w, currentVdot);
+  const km = (x) => (Math.round(x * 10) / 10) + ' km';
+  const rows = [
+    ['L', '长距离跑', 'green', c.lRule + (c.min150 && w >= 64 ? `（150 分钟 ≈ ${c.min150.toFixed(1)} km）` : ''), c.lCap],
+    ['M', '马拉松配速跑', 'blue', `≤ min(29 km, 110 分钟${c.m110 ? ` ≈ ${c.m110.toFixed(1)} km` : ''}, 周跑量 ${Math.round(c.mRatio * 100)}%)`, c.mCap],
+    ['T', '乳酸门槛跑', 'blue', `≤ 10% 周跑量（定速 20 分钟 ≈ ${c.tTempo ? c.tTempo.toFixed(1) : '—'} km）`, c.tCap],
+    ['I', '间歇跑', 'red', '≤ min(10 km, 8% 周跑量)', c.iCap],
+    ['R', '重复跑', 'red', '≤ min(8 km, 5% 周跑量)', c.rCap]
+  ];
+  $('#capOut').innerHTML = `
+    <table class="tbl cap-tbl">
+      <thead><tr><th>类型</th><th>规则</th><th style="white-space:nowrap">上限</th><th style="width:30%">占周跑量</th></tr></thead>
+      <tbody>
+        ${rows.map(([code, name, color, rule, cap]) => `
+          <tr>
+            <td style="white-space:nowrap"><span class="badge ${color}">${code}</span> <b style="color:var(--text)">${name}</b></td>
+            <td style="font-size:12.5px">${rule}</td>
+            <td style="font-weight:900;color:var(--text);white-space:nowrap;font-variant-numeric:tabular-nums">${km(cap)}</td>
+            <td>${bar((cap / w) * 100)}<div style="font-size:11px;font-weight:800;color:var(--muted);margin-top:3px">${Math.round((cap / w) * 100)}%</div></td>
+          </tr>`).join('')}
+      </tbody>
+    </table>
+    <p style="font-size:12px;color:var(--muted);font-weight:600;margin-top:10px;line-height:1.7">
+      E 跑没有固定上限：单次至少 30 分钟，长距离一般不超过 150 分钟；增加跑量前先把同一跑量维持 4 周。依据：第 4 章、第 13–14 章。
+    </p>`;
+}
+
+function renderGoal() {
+  const sec = parseTime($('#goal').value);
+  if (!sec || sec < 7200 || sec > 26000) { $('#goalOut').innerHTML = '<div class="empty"><b>请输入目标全马成绩，例如 3:30:00</b></div>'; return; }
+  const p = pacesFromMarathon(sec);
+  const cell = (code, name, pace, detail, color) => `
+    <div class="card tight pace-card">
+      <div style="display:flex;align-items:baseline;gap:8px"><span class="badge ${color}">${code}</span><b style="font-size:13.5px">${name}</b></div>
+      <div style="font-size:24px;font-weight:900;margin-top:8px;font-variant-numeric:tabular-nums">${fmtPace(pace)}</div>
+      <div style="font-size:12px;font-weight:700;color:var(--muted)">每公里 · ${detail}</div>
+    </div>`;
+  $('#goalOut').innerHTML = `
+    <div class="grid g2" style="gap:12px">
+      ${cell('M', '马拉松配速', p.M, '目标比赛节奏', 'blue')}
+      ${cell('T', '乳酸门槛跑', p.T, `每 1.6 km ${fmtPace(p.T * 1.6)}`, 'blue')}
+      ${cell('I', '间歇跑', p.I, `每 400 m ${fmtPace(p.I400)}`, 'red')}
+      ${cell('R', '重复跑', p.R, `每 200 m ${fmtPace(p.R200)} · 400 m ${fmtPace(p.R400)}`, 'red')}
+    </div>
+    <p style="font-size:12px;color:var(--muted);font-weight:600;margin-top:10px;line-height:1.7">
+      配速渐进：头 6 周可比目标慢约 6 秒/公里，中间 6 周差距缩到 2.5 秒/公里以内，最后 6 周按目标配速执行。依据：第 14 章 2Q 计划。
+    </p>`;
+}
+
+function renderDetrain() {
+  const d = Number($('#offDays').value);
+  const preW = Number($('#preW').value), curW = Number($('#curW').value), preV = Number($('#preV').value), preKm = Number($('#preKm').value);
+  if (!isFinite(d) || d < 0 || d > 365) return toast('请输入 0–365 之间的停跑天数');
+  if (!preV || preV < 15 || preV > 90) return toast('请输入 15–90 之间的停跑前 VDOT');
+  const cross = $('#crossSeg').querySelector('.on').dataset.v === '1';
+  const r = detrain(d, cross, preW, preV, curW);
+  const diff = r.vdotNow - preV;
+  const km = (x) => (Math.round(x) + ' km');
+  const stageRows = r.stages.map((s) => `<tr><td style="font-weight:700">${s.label}</td><td style="font-weight:900;color:var(--text);white-space:nowrap">${km(preKm * s.pct)}</td><td style="font-size:12px;color:var(--muted);font-weight:700">≤ 停跑前的 ${Math.round(s.pct * 100)}%</td></tr>`).join('');
+  $('#detOut').innerHTML = `
+    <div style="display:flex;gap:22px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px">
+      <div class="stat"><span class="k">恢复训练 VDOT</span><span class="v">${(Math.round(r.vdotNow * 10) / 10)}</span></div>
+      <div class="stat"><span class="k">对比停跑前</span><span class="v" style="font-size:22px;color:${diff < -0.05 ? 'var(--blood)' : 'var(--fire-2)'}">${diff >= 0 ? '+' : ''}${(Math.round(diff * 10) / 10)}</span></div>
+      <div class="stat"><span class="k">FVDOT 系数</span><span class="v" style="font-size:22px">×${r.f.toFixed(3)}</span></div>
+      <div class="stat"><span class="k">体重修正后 VDOT</span><span class="v" style="font-size:22px">${(Math.round(r.wAdj * 10) / 10)}</span></div>
+    </div>
+    ${r.extrapolated ? '<p style="font-size:12px;color:var(--muted);font-weight:600;margin-bottom:10px">注：交叉训练超过 6 周的系数为按书中锚点外推的估算值。</p>' : ''}
+    <table class="tbl">
+      <thead><tr><th>恢复阶段</th><th>周跑量上限</th><th>说明</th></tr></thead>
+      <tbody>${stageRows}</tbody>
+    </table>
+    <p style="font-size:12px;color:var(--muted);font-weight:600;margin-top:10px;line-height:1.7">
+      恢复 VDOT =（停跑前体重 × 停跑前 VDOT ÷ 现在体重）× FVDOT；恢复期先做 E 跑，可在 E 跑后加跨步跑，暂不加 Q 训练。依据：第 15 章。
+    </p>`;
+}
+
+$('#capBtn').addEventListener('click', renderCaps);
+$('#wk').addEventListener('change', renderCaps);
+$('#goalBtn').addEventListener('click', renderGoal);
+$('#detBtn').addEventListener('click', renderDetrain);
+$('#crossSeg').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+  $('#crossSeg').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+}));
 
 function distM(key) {
   const d = DISTS.find((x) => x.key === key);
@@ -115,6 +288,7 @@ function distM(key) {
 
 function render(vd) {
   vd = Math.round(vd * 10) / 10;
+  currentVdot = vd;
   const p = pacesForVdot(vd);
   const races = raceTimesForVdot(vd);
   const row = (label, sec) => `<tr><td style="font-weight:700;color:var(--muted)">${label}</td><td style="font-weight:800;font-variant-numeric:tabular-nums">${fmtTime(sec)}</td></tr>`;
@@ -159,6 +333,7 @@ function render(vd) {
         ${row('全程马拉松', races.marathon)}
       </table>
     </section>`;
+  renderCaps();
 }
 
 $('#calcBtn').addEventListener('click', () => {
@@ -179,6 +354,8 @@ $('#vdotBtn').addEventListener('click', () => {
 });
 
 render(51);
+renderGoal();
+renderDetrain();
 </script>
 <script src="js/lightbox.js?v=1"></script>
 </body>

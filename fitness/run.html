@@ -157,6 +157,31 @@
     </div>
     <div id="detOut" style="margin-top:14px"></div>
   </section>
+
+  <div class="sec-title" style="margin-top:24px">
+    <h2>5K / 10K 训练计划</h2>
+    <span class="line"></span>
+  </div>
+  <section class="card">
+    <p style="color:var(--muted);font-weight:600;font-size:13px;margin-bottom:12px">
+      按第 10 章的四阶段规则生成 20 周计划：基础 → 重复跑 → 间歇 → 门槛 + 比赛。每堂 Q 课的量按你的周跑量封顶，配速用上方当前 VDOT。
+    </p>
+    <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
+      <div class="field" style="width:150px">
+        <label>目标比赛</label>
+        <select class="input" id="planGoal">
+          <option value="5k" selected>5 公里</option>
+          <option value="10k">10 公里</option>
+        </select>
+      </div>
+      <div class="field" style="width:160px">
+        <label>周跑量（公里）</label>
+        <input class="input" id="planKm" type="number" min="25" max="160" step="1" value="40">
+      </div>
+      <button class="btn primary" id="planBtn" type="button">生成 20 周计划</button>
+    </div>
+    <div id="planOut" style="margin-top:14px"></div>
+  </section>
 </main>
 
 <footer class="foot">
@@ -184,7 +209,7 @@
 <script type="module">
 import { cloudReady } from './js/cloud.js?v=2';
 await cloudReady;
-import { DISTS, vdotFromRace, pacesForVdot, raceTimesForVdot, fmtPace, fmtTime, parseTime, volumeCaps, pacesFromMarathon, detrain } from './js/running.js?v=2';
+import { DISTS, vdotFromRace, pacesForVdot, raceTimesForVdot, fmtPace, fmtTime, parseTime, volumeCaps, pacesFromMarathon, detrain, build5k10kPlan } from './js/running.js?v=3';
 import { $, toast } from './js/ui.js';
 
 let currentVdot = 51;
@@ -281,6 +306,45 @@ $('#crossSeg').querySelectorAll('button').forEach((b) => b.addEventListener('cli
   $('#crossSeg').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
 }));
 
+function renderPlan() {
+  const goal = $('#planGoal').value;
+  const km = Number($('#planKm').value);
+  if (!km || km < 25 || km > 160) { $('#planOut').innerHTML = '<div class="empty"><b>请输入 25–160 之间的周跑量</b></div>'; return; }
+  const plan = build5k10kPlan(goal, km, currentVdot);
+  const p = plan.paces;
+  const phaseColor = { 1: 'green', 2: 'blue', 3: 'red', 4: 'yellow' };
+  const cn = ['一', '二', '三', '四'];
+  const nb = (s) => String(s).replace(/(\d) (m|km|分钟|秒|次)/g, '$1\u00A0$2');
+  const cell = (label, text, color) => `<div><b style="color:${color || 'var(--fire-2)'}">${label}</b> ${nb(text)}</div>`;
+  $('#planOut').innerHTML = `
+    <div class="note" style="margin-bottom:12px">
+      <span>🏁</span>
+      <span>VDOT ${plan.vdot} · 目标 ${plan.race} · 周跑量 ${plan.weeklyKm} km ｜ 每公里配速：E ${fmtPace(p.E_fast)}–${fmtPace(p.E_slow)} · M ${fmtPace(p.M)} · T ${fmtPace(p.T)} · I ${fmtPace(p.I)} · R ${fmtPace(p.R)}</span>
+    </div>
+    ${plan.weeks.map((w) => `
+      <div style="padding:11px 0;border-top:1px solid var(--line)">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+          <span class="badge ${phaseColor[w.phase]}">第 ${w.n} 周</span>
+          <b style="font-size:13.5px">阶段${cn[w.phase - 1]} · ${w.phaseName}</b>
+          <span style="flex:1"></span>
+          <span style="font-size:12px;font-weight:800;color:var(--muted)">周跑量 ${w.km} km</span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px 14px;font-size:12.5px;font-weight:600;color:var(--text-2);line-height:1.6">
+          ${cell('Q1', w.q1, 'var(--fire-2)')}
+          ${cell('Q2', w.q2, '#7FBEFF')}
+          ${cell('Q3', w.q3, '#7FBEFF')}
+          ${cell('L', w.l, '#8FD16A')}
+        </div>
+      </div>`).join('')}
+    <p style="font-size:12px;color:var(--muted);font-weight:600;margin-top:10px;line-height:1.75">
+      ${plan.notes.map((n) => '· ' + n).join('<br>')}
+    </p>`;
+}
+
+$('#planBtn').addEventListener('click', renderPlan);
+$('#planKm').addEventListener('change', renderPlan);
+$('#planGoal').addEventListener('change', renderPlan);
+
 function distM(key) {
   const d = DISTS.find((x) => x.key === key);
   return d ? d.m : 5000;
@@ -334,6 +398,7 @@ function render(vd) {
       </table>
     </section>`;
   renderCaps();
+  renderPlan();
 }
 
 $('#calcBtn').addEventListener('click', () => {

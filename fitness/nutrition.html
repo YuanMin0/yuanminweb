@@ -36,6 +36,15 @@
 
   <div class="grid g3" id="summary" style="margin-bottom:16px"></div>
 
+  <div class="sec-title">
+    <h2>今日配餐建议</h2>
+    <span class="line"></span>
+    <span class="badge yellow" id="dayTypeBadge">—</span>
+    <button class="btn sm" id="shuffleBtn" type="button">换一套</button>
+    <button class="btn sm primary" id="applyBtn" type="button">套用到今日饮食</button>
+  </div>
+  <section class="card" id="suggest" style="margin-bottom:16px"></section>
+
   <div id="meals"></div>
 
   <div style="display:flex;gap:12px;margin-top:16px;flex-wrap:wrap">
@@ -54,14 +63,25 @@
 import { cloudReady, flushPush } from './js/cloud.js?v=2';
 await cloudReady;
 import { getProfile, dbGet, dbPut } from './js/db.js?v=3';
-import { summary } from './js/calc.js';
-import { $, $$, todayStr, toast } from './js/ui.js';
+import { summary } from './js/calc.js?v=2';
+import { $, $$, todayStr, toast, mondayOf } from './js/ui.js';
+import { buildDayMeals } from './js/nutrition.js?v=1';
+import { getWeek, getRunDay } from './js/week.js?v=4';
 
 const profile = await getProfile();
 const s = summary(profile);
 const foods = await fetch('./data/foods.json').then((r) => r.json());
+const exercises = await fetch('./data/exercises.json').then((r) => r.json());
 const date = todayStr();
 const saved = await dbGet('nutritionLogs', date);
+
+/* 今日类型：有跑步课 → 跑步日；有力量训练 → 训练日；否则休息日 */
+const week = await getWeek(profile, exercises, mondayOf());
+const wday = week.days.find((d) => d.date === date);
+const runDay = getRunDay(profile, date);
+const isTraining = !!(wday && (wday.status === 'planned' || (wday.items && wday.items.length)));
+const isRun = !!runDay;
+let planVariant = 0;
 
 const SLOTS = [
   { key: 'breakfast', name: '早餐', ico: '🌅' },
@@ -177,10 +197,65 @@ function renderMeals() {
   }));
 }
 
+/* ---------- 今日配餐建议（《健身营养全书》原则落地） ---------- */
+let lastSuggest = null;
+function renderSuggest() {
+  const r = buildDayMeals(profile, foods, { training: isTraining, run: isRun, date, variant: planVariant });
+  lastSuggest = r;
+  const t = r.targets;
+  $('#dayTypeBadge').textContent = `${t.dayLabel} · 蛋白 ${t.pPerKg} g/kg`;
+  const slotName = { breakfast: '🌅 早餐', snack1: '🍎 上午加餐', lunch: '🍚 午餐', snack2: '🥜 下午加餐', dinner: '🌙 晚餐' };
+  const pct = (a, b) => Math.round((a / b) * 100);
+  $('#suggest').innerHTML = `
+    <div class="note" style="margin-bottom:12px">
+      <span>📐</span>
+      <span>目标 ${t.kcal} kcal · 蛋白 ${t.protein} g · 碳水 ${t.carb} g · 脂肪 ${t.fat} g${t.dayType === 'rest' ? '（休息日碳水 −25%、脂肪补足，总热量不变）' : (t.dayType === 'run' ? '（跑步日：碳水充足，蛋白分到 5 餐）' : '（训练日：碳水充足，蛋白分到 5 餐）')}</span>
+    </div>
+    ${r.meals.map((m) => `
+      <div style="padding:9px 0;border-top:1px solid var(--line)">
+        <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap">
+          <b style="font-size:13.5px">${slotName[m.slot] || m.slot}</b>
+          <span style="font-size:12px;font-weight:800;color:var(--muted)">${m.kcal} kcal · 蛋白 ${m.p} g · 碳水 ${m.c} g · 脂肪 ${m.f} g</span>
+          <span style="flex:1"></span>
+          <span class="badge">${m.items.length} 种</span>
+        </div>
+        <div style="font-size:13px;font-weight:600;color:var(--text-2);line-height:1.75;margin-top:3px">
+          ${m.items.map((it) => {
+            const f = foods.find((x) => x.id === it.foodId);
+            return f ? `${f.name} × ${it.servings} 份` : '';
+          }).join('　')}
+        </div>
+      </div>`).join('')}
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">
+      <span class="badge ${Math.abs(pct(r.total.kcal, t.kcal) - 100) <= 12 ? 'green' : 'yellow'}">合计 ${r.total.kcal} / ${t.kcal} kcal（${pct(r.total.kcal, t.kcal)}%）</span>
+      <span class="badge">蛋白 ${r.total.p} / ${t.protein} g</span>
+      <span class="badge">碳水 ${r.total.c} / ${t.carb} g</span>
+      <span class="badge">脂肪 ${r.total.f} / ${t.fat} g</span>
+    </div>
+    <p style="font-size:12px;color:var(--muted);font-weight:600;margin-top:8px;line-height:1.7">
+      按你的体重、目标与今日类型从食物库自动配餐：蛋白按 ${t.pPerKg} g/kg 分到 5 餐，主食按碳水目标缩放，坚果补足脂肪。点「换一套」换同类食物，点「套用到今日饮食」可继续手动微调。
+    </p>`;
+}
+
 function renderAll() {
   renderSummary();
+  renderSuggest();
   renderMeals();
 }
+
+$('#shuffleBtn').addEventListener('click', () => {
+  planVariant += 1;
+  renderSuggest();
+});
+$('#applyBtn').addEventListener('click', () => {
+  if (!lastSuggest) return;
+  state.meals = SLOTS.map((sl) => {
+    const m = lastSuggest.meals.find((x) => x.slot === sl.key);
+    return { slot: sl.key, items: m ? m.items.map((it) => ({ foodId: it.foodId, servings: it.servings })) : [] };
+  });
+  renderAll();
+  toast('已套用配餐建议，可继续手动调整');
+});
 
 renderAll();
 

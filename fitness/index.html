@@ -84,9 +84,10 @@
 import { cloudReady, flushPush } from './js/cloud.js?v=2';
 await cloudReady;
 import { getProfile, dbAll, dbGet, dbPut } from './js/db.js?v=3';
-import { summary } from './js/calc.js';
+import { summary } from './js/calc.js?v=2';
 import { estimateMinutes } from './js/planner.js?v=3';
 import { getWeek, setSkipped, getRunDay } from './js/week.js?v=4';
+import { buildDayMeals } from './js/nutrition.js?v=1';
 import { $, $$, todayStr, mondayOf, weekdayCN, toast, countUp } from './js/ui.js';
 
 const date = todayStr();
@@ -157,7 +158,11 @@ async function loadSelected() {
     ? JSON.parse(JSON.stringify(custom.items))
     : (selDay.items ? JSON.parse(JSON.stringify(selDay.items)) : []);
   const savedFood = await dbGet('nutritionLogs', selectedDate);
-  mealState = savedFood ? JSON.parse(JSON.stringify(savedFood.meals)) : defaultMeals(s.macros);
+  const rd = getRunDay(profile, selectedDate);
+  const isTrainDay = !!(selDay && (selDay.status === 'planned' || (selDay.items && selDay.items.length)));
+  mealState = savedFood
+    ? JSON.parse(JSON.stringify(savedFood.meals))
+    : buildDayMeals(profile, foods, { training: isTrainDay, run: !!rd, date: selectedDate }).meals.map((m) => ({ slot: m.slot, items: m.items }));
   editingTrain = false;
   editingFood = false;
   $('#editTrain').textContent = '✎ 编辑';
@@ -175,22 +180,7 @@ const SLOTS = [
   { key: 'dinner', name: '晚餐', ico: '🌙' }
 ];
 
-/* 默认配餐：按目标热量缩放模板 */
-function defaultMeals(m) {
-  const scale = m.kcal / 2600;
-  const r = (x) => Math.max(0.5, Math.round(x * scale * 2) / 2);
-  const tpl = [
-    ['breakfast', [['oats', 2], ['egg', 2], ['milk', 1]]],
-    ['snack1', [['banana', 1]]],
-    ['lunch', [['rice', 3.5], ['chicken-breast', 2], ['broccoli', 1]]],
-    ['snack2', [['yogurt', 1], ['almond', 1]]],
-    ['dinner', [['rice', 3.5], ['beef', 2], ['spinach', 1]]]
-  ];
-  return tpl.map(([slot, items]) => ({
-    slot,
-    items: items.map(([foodId, servings]) => ({ foodId, servings: r(servings) }))
-  }));
-}
+/* 默认配餐：见 js/nutrition.js（按训练日 / 休息日 / 跑步日与体重、目标生成） */
 
 /* ---------- 今日训练卡 ---------- */
 const todayItems = today && today.items ? today.items : [];
@@ -514,7 +504,7 @@ function renderFood() {
           </div>`;
       }).join('')}
       <p style="font-size:11.5px;color:var(--muted);font-weight:600;margin-top:10px">
-        份数按「1 小碗 / 1 个 / 1 份」估算，不要求称重。点「编辑」可换食物或改份数。
+        按${getRunDay(profile, selectedDate) ? '跑步日' : (selDay && (selDay.status === 'planned' || (selDay.items && selDay.items.length)) ? '训练日' : '休息日')}配餐自动生成（蛋白按体重分到 5 餐，休息日碳水更低）。份数按「1 小碗 / 1 个 / 1 份」估算，不要求称重；点「编辑」可换食物或改份数。
       </p>`;
     return;
   }

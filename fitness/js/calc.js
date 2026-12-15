@@ -47,11 +47,14 @@ export function targetKcal(profile) {
   return Math.round(Math.max(target, b * 1.1));
 }
 
+/** 每公斤体重蛋白质推荐（《健身营养全书》：力量 1.2–2.2、增肌 1.6–2.2、减脂 2.3–3.1 g/kg） */
+export const P_PER_KG = { fatloss: 2.3, muscle: 1.9, strength: 1.8, endurance: 1.6 };
+
 /** 三大宏量（克） */
 export function macros(profile) {
   const target = targetKcal(profile);
   const w = profile.weight;
-  const pPerKg = profile.goal === 'fatloss' ? 2.0 : profile.goal === 'muscle' ? 1.8 : 1.6;
+  const pPerKg = P_PER_KG[profile.goal] || 1.6;
   let protein = Math.round(w * pPerKg);
   let fat = Math.round(w * 0.9);
   let carb = Math.round((target - protein * 4 - fat * 9) / 4);

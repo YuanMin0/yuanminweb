@@ -7,7 +7,7 @@
 <meta name="description" content="个人健身计划系统：训练计划、饮食份数、进度曲线，全部本地存储。">
 <link rel="stylesheet" href="css/fitness2.css?v=21">
 <script src="../js/auth.js"></script>
-<script src="js/auth-guard.js?v=2"></script>
+<script src="js/auth-guard.js?v=3"></script>
 </head>
 <body>
 
@@ -51,6 +51,9 @@
     </p>
   </section>
 
+  <!-- 本周跑步课（已设置跑步计划时显示，每天的具体课表） -->
+  <section class="card" id="runWeekCard" style="margin-top:12px" hidden></section>
+
   <!-- 未来几天切换 -->
   <div class="day-tabs" id="dayTabs"></div>
 
@@ -81,12 +84,12 @@
 </footer>
 
 <script type="module">
-import { cloudReady, flushPush } from './js/cloud.js?v=2';
+import { cloudReady, flushPush } from './js/cloud.js?v=3';
 await cloudReady;
 import { getProfile, dbAll, dbGet, dbPut } from './js/db.js?v=3';
 import { summary } from './js/calc.js?v=3';
 import { estimateMinutes } from './js/planner.js?v=4';
-import { getWeek, setSkipped, getRunDay } from './js/week.js?v=5';
+import { getWeek, setSkipped, getRunDay } from './js/week.js?v=6';
 import { buildDayMeals } from './js/nutrition.js?v=3';
 import { $, $$, todayStr, mondayOf, weekdayCN, toast, countUp } from './js/ui.js';
 
@@ -357,6 +360,41 @@ $('#week').innerHTML = week.days.map((d) => {
     <span style="font-size:15px">${isDone ? '✅' : isToday ? '●' : ''}</span>
   </a>`;
 }).join('');
+
+/* ---------- 本周跑步课（周一至周日，每天具体内容） ---------- */
+(function renderRunWeekHome() {
+  const el = $('#runWeekCard');
+  if (!el) return;
+  const mon = mondayOf();
+  const p2 = (n) => String(n).padStart(2, '0');
+  const dsOf = (dt) => dt.getFullYear() + '-' + p2(dt.getMonth() + 1) + '-' + p2(dt.getDate());
+  const list = [];
+  for (let i = 0; i < 7; i++) {
+    const dt = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i);
+    const ds = dsOf(dt);
+    list.push({ ds, r: getRunDay(profile, ds) });
+  }
+  const first = list.find((x) => x.r);
+  if (!first) { el.hidden = true; el.innerHTML = ''; return; }
+  const wd = ['一', '二', '三', '四', '五', '六', '日'];
+  const label = { E: '轻松跑', Q1: 'Q1', Q2: 'Q2', Q3: 'Q3', L: '长距离', RACE: '比赛' };
+  const color = { E: '#7FBEFF', Q1: 'var(--fire-2)', Q2: 'var(--fire-2)', Q3: 'var(--fire-2)', L: '#8FD16A', RACE: 'var(--red)' };
+  el.hidden = false;
+  el.innerHTML = `
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+      <h2 style="font-size:16px;margin:0">🏃 本周跑步课</h2>
+      <span class="badge blue">${first.r.race} · 第 ${first.r.weekNo} / ${first.r.total || 20} 周</span>
+      <span class="badge">阶段${'一二三四'[first.r.phase - 1]} · 周跑量 ${first.r.km} km</span>
+      <span style="flex:1"></span>
+      <a class="btn sm" href="run.html">调整跑步计划</a>
+    </div>
+    ${list.map(({ ds, r }, i) => {
+      const isToday = ds === date;
+      if (!r) return `<div class="run-zone" style="opacity:.55"><b>周${wd[i]}</b><span>—</span></div>`;
+      const t = r.day.t;
+      return `<div class="run-zone"><b style="${isToday ? 'color:var(--fire-2)' : ''}">周${wd[i]}${isToday ? ' · 今天' : ''} · <span style="color:${color[t] || 'var(--muted)'}">${label[t] || t}</span></b><span>${r.day.text}</span></div>`;
+    }).join('')}`;
+})();
 
 /* ============================================================
    今天练什么（可编辑）

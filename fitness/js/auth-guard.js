@@ -77,4 +77,16 @@
   }
 
   check();
+
+  /* 云端合并带来更新数据（新设备首次登录 / 换账号 / 其他设备改过）时刷新一次页面，保证显示最新数据 */
+  window.addEventListener('fit:synced', function (e) {
+    if (!e || !e.detail || !e.detail.changed) return;
+    try {
+      var K = 'medifit.synced.reload.v1';
+      var last = +sessionStorage.getItem(K) || 0;
+      if (Date.now() - last < 6000) return;
+      sessionStorage.setItem(K, String(Date.now()));
+    } catch (err) {}
+    location.reload();
+  });
 })();

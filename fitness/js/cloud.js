@@ -51,7 +51,13 @@ async function fetchMe() {
 /* ---------- 拉取 / 推送 ---------- */
 async function pull() {
   try {
-    const r = await fetch('/api/sync', { credentials: 'include', cache: 'no-store' });
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const t = ctrl ? setTimeout(() => ctrl.abort(), 4000) : 0;
+    const r = await fetch('/api/sync', {
+      credentials: 'include', cache: 'no-store',
+      signal: ctrl ? ctrl.signal : undefined
+    });
+    if (t) clearTimeout(t);
     if (!r.ok) return null;
     const j = await r.json();
     return j && j.ok ? (j.data && j.data[KEY]) : null;
@@ -183,12 +189,26 @@ async function checkOnboarding() {
 }
 
 /* ---------- 启动 ---------- */
+let resolveReady = null;
+const readyPromise = new Promise((res) => { resolveReady = res; });
+let readyDone = false;
+function markReady() {
+  if (readyDone) return;
+  readyDone = true;
+  if (resolveReady) resolveReady();
+}
+/* 首屏最多等 350ms：网络慢时不阻塞页面渲染；云端合并出更新数据时再通知页面刷新 */
+const readyTimer = setTimeout(markReady, 350);
+
 async function boot() {
   try {
-    const user = await fetchMe();
+    /* 并行请求用户信息与云端数据，省一个往返 */
+    const [user, remote] = await Promise.all([fetchMe(), pull()]);
     if (!user) {
       /* 未登录：auth-guard 会负责跳转，这里不做同步 */
       ready = true;
+      clearTimeout(readyTimer);
+      markReady();
       return;
     }
     const uid = String(user.id || user.email || '');
@@ -201,20 +221,32 @@ async function boot() {
     try { if (uid) localStorage.setItem(UID_KEY, uid); } catch (e) {}
     currentUid = uid;
 
-    const remote = await pull();
-    if (remote) await mergeFromCloud(remote);
+    let changed = false;
+    if (remote) changed = await mergeFromCloud(remote);
     ready = true;
+    clearTimeout(readyTimer);
+    markReady();
 
-    /* 把合并后的本地数据推回云端（补齐本地独有/远端缺失的数据） */
+    /* 云端有更新（新设备首次登录 / 换账号 / 其他设备改过）：通知页面刷新一次 */
+    if (changed) {
+      try {
+        window.dispatchEvent(new CustomEvent('fit:synced', { detail: { changed: true } }));
+      } catch (e) {}
+    }
+
+    /* 把合并后的本地数据推回云端（补齐本地独有/远端缺失的数据），不阻塞首屏 */
     await pushAll();
 
     await checkOnboarding();
   } catch (e) {
     ready = true;
+    clearTimeout(readyTimer);
+    markReady();
   }
 }
 
-export const cloudReady = boot();
+export const cloudReady = readyPromise;
+boot();
 
 /* 每次写入后自动推送（由 db.js 调用） */
 window.__fitSync = schedulePush;

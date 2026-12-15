@@ -7,7 +7,7 @@
 <title>跑步配速 · MediFit</title>
 <link rel="stylesheet" href="css/fitness2.css?v=21">
 <script src="../js/auth.js"></script>
-<script src="js/auth-guard.js?v=2"></script>
+<script src="js/auth-guard.js?v=3"></script>
 </head>
 <body>
 
@@ -160,17 +160,18 @@
   </section>
 
   <div class="sec-title" style="margin-top:24px">
-    <h2>5K / 10K / 半马 / 全马 训练计划</h2>
+    <h2>3K / 5K / 10K / 半马 / 全马 训练计划</h2>
     <span class="line"></span>
   </div>
   <section class="card">
     <p style="color:var(--muted);font-weight:600;font-size:13px;margin-bottom:12px">
-      按丹尼尔斯四阶段规则生成训练计划：5 公里 / 10 公里为 20 周（第 10 章），半程马拉松为 16 周（第 13 章），全程马拉松为 18 周 2Q（第 14 章）。每堂 Q 课的量按你的周跑量封顶，配速用上方当前 VDOT。
+      按丹尼尔斯四阶段规则生成训练计划：3 公里 / 5 公里 / 10 公里为 20 周（第 9–10 章），半程马拉松为 16 周（第 13 章），全程马拉松为 18 周 2Q（第 14 章）。课表详细到每天（周一至周日），每堂 Q 课的量按你的周跑量封顶，配速用上方当前 VDOT。
     </p>
     <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
       <div class="field" style="width:150px">
         <label>目标比赛</label>
         <select class="input" id="planGoal">
+          <option value="km3">3 公里</option>
           <option value="5k" selected>5 公里</option>
           <option value="10k">10 公里</option>
           <option value="half">半程马拉松</option>
@@ -267,12 +268,12 @@
 </script>
 
 <script type="module">
-import { cloudReady } from './js/cloud.js?v=2';
+import { cloudReady } from './js/cloud.js?v=3';
 await cloudReady;
-import { DISTS, vdotFromRace, pacesForVdot, raceTimesForVdot, fmtPace, fmtTime, parseTime, volumeCaps, pacesFromMarathon, detrain, buildPlan } from './js/running.js?v=7';
+import { DISTS, vdotFromRace, pacesForVdot, raceTimesForVdot, fmtPace, fmtTime, parseTime, volumeCaps, pacesFromMarathon, detrain, buildPlan } from './js/running.js?v=8';
 import { $, toast, mondayOf } from './js/ui.js';
 import { getProfile, saveProfile, dbAll, dbPut } from './js/db.js?v=3';
-import { getRunDay } from './js/week.js?v=5';
+import { getRunDay } from './js/week.js?v=6';
 
 let currentVdot = 51;
 let profile = await getProfile();
@@ -388,10 +389,19 @@ function renderPlan() {
   const cn = ['一', '二', '三', '四'];
   const nb = (s) => String(s).replace(/(\d) (m|km|分钟|秒|次)/g, '$1\u00A0$2');
   const cell = (label, text, color) => `<div><b style="color:${color || 'var(--fire-2)'}">${label}</b> ${nb(text)}</div>`;
+  const DAY_CN = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+  const typeLabel = { E: '轻松跑', Q1: '质量课 Q1', Q2: '质量课 Q2', Q3: '质量课 Q3', L: '长距离 L', RACE: '比赛日' };
+  const typeColor = { E: '#7FBEFF', Q1: 'var(--fire-2)', Q2: 'var(--fire-2)', Q3: 'var(--fire-2)', L: '#8FD16A', RACE: 'var(--red)' };
+  const daysHtml = (w) => (w.days || []).map((d, di) => `
+    <div style="display:flex;gap:8px;align-items:baseline;padding:3px 0;font-size:12.5px;font-weight:600;color:var(--text-2);line-height:1.6">
+      <b style="flex:none;width:32px;color:var(--muted);font-weight:800">${DAY_CN[di]}</b>
+      <span style="flex:none;width:62px;font-size:11px;font-weight:800;color:${typeColor[d.t] || 'var(--muted)'}">${typeLabel[d.t] || d.t}</span>
+      <span style="flex:1;min-width:0">${nb(d.text)}</span>
+    </div>`).join('');
   const rp = profile.runPlan;
   const wkNo = runPlanWeekNo(rp);
   const rpTotal = rp && rp.goal === 'half' ? 16 : (rp && rp.goal === 'marathon' ? 18 : 20);
-  const rpRace = rp ? (rp.goal === 'half' ? '半程马拉松' : rp.goal === 'marathon' ? '全程马拉松' : rp.goal === '10k' ? '10 公里' : '5 公里') : '';
+  const rpRace = rp ? (rp.goal === 'half' ? '半程马拉松' : rp.goal === 'marathon' ? '全程马拉松' : rp.goal === '10k' ? '10 公里' : rp.goal === 'km3' ? '3 公里' : '5 公里') : '';
   const stateHtml = rp
     ? `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
         <span class="badge green">✓ 已设为我的跑步计划</span>
@@ -418,11 +428,8 @@ function renderPlan() {
           <span style="flex:1"></span>
           <span style="font-size:12px;font-weight:800;color:var(--muted)">周跑量 ${w.km} km</span>
         </div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px 14px;font-size:12.5px;font-weight:600;color:var(--text-2);line-height:1.6">
-          ${cell('Q1', w.q1, 'var(--fire-2)')}
-          ${cell('Q2', w.q2, '#7FBEFF')}
-          ${cell('Q3', w.q3, '#7FBEFF')}
-          ${cell('L', w.l, '#8FD16A')}
+        <div>
+          ${w.days && w.days.length ? daysHtml(w) : `<div style="font-size:12.5px;font-weight:600;color:var(--text-2);line-height:1.6">${cell('Q1', w.q1)}${cell('Q2', w.q2)}${cell('Q3', w.q3)}${cell('L', w.l)}</div>`}
         </div>
       </div>`).join('')}
     <p style="font-size:12px;color:var(--muted);font-weight:600;margin-top:10px;line-height:1.75">

@@ -126,6 +126,13 @@ export function detrain(days, cross, preWeight, preVdot, curWeight) {
   return { f, wAdj, vdotNow: wAdj * f, stages, extrapolated: cross && d > 42 };
 }
 
+/* E 日具体处方：按分钟数换算公里数与 E 配速区间 */
+function eDayText(p, min) {
+  const avg = (p.E_fast + p.E_slow) / 2;
+  const km = (min * 60) / avg;
+  return `E 跑 ${min} 分钟（约 ${(Math.round(km * 10) / 10).toFixed(1)} km，配速 ${fmtPace(p.E_fast)}–${fmtPace(p.E_slow)}/km）`;
+}
+
 /* ---------- 5K / 10K 20 周训练计划（《丹尼尔斯经典跑步训练法》第10章 四阶段）
    原书课表为图片，这里按文字规则生成：
    阶段一（4 周）E + ST，L ≤ min(30% 周跑量, 60 分钟)
@@ -137,8 +144,9 @@ export function build5k10kPlan(goal, weeklyKm, vdot) {
   const W = Math.max(25, Math.min(160, Number(weeklyKm) || 40));
   const vd = Math.max(20, Math.min(90, Number(vdot) || 50));
   const p = pacesForVdot(vd);
-  const is5k = goal !== '10k';
-  const race = is5k ? '5 公里' : '10 公里';
+  const is3k = goal === 'km3';
+  const is5k = goal !== '10k' && !is3k;
+  const race = is3k ? '3 公里' : (is5k ? '5 公里' : '10 公里');
   const f1 = (x) => (Math.round(x * 10) / 10).toFixed(1);
   const ePace = (p.E_slow + p.E_fast) / 2;
 
@@ -180,14 +188,15 @@ export function build5k10kPlan(goal, weeklyKm, vdot) {
   const weeks = [];
 
   /* 周内排布：周一 E · 周二 Q1 · 周三 E · 周四 Q2 · 周五 E · 周六 Q3 · 周日 L */
-  const EDAY = 'E 跑（轻松配速，30–60 分钟）';
+  const E30 = eDayText(p, 30), E35 = eDayText(p, 35), E40 = eDayText(p, 40);
+  const EDAY = E30;
   const mkDays = (q1, q2, q3, l) => [
-    { t: 'E', text: EDAY },
-    { t: 'Q1', text: q1 },
-    { t: 'E', text: EDAY },
-    { t: 'Q2', text: q2 },
-    { t: 'E', text: EDAY },
-    { t: 'Q3', text: q3 === 'E 跑' ? EDAY : q3 },
+    { t: 'E', text: E30 },
+    { t: 'Q1', text: q1 === 'E 跑' ? E40 : q1 },
+    { t: 'E', text: E40 },
+    { t: 'Q2', text: q2 === 'E 跑' ? E30 : q2 },
+    { t: 'E', text: E30 },
+    { t: 'Q3', text: q3 === 'E 跑' ? E35 : q3 },
     { t: 'L', text: l }
   ];
   const add = (w) => { w.days = mkDays(w.q1, w.q2, w.q3, w.l); weeks.push(w); };
@@ -245,12 +254,14 @@ export function build5k10kPlan(goal, weeklyKm, vdot) {
   ];
 
   return {
-    goal: is5k ? '5k' : '10k', race, weeklyKm: W, vdot: vd, paces: p, total: 20,
+    goal: is3k ? 'km3' : (is5k ? '5k' : '10k'), race, weeklyKm: W, vdot: vd, paces: p, total: 20,
     weeks,
     notes: [
-      'Q 课量按周跑量比例封顶：R ≤ 5%、I ≤ 8%（且 ≤10 km）、T ≤ 10%、M ≤ 20%、L ≤ 30%。',
+      is3k
+        ? '3 公里按第 9–10 章（1500–3200 米 / 5–10 公里）四阶段规则生成 20 周课表：基础 → 重复跑（R）→ 间歇（I）→ 门槛（T）+ 比赛。'
+        : 'Q 课量按周跑量比例封顶：R ≤ 5%、I ≤ 8%（且 ≤10 km）、T ≤ 10%、M ≤ 20%、L ≤ 30%。',
       '阶段二每 3 周一个循环（R → T/R → M+R+I）；阶段三每周 2 次 I 为上限，有比赛就把比赛当一次 Q。',
-      '赛前 2–3 个 E 日；赛后按距离每 3 km 安排 1 个 E 日（5 km → 2 天，10 km → 3 天）。'
+      '赛前 2–3 个 E 日；赛后按距离每 3 km 安排 1 个 E 日（3 公里 → 1–2 天，5 km → 2 天，10 km → 3 天）。'
     ]
   };
 }
@@ -295,14 +306,15 @@ export function buildHalfPlan(weeklyKm, vdot) {
   else if (iBudget >= 2.4) iMain = `${Math.floor(iBudget / 0.8)}×800 m I（${fmtPace(p.I * 0.8)}/800 m，休 2–3 分钟慢跑）`;
   else iMain = `${Math.max(3, Math.floor(iBudget / 0.6))}×600 m I（${fmtPace(p.I * 0.6)}/600 m，休 2 分钟慢跑）`;
 
-  const EDAY = 'E 跑（轻松配速，30–60 分钟）';
+  const E30 = eDayText(p, 30), E35 = eDayText(p, 35), E40 = eDayText(p, 40);
+  const EDAY = E30;
   const mkDays = (q1, q2, q3, l) => [
-    { t: 'E', text: EDAY },
-    { t: 'Q1', text: q1 },
-    { t: 'E', text: EDAY },
-    { t: 'Q2', text: q2 },
-    { t: 'E', text: EDAY },
-    { t: 'Q3', text: q3 === 'E 跑' ? EDAY : q3 },
+    { t: 'E', text: E30 },
+    { t: 'Q1', text: q1 === 'E 跑' ? E40 : q1 },
+    { t: 'E', text: E40 },
+    { t: 'Q2', text: q2 === 'E 跑' ? E30 : q2 },
+    { t: 'E', text: E30 },
+    { t: 'Q3', text: q3 === 'E 跑' ? E35 : q3 },
     { t: 'L', text: l }
   ];
   const weeks = [];
@@ -391,7 +403,8 @@ export function buildFullPlan(weeklyKm, vdot) {
   const t15 = `15 分钟 T（约 ${f1((15 * 60) / p.T)} km）`;
 
   const PAT = [0.85, 0.9, 0.95, 1.0, 0.9, 0.8];
-  const EDAY = 'E 跑（轻松配速，30–90 分钟）';
+  const E30 = eDayText(p, 30), E35 = eDayText(p, 35), E40 = eDayText(p, 40);
+  const EDAY = E30;
   const weeks = [];
   const add = (n, phase, phaseName, q1Fn, q2Fn) => {
     const km = n === 18 ? Math.round(P * 0.55) : n === 17 ? Math.round(P * 0.7) : Math.round(P * PAT[(n - 1) % 6]);
@@ -416,8 +429,8 @@ export function buildFullPlan(weeklyKm, vdot) {
     } else {
       /* 2Q：周四 Q2、周日 Q1，其余 E 日 */
       w.days = [
-        { t: 'E', text: EDAY }, { t: 'E', text: EDAY }, { t: 'E', text: EDAY },
-        { t: 'Q2', text: q2 }, { t: 'E', text: EDAY }, { t: 'E', text: EDAY },
+        { t: 'E', text: E30 }, { t: 'E', text: E30 }, { t: 'E', text: E30 },
+        { t: 'Q2', text: q2 }, { t: 'E', text: E30 }, { t: 'E', text: E30 },
         { t: 'Q1', text: q1 }
       ];
     }
@@ -459,7 +472,7 @@ export function buildFullPlan(weeklyKm, vdot) {
   };
 }
 
-/** 统一入口：goal = '5k' | '10k' | 'half' | 'marathon' */
+/** 统一入口：goal = 'km3' | '5k' | '10k' | 'half' | 'marathon' */
 export function buildPlan(goal, weeklyKm, vdot) {
   if (goal === 'half') return buildHalfPlan(weeklyKm, vdot);
   if (goal === 'marathon') return buildFullPlan(weeklyKm, vdot);

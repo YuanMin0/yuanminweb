@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="训练执行：逐组打卡、休息计时与个人纪录。">
 <title>训练 · MediFit</title>
-<link rel="stylesheet" href="css/fitness2.css?v=17">
+<link rel="stylesheet" href="css/fitness2.css?v=18">
 <script src="../js/auth.js"></script>
 <script src="js/auth-guard.js?v=2"></script>
 </head>
@@ -58,6 +58,7 @@ await cloudReady;
 import { getProfile, dbGet, dbPut, dbAll } from './js/db.js?v=3';
 import { estimateMinutes } from './js/planner.js?v=3';
 import { getDay, setSkipped } from './js/week.js?v=3';
+import { suggestWeight } from './js/progression.js?v=1';
 import { $, $$, todayStr, mondayOf, weekdayCN, toast } from './js/ui.js';
 
 const params = new URLSearchParams(location.search);
@@ -70,6 +71,7 @@ const [profile, exercises] = await Promise.all([
 
 const day = await getDay(profile, exercises, mondayOf(), date);
 const saved = await dbGet('sessions', date);
+const history = await dbAll('sessions');
 
 if (day && day.status === 'skipped') {
   $('#main').innerHTML = `
@@ -147,16 +149,19 @@ function renderItems() {
   const old = saved && saved.items ? saved.items : [];
   $('#items').innerHTML = day.items.map((it, idx) => {
     const prev = old.find((x) => x.exerciseId === it.exerciseId);
+    const exInfo = exercises.find((e) => e.id === it.exerciseId);
+    const sug = suggestWeight(profile, it, history, date, exInfo);
     const sets = [];
     for (let i = 0; i < it.sets; i++) {
       const s = (prev && prev.sets && prev.sets[i]) || { weight: '', reps: '', rpe: '', done: false };
+      const wVal = (s.weight !== '' && s.weight != null) ? s.weight : (sug.weight != null ? sug.weight : '');
       sets.push(`
         <div class="swipe" data-ex="${it.exerciseId}">
           <div class="swipe-inner set-row" data-ex="${it.exerciseId}">
             <span class="badge set-no" style="min-width:50px;justify-content:center">第 ${i + 1} 组</span>
             <div class="stepper" data-f="w">
               <button type="button" class="st-btn st-minus" aria-label="减重量">−</button>
-              <input class="input set-w" type="number" step="0.5" inputmode="decimal" placeholder="重量" value="${s.weight ?? ''}">
+              <input class="input set-w" type="number" step="0.5" inputmode="decimal" placeholder="重量" value="${wVal}">
               <button type="button" class="st-btn st-plus" aria-label="加重量">+</button>
             </div>
             <div class="stepper" data-f="r">
@@ -186,6 +191,7 @@ function renderItems() {
               const info = exercises.find((e) => e.id === it.exerciseId);
               return info && info.guide ? `<p class="ex-guide">${info.guide}</p>` : '';
             })()}
+            <div class="suggest">💡 本次建议：<b>${sug.weight != null ? sug.weight + ' kg' : '—'}</b> · ${sug.reason}</div>
           </div>
           <div class="spec">
             <span class="plan-sets">${it.sets} 组</span> × ${it.repsLow}${it.unit === 's' ? '–' + it.repsHigh + ' 秒' : '–' + it.repsHigh + ' 次'}

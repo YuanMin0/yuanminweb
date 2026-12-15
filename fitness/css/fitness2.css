@@ -885,3 +885,11 @@ code,pre{overflow-wrap:anywhere;word-break:break-word}
 .ex-figure.dark{background:#101016;border-color:var(--line);box-shadow:none}
 .ex-figure.dark img{background:transparent}
 .ex-figure.dark figcaption{color:#9A9AA8}
+
+/* 本次建议重量 */
+.suggest{
+  margin-top:6px;padding:6px 9px;border-radius:8px;
+  background:rgba(205,255,0,.07);border:1px solid rgba(205,255,0,.22);
+  font-size:12px;font-weight:700;color:var(--text-2);line-height:1.55;
+}
+.suggest b{color:var(--fire-2);font-weight:900}

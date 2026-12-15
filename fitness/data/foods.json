@@ -1,22 +1,2432 @@
 [
-  { "id": "rice", "name": "米饭（蒸）", "category": "主食", "servingLabel": "1 小碗", "servingGrams": 150, "kcalPerServing": 174, "pPerServing": 3.9, "fPerServing": 0.5, "cPerServing": 38.9, "source": "中国食物成分表 第6版 第2册" },
-  { "id": "mantou", "name": "馒头", "category": "主食", "servingLabel": "1 个", "servingGrams": 100, "kcalPerServing": 223, "pPerServing": 7.0, "fPerServing": 1.1, "cPerServing": 47.0, "source": "中国食物成分表 第6版 第2册" },
-  { "id": "oats", "name": "燕麦片", "category": "主食", "servingLabel": "1 份（40g）", "servingGrams": 40, "kcalPerServing": 150, "pPerServing": 5.4, "fPerServing": 2.7, "cPerServing": 26.0, "source": "中国食物成分表 第6版 第2册" },
-  { "id": "sweet-potato", "name": "红薯", "category": "主食", "servingLabel": "1 个（中等）", "servingGrams": 200, "kcalPerServing": 172, "pPerServing": 2.0, "fPerServing": 0.4, "cPerServing": 40.0, "source": "中国食物成分表 第6版 第2册" },
-  { "id": "whole-bread", "name": "全麦面包", "category": "主食", "servingLabel": "2 片", "servingGrams": 70, "kcalPerServing": 175, "pPerServing": 7.0, "fPerServing": 2.0, "cPerServing": 32.0, "source": "中国食物成分表 第6版 第2册" },
-  { "id": "chicken-breast", "name": "鸡胸肉", "category": "蛋白", "servingLabel": "1 份（100g）", "servingGrams": 100, "kcalPerServing": 133, "pPerServing": 24.6, "fPerServing": 2.9, "cPerServing": 0.6, "source": "中国食物成分表 第6版 第2册" },
-  { "id": "egg", "name": "鸡蛋", "category": "蛋白", "servingLabel": "1 个", "servingGrams": 50, "kcalPerServing": 72, "pPerServing": 6.3, "fPerServing": 4.8, "cPerServing": 0.4, "source": "中国食物成分表 第6版 第2册" },
-  { "id": "beef", "name": "瘦牛肉", "category": "蛋白", "servingLabel": "1 份（100g）", "servingGrams": 100, "kcalPerServing": 125, "pPerServing": 20.2, "fPerServing": 4.2, "cPerServing": 0.5, "source": "中国食物成分表 第6版 第2册" },
-  { "id": "salmon", "name": "三文鱼", "category": "蛋白", "servingLabel": "1 份（100g）", "servingGrams": 100, "kcalPerServing": 139, "pPerServing": 20.0, "fPerServing": 6.0, "cPerServing": 0, "source": "中国食物成分表 第6版 第2册" },
-  { "id": "tofu", "name": "北豆腐", "category": "蛋白", "servingLabel": "1 块（150g）", "servingGrams": 150, "kcalPerServing": 147, "pPerServing": 15.0, "fPerServing": 8.0, "cPerServing": 4.5, "source": "中国食物成分表 第6版 第2册" },
-  { "id": "shrimp", "name": "虾仁", "category": "蛋白", "servingLabel": "1 份（100g）", "servingGrams": 100, "kcalPerServing": 93, "pPerServing": 18.6, "fPerServing": 0.8, "cPerServing": 2.8, "source": "中国食物成分表 第6版 第2册" },
-  { "id": "broccoli", "name": "西兰花", "category": "蔬菜", "servingLabel": "1 份（200g）", "servingGrams": 200, "kcalPerServing": 72, "pPerServing": 8.2, "fPerServing": 1.2, "cPerServing": 8.6, "source": "中国食物成分表 第6版 第2册" },
-  { "id": "spinach", "name": "菠菜", "category": "蔬菜", "servingLabel": "1 份（200g）", "servingGrams": 200, "kcalPerServing": 56, "pPerServing": 5.2, "fPerServing": 0.6, "cPerServing": 9.0, "source": "中国食物成分表 第6版 第2册" },
-  { "id": "tomato", "name": "番茄", "category": "蔬菜", "servingLabel": "1 个", "servingGrams": 200, "kcalPerServing": 40, "pPerServing": 1.8, "fPerServing": 0.4, "cPerServing": 8.0, "source": "中国食物成分表 第6版 第2册" },
-  { "id": "lettuce", "name": "生菜", "category": "蔬菜", "servingLabel": "1 份（200g）", "servingGrams": 200, "kcalPerServing": 32, "pPerServing": 2.6, "fPerServing": 0.6, "cPerServing": 4.4, "source": "中国食物成分表 第6版 第2册" },
-  { "id": "banana", "name": "香蕉", "category": "水果", "servingLabel": "1 根", "servingGrams": 120, "kcalPerServing": 112, "pPerServing": 1.3, "fPerServing": 0.4, "cPerServing": 27.4, "source": "中国食物成分表 第6版 第2册" },
-  { "id": "apple", "name": "苹果", "category": "水果", "servingLabel": "1 个", "servingGrams": 200, "kcalPerServing": 108, "pPerServing": 0.4, "fPerServing": 0.4, "cPerServing": 27.2, "source": "中国食物成分表 第6版 第2册" },
-  { "id": "milk", "name": "全脂牛奶", "category": "乳品", "servingLabel": "1 盒（250ml）", "servingGrams": 250, "kcalPerServing": 163, "pPerServing": 7.5, "fPerServing": 8.8, "cPerServing": 12.5, "source": "中国食物成分表 第6版 第2册" },
-  { "id": "yogurt", "name": "原味酸奶", "category": "乳品", "servingLabel": "1 杯（150g）", "servingGrams": 150, "kcalPerServing": 108, "pPerServing": 4.5, "fPerServing": 4.5, "cPerServing": 12.0, "source": "中国食物成分表 第6版 第2册" },
-  { "id": "almond", "name": "巴旦木", "category": "坚果", "servingLabel": "1 小把（20g）", "servingGrams": 20, "kcalPerServing": 116, "pPerServing": 4.2, "fPerServing": 10.0, "cPerServing": 4.0, "source": "中国食物成分表 第6版 第2册" }
+  {
+    "id": "rice",
+    "name": "米饭（蒸）",
+    "category": "主食",
+    "servingLabel": "1 小碗",
+    "servingGrams": 150,
+    "per100": {
+      "kcal": 116,
+      "p": 2.6,
+      "f": 0.3,
+      "c": 25.9
+    },
+    "kcalPerServing": 174,
+    "pPerServing": 3.9,
+    "fPerServing": 0.4,
+    "cPerServing": 38.8,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "mantou",
+    "name": "馒头",
+    "category": "主食",
+    "servingLabel": "1 个",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 223,
+      "p": 7.0,
+      "f": 1.1,
+      "c": 47.0
+    },
+    "kcalPerServing": 223,
+    "pPerServing": 7.0,
+    "fPerServing": 1.1,
+    "cPerServing": 47.0,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "oats",
+    "name": "燕麦片",
+    "category": "主食",
+    "servingLabel": "1 份（40g）",
+    "servingGrams": 40,
+    "per100": {
+      "kcal": 376,
+      "p": 13.5,
+      "f": 6.8,
+      "c": 65.0
+    },
+    "kcalPerServing": 150,
+    "pPerServing": 5.4,
+    "fPerServing": 2.7,
+    "cPerServing": 26.0,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "sweet-potato",
+    "name": "红薯",
+    "category": "主食",
+    "servingLabel": "1 个（中等）",
+    "servingGrams": 200,
+    "per100": {
+      "kcal": 86,
+      "p": 1.0,
+      "f": 0.2,
+      "c": 20.0
+    },
+    "kcalPerServing": 172,
+    "pPerServing": 2.0,
+    "fPerServing": 0.4,
+    "cPerServing": 40.0,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "whole-bread",
+    "name": "全麦面包",
+    "category": "主食",
+    "servingLabel": "2 片",
+    "servingGrams": 70,
+    "per100": {
+      "kcal": 250,
+      "p": 10.0,
+      "f": 2.9,
+      "c": 45.7
+    },
+    "kcalPerServing": 175,
+    "pPerServing": 7.0,
+    "fPerServing": 2.0,
+    "cPerServing": 32.0,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "millet-porridge",
+    "name": "小米粥",
+    "category": "主食",
+    "servingLabel": "1 碗",
+    "servingGrams": 300,
+    "per100": {
+      "kcal": 46,
+      "p": 1.4,
+      "f": 0.7,
+      "c": 8.4
+    },
+    "kcalPerServing": 138,
+    "pPerServing": 4.2,
+    "fPerServing": 2.1,
+    "cPerServing": 25.2,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "rice-porridge",
+    "name": "大米粥",
+    "category": "主食",
+    "servingLabel": "1 碗",
+    "servingGrams": 300,
+    "per100": {
+      "kcal": 46,
+      "p": 1.1,
+      "f": 0.3,
+      "c": 9.9
+    },
+    "kcalPerServing": 138,
+    "pPerServing": 3.3,
+    "fPerServing": 0.9,
+    "cPerServing": 29.7,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "noodles",
+    "name": "面条（煮）",
+    "category": "主食",
+    "servingLabel": "1 碗",
+    "servingGrams": 250,
+    "per100": {
+      "kcal": 110,
+      "p": 3.9,
+      "f": 0.4,
+      "c": 22.8
+    },
+    "kcalPerServing": 275,
+    "pPerServing": 9.8,
+    "fPerServing": 1.0,
+    "cPerServing": 57.0,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "soba",
+    "name": "荞麦面（煮）",
+    "category": "主食",
+    "servingLabel": "1 碗",
+    "servingGrams": 250,
+    "per100": {
+      "kcal": 110,
+      "p": 4.0,
+      "f": 0.4,
+      "c": 22.0
+    },
+    "kcalPerServing": 275,
+    "pPerServing": 10.0,
+    "fPerServing": 1.0,
+    "cPerServing": 55.0,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "corn",
+    "name": "玉米（鲜）",
+    "category": "主食",
+    "servingLabel": "1 根",
+    "servingGrams": 200,
+    "per100": {
+      "kcal": 112,
+      "p": 4.0,
+      "f": 1.2,
+      "c": 22.8
+    },
+    "kcalPerServing": 224,
+    "pPerServing": 8.0,
+    "fPerServing": 2.4,
+    "cPerServing": 45.6,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "cornmeal",
+    "name": "玉米面",
+    "category": "主食",
+    "servingLabel": "1 份",
+    "servingGrams": 50,
+    "per100": {
+      "kcal": 350,
+      "p": 8.1,
+      "f": 3.3,
+      "c": 69.6
+    },
+    "kcalPerServing": 175,
+    "pPerServing": 4.0,
+    "fPerServing": 1.6,
+    "cPerServing": 34.8,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "potato",
+    "name": "土豆",
+    "category": "主食",
+    "servingLabel": "1 个",
+    "servingGrams": 150,
+    "per100": {
+      "kcal": 81,
+      "p": 2.6,
+      "f": 0.2,
+      "c": 17.8
+    },
+    "kcalPerServing": 122,
+    "pPerServing": 3.9,
+    "fPerServing": 0.3,
+    "cPerServing": 26.7,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "yam",
+    "name": "山药",
+    "category": "主食",
+    "servingLabel": "1 段",
+    "servingGrams": 150,
+    "per100": {
+      "kcal": 57,
+      "p": 1.9,
+      "f": 0.2,
+      "c": 12.4
+    },
+    "kcalPerServing": 86,
+    "pPerServing": 2.8,
+    "fPerServing": 0.3,
+    "cPerServing": 18.6,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "taro",
+    "name": "芋头",
+    "category": "主食",
+    "servingLabel": "1 个",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 81,
+      "p": 2.2,
+      "f": 0.2,
+      "c": 18.1
+    },
+    "kcalPerServing": 81,
+    "pPerServing": 2.2,
+    "fPerServing": 0.2,
+    "cPerServing": 18.1,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "purple-sweet-potato",
+    "name": "紫薯",
+    "category": "主食",
+    "servingLabel": "1 个",
+    "servingGrams": 150,
+    "per100": {
+      "kcal": 82,
+      "p": 1.3,
+      "f": 0.2,
+      "c": 19.0
+    },
+    "kcalPerServing": 123,
+    "pPerServing": 2.0,
+    "fPerServing": 0.3,
+    "cPerServing": 28.5,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "brown-rice",
+    "name": "糙米饭",
+    "category": "主食",
+    "servingLabel": "1 碗",
+    "servingGrams": 150,
+    "per100": {
+      "kcal": 112,
+      "p": 2.6,
+      "f": 0.9,
+      "c": 23.0
+    },
+    "kcalPerServing": 168,
+    "pPerServing": 3.9,
+    "fPerServing": 1.4,
+    "cPerServing": 34.5,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "quinoa",
+    "name": "藜麦（熟）",
+    "category": "主食",
+    "servingLabel": "1 份",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 120,
+      "p": 4.4,
+      "f": 1.9,
+      "c": 21.3
+    },
+    "kcalPerServing": 120,
+    "pPerServing": 4.4,
+    "fPerServing": 1.9,
+    "cPerServing": 21.3,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "black-rice",
+    "name": "黑米饭",
+    "category": "主食",
+    "servingLabel": "1 碗",
+    "servingGrams": 150,
+    "per100": {
+      "kcal": 114,
+      "p": 2.5,
+      "f": 0.4,
+      "c": 25.0
+    },
+    "kcalPerServing": 171,
+    "pPerServing": 3.8,
+    "fPerServing": 0.6,
+    "cPerServing": 37.5,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "rice-noodles",
+    "name": "米粉（干）",
+    "category": "主食",
+    "servingLabel": "1 份",
+    "servingGrams": 50,
+    "per100": {
+      "kcal": 349,
+      "p": 8.0,
+      "f": 0.6,
+      "c": 78.0
+    },
+    "kcalPerServing": 174,
+    "pPerServing": 4.0,
+    "fPerServing": 0.3,
+    "cPerServing": 39.0,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "rice-cake",
+    "name": "年糕",
+    "category": "主食",
+    "servingLabel": "1 块",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 154,
+      "p": 3.3,
+      "f": 0.6,
+      "c": 34.0
+    },
+    "kcalPerServing": 154,
+    "pPerServing": 3.3,
+    "fPerServing": 0.6,
+    "cPerServing": 34.0,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "dumpling",
+    "name": "饺子（猪肉白菜）",
+    "category": "主食",
+    "servingLabel": "10 个",
+    "servingGrams": 200,
+    "per100": {
+      "kcal": 218,
+      "p": 9.0,
+      "f": 9.0,
+      "c": 25.0
+    },
+    "kcalPerServing": 436,
+    "pPerServing": 18.0,
+    "fPerServing": 18.0,
+    "cPerServing": 50.0,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "baozi",
+    "name": "包子（猪肉）",
+    "category": "主食",
+    "servingLabel": "1 个",
+    "servingGrams": 80,
+    "per100": {
+      "kcal": 227,
+      "p": 8.0,
+      "f": 10.0,
+      "c": 27.0
+    },
+    "kcalPerServing": 182,
+    "pPerServing": 6.4,
+    "fPerServing": 8.0,
+    "cPerServing": 21.6,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "youtiao",
+    "name": "油条",
+    "category": "主食",
+    "servingLabel": "1 根",
+    "servingGrams": 60,
+    "per100": {
+      "kcal": 388,
+      "p": 6.9,
+      "f": 17.6,
+      "c": 51.0
+    },
+    "kcalPerServing": 233,
+    "pPerServing": 4.1,
+    "fPerServing": 10.6,
+    "cPerServing": 30.6,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "pancake",
+    "name": "手抓饼",
+    "category": "主食",
+    "servingLabel": "1 张",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 306,
+      "p": 7.0,
+      "f": 15.0,
+      "c": 36.0
+    },
+    "kcalPerServing": 306,
+    "pPerServing": 7.0,
+    "fPerServing": 15.0,
+    "cPerServing": 36.0,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "pasta",
+    "name": "意大利面（熟）",
+    "category": "主食",
+    "servingLabel": "1 份",
+    "servingGrams": 150,
+    "per100": {
+      "kcal": 131,
+      "p": 5.0,
+      "f": 1.1,
+      "c": 25.0
+    },
+    "kcalPerServing": 196,
+    "pPerServing": 7.5,
+    "fPerServing": 1.7,
+    "cPerServing": 37.5,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "oat-bran",
+    "name": "燕麦麸",
+    "category": "主食",
+    "servingLabel": "1 份",
+    "servingGrams": 30,
+    "per100": {
+      "kcal": 246,
+      "p": 17.3,
+      "f": 7.0,
+      "c": 45.0
+    },
+    "kcalPerServing": 74,
+    "pPerServing": 5.2,
+    "fPerServing": 2.1,
+    "cPerServing": 13.5,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "chicken-breast",
+    "name": "鸡胸肉",
+    "category": "蛋白",
+    "servingLabel": "1 份（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 133,
+      "p": 24.6,
+      "f": 2.9,
+      "c": 0.6
+    },
+    "kcalPerServing": 133,
+    "pPerServing": 24.6,
+    "fPerServing": 2.9,
+    "cPerServing": 0.6,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "egg",
+    "name": "鸡蛋",
+    "category": "蛋白",
+    "servingLabel": "1 个",
+    "servingGrams": 50,
+    "per100": {
+      "kcal": 144,
+      "p": 12.6,
+      "f": 9.6,
+      "c": 0.8
+    },
+    "kcalPerServing": 72,
+    "pPerServing": 6.3,
+    "fPerServing": 4.8,
+    "cPerServing": 0.4,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "beef",
+    "name": "瘦牛肉",
+    "category": "蛋白",
+    "servingLabel": "1 份（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 125,
+      "p": 20.2,
+      "f": 4.2,
+      "c": 0.5
+    },
+    "kcalPerServing": 125,
+    "pPerServing": 20.2,
+    "fPerServing": 4.2,
+    "cPerServing": 0.5,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "salmon",
+    "name": "三文鱼",
+    "category": "蛋白",
+    "servingLabel": "1 份（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 139,
+      "p": 20.0,
+      "f": 6.0,
+      "c": 0
+    },
+    "kcalPerServing": 139,
+    "pPerServing": 20.0,
+    "fPerServing": 6.0,
+    "cPerServing": 0.0,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "tofu",
+    "name": "北豆腐",
+    "category": "蛋白",
+    "servingLabel": "1 块（150g）",
+    "servingGrams": 150,
+    "per100": {
+      "kcal": 98,
+      "p": 10.0,
+      "f": 5.3,
+      "c": 3.0
+    },
+    "kcalPerServing": 147,
+    "pPerServing": 15.0,
+    "fPerServing": 7.9,
+    "cPerServing": 4.5,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "shrimp",
+    "name": "虾仁",
+    "category": "蛋白",
+    "servingLabel": "1 份（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 93,
+      "p": 18.6,
+      "f": 0.8,
+      "c": 2.8
+    },
+    "kcalPerServing": 93,
+    "pPerServing": 18.6,
+    "fPerServing": 0.8,
+    "cPerServing": 2.8,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "chicken-thigh",
+    "name": "鸡腿肉",
+    "category": "蛋白",
+    "servingLabel": "1 只（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 181,
+      "p": 16.0,
+      "f": 13.0,
+      "c": 0
+    },
+    "kcalPerServing": 181,
+    "pPerServing": 16.0,
+    "fPerServing": 13.0,
+    "cPerServing": 0.0,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "chicken-wing",
+    "name": "鸡翅",
+    "category": "蛋白",
+    "servingLabel": "1 份（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 194,
+      "p": 17.4,
+      "f": 11.8,
+      "c": 4.6
+    },
+    "kcalPerServing": 194,
+    "pPerServing": 17.4,
+    "fPerServing": 11.8,
+    "cPerServing": 4.6,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "duck",
+    "name": "鸭肉",
+    "category": "蛋白",
+    "servingLabel": "1 份（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 240,
+      "p": 15.5,
+      "f": 19.7,
+      "c": 0.2
+    },
+    "kcalPerServing": 240,
+    "pPerServing": 15.5,
+    "fPerServing": 19.7,
+    "cPerServing": 0.2,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "pork-tenderloin",
+    "name": "猪里脊",
+    "category": "蛋白",
+    "servingLabel": "1 份（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 155,
+      "p": 20.2,
+      "f": 7.9,
+      "c": 0.7
+    },
+    "kcalPerServing": 155,
+    "pPerServing": 20.2,
+    "fPerServing": 7.9,
+    "cPerServing": 0.7,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "pork-lean",
+    "name": "猪瘦肉",
+    "category": "蛋白",
+    "servingLabel": "1 份（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 143,
+      "p": 20.3,
+      "f": 6.2,
+      "c": 1.5
+    },
+    "kcalPerServing": 143,
+    "pPerServing": 20.3,
+    "fPerServing": 6.2,
+    "cPerServing": 1.5,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "pork-belly",
+    "name": "猪五花肉",
+    "category": "蛋白",
+    "servingLabel": "1 份（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 395,
+      "p": 13.2,
+      "f": 37.0,
+      "c": 0
+    },
+    "kcalPerServing": 395,
+    "pPerServing": 13.2,
+    "fPerServing": 37.0,
+    "cPerServing": 0.0,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "pork-chop",
+    "name": "猪排",
+    "category": "蛋白",
+    "servingLabel": "1 块（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 264,
+      "p": 18.3,
+      "f": 20.4,
+      "c": 1.7
+    },
+    "kcalPerServing": 264,
+    "pPerServing": 18.3,
+    "fPerServing": 20.4,
+    "cPerServing": 1.7,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "beef-shank",
+    "name": "牛腱子",
+    "category": "蛋白",
+    "servingLabel": "1 份（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 106,
+      "p": 20.2,
+      "f": 2.3,
+      "c": 0.9
+    },
+    "kcalPerServing": 106,
+    "pPerServing": 20.2,
+    "fPerServing": 2.3,
+    "cPerServing": 0.9,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "steak",
+    "name": "牛排",
+    "category": "蛋白",
+    "servingLabel": "1 块（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 187,
+      "p": 22.0,
+      "f": 10.0,
+      "c": 0
+    },
+    "kcalPerServing": 187,
+    "pPerServing": 22.0,
+    "fPerServing": 10.0,
+    "cPerServing": 0.0,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "fatty-beef",
+    "name": "肥牛",
+    "category": "蛋白",
+    "servingLabel": "1 份（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 220,
+      "p": 17.0,
+      "f": 16.0,
+      "c": 0
+    },
+    "kcalPerServing": 220,
+    "pPerServing": 17.0,
+    "fPerServing": 16.0,
+    "cPerServing": 0.0,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "lamb",
+    "name": "羊肉",
+    "category": "蛋白",
+    "servingLabel": "1 份（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 203,
+      "p": 19.0,
+      "f": 14.0,
+      "c": 0
+    },
+    "kcalPerServing": 203,
+    "pPerServing": 19.0,
+    "fPerServing": 14.0,
+    "cPerServing": 0.0,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "lamb-chop",
+    "name": "羊排",
+    "category": "蛋白",
+    "servingLabel": "1 块（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 215,
+      "p": 18.0,
+      "f": 15.0,
+      "c": 0
+    },
+    "kcalPerServing": 215,
+    "pPerServing": 18.0,
+    "fPerServing": 15.0,
+    "cPerServing": 0.0,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "cod",
+    "name": "鳕鱼",
+    "category": "蛋白",
+    "servingLabel": "1 份（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 88,
+      "p": 20.4,
+      "f": 0.5,
+      "c": 0.5
+    },
+    "kcalPerServing": 88,
+    "pPerServing": 20.4,
+    "fPerServing": 0.5,
+    "cPerServing": 0.5,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "bass",
+    "name": "鲈鱼",
+    "category": "蛋白",
+    "servingLabel": "1 份（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 105,
+      "p": 18.6,
+      "f": 3.4,
+      "c": 0
+    },
+    "kcalPerServing": 105,
+    "pPerServing": 18.6,
+    "fPerServing": 3.4,
+    "cPerServing": 0.0,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "hairtail",
+    "name": "带鱼",
+    "category": "蛋白",
+    "servingLabel": "1 份（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 127,
+      "p": 17.7,
+      "f": 4.9,
+      "c": 3.1
+    },
+    "kcalPerServing": 127,
+    "pPerServing": 17.7,
+    "fPerServing": 4.9,
+    "cPerServing": 3.1,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "tuna",
+    "name": "金枪鱼",
+    "category": "蛋白",
+    "servingLabel": "1 份（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 110,
+      "p": 24.0,
+      "f": 1.0,
+      "c": 0
+    },
+    "kcalPerServing": 110,
+    "pPerServing": 24.0,
+    "fPerServing": 1.0,
+    "cPerServing": 0.0,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "crucian",
+    "name": "鲫鱼",
+    "category": "蛋白",
+    "servingLabel": "1 份（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 108,
+      "p": 17.1,
+      "f": 2.7,
+      "c": 3.8
+    },
+    "kcalPerServing": 108,
+    "pPerServing": 17.1,
+    "fPerServing": 2.7,
+    "cPerServing": 3.8,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "crab",
+    "name": "蟹肉",
+    "category": "蛋白",
+    "servingLabel": "1 份（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 103,
+      "p": 17.5,
+      "f": 2.6,
+      "c": 2.3
+    },
+    "kcalPerServing": 103,
+    "pPerServing": 17.5,
+    "fPerServing": 2.6,
+    "cPerServing": 2.3,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "scallop",
+    "name": "扇贝",
+    "category": "蛋白",
+    "servingLabel": "1 份（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 60,
+      "p": 11.1,
+      "f": 0.6,
+      "c": 2.6
+    },
+    "kcalPerServing": 60,
+    "pPerServing": 11.1,
+    "fPerServing": 0.6,
+    "cPerServing": 2.6,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "squid",
+    "name": "鱿鱼",
+    "category": "蛋白",
+    "servingLabel": "1 份（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 84,
+      "p": 17.4,
+      "f": 0.8,
+      "c": 0
+    },
+    "kcalPerServing": 84,
+    "pPerServing": 17.4,
+    "fPerServing": 0.8,
+    "cPerServing": 0.0,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "egg-boiled",
+    "name": "水煮蛋",
+    "category": "蛋白",
+    "servingLabel": "1 个",
+    "servingGrams": 50,
+    "per100": {
+      "kcal": 144,
+      "p": 13.3,
+      "f": 8.8,
+      "c": 2.8
+    },
+    "kcalPerServing": 72,
+    "pPerServing": 6.7,
+    "fPerServing": 4.4,
+    "cPerServing": 1.4,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "egg-white",
+    "name": "蛋清",
+    "category": "蛋白",
+    "servingLabel": "1 个",
+    "servingGrams": 33,
+    "per100": {
+      "kcal": 60,
+      "p": 11.6,
+      "f": 0.1,
+      "c": 3.1
+    },
+    "kcalPerServing": 20,
+    "pPerServing": 3.8,
+    "fPerServing": 0.0,
+    "cPerServing": 1.0,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "egg-yolk",
+    "name": "蛋黄",
+    "category": "蛋白",
+    "servingLabel": "1 个",
+    "servingGrams": 17,
+    "per100": {
+      "kcal": 328,
+      "p": 15.2,
+      "f": 28.2,
+      "c": 3.4
+    },
+    "kcalPerServing": 56,
+    "pPerServing": 2.6,
+    "fPerServing": 4.8,
+    "cPerServing": 0.6,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "duck-egg",
+    "name": "鸭蛋",
+    "category": "蛋白",
+    "servingLabel": "1 个",
+    "servingGrams": 60,
+    "per100": {
+      "kcal": 180,
+      "p": 12.6,
+      "f": 13.0,
+      "c": 3.1
+    },
+    "kcalPerServing": 108,
+    "pPerServing": 7.6,
+    "fPerServing": 7.8,
+    "cPerServing": 1.9,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "quail-egg",
+    "name": "鹌鹑蛋",
+    "category": "蛋白",
+    "servingLabel": "5 个",
+    "servingGrams": 50,
+    "per100": {
+      "kcal": 160,
+      "p": 12.8,
+      "f": 11.1,
+      "c": 2.1
+    },
+    "kcalPerServing": 80,
+    "pPerServing": 6.4,
+    "fPerServing": 5.5,
+    "cPerServing": 1.1,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "tofu-soft",
+    "name": "南豆腐",
+    "category": "蛋白",
+    "servingLabel": "1 块（150g）",
+    "servingGrams": 150,
+    "per100": {
+      "kcal": 57,
+      "p": 6.2,
+      "f": 2.5,
+      "c": 2.4
+    },
+    "kcalPerServing": 86,
+    "pPerServing": 9.3,
+    "fPerServing": 3.8,
+    "cPerServing": 3.6,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "tofu-dried",
+    "name": "豆腐干",
+    "category": "蛋白",
+    "servingLabel": "1 份（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 140,
+      "p": 16.2,
+      "f": 3.6,
+      "c": 11.5
+    },
+    "kcalPerServing": 140,
+    "pPerServing": 16.2,
+    "fPerServing": 3.6,
+    "cPerServing": 11.5,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "soy-milk",
+    "name": "豆浆",
+    "category": "蛋白",
+    "servingLabel": "1 杯（250ml）",
+    "servingGrams": 250,
+    "per100": {
+      "kcal": 16,
+      "p": 1.8,
+      "f": 0.7,
+      "c": 1.1
+    },
+    "kcalPerServing": 40,
+    "pPerServing": 4.5,
+    "fPerServing": 1.8,
+    "cPerServing": 2.8,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "yuba",
+    "name": "腐竹（干）",
+    "category": "蛋白",
+    "servingLabel": "1 份",
+    "servingGrams": 30,
+    "per100": {
+      "kcal": 459,
+      "p": 44.6,
+      "f": 21.7,
+      "c": 22.3
+    },
+    "kcalPerServing": 138,
+    "pPerServing": 13.4,
+    "fPerServing": 6.5,
+    "cPerServing": 6.7,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "tofu-skin",
+    "name": "豆腐皮",
+    "category": "蛋白",
+    "servingLabel": "1 份",
+    "servingGrams": 50,
+    "per100": {
+      "kcal": 409,
+      "p": 44.6,
+      "f": 17.4,
+      "c": 18.8
+    },
+    "kcalPerServing": 204,
+    "pPerServing": 22.3,
+    "fPerServing": 8.7,
+    "cPerServing": 9.4,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "edamame",
+    "name": "毛豆",
+    "category": "蛋白",
+    "servingLabel": "1 份（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 131,
+      "p": 13.1,
+      "f": 5.0,
+      "c": 10.5
+    },
+    "kcalPerServing": 131,
+    "pPerServing": 13.1,
+    "fPerServing": 5.0,
+    "cPerServing": 10.5,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "chickpea",
+    "name": "鹰嘴豆（熟）",
+    "category": "蛋白",
+    "servingLabel": "1 份（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 164,
+      "p": 8.9,
+      "f": 2.6,
+      "c": 27.4
+    },
+    "kcalPerServing": 164,
+    "pPerServing": 8.9,
+    "fPerServing": 2.6,
+    "cPerServing": 27.4,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "red-bean",
+    "name": "红豆（熟）",
+    "category": "蛋白",
+    "servingLabel": "1 份（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 128,
+      "p": 7.5,
+      "f": 0.5,
+      "c": 25.0
+    },
+    "kcalPerServing": 128,
+    "pPerServing": 7.5,
+    "fPerServing": 0.5,
+    "cPerServing": 25.0,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "whey",
+    "name": "乳清蛋白粉",
+    "category": "蛋白",
+    "servingLabel": "1 勺",
+    "servingGrams": 30,
+    "per100": {
+      "kcal": 400,
+      "p": 80.0,
+      "f": 6.0,
+      "c": 10.0
+    },
+    "kcalPerServing": 120,
+    "pPerServing": 24.0,
+    "fPerServing": 1.8,
+    "cPerServing": 3.0,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "broccoli",
+    "name": "西兰花",
+    "category": "蔬菜",
+    "servingLabel": "1 份（200g）",
+    "servingGrams": 200,
+    "per100": {
+      "kcal": 36,
+      "p": 4.1,
+      "f": 0.6,
+      "c": 4.3
+    },
+    "kcalPerServing": 72,
+    "pPerServing": 8.2,
+    "fPerServing": 1.2,
+    "cPerServing": 8.6,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "spinach",
+    "name": "菠菜",
+    "category": "蔬菜",
+    "servingLabel": "1 份（200g）",
+    "servingGrams": 200,
+    "per100": {
+      "kcal": 28,
+      "p": 2.6,
+      "f": 0.3,
+      "c": 4.5
+    },
+    "kcalPerServing": 56,
+    "pPerServing": 5.2,
+    "fPerServing": 0.6,
+    "cPerServing": 9.0,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "tomato",
+    "name": "番茄",
+    "category": "蔬菜",
+    "servingLabel": "1 个",
+    "servingGrams": 200,
+    "per100": {
+      "kcal": 20,
+      "p": 0.9,
+      "f": 0.2,
+      "c": 4.0
+    },
+    "kcalPerServing": 40,
+    "pPerServing": 1.8,
+    "fPerServing": 0.4,
+    "cPerServing": 8.0,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "lettuce",
+    "name": "生菜",
+    "category": "蔬菜",
+    "servingLabel": "1 份（200g）",
+    "servingGrams": 200,
+    "per100": {
+      "kcal": 16,
+      "p": 1.3,
+      "f": 0.3,
+      "c": 2.2
+    },
+    "kcalPerServing": 32,
+    "pPerServing": 2.6,
+    "fPerServing": 0.6,
+    "cPerServing": 4.4,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "cucumber",
+    "name": "黄瓜",
+    "category": "蔬菜",
+    "servingLabel": "1 根",
+    "servingGrams": 150,
+    "per100": {
+      "kcal": 16,
+      "p": 0.8,
+      "f": 0.2,
+      "c": 2.9
+    },
+    "kcalPerServing": 24,
+    "pPerServing": 1.2,
+    "fPerServing": 0.3,
+    "cPerServing": 4.3,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "carrot",
+    "name": "胡萝卜",
+    "category": "蔬菜",
+    "servingLabel": "1 根",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 39,
+      "p": 1.0,
+      "f": 0.2,
+      "c": 8.8
+    },
+    "kcalPerServing": 39,
+    "pPerServing": 1.0,
+    "fPerServing": 0.2,
+    "cPerServing": 8.8,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "cabbage",
+    "name": "白菜",
+    "category": "蔬菜",
+    "servingLabel": "1 份（200g）",
+    "servingGrams": 200,
+    "per100": {
+      "kcal": 17,
+      "p": 1.5,
+      "f": 0.1,
+      "c": 3.2
+    },
+    "kcalPerServing": 34,
+    "pPerServing": 3.0,
+    "fPerServing": 0.2,
+    "cPerServing": 6.4,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "bokchoy",
+    "name": "油菜",
+    "category": "蔬菜",
+    "servingLabel": "1 份（200g）",
+    "servingGrams": 200,
+    "per100": {
+      "kcal": 25,
+      "p": 1.8,
+      "f": 0.5,
+      "c": 3.8
+    },
+    "kcalPerServing": 50,
+    "pPerServing": 3.6,
+    "fPerServing": 1.0,
+    "cPerServing": 7.6,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "celery",
+    "name": "芹菜",
+    "category": "蔬菜",
+    "servingLabel": "1 份（200g）",
+    "servingGrams": 200,
+    "per100": {
+      "kcal": 22,
+      "p": 1.2,
+      "f": 0.2,
+      "c": 4.5
+    },
+    "kcalPerServing": 44,
+    "pPerServing": 2.4,
+    "fPerServing": 0.4,
+    "cPerServing": 9.0,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "pepper",
+    "name": "青椒",
+    "category": "蔬菜",
+    "servingLabel": "1 个",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 22,
+      "p": 1.4,
+      "f": 0.3,
+      "c": 5.4
+    },
+    "kcalPerServing": 22,
+    "pPerServing": 1.4,
+    "fPerServing": 0.3,
+    "cPerServing": 5.4,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "eggplant",
+    "name": "茄子",
+    "category": "蔬菜",
+    "servingLabel": "1 份（200g）",
+    "servingGrams": 200,
+    "per100": {
+      "kcal": 23,
+      "p": 1.1,
+      "f": 0.2,
+      "c": 4.9
+    },
+    "kcalPerServing": 46,
+    "pPerServing": 2.2,
+    "fPerServing": 0.4,
+    "cPerServing": 9.8,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "zucchini",
+    "name": "西葫芦",
+    "category": "蔬菜",
+    "servingLabel": "1 份（200g）",
+    "servingGrams": 200,
+    "per100": {
+      "kcal": 19,
+      "p": 0.8,
+      "f": 0.2,
+      "c": 3.8
+    },
+    "kcalPerServing": 38,
+    "pPerServing": 1.6,
+    "fPerServing": 0.4,
+    "cPerServing": 7.6,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "wax-gourd",
+    "name": "冬瓜",
+    "category": "蔬菜",
+    "servingLabel": "1 份（200g）",
+    "servingGrams": 200,
+    "per100": {
+      "kcal": 12,
+      "p": 0.4,
+      "f": 0.2,
+      "c": 2.6
+    },
+    "kcalPerServing": 24,
+    "pPerServing": 0.8,
+    "fPerServing": 0.4,
+    "cPerServing": 5.2,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "pumpkin",
+    "name": "南瓜",
+    "category": "蔬菜",
+    "servingLabel": "1 份（200g）",
+    "servingGrams": 200,
+    "per100": {
+      "kcal": 23,
+      "p": 0.7,
+      "f": 0.1,
+      "c": 5.3
+    },
+    "kcalPerServing": 46,
+    "pPerServing": 1.4,
+    "fPerServing": 0.2,
+    "cPerServing": 10.6,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "mushroom",
+    "name": "蘑菇（鲜）",
+    "category": "蔬菜",
+    "servingLabel": "1 份（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 24,
+      "p": 2.7,
+      "f": 0.1,
+      "c": 4.1
+    },
+    "kcalPerServing": 24,
+    "pPerServing": 2.7,
+    "fPerServing": 0.1,
+    "cPerServing": 4.1,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "shiitake",
+    "name": "香菇（鲜）",
+    "category": "蔬菜",
+    "servingLabel": "1 份（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 26,
+      "p": 2.2,
+      "f": 0.3,
+      "c": 5.2
+    },
+    "kcalPerServing": 26,
+    "pPerServing": 2.2,
+    "fPerServing": 0.3,
+    "cPerServing": 5.2,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "enoki",
+    "name": "金针菇",
+    "category": "蔬菜",
+    "servingLabel": "1 份（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 32,
+      "p": 2.4,
+      "f": 0.4,
+      "c": 6.0
+    },
+    "kcalPerServing": 32,
+    "pPerServing": 2.4,
+    "fPerServing": 0.4,
+    "cPerServing": 6.0,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "wood-ear",
+    "name": "木耳（水发）",
+    "category": "蔬菜",
+    "servingLabel": "1 份（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 27,
+      "p": 1.5,
+      "f": 0.2,
+      "c": 6.0
+    },
+    "kcalPerServing": 27,
+    "pPerServing": 1.5,
+    "fPerServing": 0.2,
+    "cPerServing": 6.0,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "kelp",
+    "name": "海带（鲜）",
+    "category": "蔬菜",
+    "servingLabel": "1 份（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 13,
+      "p": 1.2,
+      "f": 0.1,
+      "c": 2.1
+    },
+    "kcalPerServing": 13,
+    "pPerServing": 1.2,
+    "fPerServing": 0.1,
+    "cPerServing": 2.1,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "asparagus",
+    "name": "芦笋",
+    "category": "蔬菜",
+    "servingLabel": "1 份（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 22,
+      "p": 1.4,
+      "f": 0.1,
+      "c": 4.9
+    },
+    "kcalPerServing": 22,
+    "pPerServing": 1.4,
+    "fPerServing": 0.1,
+    "cPerServing": 4.9,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "green-bean",
+    "name": "豆角",
+    "category": "蔬菜",
+    "servingLabel": "1 份（200g）",
+    "servingGrams": 200,
+    "per100": {
+      "kcal": 30,
+      "p": 2.5,
+      "f": 0.2,
+      "c": 5.7
+    },
+    "kcalPerServing": 60,
+    "pPerServing": 5.0,
+    "fPerServing": 0.4,
+    "cPerServing": 11.4,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "onion",
+    "name": "洋葱",
+    "category": "蔬菜",
+    "servingLabel": "1 份（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 40,
+      "p": 1.1,
+      "f": 0.2,
+      "c": 9.0
+    },
+    "kcalPerServing": 40,
+    "pPerServing": 1.1,
+    "fPerServing": 0.2,
+    "cPerServing": 9.0,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "radish",
+    "name": "白萝卜",
+    "category": "蔬菜",
+    "servingLabel": "1 份（200g）",
+    "servingGrams": 200,
+    "per100": {
+      "kcal": 23,
+      "p": 0.9,
+      "f": 0.1,
+      "c": 5.0
+    },
+    "kcalPerServing": 46,
+    "pPerServing": 1.8,
+    "fPerServing": 0.2,
+    "cPerServing": 10.0,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "cauliflower",
+    "name": "菜花",
+    "category": "蔬菜",
+    "servingLabel": "1 份（200g）",
+    "servingGrams": 200,
+    "per100": {
+      "kcal": 24,
+      "p": 2.1,
+      "f": 0.2,
+      "c": 4.6
+    },
+    "kcalPerServing": 48,
+    "pPerServing": 4.2,
+    "fPerServing": 0.4,
+    "cPerServing": 9.2,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "okra",
+    "name": "秋葵",
+    "category": "蔬菜",
+    "servingLabel": "1 份（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 25,
+      "p": 1.8,
+      "f": 0.2,
+      "c": 6.2
+    },
+    "kcalPerServing": 25,
+    "pPerServing": 1.8,
+    "fPerServing": 0.2,
+    "cPerServing": 6.2,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "banana",
+    "name": "香蕉",
+    "category": "水果",
+    "servingLabel": "1 根",
+    "servingGrams": 120,
+    "per100": {
+      "kcal": 93,
+      "p": 1.1,
+      "f": 0.3,
+      "c": 22.8
+    },
+    "kcalPerServing": 112,
+    "pPerServing": 1.3,
+    "fPerServing": 0.4,
+    "cPerServing": 27.4,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "apple",
+    "name": "苹果",
+    "category": "水果",
+    "servingLabel": "1 个",
+    "servingGrams": 200,
+    "per100": {
+      "kcal": 54,
+      "p": 0.2,
+      "f": 0.2,
+      "c": 13.6
+    },
+    "kcalPerServing": 108,
+    "pPerServing": 0.4,
+    "fPerServing": 0.4,
+    "cPerServing": 27.2,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "orange",
+    "name": "橙子",
+    "category": "水果",
+    "servingLabel": "1 个",
+    "servingGrams": 200,
+    "per100": {
+      "kcal": 48,
+      "p": 0.8,
+      "f": 0.2,
+      "c": 11.1
+    },
+    "kcalPerServing": 96,
+    "pPerServing": 1.6,
+    "fPerServing": 0.4,
+    "cPerServing": 22.2,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "tangerine",
+    "name": "橘子",
+    "category": "水果",
+    "servingLabel": "1 个",
+    "servingGrams": 150,
+    "per100": {
+      "kcal": 51,
+      "p": 0.7,
+      "f": 0.2,
+      "c": 11.9
+    },
+    "kcalPerServing": 76,
+    "pPerServing": 1.0,
+    "fPerServing": 0.3,
+    "cPerServing": 17.9,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "pear",
+    "name": "梨",
+    "category": "水果",
+    "servingLabel": "1 个",
+    "servingGrams": 200,
+    "per100": {
+      "kcal": 50,
+      "p": 0.4,
+      "f": 0.2,
+      "c": 13.3
+    },
+    "kcalPerServing": 100,
+    "pPerServing": 0.8,
+    "fPerServing": 0.4,
+    "cPerServing": 26.6,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "grape",
+    "name": "葡萄",
+    "category": "水果",
+    "servingLabel": "1 串",
+    "servingGrams": 200,
+    "per100": {
+      "kcal": 44,
+      "p": 0.5,
+      "f": 0.2,
+      "c": 10.3
+    },
+    "kcalPerServing": 88,
+    "pPerServing": 1.0,
+    "fPerServing": 0.4,
+    "cPerServing": 20.6,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "watermelon",
+    "name": "西瓜",
+    "category": "水果",
+    "servingLabel": "1 块",
+    "servingGrams": 300,
+    "per100": {
+      "kcal": 31,
+      "p": 0.6,
+      "f": 0.1,
+      "c": 6.8
+    },
+    "kcalPerServing": 93,
+    "pPerServing": 1.8,
+    "fPerServing": 0.3,
+    "cPerServing": 20.4,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "strawberry",
+    "name": "草莓",
+    "category": "水果",
+    "servingLabel": "1 份（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 32,
+      "p": 1.0,
+      "f": 0.2,
+      "c": 7.1
+    },
+    "kcalPerServing": 32,
+    "pPerServing": 1.0,
+    "fPerServing": 0.2,
+    "cPerServing": 7.1,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "blueberry",
+    "name": "蓝莓",
+    "category": "水果",
+    "servingLabel": "1 份（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 57,
+      "p": 0.7,
+      "f": 0.3,
+      "c": 14.5
+    },
+    "kcalPerServing": 57,
+    "pPerServing": 0.7,
+    "fPerServing": 0.3,
+    "cPerServing": 14.5,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "kiwi",
+    "name": "猕猴桃",
+    "category": "水果",
+    "servingLabel": "1 个",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 61,
+      "p": 1.1,
+      "f": 0.5,
+      "c": 14.5
+    },
+    "kcalPerServing": 61,
+    "pPerServing": 1.1,
+    "fPerServing": 0.5,
+    "cPerServing": 14.5,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "mango",
+    "name": "芒果",
+    "category": "水果",
+    "servingLabel": "1 个",
+    "servingGrams": 200,
+    "per100": {
+      "kcal": 35,
+      "p": 0.6,
+      "f": 0.2,
+      "c": 8.3
+    },
+    "kcalPerServing": 70,
+    "pPerServing": 1.2,
+    "fPerServing": 0.4,
+    "cPerServing": 16.6,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "pineapple",
+    "name": "菠萝",
+    "category": "水果",
+    "servingLabel": "1 份（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 44,
+      "p": 0.5,
+      "f": 0.1,
+      "c": 10.8
+    },
+    "kcalPerServing": 44,
+    "pPerServing": 0.5,
+    "fPerServing": 0.1,
+    "cPerServing": 10.8,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "peach",
+    "name": "桃子",
+    "category": "水果",
+    "servingLabel": "1 个",
+    "servingGrams": 200,
+    "per100": {
+      "kcal": 51,
+      "p": 0.9,
+      "f": 0.1,
+      "c": 12.2
+    },
+    "kcalPerServing": 102,
+    "pPerServing": 1.8,
+    "fPerServing": 0.2,
+    "cPerServing": 24.4,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "cherry",
+    "name": "樱桃",
+    "category": "水果",
+    "servingLabel": "1 份（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 46,
+      "p": 1.1,
+      "f": 0.2,
+      "c": 10.2
+    },
+    "kcalPerServing": 46,
+    "pPerServing": 1.1,
+    "fPerServing": 0.2,
+    "cPerServing": 10.2,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "pomelo",
+    "name": "柚子",
+    "category": "水果",
+    "servingLabel": "1 份（200g）",
+    "servingGrams": 200,
+    "per100": {
+      "kcal": 42,
+      "p": 0.8,
+      "f": 0.2,
+      "c": 9.5
+    },
+    "kcalPerServing": 84,
+    "pPerServing": 1.6,
+    "fPerServing": 0.4,
+    "cPerServing": 19.0,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "dragonfruit",
+    "name": "火龙果",
+    "category": "水果",
+    "servingLabel": "半个",
+    "servingGrams": 200,
+    "per100": {
+      "kcal": 55,
+      "p": 1.1,
+      "f": 0.2,
+      "c": 13.3
+    },
+    "kcalPerServing": 110,
+    "pPerServing": 2.2,
+    "fPerServing": 0.4,
+    "cPerServing": 26.6,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "avocado",
+    "name": "牛油果",
+    "category": "水果",
+    "servingLabel": "半个",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 161,
+      "p": 2.0,
+      "f": 15.3,
+      "c": 7.4
+    },
+    "kcalPerServing": 161,
+    "pPerServing": 2.0,
+    "fPerServing": 15.3,
+    "cPerServing": 7.4,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "hami-melon",
+    "name": "哈密瓜",
+    "category": "水果",
+    "servingLabel": "1 份（200g）",
+    "servingGrams": 200,
+    "per100": {
+      "kcal": 34,
+      "p": 0.5,
+      "f": 0.1,
+      "c": 7.9
+    },
+    "kcalPerServing": 68,
+    "pPerServing": 1.0,
+    "fPerServing": 0.2,
+    "cPerServing": 15.8,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "pomegranate",
+    "name": "石榴",
+    "category": "水果",
+    "servingLabel": "1 个",
+    "servingGrams": 150,
+    "per100": {
+      "kcal": 72,
+      "p": 1.4,
+      "f": 0.2,
+      "c": 18.7
+    },
+    "kcalPerServing": 108,
+    "pPerServing": 2.1,
+    "fPerServing": 0.3,
+    "cPerServing": 28.0,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "cherry-tomato",
+    "name": "圣女果",
+    "category": "水果",
+    "servingLabel": "1 份（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 22,
+      "p": 0.9,
+      "f": 0.2,
+      "c": 5.8
+    },
+    "kcalPerServing": 22,
+    "pPerServing": 0.9,
+    "fPerServing": 0.2,
+    "cPerServing": 5.8,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "milk",
+    "name": "全脂牛奶",
+    "category": "乳品",
+    "servingLabel": "1 盒（250ml）",
+    "servingGrams": 250,
+    "per100": {
+      "kcal": 65,
+      "p": 3.0,
+      "f": 3.5,
+      "c": 5.0
+    },
+    "kcalPerServing": 162,
+    "pPerServing": 7.5,
+    "fPerServing": 8.8,
+    "cPerServing": 12.5,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "yogurt",
+    "name": "原味酸奶",
+    "category": "乳品",
+    "servingLabel": "1 杯（150g）",
+    "servingGrams": 150,
+    "per100": {
+      "kcal": 72,
+      "p": 3.0,
+      "f": 3.0,
+      "c": 8.0
+    },
+    "kcalPerServing": 108,
+    "pPerServing": 4.5,
+    "fPerServing": 4.5,
+    "cPerServing": 12.0,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "skim-milk",
+    "name": "脱脂牛奶",
+    "category": "乳品",
+    "servingLabel": "1 盒（250ml）",
+    "servingGrams": 250,
+    "per100": {
+      "kcal": 34,
+      "p": 3.4,
+      "f": 0.3,
+      "c": 5.0
+    },
+    "kcalPerServing": 85,
+    "pPerServing": 8.5,
+    "fPerServing": 0.8,
+    "cPerServing": 12.5,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "lowfat-milk",
+    "name": "低脂牛奶",
+    "category": "乳品",
+    "servingLabel": "1 盒（250ml）",
+    "servingGrams": 250,
+    "per100": {
+      "kcal": 50,
+      "p": 3.3,
+      "f": 1.5,
+      "c": 5.5
+    },
+    "kcalPerServing": 125,
+    "pPerServing": 8.2,
+    "fPerServing": 3.8,
+    "cPerServing": 13.8,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "plain-yogurt",
+    "name": "无糖酸奶",
+    "category": "乳品",
+    "servingLabel": "1 杯（150g）",
+    "servingGrams": 150,
+    "per100": {
+      "kcal": 72,
+      "p": 3.2,
+      "f": 3.5,
+      "c": 6.0
+    },
+    "kcalPerServing": 108,
+    "pPerServing": 4.8,
+    "fPerServing": 5.2,
+    "cPerServing": 9.0,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "greek-yogurt",
+    "name": "希腊酸奶",
+    "category": "乳品",
+    "servingLabel": "1 杯（100g）",
+    "servingGrams": 100,
+    "per100": {
+      "kcal": 97,
+      "p": 9.0,
+      "f": 5.0,
+      "c": 3.6
+    },
+    "kcalPerServing": 97,
+    "pPerServing": 9.0,
+    "fPerServing": 5.0,
+    "cPerServing": 3.6,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "cheddar",
+    "name": "切达奶酪",
+    "category": "乳品",
+    "servingLabel": "1 片",
+    "servingGrams": 20,
+    "per100": {
+      "kcal": 328,
+      "p": 25.7,
+      "f": 23.5,
+      "c": 3.5
+    },
+    "kcalPerServing": 66,
+    "pPerServing": 5.1,
+    "fPerServing": 4.7,
+    "cPerServing": 0.7,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "mozzarella",
+    "name": "马苏里拉奶酪",
+    "category": "乳品",
+    "servingLabel": "1 份",
+    "servingGrams": 30,
+    "per100": {
+      "kcal": 280,
+      "p": 22.0,
+      "f": 22.0,
+      "c": 2.2
+    },
+    "kcalPerServing": 84,
+    "pPerServing": 6.6,
+    "fPerServing": 6.6,
+    "cPerServing": 0.7,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "milk-powder",
+    "name": "全脂奶粉",
+    "category": "乳品",
+    "servingLabel": "1 份",
+    "servingGrams": 25,
+    "per100": {
+      "kcal": 478,
+      "p": 20.1,
+      "f": 21.2,
+      "c": 51.7
+    },
+    "kcalPerServing": 120,
+    "pPerServing": 5.0,
+    "fPerServing": 5.3,
+    "cPerServing": 12.9,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "butter",
+    "name": "黄油",
+    "category": "乳品",
+    "servingLabel": "1 小块",
+    "servingGrams": 10,
+    "per100": {
+      "kcal": 888,
+      "p": 1.4,
+      "f": 98.0,
+      "c": 0
+    },
+    "kcalPerServing": 89,
+    "pPerServing": 0.1,
+    "fPerServing": 9.8,
+    "cPerServing": 0.0,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "cream",
+    "name": "淡奶油",
+    "category": "乳品",
+    "servingLabel": "1 份",
+    "servingGrams": 20,
+    "per100": {
+      "kcal": 345,
+      "p": 2.1,
+      "f": 36.0,
+      "c": 3.0
+    },
+    "kcalPerServing": 69,
+    "pPerServing": 0.4,
+    "fPerServing": 7.2,
+    "cPerServing": 0.6,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "condensed-milk",
+    "name": "炼乳",
+    "category": "乳品",
+    "servingLabel": "1 份",
+    "servingGrams": 20,
+    "per100": {
+      "kcal": 332,
+      "p": 8.0,
+      "f": 8.7,
+      "c": 55.0
+    },
+    "kcalPerServing": 66,
+    "pPerServing": 1.6,
+    "fPerServing": 1.7,
+    "cPerServing": 11.0,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "almond",
+    "name": "巴旦木",
+    "category": "坚果",
+    "servingLabel": "1 小把（20g）",
+    "servingGrams": 20,
+    "per100": {
+      "kcal": 580,
+      "p": 21.0,
+      "f": 50.0,
+      "c": 20.0
+    },
+    "kcalPerServing": 116,
+    "pPerServing": 4.2,
+    "fPerServing": 10.0,
+    "cPerServing": 4.0,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "walnut",
+    "name": "核桃",
+    "category": "坚果",
+    "servingLabel": "2 个",
+    "servingGrams": 20,
+    "per100": {
+      "kcal": 646,
+      "p": 14.9,
+      "f": 58.8,
+      "c": 19.1
+    },
+    "kcalPerServing": 129,
+    "pPerServing": 3.0,
+    "fPerServing": 11.8,
+    "cPerServing": 3.8,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "cashew",
+    "name": "腰果",
+    "category": "坚果",
+    "servingLabel": "1 小把（20g）",
+    "servingGrams": 20,
+    "per100": {
+      "kcal": 559,
+      "p": 17.3,
+      "f": 36.7,
+      "c": 41.6
+    },
+    "kcalPerServing": 112,
+    "pPerServing": 3.5,
+    "fPerServing": 7.3,
+    "cPerServing": 8.3,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "peanut",
+    "name": "花生",
+    "category": "坚果",
+    "servingLabel": "1 小把（20g）",
+    "servingGrams": 20,
+    "per100": {
+      "kcal": 574,
+      "p": 24.8,
+      "f": 44.3,
+      "c": 21.7
+    },
+    "kcalPerServing": 115,
+    "pPerServing": 5.0,
+    "fPerServing": 8.9,
+    "cPerServing": 4.3,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "pistachio",
+    "name": "开心果",
+    "category": "坚果",
+    "servingLabel": "1 小把（20g）",
+    "servingGrams": 20,
+    "per100": {
+      "kcal": 614,
+      "p": 20.6,
+      "f": 53.0,
+      "c": 21.9
+    },
+    "kcalPerServing": 123,
+    "pPerServing": 4.1,
+    "fPerServing": 10.6,
+    "cPerServing": 4.4,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "hazelnut",
+    "name": "榛子",
+    "category": "坚果",
+    "servingLabel": "1 小把（20g）",
+    "servingGrams": 20,
+    "per100": {
+      "kcal": 628,
+      "p": 15.0,
+      "f": 44.8,
+      "c": 24.3
+    },
+    "kcalPerServing": 126,
+    "pPerServing": 3.0,
+    "fPerServing": 9.0,
+    "cPerServing": 4.9,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "macadamia",
+    "name": "夏威夷果",
+    "category": "坚果",
+    "servingLabel": "1 份（15g）",
+    "servingGrams": 15,
+    "per100": {
+      "kcal": 718,
+      "p": 7.9,
+      "f": 75.8,
+      "c": 13.8
+    },
+    "kcalPerServing": 108,
+    "pPerServing": 1.2,
+    "fPerServing": 11.4,
+    "cPerServing": 2.1,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "pine-nut",
+    "name": "松子",
+    "category": "坚果",
+    "servingLabel": "1 份（15g）",
+    "servingGrams": 15,
+    "per100": {
+      "kcal": 698,
+      "p": 13.4,
+      "f": 70.6,
+      "c": 12.2
+    },
+    "kcalPerServing": 105,
+    "pPerServing": 2.0,
+    "fPerServing": 10.6,
+    "cPerServing": 1.8,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "pumpkin-seed",
+    "name": "南瓜子",
+    "category": "坚果",
+    "servingLabel": "1 份（15g）",
+    "servingGrams": 15,
+    "per100": {
+      "kcal": 574,
+      "p": 30.2,
+      "f": 49.0,
+      "c": 10.7
+    },
+    "kcalPerServing": 86,
+    "pPerServing": 4.5,
+    "fPerServing": 7.3,
+    "cPerServing": 1.6,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "sunflower-seed",
+    "name": "葵花籽",
+    "category": "坚果",
+    "servingLabel": "1 份（15g）",
+    "servingGrams": 15,
+    "per100": {
+      "kcal": 606,
+      "p": 19.1,
+      "f": 53.4,
+      "c": 20.0
+    },
+    "kcalPerServing": 91,
+    "pPerServing": 2.9,
+    "fPerServing": 8.0,
+    "cPerServing": 3.0,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "chia-seed",
+    "name": "奇亚籽",
+    "category": "坚果",
+    "servingLabel": "1 份（10g）",
+    "servingGrams": 10,
+    "per100": {
+      "kcal": 486,
+      "p": 16.5,
+      "f": 30.7,
+      "c": 42.1
+    },
+    "kcalPerServing": 49,
+    "pPerServing": 1.7,
+    "fPerServing": 3.1,
+    "cPerServing": 4.2,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  },
+  {
+    "id": "flax-seed",
+    "name": "亚麻籽",
+    "category": "坚果",
+    "servingLabel": "1 份（10g）",
+    "servingGrams": 10,
+    "per100": {
+      "kcal": 534,
+      "p": 18.3,
+      "f": 42.2,
+      "c": 28.9
+    },
+    "kcalPerServing": 53,
+    "pPerServing": 1.8,
+    "fPerServing": 4.2,
+    "cPerServing": 2.9,
+    "source": "中国食物成分表 第6版 第2册 · 公开整理版"
+  }
 ]

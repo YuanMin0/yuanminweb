@@ -74,7 +74,8 @@ await cloudReady;
 
 const items = await fetch('./data/principles.json').then((r) => r.json());
 const list = document.getElementById('list');
-let cat = 'all';
+let cat = new URLSearchParams(location.search).get('cat') || 'all';
+if (!['all','training','nutrition','running'].includes(cat)) cat = 'all';
 
 const trainN = items.filter((x) => (x.cat || 'training') === 'training').length;
 const nutN = items.filter((x) => x.cat === 'nutrition').length;
@@ -106,6 +107,7 @@ function render() {
 }
 
 const tabs = document.getElementById('catTabs');
+tabs.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === cat));
 tabs.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
   cat = b.dataset.v;
   tabs.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));

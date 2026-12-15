@@ -48,13 +48,34 @@ export function targetKcal(profile) {
 }
 
 /** 每公斤体重蛋白质推荐（《健身营养全书》：力量 1.2–2.2、增肌 1.6–2.2、减脂 2.3–3.1 g/kg） */
-export const P_PER_KG = { fatloss: 2.3, muscle: 1.9, strength: 1.8, endurance: 1.6 };
+export const P_PER_KG = { fatloss: 2.3, muscle: 1.9, strength: 1.8, endurance: 1.6, maintain: 1.6 };
+
+/** 训练水平：有 trainingYears 时以年限为准（<1 新手、1–3 中级、≥3 高级），否则用 experience */
+export function levelOf(profile) {
+  const p = profile || {};
+  const y = p.trainingYears;
+  if (y !== null && y !== undefined && y !== '' && isFinite(Number(y))) {
+    const n = Number(y);
+    if (n < 1) return 'novice';
+    if (n < 3) return 'intermediate';
+    return 'advanced';
+  }
+  return p.experience || 'intermediate';
+}
+
+/** 个人蛋白系数：新手略低（多留热量给恢复）、高级略高，限制在 1.6–2.4 g/kg */
+export function pPerKgFor(profile) {
+  const base = P_PER_KG[(profile || {}).goal] || 1.6;
+  const lvl = levelOf(profile);
+  const adj = lvl === 'novice' ? -0.1 : lvl === 'advanced' ? 0.1 : 0;
+  return Math.max(1.6, Math.min(2.4, Math.round((base + adj) * 10) / 10));
+}
 
 /** 三大宏量（克） */
 export function macros(profile) {
   const target = targetKcal(profile);
   const w = profile.weight;
-  const pPerKg = P_PER_KG[profile.goal] || 1.6;
+  const pPerKg = pPerKgFor(profile);
   let protein = Math.round(w * pPerKg);
   let fat = Math.round(w * 0.9);
   let carb = Math.round((target - protein * 4 - fat * 9) / 4);

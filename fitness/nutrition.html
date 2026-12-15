@@ -70,10 +70,10 @@
 import { cloudReady, flushPush } from './js/cloud.js?v=2';
 await cloudReady;
 import { getProfile, dbGet, dbPut } from './js/db.js?v=3';
-import { summary } from './js/calc.js?v=2';
+import { summary } from './js/calc.js?v=3';
 import { $, $$, todayStr, toast, mondayOf } from './js/ui.js';
-import { buildDayMeals } from './js/nutrition.js?v=1';
-import { getWeek, getRunDay } from './js/week.js?v=4';
+import { buildDayMeals } from './js/nutrition.js?v=2';
+import { getWeek, getRunDay } from './js/week.js?v=5';
 
 const profile = await getProfile();
 const s = summary(profile);

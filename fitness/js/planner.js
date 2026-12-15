@@ -1,6 +1,7 @@
 /* MediFit · 计划生成（规则引擎）
    约束：不使用随机数；同输入必同输出；加入「周变体」与「经验水平匹配」，
    让不同周/不同天有变化，同时保持动作选择的科学性。 */
+import { levelOf } from './calc.js?v=3';
 
 /** 按每周天数选分化 */
 export function pickSplit(days) {
@@ -61,14 +62,33 @@ const TEMPLATES = {
   ]
 };
 
-/** 组次参数：按目标给 */
-function prescription(goal, pattern) {
+/** 组次参数：按目标 × 训练水平（levelOf）给
+   新手：减 1 组、RPE 降 1、休息 +30 秒（先把技术练熟）；高级（非减脂）：加 1 组 */
+export function prescription(goal, pattern, profile) {
   const isCore = pattern === 'core';
   if (isCore) return { sets: 3, repsLow: 30, repsHigh: 45, unit: 's', rpe: 7, rest: 60 };
-  if (goal === 'strength') return { sets: 4, repsLow: 4, repsHigh: 6, rpe: 8, rest: 180 };
-  if (goal === 'muscle') return { sets: 4, repsLow: 8, repsHigh: 12, rpe: 8, rest: 90 };
-  if (goal === 'fatloss') return { sets: 3, repsLow: 10, repsHigh: 15, rpe: 8, rest: 60 };
-  return { sets: 3, repsLow: 8, repsHigh: 12, rpe: 7, rest: 90 };
+  let rx;
+  if (goal === 'strength') rx = { sets: 4, repsLow: 4, repsHigh: 6, rpe: 8, rest: 180 };
+  else if (goal === 'muscle') rx = { sets: 4, repsLow: 8, repsHigh: 12, rpe: 8, rest: 90 };
+  else if (goal === 'fatloss') rx = { sets: 3, repsLow: 10, repsHigh: 15, rpe: 8, rest: 60 };
+  else if (goal === 'endurance') rx = { sets: 3, repsLow: 12, repsHigh: 15, rpe: 7, rest: 60 };
+  else if (goal === 'maintain') rx = { sets: 3, repsLow: 8, repsHigh: 12, rpe: 7, rest: 90 };
+  else rx = { sets: 3, repsLow: 8, repsHigh: 12, rpe: 7, rest: 90 };
+  const lvl = levelOf(profile);
+  if (lvl === 'novice') {
+    rx.sets = Math.max(2, rx.sets - 1);
+    rx.rpe = Math.max(6, rx.rpe - 1);
+    rx.rest += 30;
+  } else if (lvl === 'advanced' && goal !== 'fatloss') {
+    rx.sets += 1;
+  }
+  return rx;
+}
+
+/** 单次时长对应的动作数上限：≤40 分钟 4 个、≤60 分钟 5 个、更长 6 个 */
+export function maxItemsFor(profile) {
+  const m = Number((profile || {}).sessionMinutes) || 60;
+  return m <= 40 ? 4 : m <= 60 ? 5 : 6;
 }
 
 /** 器械是否满足 */
@@ -172,16 +192,18 @@ export function generateWeek(profile, exercises, monday, opts = {}) {
   const tpl = variants[vIdx];
   const trainDays = DAY_SLOTS[Math.min(7, Math.max(1, profile.daysPerWeek))] || DAY_SLOTS[5];
 
-  /* 先为每个训练日生成动作 */
+  /* 先为每个训练日生成动作（动作数按单次时长截断） */
+  const maxItems = maxItemsFor(profile);
   const sessions = trainDays.map((wd, di) => {
     const t = tpl[di % tpl.length];
     const used = new Set();
     const items = [];
-    t.slots.forEach((slot, si) => {
+    const slots = t.slots.length > maxItems ? t.slots.slice(0, maxItems) : t.slots;
+    slots.forEach((slot, si) => {
       const ex = pickFor(slot, exercises, profile, used, seed, si, di);
       if (!ex) return;
       used.add(ex.id);
-      const rx = prescription(profile.goal, ex.pattern);
+      const rx = prescription(profile.goal, ex.pattern, profile);
       items.push({
         exerciseId: ex.id,
         name: ex.name,

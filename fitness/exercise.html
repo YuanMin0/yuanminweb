@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="动作详情：肌群、技术要点、常见错误与个人记录。">
 <title>动作详情 · MediFit</title>
-<link rel="stylesheet" href="css/fitness2.css?v=12">
+<link rel="stylesheet" href="css/fitness2.css?v=15">
 <script src="../js/auth.js"></script>
 <script src="js/auth-guard.js?v=2"></script>
 </head>
@@ -91,6 +91,12 @@ function render() {
       ${ex.nameEn || ''}
     </p>
 
+    ${ex.image ? `
+      <figure class="ex-figure">
+        <img src="${ex.image}" alt="${ex.name}动作示意" loading="lazy">
+        <figcaption>${ex.imageNote || '动作标准示意'} · 出处：${ex.source || '教材'}</figcaption>
+      </figure>` : ''}
+
     <div class="grid g2" style="margin-bottom:16px">
       <section class="card tight">
         <span class="k" style="font-size:10.5px;font-weight:800;color:var(--muted);letter-spacing:.1em">主练肌群</span>
@@ -124,7 +130,13 @@ function render() {
         <p style="font-weight:600;color:var(--text-2);line-height:1.9;font-size:14px">${ex.guide}</p>
       </section>` : ''}
 
-    <div class="sec-title"><h2>技术要点</h2><span class="line"></span></div>
+    ${ex.anatomy ? `
+      <div class="sec-title"><h2>解剖学讲解</h2><span class="line"></span></div>
+      <section class="card">
+        <p style="font-weight:600;color:var(--text-2);line-height:1.9;font-size:14px">${ex.anatomy}</p>
+      </section>` : ''}
+
+    <div class="sec-title"><h2>动作规范</h2><span class="line"></span></div>
     <section class="card">
       <ol style="margin:0;padding-left:20px;font-weight:600;color:var(--text-2);line-height:2">
         ${(ex.technique || []).map((t) => `<li>${t}</li>`).join('')}
@@ -136,6 +148,14 @@ function render() {
       <section class="card">
         <ul style="margin:0;padding-left:20px;font-weight:600;color:#E8908C;line-height:2">
           ${ex.commonFaults.map((t) => `<li>${t}</li>`).join('')}
+        </ul>
+      </section>` : ''}
+
+    ${(ex.precautions || []).length ? `
+      <div class="sec-title"><h2>注意事项</h2><span class="line"></span></div>
+      <section class="card">
+        <ul style="margin:0;padding-left:20px;font-weight:600;color:var(--text-2);line-height:2">
+          ${ex.precautions.map((t) => `<li>${t}</li>`).join('')}
         </ul>
       </section>` : ''}
 
@@ -235,5 +255,6 @@ async function drawHistory() {
     </div>`;
 }
 </script>
+<script src="js/lightbox.js?v=1"></script>
 </body>
 </html>

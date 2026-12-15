@@ -793,3 +793,86 @@ select.input{
 
 /* 仅屏幕阅读器可见 */
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* ==========================================================================
+   动作详情：教材插图 / 解剖学 / 注意事项
+   ========================================================================== */
+.ex-figure{
+  margin:0 0 18px;padding:12px 12px 10px;border-radius:14px;
+  background:#F7F6F2;border:1px solid var(--line);
+  box-shadow:0 10px 30px -18px rgba(0,0,0,.9);
+}
+.ex-figure img{
+  display:block;width:100%;height:auto;max-height:420px;object-fit:contain;
+  border-radius:8px;background:#fff;
+}
+.ex-figure figcaption{
+  margin-top:8px;font-size:12px;font-weight:700;color:#4A4A55;line-height:1.6;
+}
+@media(max-width:760px){
+  .ex-figure{padding:8px 8px 8px}
+  .ex-figure img{max-height:300px}
+}
+
+/* ==========================================================================
+   计划调整：未训练 / 顺延 状态
+   ========================================================================== */
+.day.skip{
+  border-color:rgba(229,50,45,.45);
+  background:linear-gradient(180deg,rgba(229,50,45,.10),rgba(229,50,45,.02));
+}
+.day.skip .t{color:#E8908C;text-decoration:line-through}
+.day.moved{
+  border-color:rgba(77,163,255,.5);
+  box-shadow:0 0 14px -6px rgba(77,163,255,.45);
+}
+.day.moved .t{color:#7FBEFF}
+.day.done{border-color:rgba(205,255,0,.4)}
+
+/* ==========================================================================
+   未来几天切换（首页）
+   ========================================================================== */
+.day-tabs{
+  display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px;margin:4px 0 6px;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch;
+}
+.day-tabs::-webkit-scrollbar{display:none}
+.day-tab{
+  flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;
+  padding:8px 15px;border-radius:12px;border:1px solid var(--line);
+  background:var(--surface);color:var(--text-2);cursor:pointer;
+  font-family:inherit;font-weight:800;font-size:13px;line-height:1.25;
+  transition:border-color var(--fast) var(--ease),background var(--fast) var(--ease),color var(--fast) var(--ease);
+}
+.day-tab span{font-size:11px;color:var(--muted);font-weight:700}
+.day-tab:hover{border-color:var(--line-2);color:var(--text)}
+.day-tab.on{background:var(--fire);border-color:var(--fire);color:#0A0A0E}
+.day-tab.on span{color:#0A0A0E;opacity:.72}
+
+/* ==========================================================================
+   图片放大预览 Lightbox
+   ========================================================================== */
+main img{cursor:zoom-in}
+.lightbox{
+  position:fixed;inset:0;z-index:600;display:none;place-items:center;padding:20px;
+  background:rgba(0,0,0,.92);backdrop-filter:blur(6px);
+}
+.lightbox.on{display:grid}
+.lightbox img{
+  max-width:94vw;max-height:84vh;object-fit:contain;border-radius:10px;
+  background:#fff;box-shadow:0 20px 80px rgba(0,0,0,.85);
+  cursor:zoom-out;animation:lbIn .22s var(--ease) both;
+}
+.lb-close{
+  position:absolute;top:14px;right:16px;width:42px;height:42px;border-radius:50%;
+  border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.5);color:#fff;
+  font-size:24px;line-height:1;cursor:pointer;font-family:inherit;
+}
+.lb-cap{
+  position:absolute;bottom:16px;left:0;right:0;text-align:center;
+  color:#D8D8E0;font-size:12.5px;font-weight:600;padding:0 20px;line-height:1.6;
+}
+@keyframes lbIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){
+  .lightbox img{animation:none}
+}

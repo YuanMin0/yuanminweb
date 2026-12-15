@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="本周训练计划：按分化自动排课，可调整动作与组次。">
 <title>计划 · MediFit</title>
-<link rel="stylesheet" href="css/fitness2.css?v=12">
+<link rel="stylesheet" href="css/fitness2.css?v=15">
 <script src="../js/auth.js"></script>
 <script src="js/auth-guard.js?v=2"></script>
 </head>
@@ -28,11 +28,12 @@
   <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px;flex-wrap:wrap">
     <h1>本周计划</h1>
     <span class="badge red" id="splitBadge">—</span>
+    <span class="badge" id="weekBadge">—</span>
     <span style="flex:1"></span>
-    <button class="btn sm" id="regen">重新生成</button>
+    <button class="btn sm" id="swapWeek">换一套</button>
   </div>
   <p style="color:var(--muted);font-weight:600;font-size:13.5px;margin-bottom:18px">
-    按档案里的「每周天数 / 器械 / 经验 / 伤病」自动排。同样条件每次生成结果一致。
+    按档案里的「每周天数 / 器械 / 经验 / 伤病」自动排，每周轮换动作与分化变体。某天没练可以点「未训练」，后面的训练会自动顺延。
   </p>
 
   <div class="week" id="week" style="margin-bottom:20px"></div>
@@ -51,93 +52,6 @@
   </div>
 </footer>
 
-<script type="module">
-import { cloudReady, flushPush } from './js/cloud.js?v=2';
-await cloudReady;
-import { getProfile, dbAll } from './js/db.js?v=2';
-import { generateWeek, estimateMinutes, pickSplit } from './js/planner.js';
-import { $, todayStr, mondayOf, weekdayCN, toast } from './js/ui.js';
-
-const profile = await getProfile();
-const exercises = await fetch('./data/exercises.json').then((r) => r.json());
-const monday = mondayOf();
-const week = generateWeek(profile, exercises, monday);
-
-const splitName = { 'full-body': '全身 3 分', 'upper-lower': '上下肢 4 分', 'ppl': '推拉腿 5 分' };
-$('#splitBadge').textContent = splitName[week.split] || week.split;
-
-let cur = week.days.find((d) => d.date === todayStr()) || week.days[0];
-
-function renderWeek() {
-  $('#week').innerHTML = week.days.map((d) => {
-    const isToday = d.date === todayStr();
-    const sel = d.date === cur.date;
-    const cls = ['day'];
-    if (d.status === 'rest') cls.push('rest');
-    if (isToday) cls.push('today');
-    if (sel && !isToday) cls.push('sel');
-    return `<div class="${cls.join(' ')}" data-date="${d.date}" style="cursor:pointer;${sel ? 'outline:3px solid var(--blue);outline-offset:2px' : ''}">
-      <span class="w">周${weekdayCN(new Date(d.date))}</span>
-      <span class="t">${d.status === 'rest' ? '休' : d.name}</span>
-      <span style="font-size:12px;color:var(--muted);font-weight:700">${d.items.length ? d.items.length + ' 个' : ''}</span>
-    </div>`;
-  }).join('');
-
-  $('#week').querySelectorAll('.day').forEach((el) => {
-    el.addEventListener('click', () => {
-      cur = week.days.find((d) => d.date === el.dataset.date);
-      renderWeek();
-      renderDetail();
-    });
-  });
-}
-
-function renderDetail() {
-  if (cur.status === 'rest' || !cur.items.length) {
-    $('#detail').innerHTML = `
-      <div class="empty">
-        <div class="big">🌿</div>
-        <b>休息日</b>
-        <p style="margin-top:6px">可以散步、拉伸，或者做 10 分钟灵活性训练。</p>
-      </div>`;
-    return;
-  }
-  const mins = estimateMinutes(cur);
-  $('#detail').innerHTML = `
-    <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap">
-      <h2>${cur.name}</h2>
-      <span class="badge">${cur.items.length} 个动作</span>
-      <span class="badge blue">约 ${mins} 分钟</span>
-      <span style="flex:1"></span>
-      <a class="btn primary sm" href="session.html?date=${cur.date}">开始 →</a>
-    </div>
-    ${cur.items.map((it, i) => `
-      <div class="ex">
-        <div class="idx">${i + 1}</div>
-        <div class="nm">
-          <b>${it.name}</b>
-          <span>${(it.primary || []).join(' · ')}</span>
-        </div>
-        <div class="spec">
-          ${it.sets} × ${it.repsLow}${it.unit === 's' ? '–' + it.repsHigh + ' 秒' : '–' + it.repsHigh + ' 次'}
-          <div style="font-size:11.5px;color:var(--muted);font-weight:700">RPE ${it.rpe} · 休 ${it.restSec}s</div>
-        </div>
-      </div>`).join('')}
-    <div class="stripe" style="margin:16px 0 12px"></div>
-    <p style="font-size:12.5px;color:var(--muted);font-weight:600">
-      重量按上次记录自动递进；第一次练先选一个能做完目标次数、最后 2 次略吃力的重量。
-    </p>`;
-}
-
-renderWeek();
-renderDetail();
-
-$('#regen').addEventListener('click', () => {
-  toast('已按当前档案重新生成（规则一致，结果不变）');
-  renderWeek();
-  renderDetail();
-});
-</script>
 <nav class="tabbar">
   <a href="index.html" data-t="index"><span class="ico">⚡</span>今日</a>
   <a href="plan.html" data-t="plan"><span class="ico">📋</span>计划</a>
@@ -153,5 +67,214 @@ $('#regen').addEventListener('click', () => {
   });
 })();
 </script>
+
+<script type="module">
+import { cloudReady, flushPush } from './js/cloud.js?v=2';
+await cloudReady;
+import { getProfile, dbAll } from './js/db.js?v=2';
+import { estimateMinutes } from './js/planner.js';
+import { getWeek, setSkipped, setWeekVariant, saveDayPlan, resetDayPlan } from './js/week.js?v=2';
+import { $, $$, todayStr, mondayOf, weekdayCN, toast } from './js/ui.js';
+
+const profile = await getProfile();
+const exercises = await fetch('./data/exercises.json').then((r) => r.json());
+const monday = mondayOf();
+const mondayStr = (() => { const p = (n) => String(n).padStart(2, '0'); return monday.getFullYear() + '-' + p(monday.getMonth() + 1) + '-' + p(monday.getDate()); })();
+
+let week = await getWeek(profile, exercises, monday);
+let sessions = await dbAll('sessions');
+let curDate = todayStr();
+let editing = false;
+let draft = [];
+
+const splitName = { 'full-body': '全身 3 分', 'upper-lower': '上下肢 4 分', 'ppl': '推拉腿 5 分' };
+$('#splitBadge').textContent = splitName[week.split] || week.split;
+$('#weekBadge').textContent = `变体 ${['A', 'B'][week.variant] || (week.variant + 1)}`;
+
+function cur() { return week.days.find((d) => d.date === curDate) || week.days[0]; }
+
+async function reload() {
+  week = await getWeek(profile, exercises, monday);
+  sessions = await dbAll('sessions');
+  $('#splitBadge').textContent = splitName[week.split] || week.split;
+  renderWeek();
+  renderDetail();
+}
+
+function renderWeek() {
+  $('#week').innerHTML = week.days.map((d) => {
+    const isToday = d.date === todayStr();
+    const sel = d.date === curDate;
+    const isDone = sessions.some((x) => x.date === d.date);
+    const cls = ['day'];
+    if (d.status === 'rest') cls.push('rest');
+    if (d.status === 'skipped') cls.push('skip');
+    if (d.moved) cls.push('moved');
+    if (isToday) cls.push('today');
+    if (isDone) cls.push('done');
+    if (sel && !isToday) cls.push('sel');
+    const label = d.status === 'skipped' ? '未练' : d.status === 'rest' ? '休' : d.name;
+    return `<div class="${cls.join(' ')}" data-date="${d.date}" style="cursor:pointer;${sel ? 'outline:3px solid var(--blue);outline-offset:2px' : ''}">
+      <span class="w">周${weekdayCN(new Date(d.date))}</span>
+      <span class="t">${label}</span>
+      <span style="font-size:12px;color:var(--muted);font-weight:700">${isDone ? '✅' : d.moved ? '顺延' : d.items.length ? d.items.length + ' 个' : ''}</span>
+    </div>`;
+  }).join('');
+
+  $('#week').querySelectorAll('.day').forEach((el) => {
+    el.addEventListener('click', () => {
+      curDate = el.dataset.date;
+      editing = false;
+      renderWeek();
+      renderDetail();
+    });
+  });
+}
+
+function renderDetail() {
+  const d = cur();
+  const isDone = sessions.some((x) => x.date === d.date);
+
+  if (d.status === 'skipped') {
+    $('#detail').innerHTML = `
+      <div class="empty">
+        <div class="big">⏭️</div>
+        <b>${d.origName || '训练'} 已标记为「未训练」</b>
+        <p style="margin-top:6px">后续训练已自动顺延到后面的休息日。</p>
+        <button class="btn sm primary" id="undoSkip" type="button" style="margin-top:12px">恢复这天的训练</button>
+      </div>`;
+    $('#undoSkip').addEventListener('click', async () => {
+      await setSkipped(d.date, false);
+      toast('已恢复训练安排');
+      await reload();
+    });
+    return;
+  }
+
+  if (d.status === 'rest' || !d.items.length) {
+    $('#detail').innerHTML = `
+      <div class="empty">
+        <div class="big">🌿</div>
+        <b>休息日</b>
+        <p style="margin-top:6px">可以散步、拉伸，或者做 10 分钟灵活性训练。</p>
+      </div>`;
+    return;
+  }
+
+  if (editing) { renderEdit(d); return; }
+
+  const mins = estimateMinutes(d);
+  $('#detail').innerHTML = `
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap">
+      <h2>${d.name}</h2>
+      ${d.moved ? '<span class="badge blue">顺延</span>' : ''}
+      ${d.custom ? '<span class="badge yellow">已调整</span>' : ''}
+      ${isDone ? '<span class="badge green">已完成</span>' : ''}
+      <span class="badge">${d.items.length} 个动作</span>
+      <span class="badge blue">约 ${mins} 分钟</span>
+      <span style="flex:1"></span>
+      <button class="btn sm" id="editDay" type="button">编辑动作</button>
+      ${!isDone ? `<button class="btn sm" id="skipDay" type="button">未训练</button>` : ''}
+      <a class="btn primary sm" href="session.html?date=${d.date}">开始 →</a>
+    </div>
+    ${d.items.map((it, i) => `
+      <div class="ex">
+        <div class="idx">${i + 1}</div>
+        <div class="nm">
+          <a class="nm-link" href="exercise.html?id=${it.exerciseId}"><b>${it.name}</b></a>
+          <span class="nm-mus">${(it.primary || []).join(' · ')}</span>
+        </div>
+        <div class="spec">
+          ${it.sets} × ${it.repsLow}${it.unit === 's' ? '–' + it.repsHigh + ' 秒' : '–' + it.repsHigh + ' 次'}
+          <div style="font-size:11.5px;color:var(--muted);font-weight:700">RPE ${it.rpe} · 休 ${it.restSec}s</div>
+        </div>
+      </div>`).join('')}
+    <div class="stripe" style="margin:16px 0 12px"></div>
+    <p style="font-size:12.5px;color:var(--muted);font-weight:600">
+      重量按上次记录自动递进；第一次练先选一个能做完目标次数、最后 2 次略吃力的重量。
+    </p>`;
+
+  $('#editDay').addEventListener('click', () => {
+    draft = JSON.parse(JSON.stringify(d.items));
+    editing = true;
+    renderDetail();
+  });
+  const skipBtn = $('#skipDay');
+  if (skipBtn) skipBtn.addEventListener('click', async () => {
+    await setSkipped(d.date, true);
+    toast('已标记未训练，后续计划已顺延');
+    await reload();
+  });
+}
+
+function renderEdit(d) {
+  $('#detail').innerHTML = `
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap">
+      <h2>编辑 · ${d.name}</h2>
+      <span style="flex:1"></span>
+      <button class="btn sm primary" id="saveDay" type="button">保存</button>
+      <button class="btn sm" id="cancelDay" type="button">取消</button>
+      ${d.custom ? '<button class="btn sm" id="resetDay" type="button" style="border-color:#E5322D;color:#E5322D">恢复默认</button>' : ''}
+    </div>
+    ${draft.map((it, i) => `
+      <div class="edit-row">
+        <select class="input" data-ex="${i}">
+          ${exercises.map((e) => `<option value="${e.id}" ${e.id === it.exerciseId ? 'selected' : ''}>${e.name}</option>`).join('')}
+        </select>
+        <input class="input" type="number" min="1" max="8" step="1" value="${it.sets}" data-sets="${i}" style="width:66px" title="组数">
+        <span style="color:var(--muted);font-weight:700;font-size:12px">组</span>
+        <button class="btn sm" data-del="${i}" type="button" style="border-color:#E5322D;color:#E5322D">×</button>
+      </div>`).join('')}
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+      <button class="btn sm" id="addEx" type="button">＋ 加动作</button>
+    </div>`;
+
+  $$('[data-ex]').forEach((sel) => sel.addEventListener('change', () => {
+    const i = +sel.dataset.ex;
+    const e = exercises.find((x) => x.id === sel.value);
+    if (!e) return;
+    draft[i] = Object.assign({}, draft[i], { exerciseId: e.id, name: e.name, primary: e.primary, pattern: e.pattern });
+  }));
+  $$('[data-sets]').forEach((inp) => inp.addEventListener('change', () => {
+    draft[+inp.dataset.sets].sets = Math.min(8, Math.max(1, +inp.value || 3));
+  }));
+  $$('[data-del]').forEach((btn) => btn.addEventListener('click', () => {
+    draft.splice(+btn.dataset.del, 1);
+    renderDetail();
+  }));
+  $('#addEx').addEventListener('click', () => {
+    const e = exercises[0];
+    draft.push({
+      exerciseId: e.id, name: e.name, primary: e.primary, pattern: e.pattern,
+      sets: 3, repsLow: 8, repsHigh: 12, rpe: 8, restSec: 90, unit: ''
+    });
+    renderDetail();
+  });
+  $('#saveDay').addEventListener('click', async () => {
+    await saveDayPlan(d.date, d.name, draft);
+    editing = false;
+    toast('计划已保存');
+    await reload();
+  });
+  $('#cancelDay').addEventListener('click', () => { editing = false; renderDetail(); });
+  const resetBtn = $('#resetDay');
+  if (resetBtn) resetBtn.addEventListener('click', async () => {
+    await resetDayPlan(d.date);
+    editing = false;
+    toast('已恢复算法计划');
+    await reload();
+  });
+}
+
+renderWeek();
+renderDetail();
+
+$('#swapWeek').addEventListener('click', async () => {
+  await setWeekVariant(mondayStr, (week.variant || 0) + 1);
+  toast('已换一套本周计划');
+  await reload();
+});
+</script>
+<script src="js/lightbox.js?v=1"></script>
 </body>
 </html>

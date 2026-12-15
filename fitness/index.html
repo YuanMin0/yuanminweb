@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>今日 · MediFit</title>
 <meta name="description" content="个人健身计划系统：训练计划、饮食份数、进度曲线，全部本地存储。">
-<link rel="stylesheet" href="css/fitness2.css?v=12">
+<link rel="stylesheet" href="css/fitness2.css?v=15">
 <script src="../js/auth.js"></script>
 <script src="js/auth-guard.js?v=2"></script>
 </head>
@@ -47,9 +47,12 @@
     </p>
   </section>
 
+  <!-- 未来几天切换 -->
+  <div class="day-tabs" id="dayTabs"></div>
+
   <!-- 今天练什么 -->
   <div class="sec-title">
-    <h2>今天练什么</h2>
+    <h2 id="trainTitle">今天练什么</h2>
     <span class="line"></span>
     <button class="btn sm" id="editTrain" type="button">✎ 编辑</button>
   </div>
@@ -57,7 +60,7 @@
 
   <!-- 今天吃什么 -->
   <div class="sec-title">
-    <h2>今天吃什么</h2>
+    <h2 id="foodTitle">今天吃什么</h2>
     <span class="line"></span>
     <span class="badge yellow" id="foodTarget"></span>
     <button class="btn sm" id="editFood" type="button">✎ 编辑</button>
@@ -78,7 +81,8 @@ import { cloudReady, flushPush } from './js/cloud.js?v=2';
 await cloudReady;
 import { getProfile, dbAll, dbGet, dbPut } from './js/db.js?v=2';
 import { summary } from './js/calc.js';
-import { generateWeek, estimateMinutes } from './js/planner.js';
+import { estimateMinutes } from './js/planner.js';
+import { getWeek, setSkipped } from './js/week.js?v=2';
 import { $, $$, todayStr, mondayOf, weekdayCN, toast, countUp } from './js/ui.js';
 
 const date = todayStr();
@@ -90,18 +94,74 @@ const [profile, exercises, foods] = await Promise.all([
 ]);
 
 const s = summary(profile);
-const week = generateWeek(profile, exercises, mondayOf());
+const week = await getWeek(profile, exercises, mondayOf());
 let today = week.days.find((d) => d.date === date);
 const sessions = await dbAll('sessions');
 
-/* 已保存的自定义计划 / 饮食，优先于算法结果 */
-const savedPlan = await dbGet('plans', 'day-' + date);
-const savedFood = await dbGet('nutritionLogs', date);
+/* ---------- 未来 7 天切换（训练 + 饮食） ---------- */
+function localDate(d) { const p = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+function addDays(ds, n) { const [y, m, d] = ds.split('-').map(Number); return localDate(new Date(y, m - 1, d + n)); }
+function dayLabel(ds) {
+  if (ds === date) return '今天';
+  if (ds === addDays(date, 1)) return '明天';
+  if (ds === addDays(date, 2)) return '后天';
+  return '周' + weekdayCN(new Date(ds));
+}
 
-let trainItems = savedPlan ? JSON.parse(JSON.stringify(savedPlan.items)) : (today && today.items ? JSON.parse(JSON.stringify(today.items)) : []);
-let mealState = savedFood ? JSON.parse(JSON.stringify(savedFood.meals)) : defaultMeals(s.macros);
+const dayCache = new Map();
+dayCache.set(localDate(mondayOf()), week);
+async function weekByDate(ds) {
+  const [y, m, d] = ds.split('-').map(Number);
+  const mon = mondayOf(new Date(y, m - 1, d));
+  const key = localDate(mon);
+  if (!dayCache.has(key)) dayCache.set(key, await getWeek(profile, exercises, mon));
+  return dayCache.get(key);
+}
+
+let selectedDate = date;
+let selDay = today;
+let trainItems = [];
+let mealState = [];
 let editingTrain = false;
 let editingFood = false;
+let selLoading = false;
+
+function renderDayTabs() {
+  const el = $('#dayTabs');
+  const days = [];
+  for (let i = 0; i < 7; i++) days.push(addDays(date, i));
+  el.innerHTML = days.map((ds) => {
+    const on = ds === selectedDate;
+    const wd = ds === date ? '今天' : ds === addDays(date, 1) ? '明天' : ds === addDays(date, 2) ? '后天' : '周' + weekdayCN(new Date(ds));
+    return `<button type="button" class="day-tab${on ? ' on' : ''}" data-date="${ds}">
+      <b>${wd}</b><span>${ds.slice(5)}</span></button>`;
+  }).join('');
+  el.querySelectorAll('.day-tab').forEach((b) => b.addEventListener('click', async () => {
+    if (selLoading || b.dataset.date === selectedDate) return;
+    selLoading = true;
+    selectedDate = b.dataset.date;
+    await loadSelected();
+    selLoading = false;
+  }));
+}
+
+async function loadSelected() {
+  const w = await weekByDate(selectedDate);
+  selDay = w.days.find((d) => d.date === selectedDate) || { date: selectedDate, name: '休息', items: [], status: 'rest' };
+  const custom = await dbGet('plans', 'day-' + selectedDate);
+  trainItems = (custom && custom.items && custom.items.length)
+    ? JSON.parse(JSON.stringify(custom.items))
+    : (selDay.items ? JSON.parse(JSON.stringify(selDay.items)) : []);
+  const savedFood = await dbGet('nutritionLogs', selectedDate);
+  mealState = savedFood ? JSON.parse(JSON.stringify(savedFood.meals)) : defaultMeals(s.macros);
+  editingTrain = false;
+  editingFood = false;
+  $('#editTrain').textContent = '✎ 编辑';
+  $('#editFood').textContent = '✎ 编辑';
+  renderDayTabs();
+  renderTrain();
+  renderFood();
+}
 
 const SLOTS = [
   { key: 'breakfast', name: '早餐', ico: '🌅' },
@@ -129,8 +189,32 @@ function defaultMeals(m) {
 }
 
 /* ---------- 今日训练卡 ---------- */
-const isRest = !today || today.status === 'rest' || !trainItems.length;
-if (isRest) {
+const todayItems = today && today.items ? today.items : [];
+const isRest = !today || today.status === 'rest' || !todayItems.length;
+const isSkipped = !!(today && (today.skipped || today.status === 'skipped'));
+const movedTo = isSkipped ? week.days.find((d) => d.moved && d.name === today.origName) : null;
+
+if (isSkipped) {
+  $('#todayCard').innerHTML = `
+    <div class="card accent" style="--accent:var(--blue)">
+      <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+        <div style="font-size:38px">⏭️</div>
+        <div style="flex:1;min-width:200px">
+          <span class="badge blue">今日未训练</span>
+          <h2 style="font-size:22px;margin-top:8px">${today.origName || '今日训练'} 已跳过</h2>
+          <p style="color:var(--muted);font-weight:600;font-size:13.5px;margin-top:4px">
+            ${movedTo ? `已顺延到周${weekdayCN(new Date(movedTo.date))}（${movedTo.date.slice(5)}）` : '本周已无空档可顺延，可下周补练或手动调整计划'}
+          </p>
+        </div>
+        <button class="btn" id="undoSkip" type="button">恢复今天训练</button>
+        <a class="btn" href="plan.html">调整计划</a>
+      </div>
+    </div>`;
+  $('#undoSkip').addEventListener('click', async () => {
+    await setSkipped(date, false);
+    location.reload();
+  });
+} else if (isRest) {
   $('#todayCard').innerHTML = `
     <div class="card accent" style="--accent:var(--green)">
       <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
@@ -145,7 +229,7 @@ if (isRest) {
       </div>
     </div>`;
 } else {
-  const mins = estimateMinutes({ items: trainItems });
+  const mins = estimateMinutes({ items: todayItems });
   $('#todayCard').innerHTML = `
     <div class="card accent" style="--accent:var(--red)">
       <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
@@ -153,12 +237,18 @@ if (isRest) {
           <span class="badge red">⚡ 今日训练</span>
           <h2 style="font-size:24px;margin-top:8px">${today.name}</h2>
           <p style="color:var(--muted);font-weight:700;font-size:13.5px;margin-top:4px">
-            ${trainItems.length} 个动作 · 预计 ${mins} 分钟 · 周${weekdayCN(new Date(today.date))}
+            ${todayItems.length} 个动作 · 预计 ${mins} 分钟 · 周${weekdayCN(new Date(today.date))}
           </p>
         </div>
+        <button class="btn" id="skipToday" type="button">今天没练</button>
         <a class="btn primary" href="session.html?date=${date}">开始训练 →</a>
       </div>
     </div>`;
+  $('#skipToday').addEventListener('click', async () => {
+    await setSkipped(date, true);
+    toast('已标记未训练，后续计划已顺延');
+    setTimeout(() => location.reload(), 450);
+  });
 }
 
 /* ---------- 指标卡 ---------- */
@@ -224,10 +314,14 @@ $('#week').innerHTML = week.days.map((d) => {
   if (d.status === 'rest') cls.push('rest');
   if (isToday) cls.push('today');
   if (isDone) cls.push('done');
+  if (d.status === 'skipped') cls.push('skip');
+  if (d.moved) cls.push('moved');
+  const label = d.status === 'skipped' ? '未练' : d.status === 'rest' ? '休' : d.name;
   return `<a class="${cls.join(' ')}" href="${d.status === 'rest' ? 'plan.html' : 'session.html?date=' + d.date}"
     style="text-decoration:none;color:inherit">
     <span class="w">周${weekdayCN(new Date(d.date))}</span>
-    <span class="t">${d.status === 'rest' ? '休' : d.name}</span>
+    <span class="t">${label}</span>
+    <span style="font-size:12px;color:var(--muted);font-weight:700">${d.moved ? '顺延' : ''}</span>
     <span style="font-size:15px">${isDone ? '✅' : isToday ? '●' : ''}</span>
   </a>`;
 }).join('');
@@ -238,9 +332,18 @@ $('#week').innerHTML = week.days.map((d) => {
 
 function renderTrain() {
   const el = $('#trainList');
+  const lbl = dayLabel(selectedDate);
+  $('#trainTitle').textContent = lbl + '练什么';
+  const isSkippedDay = !!(selDay && (selDay.skipped || selDay.status === 'skipped'));
+  const isRestDay = !selDay || selDay.status === 'rest' || isSkippedDay || !trainItems.length;
+  $('#editTrain').style.display = isRestDay ? 'none' : '';
   if (!editingTrain) {
-    if (!trainItems.length) {
-      el.innerHTML = `<div class="empty" style="padding:24px"><b>今天没有安排训练</b><p style="margin-top:6px">点右上角「编辑」加动作。</p></div>`;
+    if (isSkippedDay) {
+      el.innerHTML = `<div class="empty" style="padding:24px"><b>${lbl}（${selectedDate.slice(5)}）已标记为未训练</b><p style="margin-top:6px">后面的训练已自动顺延，可去计划页调整。</p><a class="btn sm" href="plan.html" style="margin-top:10px">去计划页</a></div>`;
+      return;
+    }
+    if (isRestDay) {
+      el.innerHTML = `<div class="empty" style="padding:24px"><b>${lbl}是休息日</b><p style="margin-top:6px">可以散步、拉伸 10 分钟。</p></div>`;
       return;
     }
     el.innerHTML = trainItems.map((it, i) => `
@@ -303,9 +406,9 @@ function renderTrain() {
 
 async function saveTrain() {
   const rec = {
-    id: 'day-' + date,
-    date,
-    name: today ? today.name : '自定义',
+    id: 'day-' + selectedDate,
+    date: selectedDate,
+    name: (selDay && selDay.name) || '自定义',
     items: trainItems,
     generatedBy: 'manual',
     savedAt: Date.now()
@@ -345,6 +448,7 @@ function mealTotals() {
 
 function renderFood() {
   const el = $('#foodList');
+  $('#foodTitle').textContent = dayLabel(selectedDate) + '吃什么';
   const t = mealTotals();
   $('#foodTarget').textContent = `目标 ${s.target} kcal`;
 
@@ -435,7 +539,7 @@ function renderFood() {
 
 async function saveFood() {
   await dbPut('nutritionLogs', {
-    date,
+    date: selectedDate,
     enabled: true,
     meals: mealState,
     totals: mealTotals()
@@ -451,8 +555,7 @@ $('#editFood').addEventListener('click', () => {
   renderFood();
 });
 
-renderTrain();
-renderFood();
+await loadSelected();
 
 /* 数字滚动 + 环形扫入 */
 $$('[data-to]').forEach((el) => countUp(el, +el.dataset.to));
@@ -481,5 +584,6 @@ if (ringFill) {
   });
 })();
 </script>
+<script src="js/lightbox.js?v=1"></script>
 </body>
 </html>

@@ -1,0 +1,83 @@
+/* MediFit · 周计划读取与调整
+   - 统一读取：规则生成的周计划 + 周变体 + 自定义单日计划 + 「未训练」顺延
+   - 提供：setSkipped / setWeekVariant / saveDayPlan / resetDayPlan
+*/
+import { dbAll, dbGet, dbPut, dbDel } from './db.js';
+import { generateWeek, applySkips } from './planner.js';
+
+function localDate(d) {
+  const p = (n) => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+
+/** 读取指定周的完整计划（含所有调整） */
+export async function getWeek(profile, exercises, monday) {
+  const mondayStr = localDate(monday);
+  const [rows, sessions] = await Promise.all([dbAll('plans'), dbAll('sessions')]);
+  let variant = 0;
+  const skipped = new Set();
+  const customDays = new Map();
+
+  rows.forEach((r) => {
+    if (!r || !r.id) return;
+    if (r.id === 'weekvar-' + mondayStr) variant = r.variant || 0;
+    else if (r.id.startsWith('skip-') && r.date) skipped.add(r.date);
+    else if (r.id.startsWith('day-') && r.date) customDays.set(r.date, r);
+  });
+
+  /* 已经完成打卡的日期不算「未训练」 */
+  sessions.forEach((s) => { if (s && s.date) skipped.delete(s.date); });
+
+  const week = generateWeek(profile, exercises, monday, { variant });
+  applySkips(week, skipped);
+
+  /* 自定义单日计划覆盖算法结果（未训练日除外） */
+  week.days.forEach((d) => {
+    const c = customDays.get(d.date);
+    if (!c || d.skipped) return;
+    if (Array.isArray(c.items) && c.items.length) {
+      d.items = c.items;
+      d.name = c.name || d.name;
+      d.custom = true;
+      if (d.status === 'rest') d.status = 'planned';
+    }
+  });
+
+  week.monday = mondayStr;
+  week.skipped = skipped;
+  return week;
+}
+
+/** 标记 / 恢复某天为「未训练」 */
+export async function setSkipped(date, on) {
+  if (on) {
+    await dbPut('plans', { id: 'skip-' + date, date, skipped: true, savedAt: Date.now() });
+  } else {
+    await dbDel('plans', 'skip-' + date);
+  }
+}
+
+/** 切换周计划变体（换一套） */
+export async function setWeekVariant(mondayStr, variant) {
+  await dbPut('plans', { id: 'weekvar-' + mondayStr, monday: mondayStr, variant, savedAt: Date.now() });
+}
+
+/** 保存单日自定义计划 */
+export async function saveDayPlan(date, name, items) {
+  await dbPut('plans', {
+    id: 'day-' + date, date, name, items, generatedBy: 'manual', savedAt: Date.now()
+  });
+}
+
+/** 清除单日自定义计划（恢复算法计划） */
+export async function resetDayPlan(date) {
+  await dbDel('plans', 'day-' + date);
+}
+
+/** 读取某天的最终计划（供 session.html 使用） */
+export async function getDay(profile, exercises, monday, date) {
+  const week = await getWeek(profile, exercises, monday);
+  return week.days.find((d) => d.date === date) || null;
+}
+
+export { localDate };

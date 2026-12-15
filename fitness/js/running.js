@@ -7,6 +7,7 @@
 export const DISTS = [
   { key: 'm1500', label: '1500 米', m: 1500 },
   { key: 'mile', label: '1 英里', m: 1609.34 },
+  { key: 'km3', label: '3 公里', m: 3000 },
   { key: 'km5', label: '5 公里', m: 5000 },
   { key: 'km10', label: '10 公里', m: 10000 },
   { key: 'half', label: '半程马拉松', m: 21097.5 },

@@ -182,6 +182,62 @@
     </div>
     <div id="planOut" style="margin-top:14px"></div>
   </section>
+
+  <div class="sec-title" style="margin-top:24px">
+    <h2>我的跑步记录</h2>
+    <span class="line"></span>
+    <span class="badge blue" id="runStatBadge">—</span>
+  </div>
+  <section class="card">
+    <p style="color:var(--muted);font-weight:600;font-size:13px;margin-bottom:12px">
+      记录每次跑步或比赛成绩，自动算出这次成绩对应的 VDOT；比当前 VDOT 更高时会同步更新上方配速与课表。一天一条，重复保存会覆盖当天。
+    </p>
+    <div class="grid g2" style="gap:10px">
+      <div class="field">
+        <label>日期</label>
+        <input class="input" id="logDate" type="date">
+      </div>
+      <div class="field">
+        <label>距离</label>
+        <select class="input" id="logDist">
+          <option value="m1500">1500 米</option>
+          <option value="mile">1 英里</option>
+          <option value="km5" selected>5 公里</option>
+          <option value="km10">10 公里</option>
+          <option value="half">半程马拉松</option>
+          <option value="marathon">全程马拉松</option>
+          <option value="custom">自定义（公里）</option>
+        </select>
+      </div>
+      <div class="field" id="customKmWrap" hidden>
+        <label>自定义距离（公里）</label>
+        <input class="input" id="logKm" type="number" min="0.5" max="100" step="0.1" value="8">
+      </div>
+      <div class="field">
+        <label>用时（分:秒 或 时:分:秒）</label>
+        <input class="input" id="logTime" placeholder="例如 26:30 或 1:50:00">
+      </div>
+      <div class="field">
+        <label>体感（选填）</label>
+        <select class="input" id="logFeel">
+          <option value="">—</option>
+          <option value="easy">轻松</option>
+          <option value="moderate">适中</option>
+          <option value="hard">吃力</option>
+          <option value="race">比赛 / 测试</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>备注（选填）</label>
+        <input class="input" id="logNote" placeholder="如：校园 5 公里测试">
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px">
+      <button class="btn primary" id="logBtn" type="button">保存这次跑步</button>
+      <span id="logHint" style="font-size:12.5px;font-weight:700;color:var(--muted)"></span>
+    </div>
+    <div id="logList" style="margin-top:14px"></div>
+  </section>
 </main>
 
 <footer class="foot">
@@ -211,7 +267,7 @@ import { cloudReady } from './js/cloud.js?v=2';
 await cloudReady;
 import { DISTS, vdotFromRace, pacesForVdot, raceTimesForVdot, fmtPace, fmtTime, parseTime, volumeCaps, pacesFromMarathon, detrain, build5k10kPlan } from './js/running.js?v=4';
 import { $, toast, mondayOf } from './js/ui.js';
-import { getProfile, saveProfile } from './js/db.js?v=3';
+import { getProfile, saveProfile, dbAll, dbPut } from './js/db.js?v=3';
 
 let currentVdot = 51;
 let profile = await getProfile();
@@ -461,6 +517,99 @@ $('#vdotBtn').addEventListener('click', () => {
   render(vd);
   $('#result').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
+
+/* ---------- 我的跑步记录（runLogs，云端同步） ---------- */
+const FEEL_CN = { easy: '轻松', moderate: '适中', hard: '吃力', race: '比赛/测试' };
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function distKmOf(key) {
+  if (key === 'custom') return Number($('#logKm').value) || 0;
+  return distM(key) / 1000;
+}
+function toggleCustom() { $('#customKmWrap').hidden = $('#logDist').value !== 'custom'; }
+function logPreview() {
+  const km = distKmOf($('#logDist').value);
+  const sec = parseTime($('#logTime').value);
+  if (!km || !sec || sec < 30) { $('#logHint').textContent = ''; return; }
+  const vd = vdotFromRace(km * 1000, sec);
+  if (!isFinite(vd) || vd < 15 || vd > 90) { $('#logHint').textContent = '成绩超出常规范围'; return; }
+  $('#logHint').textContent = `配速 ${fmtPace(sec / km)}/km · 这次成绩对应 VDOT ${(Math.round(vd * 10) / 10)}`;
+}
+async function renderLogs() {
+  const rows = (await dbAll('runLogs')).filter((r) => r && r.date && !r.deleted && r.distKm && r.timeSec);
+  rows.sort((a, b) => (a.date < b.date ? 1 : -1));
+  const total = rows.reduce((n, r) => n + r.distKm, 0);
+  const cutoff = localDate(new Date(Date.now() - 30 * 86400000));
+  const last30 = rows.filter((r) => r.date >= cutoff).reduce((n, r) => n + r.distKm, 0);
+  const best = rows.reduce((m, r) => Math.max(m, r.vdot || 0), 0);
+  $('#runStatBadge').textContent = rows.length
+    ? `累计 ${(Math.round(total * 10) / 10)} km · 近 30 天 ${(Math.round(last30 * 10) / 10)} km · 最佳 VDOT ${(Math.round(best * 10) / 10)}`
+    : '还没有记录';
+  if (!rows.length) {
+    $('#logList').innerHTML = '<div class="empty" style="padding:18px"><b>还没有跑步记录</b><p style="margin-top:6px;font-size:12.5px">记录一次比赛或测试成绩，就能看到 VDOT 变化。</p></div>';
+    return;
+  }
+  $('#logList').innerHTML = rows.map((r) => {
+    const d = r.date.slice(5).replace('-', '/');
+    const kmTxt = (Math.round(r.distKm * 100) / 100) + ' km';
+    return `
+      <div style="padding:10px 0;border-top:1px solid var(--line)">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <b style="font-size:13.5px">${d}</b>
+          ${r.feel ? `<span class="badge">${FEEL_CN[r.feel] || esc(r.feel)}</span>` : ''}
+          <span style="font-size:12.5px;font-weight:700;color:var(--text-2)">${kmTxt} · ${fmtTime(r.timeSec)} · ${fmtPace(r.timeSec / r.distKm)}/km</span>
+          <span style="flex:1"></span>
+          <span class="badge green">VDOT ${(Math.round(r.vdot * 10) / 10)}</span>
+          <button class="btn sm" data-use="${r.date}" type="button">用此成绩</button>
+          <button class="btn sm" data-del="${r.date}" type="button" style="border-color:#E5322D;color:#E5322D">×</button>
+        </div>
+        ${r.note ? `<div style="font-size:12px;color:var(--muted);font-weight:600;margin-top:3px">${esc(r.note)}</div>` : ''}
+      </div>`;
+  }).join('');
+  $('#logList').querySelectorAll('[data-use]').forEach((b) => b.addEventListener('click', () => {
+    const r = rows.find((x) => x.date === b.dataset.use);
+    if (!r) return;
+    $('#vdotInput').value = Math.round(r.vdot * 10) / 10;
+    render(r.vdot);
+    $('#result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }));
+  $('#logList').querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
+    await dbPut('runLogs', { date: b.dataset.del, deleted: true, updatedAt: Date.now() });
+    toast('已删除这条记录');
+    await renderLogs();
+  }));
+}
+
+$('#logDist').addEventListener('change', () => { toggleCustom(); logPreview(); });
+$('#logKm').addEventListener('input', logPreview);
+$('#logTime').addEventListener('input', logPreview);
+$('#logBtn').addEventListener('click', async () => {
+  const date = $('#logDate').value || localDate(new Date());
+  const key = $('#logDist').value;
+  const km = distKmOf(key);
+  const sec = parseTime($('#logTime').value);
+  if (!km || km < 0.4 || km > 120) return toast('请输入有效距离（0.5–120 km）');
+  if (!sec || sec < 30) return toast('请输入有效用时，例如 26:30 或 1:50:00');
+  const vd = vdotFromRace(km * 1000, sec);
+  if (!isFinite(vd) || vd < 15 || vd > 90) return toast('成绩超出常规范围，请检查输入');
+  const vdR = Math.round(vd * 10) / 10;
+  await dbPut('runLogs', {
+    date, distKey: key, distKm: km, timeSec: sec, paceSec: Math.round(sec / km), vdot: vdR,
+    feel: $('#logFeel').value || '', note: ($('#logNote').value || '').trim(), updatedAt: Date.now()
+  });
+  $('#logNote').value = '';
+  if (vdR > currentVdot + 0.1) {
+    $('#vdotInput').value = vdR;
+    render(vdR);
+    toast(`已保存 ${(Math.round(km * 100) / 100)} km · 成绩高于当前 VDOT，配速与课表已更新为 ${vdR}`);
+  } else {
+    toast(`已保存 ${(Math.round(km * 100) / 100)} km · VDOT ${vdR}`);
+  }
+  await renderLogs();
+});
+
+$('#logDate').value = localDate(new Date());
+toggleCustom();
+await renderLogs();
 
 render(51);
 renderGoal();

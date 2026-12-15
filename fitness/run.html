@@ -159,12 +159,12 @@
   </section>
 
   <div class="sec-title" style="margin-top:24px">
-    <h2>5K / 10K / 半马 训练计划</h2>
+    <h2>5K / 10K / 半马 / 全马 训练计划</h2>
     <span class="line"></span>
   </div>
   <section class="card">
     <p style="color:var(--muted);font-weight:600;font-size:13px;margin-bottom:12px">
-      按丹尼尔斯四阶段规则生成训练计划：5 公里 / 10 公里为 20 周（第 10 章），半程马拉松为 16 周（第 13 章）。每堂 Q 课的量按你的周跑量封顶，配速用上方当前 VDOT。
+      按丹尼尔斯四阶段规则生成训练计划：5 公里 / 10 公里为 20 周（第 10 章），半程马拉松为 16 周（第 13 章），全程马拉松为 18 周 2Q（第 14 章）。每堂 Q 课的量按你的周跑量封顶，配速用上方当前 VDOT。
     </p>
     <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
       <div class="field" style="width:150px">
@@ -173,6 +173,7 @@
           <option value="5k" selected>5 公里</option>
           <option value="10k">10 公里</option>
           <option value="half">半程马拉松</option>
+          <option value="marathon">全程马拉松</option>
         </select>
       </div>
       <div class="field" style="width:160px">
@@ -266,7 +267,7 @@
 <script type="module">
 import { cloudReady } from './js/cloud.js?v=2';
 await cloudReady;
-import { DISTS, vdotFromRace, pacesForVdot, raceTimesForVdot, fmtPace, fmtTime, parseTime, volumeCaps, pacesFromMarathon, detrain, buildPlan } from './js/running.js?v=5';
+import { DISTS, vdotFromRace, pacesForVdot, raceTimesForVdot, fmtPace, fmtTime, parseTime, volumeCaps, pacesFromMarathon, detrain, buildPlan } from './js/running.js?v=6';
 import { $, toast, mondayOf } from './js/ui.js';
 import { getProfile, saveProfile, dbAll, dbPut } from './js/db.js?v=3';
 
@@ -386,8 +387,8 @@ function renderPlan() {
   const cell = (label, text, color) => `<div><b style="color:${color || 'var(--fire-2)'}">${label}</b> ${nb(text)}</div>`;
   const rp = profile.runPlan;
   const wkNo = runPlanWeekNo(rp);
-  const rpTotal = rp && rp.goal === 'half' ? 16 : 20;
-  const rpRace = rp ? (rp.goal === 'half' ? '半程马拉松' : rp.goal === '10k' ? '10 公里' : '5 公里') : '';
+  const rpTotal = rp && rp.goal === 'half' ? 16 : (rp && rp.goal === 'marathon' ? 18 : 20);
+  const rpRace = rp ? (rp.goal === 'half' ? '半程马拉松' : rp.goal === 'marathon' ? '全程马拉松' : rp.goal === '10k' ? '10 公里' : '5 公里') : '';
   const stateHtml = rp
     ? `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
         <span class="badge green">✓ 已设为我的跑步计划</span>

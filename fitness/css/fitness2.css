@@ -893,3 +893,14 @@ code,pre{overflow-wrap:anywhere;word-break:break-word}
   font-size:12px;font-weight:700;color:var(--text-2);line-height:1.55;
 }
 .suggest b{color:var(--fire-2);font-weight:900}
+
+/* 跑步页 */
+.run-zone{display:flex;gap:10px;align-items:baseline;padding:10px 0;border-top:1px solid var(--line);font-size:13px;line-height:1.7}
+.run-zone:first-child{border-top:0}
+.run-zone b{flex:none;min-width:112px;color:var(--text)}
+.run-zone span{color:var(--text-2);font-weight:600}
+.pace-card{min-height:100%}
+@media(max-width:760px){
+  .run-zone{flex-direction:column;gap:2px}
+  .run-zone b{min-width:0}
+}

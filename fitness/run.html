@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="跑步配速计算：基于丹尼尔斯 VDOT 体系，输入比赛成绩得到 E/M/T/I/R 训练配速与等效成绩。">
+<title>跑步配速 · MediFit</title>
+<link rel="stylesheet" href="css/fitness2.css?v=19">
+<script src="../js/auth.js"></script>
+<script src="js/auth-guard.js?v=2"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="index.html"><span class="dot"></span>MediFit</a>
+  <nav>
+    <a href="index.html">今日</a>
+    <a href="plan.html">计划</a>
+    <a href="run.html">跑步</a>
+    <a href="metrics.html">指标</a>
+    <a href="progress.html">进度</a>
+    <a href="profile.html">档案</a>
+    <a href="settings.html">设置</a>
+  </nav>
+  <a class="back" href="../subjects.html">← 学习站</a>
+</header>
+
+<main class="shell">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px;flex-wrap:wrap">
+    <h1>跑步配速</h1>
+    <span class="badge blue">VDOT · 丹尼尔斯</span>
+    <span style="flex:1"></span>
+    <a class="btn sm" href="principles.html">📖 跑步原理</a>
+  </div>
+  <p style="color:var(--muted);font-weight:600;font-size:13.5px;margin-bottom:18px">
+    输入最近一次比赛或测试成绩，算出你的 VDOT，以及轻松跑、马拉松配速、乳酸门槛、间歇、重复五档训练配速。
+  </p>
+
+  <section class="card accent" style="--accent:var(--blue)">
+    <div class="grid g2">
+      <div class="field">
+        <label>比赛 / 测试距离</label>
+        <select class="input" id="dist">
+          <option value="m1500">1500 米</option>
+          <option value="mile">1 英里</option>
+          <option value="km5" selected>5 公里</option>
+          <option value="km10">10 公里</option>
+          <option value="half">半程马拉松</option>
+          <option value="marathon">全程马拉松</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>成绩（分:秒 或 时:分:秒）</label>
+        <input class="input" id="time" placeholder="例如 25:30 或 1:50:00" value="25:30">
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;align-items:center">
+      <button class="btn primary" id="calcBtn" type="button">计算 VDOT 与配速</button>
+      <span style="color:var(--muted);font-weight:700;font-size:12.5px">或直接输入 VDOT：</span>
+      <input class="input" id="vdotInput" type="number" min="20" max="90" step="0.1" placeholder="如 50" style="width:96px">
+      <button class="btn sm" id="vdotBtn" type="button">查配速</button>
+    </div>
+  </section>
+
+  <section id="result" style="margin-top:18px"></section>
+
+  <div class="sec-title" style="margin-top:24px">
+    <h2>五档训练强度</h2>
+    <span class="line"></span>
+  </div>
+  <section class="card">
+    <div class="run-zone"><b>E · 轻松跑</b><span>59–74% VO₂max / 65–78% 最大心率；能边跑边聊，单次 30 分钟起，最长一般不超过 150 分钟；占每周跑量的大部分。</span></div>
+    <div class="run-zone"><b>M · 马拉松配速跑</b><span>以目标马拉松配速跑，通常 30–90 分钟，用来适应比赛节奏与补给。</span></div>
+    <div class="run-zone"><b>T · 乳酸门槛跑</b><span>舒适地艰苦，约 88% VO₂max；定速跑单次约 20 分钟，或拆成 1.6–3.2 km 的巡航间歇（间歇 1–2 分钟）。</span></div>
+    <div class="run-zone"><b>I · 间歇跑</b><span>约 97–100% VO₂max，单次 3–5 分钟，恢复时间与跑的时间相近或更短；每周总量不超过 10 km 与周跑量 8% 的较小值。</span></div>
+    <div class="run-zone"><b>R · 重复跑</b><span>约 105–110% VO₂max，单次不超过 2 分钟，组间充分恢复；主要提高速度与跑步效率。</span></div>
+    <p style="font-size:12px;color:var(--muted);font-weight:600;margin-top:12px">
+      依据：《丹尼尔斯经典跑步训练法》第 4–5 章（VDOT 体系）。配速表按 Daniels 公式计算，已与原书示例（VDOT 51、60）核对。
+    </p>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="warn">
+    ⚠️ 配速为训练参考，不构成医疗建议。有心血管或关节问题请先咨询医生。
+  </div>
+</footer>
+
+<nav class="tabbar">
+  <a href="index.html" data-t="index"><span class="ico">⚡</span>今日</a>
+  <a href="plan.html" data-t="plan"><span class="ico">📋</span>计划</a>
+  <a href="progress.html" data-t="progress"><span class="ico">📈</span>进度</a>
+  <a href="profile.html" data-t="profile"><span class="ico">👤</span>我的</a>
+</nav>
+<script>
+(function(){
+  var here = (location.pathname.split('/').pop() || 'index.html');
+  document.querySelectorAll('.tabbar a').forEach(function(a){
+    var href = a.getAttribute('href');
+    if (href === here || (here === '' && href === 'index.html')) a.classList.add('on');
+  });
+})();
+</script>
+
+<script type="module">
+import { cloudReady } from './js/cloud.js?v=2';
+await cloudReady;
+import { DISTS, vdotFromRace, pacesForVdot, raceTimesForVdot, fmtPace, fmtTime, parseTime } from './js/running.js?v=1';
+import { $, toast } from './js/ui.js';
+
+function distM(key) {
+  const d = DISTS.find((x) => x.key === key);
+  return d ? d.m : 5000;
+}
+
+function render(vd) {
+  vd = Math.round(vd * 10) / 10;
+  const p = pacesForVdot(vd);
+  const races = raceTimesForVdot(vd);
+  const row = (label, sec) => `<tr><td style="font-weight:700;color:var(--muted)">${label}</td><td style="font-weight:800;font-variant-numeric:tabular-nums">${fmtTime(sec)}</td></tr>`;
+  const card = (code, name, main, sub, desc) => `
+    <div class="card tight pace-card">
+      <div style="display:flex;align-items:baseline;gap:8px">
+        <span class="badge ${code === 'E' ? 'green' : code === 'R' ? 'red' : 'blue'}">${code}</span>
+        <b style="font-size:13.5px">${name}</b>
+      </div>
+      <div style="font-size:24px;font-weight:900;margin-top:8px;font-variant-numeric:tabular-nums">${main}</div>
+      <div style="font-size:12px;font-weight:700;color:var(--muted)">${sub}</div>
+      <p style="font-size:12px;font-weight:600;color:var(--text-2);line-height:1.6;margin-top:6px">${desc}</p>
+    </div>`;
+
+  $('#result').innerHTML = `
+    <div class="card" style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:16px">
+      <div>
+        <div style="font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.1em">你的 VDOT</div>
+        <div style="font-size:44px;font-weight:900;color:var(--fire-2);line-height:1.1;font-variant-numeric:tabular-nums">${vd}</div>
+      </div>
+      <div style="flex:1;min-width:220px;font-size:13px;font-weight:600;color:var(--text-2);line-height:1.7">
+        VDOT 综合反映你的有氧能力。训练时按下方配速执行，每 4–8 周用一次比赛或测试重新评估。
+      </div>
+    </div>
+
+    <div class="grid g2" style="gap:12px">
+      ${card('E', '轻松跑', `${fmtPace(p.E_fast)}–${fmtPace(p.E_slow)}`, '每公里 · 舒适可聊天', '打基础、促恢复、增强心肌与血管；占每周跑量的大部分。')}
+      ${card('M', '马拉松配速', `${fmtPace(p.M)}`, '每公里 · 目标比赛节奏', '适应马拉松节奏、补给与心理节奏。')}
+      ${card('T', '乳酸门槛跑', `${fmtPace(p.T)}`, '每公里 · 舒适地艰苦', '提高乳酸清除能力；定速跑约 20 分钟或拆成巡航间歇。')}
+      ${card('I', '间歇跑', `${fmtPace(p.I)}`, `每公里 · 400m ${fmtPace(p.I * 0.4)}`, '提升最大摄氧量；单次 3–5 分钟，恢复与跑的时间相近。')}
+      ${card('R', '重复跑', `${fmtPace(p.R)}`, `每公里 · 400m ${fmtPace(p.R * 0.4)}`, '提高速度与跑步效率；单次不超过 2 分钟，充分恢复。')}
+    </div>
+
+    <div class="sec-title" style="margin-top:20px"><h2>等效成绩</h2><span class="line"></span></div>
+    <section class="card tight">
+      <table style="width:100%;border-collapse:collapse;font-size:13.5px">
+        ${row('1500 米', races.m1500)}
+        ${row('1 英里', races.mile)}
+        ${row('5 公里', races.km5)}
+        ${row('10 公里', races.km10)}
+        ${row('半程马拉松', races.half)}
+        ${row('全程马拉松', races.marathon)}
+      </table>
+    </section>`;
+}
+
+$('#calcBtn').addEventListener('click', () => {
+  const sec = parseTime($('#time').value);
+  if (!sec || sec < 60) return toast('请输入有效成绩，例如 25:30 或 1:50:00');
+  const vd = vdotFromRace(distM($('#dist').value), sec);
+  if (!isFinite(vd) || vd < 15 || vd > 90) return toast('成绩超出常规范围，请检查输入');
+  $('#vdotInput').value = (Math.round(vd * 10) / 10);
+  render(vd);
+  $('#result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+$('#vdotBtn').addEventListener('click', () => {
+  const vd = Number($('#vdotInput').value);
+  if (!vd || vd < 20 || vd > 90) return toast('请输入 20–90 之间的 VDOT 值');
+  render(vd);
+  $('#result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+render(51);
+</script>
+<script src="js/lightbox.js?v=1"></script>
+</body>
+</html>

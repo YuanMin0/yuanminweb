@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="训练与营养原理：训练计划、周期化、七大核心原理与营养策略。">
 <title>训练与营养原理 · MediFit</title>
-<link rel="stylesheet" href="css/fitness2.css?v=18">
+<link rel="stylesheet" href="css/fitness2.css?v=19">
 <script src="../js/auth.js"></script>
 <script src="js/auth-guard.js?v=2"></script>
 </head>
@@ -16,6 +16,7 @@
   <nav>
     <a href="index.html">今日</a>
     <a href="plan.html">计划</a>
+    <a href="run.html">跑步</a>
     <a href="metrics.html">指标</a>
     <a href="progress.html">进度</a>
     <a href="profile.html">档案</a>
@@ -27,18 +28,19 @@
 <main class="shell">
   <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px;flex-wrap:wrap">
     <h1>训练与营养原理</h1>
-    <span class="badge blue">蒸馏自 3 本力量训练专著</span>
+    <span class="badge blue">蒸馏自 4 本训练专著</span>
     <span style="flex:1"></span>
     <a class="btn sm" href="plan.html">← 回计划</a>
   </div>
   <p style="color:var(--muted);font-weight:600;font-size:13.5px;margin-bottom:18px">
-    这些原则整理自《力量训练计划》（第 5–9 章）、《力量训练原理》（七大核心原理）与《健身营养全书》（第 2、4–7 章），本系统的训练与饮食规则都按它们设计。
+    这些原则整理自《力量训练计划》《力量训练原理》《健身营养全书》与《丹尼尔斯经典跑步训练法》，本系统的训练、饮食与跑步规则都按它们设计。
   </p>
 
   <div class="seg" id="catTabs" style="margin-bottom:14px">
     <button type="button" data-v="all" class="on">全部 <span id="cAll"></span></button>
     <button type="button" data-v="training">训练原理 <span id="cTrain"></span></button>
     <button type="button" data-v="nutrition">营养原理 <span id="cNut"></span></button>
+    <button type="button" data-v="running">跑步原理 <span id="cRun"></span></button>
   </div>
 
   <section class="card" id="list"><div class="empty"><b>加载中…</b></div></section>
@@ -76,16 +78,18 @@ let cat = 'all';
 
 const trainN = items.filter((x) => (x.cat || 'training') === 'training').length;
 const nutN = items.filter((x) => x.cat === 'nutrition').length;
+const runN = items.filter((x) => x.cat === 'running').length;
 document.getElementById('cAll').textContent = items.length;
 document.getElementById('cTrain').textContent = trainN;
 document.getElementById('cNut').textContent = nutN;
+document.getElementById('cRun').textContent = runN;
 
 function render() {
   const list2 = cat === 'all' ? items : items.filter((x) => (x.cat || 'training') === cat);
   list.innerHTML = list2.map((it, i) => `
     <article class="principle" style="padding:18px 0;border-top:${i ? '1px solid var(--line)' : '0'}">
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px">
-        <span class="badge ${it.cat === 'nutrition' ? 'green' : 'red'}">${i + 1}</span>
+        <span class="badge ${it.cat === 'nutrition' ? 'green' : it.cat === 'running' ? 'blue' : 'red'}">${i + 1}</span>
         <h2 style="font-size:17px;margin:0">${it.title}</h2>
         <span style="flex:1"></span>
         <span class="badge">${it.chapter} · ${it.page}</span>
@@ -94,7 +98,7 @@ function render() {
       <ul style="margin:0 0 10px;padding-left:20px;font-weight:600;color:var(--text-2);line-height:1.95;font-size:13.5px">
         ${it.points.map((p) => `<li>${p}</li>`).join('')}
       </ul>
-      <p style="margin:0;font-size:12.5px;font-weight:700;color:${it.cat === 'nutrition' ? '#8FD16A' : 'var(--fire-2)'}">
+      <p style="margin:0;font-size:12.5px;font-weight:700;color:${it.cat === 'nutrition' ? '#8FD16A' : it.cat === 'running' ? '#7FBEFF' : 'var(--fire-2)'}">
         → 系统应用：${it.apply}
       </p>
     </article>

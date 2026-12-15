@@ -80,6 +80,14 @@
   <section class="card" id="kmChart"></section>
 
   <div class="sec-title">
+    <h2>近 7 天饮食达成</h2>
+    <span class="line"></span>
+    <span class="badge yellow" id="dietBadge">—</span>
+    <a class="btn sm" href="nutrition.html">记饮食 →</a>
+  </div>
+  <section class="card" id="dietChart"></section>
+
+  <div class="sec-title">
     <h2>跑步记录</h2>
     <span class="line"></span>
   </div>
@@ -104,8 +112,10 @@ await cloudReady;
 import { dbAll, dbPut, getProfile } from './js/db.js?v=3';
 import { $, todayStr, weekdayCN, toast } from './js/ui.js';
 import { fmtPace, fmtTime } from './js/running.js?v=7';
+import { summary } from './js/calc.js?v=3';
 
 const profile = await getProfile();
+const sm = summary(profile);
 $('#bDate').value = todayStr();
 $('#bWeight').value = profile.weight;
 
@@ -299,6 +309,80 @@ drawWeight();
 drawFat();
 drawSessions();
 drawRuns();
+drawDiet();
+
+/* ---------- 近 7 天饮食达成 ---------- */
+function localDate(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+async function drawDiet() {
+  const logs = await dbAll('nutritionLogs');
+  const byDate = new Map(logs.map((x) => [x.date, x]));
+  const targetK = sm.macros.kcal;
+  const targetP = sm.macros.protein;
+  const today = todayStr();
+  const rows = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const ds = localDate(d);
+    const l = byDate.get(ds);
+    const t = l && l.totals;
+    const kcal = t ? Number(t.kcal) || 0 : 0;
+    const p = t ? Number(t.p) || 0 : 0;
+    const water = l ? Number(l.waterMl) || 0 : 0;
+    const hasMeals = !!(l && Array.isArray(l.meals) && l.meals.some((m) => m.items && m.items.length));
+    const has = !!(l && (kcal > 0 || hasMeals || water > 0));
+    rows.push({
+      date: ds, has, kcal, p, water,
+      kpct: kcal > 0 ? Math.round((kcal / targetK) * 100) : 0,
+      ppct: p > 0 ? Math.round((p / targetP) * 100) : 0
+    });
+  }
+  const el = $('#dietChart');
+  const recorded = rows.filter((r) => r.has);
+  if (!recorded.length) {
+    el.innerHTML = `
+      <div class="empty">
+        <div class="big">🍽️</div>
+        <b>近 7 天还没有饮食记录</b>
+        <p style="margin-top:6px">在饮食页点「套用到今日饮食」并保存，或在今日页编辑「今天吃什么」，这里就会出现每日达成。</p>
+      </div>`;
+    $('#dietBadge').textContent = '还没有记录';
+    $('#dietBadge').className = 'badge';
+    return;
+  }
+  const kcalRows = rows.filter((r) => r.kcal > 0);
+  const avgPct = kcalRows.length ? Math.round(kcalRows.reduce((n, r) => n + r.kpct, 0) / kcalRows.length) : 0;
+  const avgP = rows.filter((r) => r.p > 0);
+  const avgPpct = avgP.length ? Math.round(avgP.reduce((n, r) => n + r.ppct, 0) / avgP.length) : 0;
+  $('#dietBadge').textContent = `已记录 ${recorded.length} / 7 天 · 平均热量 ${avgPct}% · 蛋白 ${avgPpct}%`;
+  $('#dietBadge').className = 'badge ' + (kcalRows.length && Math.abs(avgPct - 100) <= 10 ? 'green' : 'yellow');
+
+  el.innerHTML = rows.map((r) => {
+    const kCls = r.kpct >= 90 && r.kpct <= 110 ? 'green' : (r.kpct > 110 ? 'yellow' : 'blue');
+    const pCls = r.ppct >= 90 ? 'green' : 'yellow';
+    return `
+      <div style="padding:9px 0;border-top:1px solid var(--line)">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px">
+          <b style="font-size:13px">${r.date.slice(5).replace('-', '/')} 周${weekdayCN(new Date(r.date + 'T12:00:00'))}</b>
+          ${r.date === today ? '<span class="badge green">今天</span>' : ''}
+          ${r.has
+            ? `${r.kcal > 0 ? `<span class="badge ${kCls}">热量 ${r.kpct}%</span>` : ''}
+               ${r.p > 0 ? `<span class="badge ${pCls}">蛋白 ${r.ppct}%</span>` : ''}
+               ${r.water > 0 ? `<span class="badge blue">饮水 ${(r.water / 1000).toFixed(2)} L</span>` : ''}
+               ${!r.kcal && !r.p && r.water > 0 ? '<span class="badge">仅记饮水</span>' : ''}`
+            : '<span class="badge">未记录</span>'}
+          <span style="flex:1"></span>
+          <span style="font-size:11.5px;font-weight:700;color:var(--muted)">${r.kcal > 0 ? `${r.kcal} kcal · 蛋白 ${r.p} g` : ''}</span>
+        </div>
+        ${r.kcal > 0 ? `<div class="bar" style="margin-top:2px"><i style="width:${Math.min(100, r.kpct)}%"></i></div>` : ''}
+      </div>`;
+  }).join('') + `
+    <p style="font-size:12px;color:var(--muted);font-weight:600;margin-top:8px;line-height:1.7">
+      按当前目标 ${targetK} kcal / 蛋白 ${targetP} g 对比；条形为热量达成率（90–110% 为达标）。数据来自今日页与饮食页，随账号同步。
+    </p>`;
+}
 
 async function drawFat() {
   const list = (await dbAll('bodyMetrics')).filter((x) => x.bodyFat != null).sort((a, b) => a.date.localeCompare(b.date));

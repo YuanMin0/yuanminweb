@@ -1627,7 +1627,7 @@
       "elbow-pain",
       "wrist-pain"
     ],
-    "source": "力量训练基础·补充练习 p.285-286（仰卧臂屈伸）",
+    "source": "力量训练基础·补充练习 p.302（仰卧臂屈伸）",
     "guide": "仰卧臂屈伸是肱三头肌的经典孤立动作，弥补推类复合动作对三头刺激的不足。上臂固定在身体两侧，靠屈伸肘完成动作，对三头的长头刺激尤其明显。建议用轻重量控制完成，肘部有不适时改用绳索下压。",
     "accessory": true,
     "anatomy": "肱三头肌长头、外侧头与内侧头为主，肘肌协同伸肘；上臂固定使长头在肩屈曲位被拉长。",
@@ -1637,7 +1637,9 @@
       "握距略窄于肩，手腕中立",
       "重量宜轻"
     ],
-    "anatomyImage": "img/anatomy/lying-triceps-ext.svg"
+    "anatomyImage": "img/anatomy/lying-triceps-ext.svg",
+    "image": "img/ex/lying-triceps-ext.webp",
+    "imageNote": "《力量训练基础》第7章 图 7-62：仰卧臂屈伸（起始 → 下放至头顶 → 推起）"
   },
   {
     "id": "back-extension",

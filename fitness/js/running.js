@@ -178,9 +178,22 @@ export function build5k10kPlan(goal, weeklyKm, vdot) {
   const mKm = Math.round(Math.min(0.20 * W, 29));
   const weeks = [];
 
+  /* 周内排布：周一 E · 周二 Q1 · 周三 E · 周四 Q2 · 周五 E · 周六 Q3 · 周日 L */
+  const EDAY = 'E 跑（轻松配速，30–60 分钟）';
+  const mkDays = (q1, q2, q3, l) => [
+    { t: 'E', text: EDAY },
+    { t: 'Q1', text: q1 },
+    { t: 'E', text: EDAY },
+    { t: 'Q2', text: q2 },
+    { t: 'E', text: EDAY },
+    { t: 'Q3', text: q3 === 'E 跑' ? EDAY : q3 },
+    { t: 'L', text: l }
+  ];
+  const add = (w) => { w.days = mkDays(w.q1, w.q2, w.q3, w.l); weeks.push(w); };
+
   /* 阶段一：4 周 */
   for (let n = 1; n <= 4; n++) {
-    weeks.push({
+    add({
       n, phase: 1, phaseName: '基础（E + 跨步）',
       km: Math.round(W),
       q1: 'E 跑 + 8–10×ST（10–15 秒轻快跑，休 45 秒）',
@@ -194,11 +207,11 @@ export function build5k10kPlan(goal, weeklyKm, vdot) {
   for (let n = 5; n <= 10; n++) {
     const c = (n - 5) % 3;
     if (c === 0) {
-      weeks.push({ n, phase: 2, phaseName: '重复跑（R）', km: km2, q1: rA, q2: rB, q3: 'E 跑', l: `L 跑 ${f1(l2)} km（E 配速）` });
+      add({ n, phase: 2, phaseName: '重复跑（R）', km: km2, q1: rA, q2: rB, q3: 'E 跑', l: `L 跑 ${f1(l2)} km（E 配速）` });
     } else if (c === 1) {
-      weeks.push({ n, phase: 2, phaseName: '重复跑（R）', km: km2, q1: rA, q2: `${t20} + 4×200 m R`, q3: 'E 跑', l: `L 跑 ${f1(l2)} km（E 配速）` });
+      add({ n, phase: 2, phaseName: '重复跑（R）', km: km2, q1: rA, q2: `${t20} + 4×200 m R`, q3: 'E 跑', l: `L 跑 ${f1(l2)} km（E 配速）` });
     } else {
-      weeks.push({ n, phase: 2, phaseName: '重复跑（R）', km: km2, q1: `${mKm} km M 配速（${fmtPace(p.M)}/km）`, q2: rA, q3: iLight, l: `L 跑 ${f1(l2)} km（E 配速）` });
+      add({ n, phase: 2, phaseName: '重复跑（R）', km: km2, q1: `${mKm} km M 配速（${fmtPace(p.M)}/km）`, q2: rA, q3: iLight, l: `L 跑 ${f1(l2)} km（E 配速）` });
     }
   }
 
@@ -208,7 +221,7 @@ export function build5k10kPlan(goal, weeklyKm, vdot) {
     const q3 = (n % 2 === 1)
       ? '5×3 分钟 H（休 2 分钟慢跑）'
       : `T 20 分钟 + 4×2 分钟 H（休 1 分钟）+ 4×200 m R`;
-    weeks.push({
+    add({
       n, phase: 3, phaseName: '间歇（I）', km: km3,
       q1: iMain,
       q2: `${t20} + 4×200 m R`,
@@ -218,10 +231,17 @@ export function build5k10kPlan(goal, weeklyKm, vdot) {
   }
 
   /* 阶段四：4 周，T 为主 → 比赛 */
-  weeks.push({ n: 17, phase: 4, phaseName: '门槛（T）+ 比赛', km: Math.round(W), q1: `${t20} + 4×200 m R`, q2: `3×1.6 km T（休 2 分钟）`, q3: rB, l: `L 跑 ${f1(0.25 * W)} km（E 配速）` });
-  weeks.push({ n: 18, phase: 4, phaseName: '门槛（T）+ 比赛', km: Math.round(W), q1: `${t20} + 4×200 m R`, q2: t20, q3: `4×400 m R（${fmtPace(p.R * 0.4)}/400 m）`, l: `L 跑 ${f1(0.25 * W)} km（E 配速）` });
-  weeks.push({ n: 19, phase: 4, phaseName: '门槛（T）+ 比赛', km: Math.round(W * 0.85), q1: `${t20} + 4×200 m R`, q2: '15 分钟 T（约 ' + f1((15 * 60) / p.T) + ' km）', q3: '6×200 m R（减量）', l: `L 跑 ${f1(0.25 * W * 0.8)} km（E 配速）` });
-  weeks.push({ n: 20, phase: 4, phaseName: '门槛（T）+ 比赛', km: Math.round(W * 0.6), q1: '15 分钟 T + 4×200 m R（赛前 4–5 天）', q2: `🏁 ${race} 比赛`, q3: '—', l: '赛前 2–3 个 E 日；赛后每 3 km 安排 1 个 E 日' });
+  add({ n: 17, phase: 4, phaseName: '门槛（T）+ 比赛', km: Math.round(W), q1: `${t20} + 4×200 m R`, q2: `3×1.6 km T（休 2 分钟）`, q3: rB, l: `L 跑 ${f1(0.25 * W)} km（E 配速）` });
+  add({ n: 18, phase: 4, phaseName: '门槛（T）+ 比赛', km: Math.round(W), q1: `${t20} + 4×200 m R`, q2: t20, q3: `4×400 m R（${fmtPace(p.R * 0.4)}/400 m）`, l: `L 跑 ${f1(0.25 * W)} km（E 配速）` });
+  add({ n: 19, phase: 4, phaseName: '门槛（T）+ 比赛', km: Math.round(W * 0.85), q1: `${t20} + 4×200 m R`, q2: '15 分钟 T（约 ' + f1((15 * 60) / p.T) + ' km）', q3: '6×200 m R（减量）', l: `L 跑 ${f1(0.25 * W * 0.8)} km（E 配速）` });
+  add({ n: 20, phase: 4, phaseName: '门槛（T）+ 比赛', km: Math.round(W * 0.6), q1: '15 分钟 T + 4×200 m R（赛前 4–5 天）', q2: `🏁 ${race} 比赛`, q3: '—', l: '赛前 2–3 个 E 日；赛后每 3 km 安排 1 个 E 日' });
+  /* 比赛周：周二 Q1，周日比赛，其余 E 跑 */
+  weeks[weeks.length - 1].days = [
+    { t: 'E', text: EDAY },
+    { t: 'Q1', text: '15 分钟 T + 4×200 m R（赛前 4–5 天）' },
+    { t: 'E', text: EDAY }, { t: 'E', text: EDAY }, { t: 'E', text: EDAY }, { t: 'E', text: EDAY },
+    { t: 'RACE', text: `🏁 ${race} 比赛` }
+  ];
 
   return {
     goal: is5k ? '5k' : '10k', race, weeklyKm: W, vdot: vd, paces: p,

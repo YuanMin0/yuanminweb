@@ -210,9 +210,20 @@
 import { cloudReady } from './js/cloud.js?v=2';
 await cloudReady;
 import { DISTS, vdotFromRace, pacesForVdot, raceTimesForVdot, fmtPace, fmtTime, parseTime, volumeCaps, pacesFromMarathon, detrain, build5k10kPlan } from './js/running.js?v=3';
-import { $, toast } from './js/ui.js';
+import { $, toast, mondayOf } from './js/ui.js';
+import { getProfile, saveProfile } from './js/db.js?v=3';
 
 let currentVdot = 51;
+let profile = await getProfile();
+function localDate(d) { const p = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+function runPlanWeekNo(rp) {
+  if (!rp || !rp.startMonday) return 0;
+  const sp = rp.startMonday.split('-').map(Number);
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const diff = Math.round((today - new Date(sp[0], sp[1] - 1, sp[2])) / 86400000);
+  return Math.floor(diff / 7) + 1;
+}
 
 function bar(pct, color) {
   const w = Math.max(0, Math.min(100, pct));
@@ -316,11 +327,26 @@ function renderPlan() {
   const cn = ['一', '二', '三', '四'];
   const nb = (s) => String(s).replace(/(\d) (m|km|分钟|秒|次)/g, '$1\u00A0$2');
   const cell = (label, text, color) => `<div><b style="color:${color || 'var(--fire-2)'}">${label}</b> ${nb(text)}</div>`;
+  const rp = profile.runPlan;
+  const wkNo = runPlanWeekNo(rp);
+  const stateHtml = rp
+    ? `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+        <span class="badge green">✓ 已设为我的跑步计划</span>
+        <span style="font-size:12.5px;font-weight:700;color:var(--text-2)">${rp.goal === '10k' ? '10 公里' : '5 公里'} · 周跑量 ${rp.weeklyKm} km · VDOT ${rp.vdot} · ${wkNo >= 1 && wkNo <= 20 ? '第 ' + wkNo + ' / 20 周' : (wkNo > 20 ? '20 周已完成' : '尚未开始')}</span>
+        <span style="flex:1"></span>
+        <button class="btn sm" id="setPlanBtn" type="button">更新为当前设置</button>
+        <button class="btn sm" id="clearPlanBtn" type="button" style="border-color:#E5322D;color:#E5322D">取消跑步计划</button>
+      </div>`
+    : `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+        <button class="btn sm primary" id="setPlanBtn" type="button">📌 设为我的跑步计划</button>
+        <span style="font-size:12px;font-weight:700;color:var(--muted)">设好后，今日页和计划页会显示每天的跑步课</span>
+      </div>`;
   $('#planOut').innerHTML = `
     <div class="note" style="margin-bottom:12px">
       <span>🏁</span>
       <span>VDOT ${plan.vdot} · 目标 ${plan.race} · 周跑量 ${plan.weeklyKm} km ｜ 每公里配速：E ${fmtPace(p.E_fast)}–${fmtPace(p.E_slow)} · M ${fmtPace(p.M)} · T ${fmtPace(p.T)} · I ${fmtPace(p.I)} · R ${fmtPace(p.R)}</span>
     </div>
+    ${stateHtml}
     ${plan.weeks.map((w) => `
       <div style="padding:11px 0;border-top:1px solid var(--line)">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
@@ -339,6 +365,24 @@ function renderPlan() {
     <p style="font-size:12px;color:var(--muted);font-weight:600;margin-top:10px;line-height:1.75">
       ${plan.notes.map((n) => '· ' + n).join('<br>')}
     </p>`;
+
+  const setBtn = $('#setPlanBtn');
+  if (setBtn) setBtn.addEventListener('click', async () => {
+    profile = await saveProfile({
+      runPlan: {
+        goal: plan.goal, weeklyKm: plan.weeklyKm, vdot: plan.vdot,
+        startMonday: localDate(mondayOf()), setAt: Date.now()
+      }
+    });
+    toast('已设为我的跑步计划，今日页会显示每天的跑步课');
+    renderPlan();
+  });
+  const clearBtn = $('#clearPlanBtn');
+  if (clearBtn) clearBtn.addEventListener('click', async () => {
+    profile = await saveProfile({ runPlan: null });
+    toast('已取消跑步计划');
+    renderPlan();
+  });
 }
 
 $('#planBtn').addEventListener('click', renderPlan);

@@ -40,6 +40,8 @@
 
   <div class="week" id="week" style="margin-bottom:20px"></div>
 
+  <section class="card" id="runWeek" style="margin-bottom:20px" hidden></section>
+
   <section class="card" id="detail"></section>
 
   <p class="note" style="margin-top:16px">
@@ -75,7 +77,7 @@ import { cloudReady, flushPush } from './js/cloud.js?v=2';
 await cloudReady;
 import { getProfile, dbAll } from './js/db.js?v=3';
 import { estimateMinutes } from './js/planner.js?v=3';
-import { getWeek, setSkipped, setWeekVariant, saveDayPlan, resetDayPlan } from './js/week.js?v=3';
+import { getWeek, setSkipped, setWeekVariant, saveDayPlan, resetDayPlan, getRunDay } from './js/week.js?v=4';
 import { $, $$, todayStr, mondayOf, weekdayCN, toast } from './js/ui.js';
 
 const profile = await getProfile();
@@ -100,7 +102,39 @@ async function reload() {
   sessions = await dbAll('sessions');
   $('#splitBadge').textContent = splitName[week.split] || week.split;
   renderWeek();
+  renderRunWeek();
   renderDetail();
+}
+
+function renderRunWeek() {
+  const el = $('#runWeek');
+  const p2 = (n) => String(n).padStart(2, '0');
+  const days = [];
+  for (let i = 0; i < 7; i++) {
+    const [y, m, d] = mondayStr.split('-').map(Number);
+    const dt = new Date(y, m - 1, d + i);
+    const ds = dt.getFullYear() + '-' + p2(dt.getMonth() + 1) + '-' + p2(dt.getDate());
+    days.push({ ds, r: getRunDay(profile, ds) });
+  }
+  const first = days.find((x) => x.r);
+  if (!first) { el.hidden = true; el.innerHTML = ''; return; }
+  el.hidden = false;
+  const today = todayStr();
+  el.innerHTML = `
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px">
+      <h2 style="font-size:16px;margin:0">🏃 本周跑步课</h2>
+      <span class="badge blue">${first.r.race} · 第 ${first.r.weekNo} / 20 周</span>
+      <span class="badge">阶段${'一二三四'[first.r.phase - 1]} · 周跑量 ${first.r.km} km</span>
+      <span style="flex:1"></span>
+      <a class="btn sm" href="run.html">调整跑步计划</a>
+    </div>
+    ${days.map(({ ds, r }) => {
+      const isToday = ds === today;
+      if (!r) return `<div class="run-zone" style="opacity:.55"><b>周${weekdayCN(new Date(ds))}</b><span>—</span></div>`;
+      const t = r.day.t;
+      const label = t === 'E' ? '轻松跑' : t === 'L' ? '长距离' : t === 'RACE' ? '比赛' : t;
+      return `<div class="run-zone"><b style="${isToday ? 'color:var(--fire-2)' : ''}">周${weekdayCN(new Date(ds))}${isToday ? ' · 今天' : ''} · ${label}</b><span>${r.day.text}</span></div>`;
+    }).join('')}`;
 }
 
 function renderWeek() {
@@ -269,6 +303,7 @@ function renderEdit(d) {
 }
 
 renderWeek();
+renderRunWeek();
 renderDetail();
 
 $('#swapWeek').addEventListener('click', async () => {

@@ -31,6 +31,9 @@
   <!-- 今日训练 -->
   <section id="todayCard"></section>
 
+  <!-- 今日跑步课（已设置跑步计划时显示） -->
+  <section id="runCard" style="margin-top:12px" hidden></section>
+
   <!-- 四个指标 -->
   <div class="grid g4" style="margin-top:16px" id="stats"></div>
 
@@ -83,7 +86,7 @@ await cloudReady;
 import { getProfile, dbAll, dbGet, dbPut } from './js/db.js?v=3';
 import { summary } from './js/calc.js';
 import { estimateMinutes } from './js/planner.js?v=3';
-import { getWeek, setSkipped } from './js/week.js?v=3';
+import { getWeek, setSkipped, getRunDay } from './js/week.js?v=4';
 import { $, $$, todayStr, mondayOf, weekdayCN, toast, countUp } from './js/ui.js';
 
 const date = todayStr();
@@ -250,6 +253,34 @@ if (isSkipped) {
     toast('已标记未训练，后续计划已顺延');
     setTimeout(() => location.reload(), 450);
   });
+}
+
+/* ---------- 今日跑步课 ---------- */
+const runToday = getRunDay(profile, date);
+if (runToday) {
+  const d = runToday.day;
+  const typeLabel = { E: '轻松跑', Q1: '质量课 Q1', Q2: '质量课 Q2', Q3: '质量课 Q3', L: '长距离 L', RACE: '比赛日' }[d.t] || '跑步';
+  const tag = d.t === 'RACE' ? 'red' : d.t === 'L' ? 'green' : d.t === 'E' ? 'blue' : 'red';
+  const accent = d.t === 'E' ? 'var(--blue)' : d.t === 'L' ? 'var(--green)' : 'var(--fire)';
+  const rc = $('#runCard');
+  rc.hidden = false;
+  rc.innerHTML = `
+    <div class="card accent" style="--accent:${accent}">
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+        <div style="font-size:34px">🏃</div>
+        <div style="flex:1;min-width:200px">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <span class="badge ${tag}">${typeLabel}</span>
+            <span class="badge">跑步 · 第 ${runToday.weekNo} / 20 周 · 阶段${'一二三四'[runToday.phase - 1]} ${runToday.phaseName}</span>
+          </div>
+          <h2 style="font-size:19px;margin-top:8px">${d.text}</h2>
+          <p style="color:var(--muted);font-weight:700;font-size:12.5px;margin-top:4px">
+            目标 ${runToday.race} · 本周跑量 ${runToday.km} km
+          </p>
+        </div>
+        <a class="btn" href="run.html">看课表 →</a>
+      </div>
+    </div>`;
 }
 
 /* ---------- 指标卡 ---------- */

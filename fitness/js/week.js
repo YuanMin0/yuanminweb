@@ -4,6 +4,7 @@
 */
 import { dbAll, dbPut } from './db.js?v=3';
 import { generateWeek, applySkips } from './planner.js?v=3';
+import { build5k10kPlan } from './running.js?v=3';
 
 function localDate(d) {
   const p = (n) => String(n).padStart(2, '0');
@@ -78,6 +79,29 @@ export async function resetDayPlan(date) {
 export async function getDay(profile, exercises, monday, date) {
   const week = await getWeek(profile, exercises, monday);
   return week.days.find((d) => d.date === date) || null;
+}
+
+/** 读取某天的跑步课（来自档案里已保存的 20 周跑步计划），没有则返回 null */
+export function getRunDay(profile, dateStr) {
+  const rp = profile && profile.runPlan;
+  if (!rp || !rp.startMonday || !rp.weeklyKm || !rp.vdot) return null;
+  const sp = String(rp.startMonday).split('-').map(Number);
+  const dp = String(dateStr).split('-').map(Number);
+  if (sp.length !== 3 || dp.length !== 3) return null;
+  const start = new Date(sp[0], sp[1] - 1, sp[2]);
+  const dt = new Date(dp[0], dp[1] - 1, dp[2]);
+  const diff = Math.round((dt - start) / 86400000);
+  const weekNo = Math.floor(diff / 7) + 1;
+  if (weekNo < 1 || weekNo > 20) return null;
+  const plan = build5k10kPlan(rp.goal, rp.weeklyKm, rp.vdot);
+  const w = plan.weeks[weekNo - 1];
+  const wd = (dt.getDay() + 6) % 7;   /* 0 = 周一 */
+  const day = w.days && w.days[wd];
+  if (!day) return null;
+  return {
+    weekNo, total: 20, phase: w.phase, phaseName: w.phaseName,
+    km: w.km, day, goal: plan.goal, race: plan.race
+  };
 }
 
 export { localDate };

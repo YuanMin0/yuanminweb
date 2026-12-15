@@ -1655,5 +1655,213 @@
       "动作缓慢，避免甩动",
       "可从徒手开始，逐步加重"
     ]
+  },
+  {
+    "id": "glute-bridge",
+    "name": "自重臀桥",
+    "nameEn": "Glute Bridge",
+    "pattern": "hinge",
+    "primary": [
+      "臀大肌"
+    ],
+    "secondary": [
+      "腘绳肌",
+      "核心"
+    ],
+    "equipment": [],
+    "difficulty": 1,
+    "level": [
+      "novice",
+      "intermediate",
+      "advanced"
+    ],
+    "unilateral": false,
+    "technique": [
+      "仰卧屈膝，双脚与髋同宽踩地，脚跟距臀部约一掌",
+      "臀部夹紧发力将髋推起，至躯干与大腿成一条直线",
+      "顶端停顿 1 秒，夹臀不靠腰后仰",
+      "控制下放，臀部接近地面但不放松",
+      "全程核心收紧，肋骨下沉"
+    ],
+    "commonFaults": [
+      "靠腰过度后仰",
+      "顶端未到水平",
+      "双脚离臀太远（腘绳肌代偿）",
+      "下放砸地"
+    ],
+    "alternatives": [
+      "hip-thrust",
+      "bw-squat"
+    ],
+    "contraIndications": [
+      "low-back-acute"
+    ],
+    "source": "自重训练动作库（参考《力量训练基础》臀推变式）",
+    "guide": "自重臀桥是无器械的髋伸展动作，主要激活臀大肌，适合作为臀推或硬拉的入门与热身。仰卧屈膝、夹臀把髋推起，顶端停顿，靠臀部发力而不是腰部后仰。",
+    "anatomy": "臀大肌为主动肌，腘绳肌协同伸髋；腹肌与竖脊肌维持骨盆中立，避免腰椎过度前伸代偿。",
+    "precautions": [
+      "腰部不适时减小幅度或停止",
+      "顶端用夹臀而非后仰腰部",
+      "可先做徒手，熟练后再加单腿或负重"
+    ]
+  },
+  {
+    "id": "pike-pushup",
+    "name": "派克俯卧撑",
+    "nameEn": "Pike Push-up",
+    "pattern": "push-vertical",
+    "primary": [
+      "三角肌前束",
+      "三角肌中束"
+    ],
+    "secondary": [
+      "肱三头肌",
+      "斜方肌上束",
+      "核心"
+    ],
+    "equipment": [],
+    "difficulty": 2,
+    "level": [
+      "novice",
+      "intermediate",
+      "advanced"
+    ],
+    "unilateral": false,
+    "technique": [
+      "俯卧撑姿势起始，双脚向手靠近，臀部抬高成倒 V 形",
+      "双手略宽于肩，肘部约 45° 下放",
+      "头顶朝双手前方地面靠近，颈部中立",
+      "推起回到倒 V 形起始位，顶端不锁死",
+      "全程核心收紧，避免塌腰"
+    ],
+    "commonFaults": [
+      "臀部不够高，变成普通俯卧撑",
+      "头部撞地",
+      "肘部过度外展",
+      "塌腰"
+    ],
+    "alternatives": [
+      "db-shoulder-press",
+      "ohp"
+    ],
+    "contraIndications": [
+      "shoulder-impingement",
+      "wrist-pain"
+    ],
+    "source": "自重训练动作库（参考《力量训练基础》推举变式）",
+    "guide": "派克俯卧撑是自重垂直推动作，用来替代没有器械时的肩推。臀部抬高使躯干接近倒立，负荷更多落在三角肌前束与肱三头肌。可以从屈膝或抬高手位开始，逐步增加幅度。",
+    "anatomy": "三角肌前束与中束、肱三头肌为主；斜方肌上束与前锯肌参与肩胛上回旋；核心肌群等长收缩维持躯干稳定。",
+    "precautions": [
+      "肩部或腕部不适时改用上斜俯卧撑",
+      "头部下方可垫软垫",
+      "循序渐进，先掌握倒 V 起始姿势"
+    ]
+  },
+  {
+    "id": "bw-lunge",
+    "name": "自重箭步蹲",
+    "nameEn": "Bodyweight Lunge",
+    "pattern": "lunge",
+    "primary": [
+      "股四头肌",
+      "臀大肌"
+    ],
+    "secondary": [
+      "腘绳肌",
+      "臀中肌",
+      "核心"
+    ],
+    "equipment": [],
+    "difficulty": 2,
+    "level": [
+      "novice",
+      "intermediate",
+      "advanced"
+    ],
+    "unilateral": true,
+    "technique": [
+      "双脚并拢站立，双手叉腰或前平举保持平衡",
+      "向前迈出适中一步，下蹲至前腿大腿平行",
+      "后膝接近地面但不砸地，躯干直立",
+      "前脚蹬地回到起始位",
+      "两侧交替，膝盖沿脚尖方向不内扣"
+    ],
+    "commonFaults": [
+      "步幅过小",
+      "膝盖内扣",
+      "躯干前倾",
+      "后膝砸地"
+    ],
+    "alternatives": [
+      "lunge",
+      "bulgarian-split-squat"
+    ],
+    "contraIndications": [
+      "knee-pain"
+    ],
+    "source": "自重训练动作库（参考《力量训练基础》箭步蹲变式）",
+    "guide": "自重箭步蹲是无器械的单腿下肢动作，训练股四头肌、臀大肌与单腿稳定性，适合居家训练或作为负重箭步蹲的入门。步幅适中、躯干直立，平衡不好可以扶墙。",
+    "anatomy": "前腿股四头肌与臀大肌为主，腘绳肌与内收肌协同；臀中肌稳定骨盆；核心维持躯干直立。",
+    "precautions": [
+      "平衡不好可扶墙或扶椅",
+      "膝盖不适减小幅度",
+      "步幅以膝盖不过度超过脚尖为宜"
+    ]
+  },
+  {
+    "id": "inverted-row",
+    "name": "澳式引体",
+    "nameEn": "Inverted Row",
+    "pattern": "pull",
+    "primary": [
+      "背阔肌",
+      "斜方肌中部"
+    ],
+    "secondary": [
+      "菱形肌",
+      "三角肌后束",
+      "肱二头肌",
+      "核心"
+    ],
+    "equipment": [
+      "单杠"
+    ],
+    "difficulty": 2,
+    "level": [
+      "novice",
+      "intermediate",
+      "advanced"
+    ],
+    "unilateral": false,
+    "technique": [
+      "将单杠调至腰部高度，仰卧于杠下，双手略宽于肩握杠",
+      "身体从头到脚成一条直线，脚跟撑地",
+      "肩胛下沉，肘部贴身将胸口拉向杠",
+      "顶端挤压肩胛，停顿 1 秒",
+      "控制下放至手臂伸直，身体不塌腰"
+    ],
+    "commonFaults": [
+      "塌腰撅臀",
+      "耸肩",
+      "只用手臂拉",
+      "幅度不足"
+    ],
+    "alternatives": [
+      "pullup",
+      "db-row",
+      "seated-row"
+    ],
+    "contraIndications": [
+      "shoulder-pain",
+      "elbow-pain"
+    ],
+    "source": "自重训练动作库（参考《力量训练基础》划船变式）",
+    "guide": "澳式引体是水平拉的自重动作，可看作引体向上的降阶替代，适合还做不了引体的人建立背部拉力。身体保持一条直线，肩胛下沉，把胸口拉向单杠；杠越高越容易。",
+    "anatomy": "背阔肌与斜方肌中部、菱形肌为主，三角肌后束与肱二头肌协同；核心与臀大肌等长收缩维持身体直线。",
+    "precautions": [
+      "杠越高难度越低，循序渐进降低高度",
+      "保持核心收紧，不塌腰",
+      "肩肘疼痛时改用器械划船"
+    ]
   }
 ]

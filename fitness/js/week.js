@@ -2,8 +2,8 @@
    - 统一读取：规则生成的周计划 + 周变体 + 自定义单日计划 + 「未训练」顺延
    - 提供：setSkipped / setWeekVariant / saveDayPlan / resetDayPlan
 */
-import { dbAll, dbGet, dbPut, dbDel } from './db.js';
-import { generateWeek, applySkips } from './planner.js';
+import { dbAll, dbPut } from './db.js?v=3';
+import { generateWeek, applySkips } from './planner.js?v=3';
 
 function localDate(d) {
   const p = (n) => String(n).padStart(2, '0');
@@ -19,7 +19,7 @@ export async function getWeek(profile, exercises, monday) {
   const customDays = new Map();
 
   rows.forEach((r) => {
-    if (!r || !r.id) return;
+    if (!r || !r.id || r.deleted) return;
     if (r.id === 'weekvar-' + mondayStr) variant = r.variant || 0;
     else if (r.id.startsWith('skip-') && r.date) skipped.add(r.date);
     else if (r.id.startsWith('day-') && r.date) customDays.set(r.date, r);
@@ -48,12 +48,12 @@ export async function getWeek(profile, exercises, monday) {
   return week;
 }
 
-/** 标记 / 恢复某天为「未训练」 */
+/** 标记 / 恢复某天为「未训练」（用墓碑记录，保证多端同步时删除也能生效） */
 export async function setSkipped(date, on) {
   if (on) {
     await dbPut('plans', { id: 'skip-' + date, date, skipped: true, savedAt: Date.now() });
   } else {
-    await dbDel('plans', 'skip-' + date);
+    await dbPut('plans', { id: 'skip-' + date, date, deleted: true, savedAt: Date.now() });
   }
 }
 
@@ -69,9 +69,9 @@ export async function saveDayPlan(date, name, items) {
   });
 }
 
-/** 清除单日自定义计划（恢复算法计划） */
+/** 清除单日自定义计划（恢复算法计划，用墓碑记录同步删除） */
 export async function resetDayPlan(date) {
-  await dbDel('plans', 'day-' + date);
+  await dbPut('plans', { id: 'day-' + date, date, deleted: true, savedAt: Date.now() });
 }
 
 /** 读取某天的最终计划（供 session.html 使用） */

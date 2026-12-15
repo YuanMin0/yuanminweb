@@ -4,7 +4,7 @@
    - 换账号登录时清空上一账号的本地数据，避免串号
    - 静默失败：接口异常不影响本地使用
 */
-import { dbAll, dbPut, dbClear, getProfile, DEFAULT_PROFILE } from './db.js?v=2';
+import { dbAll, dbPut, dbClear, getProfile, DEFAULT_PROFILE } from './db.js?v=3';
 
 const KEY = 'fitness';
 const STORES = ['profile', 'plans', 'sessions', 'bodyMetrics', 'nutritionLogs', 'runLogs'];

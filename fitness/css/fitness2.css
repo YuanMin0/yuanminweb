@@ -876,3 +876,7 @@ main img{cursor:zoom-in}
 @media (prefers-reduced-motion: reduce){
   .lightbox img{animation:none}
 }
+
+/* 长代码/长串在窄屏自动换行，避免撑出横向滚动 */
+code,pre{overflow-wrap:anywhere;word-break:break-word}
+.card code{display:inline-block;max-width:100%}

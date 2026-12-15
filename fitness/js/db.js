@@ -65,7 +65,9 @@ export async function dbPut(store, val) {
 
 export async function dbDel(store, key) {
   const s = await tx(store, 'readwrite');
-  return reqToPromise(s.delete(key));
+  const r = await reqToPromise(s.delete(key));
+  if (window.__fitSync) { try { window.__fitSync(); } catch (e) {} }
+  return r;
 }
 
 export async function dbClear(store) {

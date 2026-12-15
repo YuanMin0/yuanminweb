@@ -73,11 +73,13 @@ function prescription(goal, pattern) {
 
 /** 器械是否满足 */
 function equipOK(ex, equipment) {
+  const eq = ex.equipment || [];
   if (equipment === 'gym') return true;
   if (equipment === 'dumbbell') {
-    return ex.equipment.every((e) => ['哑铃', '卧推凳', '单杠'].includes(e));
+    return eq.every((e) => ['哑铃', '卧推凳', '单杠'].includes(e));
   }
-  return ex.equipment.length === 0;
+  /* 仅自重：无器械或单杠 */
+  return eq.every((e) => ['单杠'].includes(e));
 }
 
 /** 是否与伤病冲突 */
@@ -93,32 +95,58 @@ function targetDifficulty(exp) {
   return 3;
 }
 
-/** 为某个槽位选动作：按难度匹配度排序，再按周序号轮换，保证每周有变化但不失科学性 */
-function pickFor(slot, pool, profile, used, seed, slotIndex, dayIndex) {
+/* 槽位没有合适动作时的降级顺序 */
+const FALLBACK = {
+  'push-vertical': ['push'],
+  'push': ['push-vertical'],
+  'squat': ['lunge', 'hinge'],
+  'lunge': ['squat'],
+  'hinge': ['squat'],
+  'pull': ['core'],
+  'core': ['pull']
+};
+
+/** 某槽位的候选动作（严格遵守器械 / 伤病 / 经验 / 不重复） */
+function candidatesFor(slot, pool, profile, used, allowAccessory) {
   const mains = pool.filter((e) => !e.accessory);
-  const base = (mains.length ? mains : pool)
+  const src = (!allowAccessory && mains.length) ? mains : pool;
+  return src
     .filter((e) => e.pattern === slot)
     .filter((e) => equipOK(e, profile.equipment))
     .filter((e) => !conflict(e, profile.injuries))
     .filter((e) => (e.level || []).includes(profile.experience))
     .filter((e) => !used.has(e.id));
+}
 
-  if (base.length) {
-    const target = targetDifficulty(profile.experience);
+/** 为某个槽位选动作：按难度匹配度排序，再按周序号轮换，保证每周有变化但不失科学性 */
+function pickFor(slot, pool, profile, used, seed, slotIndex, dayIndex) {
+  const target = targetDifficulty(profile.experience);
+  const trySlot = (sl) => {
+    let base = candidatesFor(sl, pool, profile, used, false);
+    if (!base.length) base = candidatesFor(sl, pool, profile, used, true);
+    if (!base.length) return null;
     const scored = base
       .map((e) => ({ e, d: Math.abs(e.difficulty - target), id: e.id }))
       .sort((a, b) => (a.d - b.d) || (b.e.difficulty - a.e.difficulty) || a.id.localeCompare(b.id));
     const best = scored[0].d;
     /* 只在与最佳匹配度相差不超过 1 的候选里轮换，避免为了变化选到不合适的动作 */
     const rotate = scored.filter((x) => x.d <= best + 1).map((x) => x.e);
-    const pick = rotate[(seed + slotIndex * 2 + dayIndex) % rotate.length];
-    return pick || scored[0].e;
-  }
+    return rotate[(seed + slotIndex * 2 + dayIndex) % rotate.length] || scored[0].e;
+  };
 
-  // 放宽：允许重复 + 允许降级难度
+  let ex = trySlot(slot);
+  if (ex) return ex;
+  /* 槽位无候选（如伤病/器械受限）→ 用相关模式降级 */
+  for (const fb of (FALLBACK[slot] || [])) {
+    ex = trySlot(fb);
+    if (ex) return ex;
+  }
+  /* 最后放宽：允许降级经验，但仍遵守器械、伤病与不重复 */
   const relax = pool
     .filter((e) => e.pattern === slot)
+    .filter((e) => equipOK(e, profile.equipment))
     .filter((e) => !conflict(e, profile.injuries))
+    .filter((e) => !used.has(e.id))
     .sort((a, b) => a.difficulty - b.difficulty);
   return relax[0] || null;
 }

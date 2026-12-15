@@ -108,8 +108,11 @@ export async function getProfile() {
   if (!p) {
     p = Object.assign({}, DEFAULT_PROFILE, { updatedAt: Date.now() });
     await dbPut('profile', p);
+    return p;
   }
-  return p;
+  /* 旧版本/云端旧数据可能缺新字段，用默认值补齐（不改写 updatedAt） */
+  const merged = Object.assign({}, DEFAULT_PROFILE, p);
+  return merged;
 }
 
 export async function saveProfile(patch) {

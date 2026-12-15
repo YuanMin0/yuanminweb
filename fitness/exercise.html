@@ -7,7 +7,7 @@
 <title>动作详情 · MediFit</title>
 <link rel="stylesheet" href="css/fitness2.css?v=12">
 <script src="../js/auth.js"></script>
-<script src="js/auth-guard.js"></script>
+<script src="js/auth-guard.js?v=2"></script>
 </head>
 <body>
 
@@ -42,8 +42,9 @@
 </nav>
 
 <script type="module">
-import './js/cloud.js';
-import { dbAll } from './js/db.js';
+import { cloudReady, flushPush } from './js/cloud.js?v=2';
+await cloudReady;
+import { dbAll } from './js/db.js?v=2';
 import { $, weekdayCN, toast } from './js/ui.js';
 
 const id = new URLSearchParams(location.search).get('id');

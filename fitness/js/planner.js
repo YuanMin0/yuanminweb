@@ -57,7 +57,9 @@ function conflict(ex, injuries) {
 
 /** 为某个槽位选动作：固定优先级，无随机 */
 function pickFor(slot, pool, profile, used) {
-  const cands = pool
+  /* 先排除辅助/孤立动作，避免它们顶掉主项；没有主项时再放宽 */
+  const mains = pool.filter((e) => !e.accessory);
+  const cands = (mains.length ? mains : pool)
     .filter((e) => e.pattern === slot)
     .filter((e) => equipOK(e, profile.equipment))
     .filter((e) => !conflict(e, profile.injuries))

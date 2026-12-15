@@ -7,7 +7,7 @@
 <title>指标 · MediFit</title>
 <link rel="stylesheet" href="css/fitness2.css?v=12">
 <script src="../js/auth.js"></script>
-<script src="js/auth-guard.js"></script>
+<script src="js/auth-guard.js?v=2"></script>
 </head>
 <body>
 
@@ -81,8 +81,9 @@
 </footer>
 
 <script type="module">
-import './js/cloud.js';
-import { getProfile } from './js/db.js';
+import { cloudReady, flushPush } from './js/cloud.js?v=2';
+await cloudReady;
+import { getProfile } from './js/db.js?v=2';
 import { summary, ACTIVITY } from './js/calc.js';
 import { $ } from './js/ui.js';
 

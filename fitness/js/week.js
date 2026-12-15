@@ -4,7 +4,7 @@
 */
 import { dbAll, dbPut } from './db.js?v=3';
 import { generateWeek, applySkips } from './planner.js?v=3';
-import { build5k10kPlan } from './running.js?v=3';
+import { build5k10kPlan } from './running.js?v=4';
 
 function localDate(d) {
   const p = (n) => String(n).padStart(2, '0');

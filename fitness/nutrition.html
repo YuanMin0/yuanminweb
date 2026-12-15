@@ -52,6 +52,13 @@
   </div>
   <section class="card" id="suggest" style="margin-bottom:16px"></section>
 
+  <div class="sec-title">
+    <h2>训练日补给</h2>
+    <span class="line"></span>
+    <span class="badge green" id="fuelBadge">—</span>
+  </div>
+  <section class="card" id="fuelCard" style="margin-bottom:16px"></section>
+
   <div id="meals"></div>
 
   <div style="display:flex;gap:12px;margin-top:16px;flex-wrap:wrap">
@@ -72,7 +79,7 @@ await cloudReady;
 import { getProfile, dbGet, dbPut } from './js/db.js?v=3';
 import { summary } from './js/calc.js?v=3';
 import { $, $$, todayStr, toast, mondayOf } from './js/ui.js';
-import { buildDayMeals } from './js/nutrition.js?v=2';
+import { buildDayMeals, fuelPlan } from './js/nutrition.js?v=3';
 import { getWeek, getRunDay } from './js/week.js?v=5';
 
 const profile = await getProfile();
@@ -249,6 +256,60 @@ function renderSuggest() {
     </p>`;
 }
 
+/* ---------- 训练日补给（《健身营养全书》1.8 / 1.9 / 1.10 / 4.7） ---------- */
+function renderFuel() {
+  const f = fuelPlan(profile, { training: isTraining, run: isRun });
+  const row = (ico, title, color, html) => `
+    <div style="padding:9px 0;border-top:1px solid var(--line)">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+        <span style="font-size:16px">${ico}</span>
+        <b style="font-size:13.5px;color:${color}">${title}</b>
+      </div>
+      <div style="font-size:12.5px;font-weight:600;color:var(--text-2);line-height:1.75">${html}</div>
+    </div>`;
+  const alc = f.alcohol;
+  const alcLine = `酒精上限：${f.female ? '女' : '男'} ≤ ${alc.limitG} g/日（约啤酒 ${alc.beerMl} ml 或葡萄酒 ${alc.wineMl} ml）；<b>训练后尽量不喝</b>——会延长皮质醇上升 60–120 分钟并阻碍肌糖原再生。`;
+
+  $('#fuelBadge').textContent = `${f.isTrain ? (f.isRun ? '跑步日' : '训练日') : '休息日'} · ${f.weight} kg`;
+
+  if (!f.isTrain) {
+    $('#fuelCard').innerHTML = `
+      <div class="note" style="margin-bottom:10px">
+        <span>🛌</span>
+        <span>今天休息：碳水已自动 −25%、脂肪补足（见上方配餐建议）；蛋白仍按目标分到 5 餐，恢复靠吃够 + 睡够。</span>
+      </div>
+      ${row('🚶', '恢复日活动（可选）', '#8FD16A', '快走或轻松骑车 20–30 分钟，强度以能正常说话为准；不做高强度间歇，给下一次训练留恢复。')}
+      ${row('☕', '咖啡因', '#D9A75E', `每日 ≤ 300 mg（约 3–4 杯过滤咖啡）；习惯饮用者可计入饮水，但不要用它代替白水。`)}
+      ${row('🍺', '酒精', '#C0554A', alcLine)}
+      <p style="font-size:12px;color:var(--muted);font-weight:600;margin-top:8px;line-height:1.7">
+        依据：《健身营养全书》第1章 1.8–1.10、第4章 4.7。
+      </p>`;
+    return;
+  }
+
+  $('#fuelCard').innerHTML = `
+    <div class="note" style="margin-bottom:10px">
+      <span>⚡</span>
+      <span>按体重 ${f.weight} kg 计算${f.isRun ? '（今天有跑步课，碳水与补水按跑步日安排）' : ''}：训练前 / 训练中 / 训练后三段补给 + 训练顺序建议。</span>
+    </div>
+    ${row('🍌', `训练前 30–60 分钟`, '#D9A75E',
+      `碳水 <b>${f.pre.carbLow}–${f.pre.carbHigh} g</b>（约 ${(f.pre.carbLow / 40).toFixed(1)}–${(f.pre.carbHigh / 40).toFixed(1)} 小碗米饭，优先低 GI：燕麦 / 全麦 / 香蕉）+ 蛋白 <b>${f.pre.protLow}–${f.pre.protHigh} g</b>（鸡蛋 / 牛奶 / 酸奶）。`)}
+    ${row('☕', '训练前咖啡因（可选）', '#D9A75E',
+      `按 <b>3–6 mg/kg</b> ≈ <b>${f.caffeine.low}–${f.caffeine.high} mg</b>（约 ${f.caffeine.cupsLow}–${f.caffeine.cupsHigh} 杯过滤咖啡，每杯按 100 mg 估），训练前约 1 小时喝；每日总量不超过 <b>${f.caffeine.cap} mg</b>，下午晚些时候训练就别喝以免影响睡眠。`)}
+    ${row('💧', '训练中喝什么', '#5B84A8',
+      `普通<b>富钠矿泉水</b>（钠 ${f.sodiumRange}）就够；训练超过 90 分钟或环境闷热，可用「矿泉水 : 果汁 = 2:1–3:1」的稀释果汁补糖与电解质。减脂目标不必额外喝含糖运动饮料。`)}
+    ${row('🥩', `训练后 30–60 分钟`, '#8FD16A',
+      `碳水 <b>${f.post.carbLow}–${f.post.carbHigh} g</b> + 蛋白 <b>${f.post.protLow}–${f.post.protHigh} g</b>（碳水促胰岛素分泌、帮助糖原再生与蛋白合成，此时可选较高 GI 主食）。`)}
+    ${row('🚰', '训练后补水', '#5B84A8',
+      `按训练前后体重差：<b>每掉 1 kg 补 ${f.waterPerKgLost} L</b>，选含钠、钙、镁的水或稀释果汁；<b>别用咖啡 / 茶补水</b>（此时利尿不利于恢复）。`)}
+    ${row('🔥', '训练顺序（减脂期）', '#C0554A',
+      `力量训练后 <b>20 分钟内</b>接 <b>30–45 分钟</b>低强度有氧，燃脂效率最高；超过 45 分钟后再做差别不大。空腹晨练只在 <b>≤60 分钟</b>时脂肪利用率更高，晨练前可吃高蛋白或低 GI 碳水；晨练后按约 5 g/kg 碳水吃早餐有助糖原超量恢复。`)}
+    ${row('🍺', '酒精', '#C0554A', alcLine)}
+    <p style="font-size:12px;color:var(--muted);font-weight:600;margin-top:8px;line-height:1.7">
+      依据：《健身营养全书》第1章 1.8–1.10、第2章 p.60-63、第4章 4.7。
+    </p>`;
+}
+
 /* ---------- 今日饮水 ---------- */
 function renderWater() {
   const pct = Math.min(100, Math.round((waterMl / WATER_TARGET) * 100));
@@ -259,7 +320,7 @@ function renderWater() {
         <div style="font-size:26px;font-weight:900;font-variant-numeric:tabular-nums">${(waterMl / 1000).toFixed(2)} <small style="font-size:13px;color:var(--muted);font-weight:800">/ ${(WATER_TARGET / 1000).toFixed(1)} L 饮水</small></div>
         <div class="bar blue" style="margin-top:8px"><i style="width:${pct}%"></i></div>
         <p style="font-size:12px;color:var(--muted);font-weight:600;margin-top:8px;line-height:1.7">
-          每日总水约 2.5 L ＝ 饮水 1.3 L ＋ 食物水 0.9 L ＋ 代谢水 0.3 L${(isTraining || isRun) ? '；今天有训练 / 跑步，额外 +0.5 L' : ''}。少量多次，训练时按出汗量再补。
+          每日总水约 2.5 L ＝ 饮水 1.3 L ＋ 食物水 0.9 L ＋ 代谢水 0.3 L${(isTraining || isRun) ? '；今天有训练 / 跑步，额外 +0.5 L' : ''}。少量多次，训练时按出汗量再补；训练后别用咖啡 / 茶补水，选含钠的水或稀释果汁。
         </p>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -283,6 +344,7 @@ function renderAll() {
   renderSummary();
   renderWater();
   renderSuggest();
+  renderFuel();
   renderMeals();
 }
 

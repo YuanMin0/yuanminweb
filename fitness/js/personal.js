@@ -1,7 +1,7 @@
 /* MediFit · 专属方案（把蒸馏原则按个人档案组合成 训练 / 饮食 / 跑步 / 注意事项）
    纯函数：同输入必同输出。 */
 import { summary, levelOf, pPerKgFor } from './calc.js?v=3';
-import { dayTargets } from './nutrition.js?v=2';
+import { dayTargets } from './nutrition.js?v=3';
 import { pickSplit, prescription, maxItemsFor } from './planner.js?v=4';
 
 export const GOAL_CN = { strength: '力量提升', muscle: '增肌', fatloss: '减脂', maintain: '维持', endurance: '耐力' };

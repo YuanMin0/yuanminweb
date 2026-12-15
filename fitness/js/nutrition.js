@@ -161,3 +161,39 @@ export function buildDayMeals(profile, foods, opts = {}) {
   const total = meals.reduce((a, m) => ({ kcal: a.kcal + m.kcal, p: a.p + m.p, f: a.f + m.f, c: a.c + m.c }), { kcal: 0, p: 0, f: 0, c: 0 });
   return { targets, meals, total };
 }
+
+/** 训练日补给方案（《健身营养全书》1.8 补液 / 1.9 咖啡因 / 1.10 酒精 / 4.7 训练顺序）
+    - 训练前 30–60 分钟：碳水 0.5–1 g/kg + 蛋白 0.2–0.3 g/kg（低 GI 优先）
+    - 训练前咖啡因可选：3–6 mg/kg（上限 300 mg/日），提前约 1 小时
+    - 训练中：富钠矿泉水（钠 400–1100 mg/L）；>90 分钟或高温可加 2:1–3:1 稀释果汁
+    - 训练后 30–60 分钟：碳水 0.5–1 g/kg + 蛋白 0.3–0.5 g/kg；每丢 1 kg 体重补 1.5 L 水
+    - 酒精：男 ≤20 g/日、女 ≤10 g/日；训练后尽量不喝（延长皮质醇、阻碍糖原再生） */
+export function fuelPlan(profile, opts = {}) {
+  const w = Math.max(35, Math.min(200, Number(profile.weight) || 70));
+  const isTrain = !!(opts.training || opts.run);
+  const isRun = !!opts.run;
+  const female = profile.sex === 'female';
+  const preCarbLow = Math.round(w * 0.5), preCarbHigh = Math.round(w * 1.0);
+  const preProtLow = Math.round(w * 0.2), preProtHigh = Math.round(w * 0.3);
+  const postCarbLow = Math.round(w * 0.5), postCarbHigh = Math.round(w * 1.0);
+  const postProtLow = Math.round(w * 0.3), postProtHigh = Math.round(w * 0.5);
+  const cafLow = Math.round(w * 3), cafHigh = Math.round(Math.min(w * 6, 300));
+  const alcoholG = female ? 10 : 20;
+  return {
+    weight: w, isTrain, isRun, female,
+    pre: { carbLow: preCarbLow, carbHigh: preCarbHigh, protLow: preProtLow, protHigh: preProtHigh },
+    post: { carbLow: postCarbLow, carbHigh: postCarbHigh, protLow: postProtLow, protHigh: postProtHigh },
+    caffeine: {
+      low: cafLow, high: cafHigh, cap: 300,
+      cupsLow: Math.max(0.5, Math.round((cafLow / 100) * 2) / 2),
+      cupsHigh: Math.max(0.5, Math.round((cafHigh / 100) * 2) / 2)
+    },
+    waterPerKgLost: 1.5,
+    sodiumRange: '400–1100 mg/L',
+    alcohol: {
+      limitG: alcoholG,
+      beerMl: Math.round(alcoholG / (0.05 * 0.789) / 50) * 50,
+      wineMl: Math.round(alcoholG / (0.12 * 0.789) / 50) * 50
+    }
+  };
+}

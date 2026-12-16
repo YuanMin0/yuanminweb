@@ -169,6 +169,15 @@ function foodOptionsHtml(list) {
   return html || '<option value="">没有匹配的食物</option>';
 }
 
+/* 能量密度（《健身营养全书》6.4.2）：每 100 g ≤125 kcal 为低、≥225 kcal 为高 */
+function densityTag(food) {
+  const k = food.per100 && food.per100.kcal;
+  if (k === undefined || k === null) return '';
+  const lvl = k <= 125 ? '低' : k >= 225 ? '高' : '中';
+  const cls = lvl === '低' ? 'green' : lvl === '高' ? 'red' : 'yellow';
+  return `<span class="badge ${cls}" title="每 100 克能量密度（低 ≤125 / 高 ≥225 kcal）">${k} kcal/100g · ${lvl}</span>`;
+}
+
 function renderMeals() {
   $('#meals').innerHTML = SLOTS.map((sl, si) => {
     const m = state.meals[si];
@@ -176,12 +185,15 @@ function renderMeals() {
       const food = foods.find((x) => x.id === it.foodId);
       if (!food) return '';
       return `
-        <div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-top:2px dashed rgba(26,26,46,.12)">
-          <span style="flex:1;font-weight:700;font-size:13.5px">${food.name}
+        <div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-top:2px dashed rgba(26,26,46,.12);flex-wrap:wrap">
+          <span style="flex:1 1 130px;min-width:0;font-weight:700;font-size:13.5px">${food.name}
             <span style="color:var(--muted);font-weight:600;font-size:12px">· ${it.servings} 份（${food.servingLabel}）</span>
           </span>
-          <span style="font-size:12.5px;font-weight:800">${Math.round(food.kcalPerServing * it.servings)} kcal</span>
-          <button class="btn sm" data-rm="${si}-${ii}" type="button" style="border-color:#E5322D;color:#E5322D">×</button>
+          <span style="display:flex;align-items:center;gap:6px;margin-left:auto">
+            <span style="font-size:12.5px;font-weight:800">${Math.round(food.kcalPerServing * it.servings)} kcal</span>
+            ${densityTag(food)}
+            <button class="btn sm" data-rm="${si}-${ii}" type="button" style="border-color:#E5322D;color:#E5322D">×</button>
+          </span>
         </div>`;
     }).join('');
 
@@ -273,7 +285,7 @@ function renderSuggest() {
       <span class="badge">脂肪 ${r.total.f} / ${t.fat} g</span>
     </div>
     <p style="font-size:12px;color:var(--muted);font-weight:600;margin-top:8px;line-height:1.7">
-      按你的体重、目标与今日类型从食物库自动配餐：蛋白按 ${t.pPerKg} g/kg 分到 5 餐，主食按碳水目标缩放，坚果补足脂肪。蛋白食物与主食（谷豆 / 谷奶）搭配可提高蛋白利用率；蔬菜水果体积大、能量密度低，吃到八分饱即可，不必吃光盘中餐。增肌期饮食均衡者不必常规吃复合维生素矿物质片——真正容易缺的是<b>碘、铁、钙与维生素 D</b>，配餐保留乳品、蔬果与肉鱼蛋即可覆盖。点「换一套」换同类食物，点「套用到今日饮食」可继续手动微调。
+      按你的体重、目标与今日类型从食物库自动配餐：蛋白按 ${t.pPerKg} g/kg 分到 5 餐，主食按碳水目标缩放，坚果补足脂肪。蛋白食物与主食（谷豆 / 谷奶）搭配可提高蛋白利用率；蔬菜水果体积大、能量密度低，吃到八分饱即可，不必吃光盘中餐。已记录的食物按每 100 g 标注<b>能量密度</b>：≤125 kcal 为低（蔬菜水果、瘦肉鱼、米饭），≥225 kcal 为高（坚果、燕麦、部分主食）——饱腹感看体积不看热量，高能量密度食物控制份量即可。减脂靠温和缺口（本系统 TDEE −18%，250–500 kcal/天）配合规律训练，而不是饿肚子：单纯饥饿比运动后更容易暴食。增肌期饮食均衡者不必常规吃复合维生素矿物质片——真正容易缺的是<b>碘、铁、钙与维生素 D</b>，配餐保留乳品、蔬果与肉鱼蛋即可覆盖。点「换一套」换同类食物，点「套用到今日饮食」可继续手动微调。
     </p>`;
 }
 
@@ -297,13 +309,13 @@ function renderFuel() {
     $('#fuelCard').innerHTML = `
       <div class="note" style="margin-bottom:10px">
         <span>🛌</span>
-        <span>今天休息：碳水已自动 −25%、脂肪补足（见上方配餐建议）；蛋白仍按目标分到 5 餐，恢复靠吃够 + 睡够。<b>不建议跳过晚餐</b>——决定体脂的是全天总热量，把热量分到 5 餐比不吃晚餐更容易坚持。</span>
+        <span>今天休息：碳水已自动 −25%、脂肪补足（见上方配餐建议）；蛋白仍按目标分到 5 餐，恢复靠吃够 + 睡够。<b>不建议跳过晚餐</b>——决定体脂的是全天总热量，把热量分到 5 餐比不吃晚餐更容易坚持。恢复也别迷信大剂量抗氧化剂补剂（维 C / 维 E / 硒 / 鱼油），从蔬果、坚果、蛋类与海鱼里获取即可。</span>
       </div>
       ${row('🚶', '恢复日活动（可选）', '#8FD16A', '快走或轻松骑车 20–30 分钟，强度以能正常说话为准；不做高强度间歇，给下一次训练留恢复。')}
       ${row('☕', '咖啡因', '#D9A75E', `每日 ≤ 300 mg（约 3–4 杯过滤咖啡）；习惯饮用者可计入饮水，但不要用它代替白水。`)}
       ${row('🍺', '酒精', '#C0554A', alcLine)}
       <p style="font-size:12px;color:var(--muted);font-weight:600;margin-top:8px;line-height:1.7">
-        依据：《健身营养全书》第1章 1.8–1.10、第4章 4.7、第8章 8.4.2。
+        依据：《健身营养全书》第1章 1.8–1.10、第4章 4.7、第6章 6.4、第8章 8.4.2 / 8.4.4。
       </p>`;
     return;
   }
@@ -327,9 +339,11 @@ function renderFuel() {
       `力量训练后 <b>20 分钟内</b>接 <b>30–45 分钟</b>低强度有氧，燃脂效率最高；超过 45 分钟后再做差别不大。空腹晨练只在 <b>≤60 分钟</b>时脂肪利用率更高，晨练前可吃高蛋白或低 GI 碳水；晨练后按约 5 g/kg 碳水吃早餐有助糖原超量恢复。`)}
     ${row('🛡️', '训练后免疫「开窗期」', '#8E7BA8',
       `大强度 / 长时间训练后 <b>3–24 小时</b>免疫功能短暂下降，更容易感冒。易感冒者可在训练中每小时补 <b>30–60 g</b> 液态快吸收碳水（如稀释果汁），并保证睡眠与吃够热量；维生素 C / 锌等补剂预防感冒证据不足，不缺锌时补锌几乎无效。`)}
+    ${row('🫐', '恢复别迷信抗氧化剂', '#8E7BA8',
+      `大剂量维生素 C / E、β-胡萝卜素、硒补剂没有证据能加快恢复，过量反而可能阻碍训练适应（每天 1000 mg 维 C + 400 IU 维 E 会削弱训练带来的胰岛素敏感性改善）。从<b>坚果、植物油、蛋类、水果、蔬菜</b>里获取即可；ω-3 胶囊与左旋肉碱对恢复的证据也不足。`)}
     ${row('🍺', '酒精', '#C0554A', alcLine)}
     <p style="font-size:12px;color:var(--muted);font-weight:600;margin-top:8px;line-height:1.7">
-      依据：《健身营养全书》第1章 1.8–1.10、第2章 p.60-63、第4章 4.7、第8章 8.4.2。
+      依据：《健身营养全书》第1章 1.8–1.10、第2章 p.60-63、第4章 4.7、第8章 8.4.2 / 8.4.4。
     </p>`;
 }
 

@@ -64,6 +64,7 @@
         </select></div>
       <div class="field"><label>每周跑量（公里）</label><input class="input" id="cKm" type="number" min="20" max="160" step="1" value="40"></div>
     </div>
+    <p id="kmHint" style="font-size:12px;color:var(--muted);font-weight:600;margin-top:8px;line-height:1.6"></p>
 
     <div class="sec-title" style="margin-top:16px"><h2 style="font-size:15px">③ 跑步 App 详细数据（选填，填得越多评估越准）</h2><span class="line"></span></div>
     <div class="grid g3" style="gap:10px">
@@ -141,7 +142,11 @@ function num(id) { const v = $(id).value; return v === '' ? null : Number(v); }
 
 /* ---------- 预填 ---------- */
 function prefill() {
-  const c = profile.coach || {};
+  let c = profile.coach;
+  if (!c || !c.updatedAt) {
+    try { c = JSON.parse(localStorage.getItem('medifit.coach.v1') || 'null'); } catch (e) { c = null; }
+  }
+  c = c || {};
   const rc = profile.runCalc || {};
   const lastLog = runLogs[0] || null;
   $('#cSex').value = c.sex || profile.sex || 'male';
@@ -163,6 +168,26 @@ function prefill() {
   });
 }
 prefill();
+
+/* 推荐周跑量提示（按目标 + 当前 VDOT） */
+const KM_RANGE = { km3: [25, 35], '5k': [30, 45], '10k': [35, 55], half: [40, 60], marathon: [50, 75] };
+function updateKmHint() {
+  const goal = $('#cGoal').value;
+  const r = KM_RANGE[goal] || [30, 45];
+  const dist = num('#cDist'), sec = parseTime($('#cTime').value);
+  let vdTxt = '';
+  if (dist && sec && sec > 30) {
+    const vd = vdotFromRace(dist * 1000, sec);
+    if (isFinite(vd) && vd >= 15 && vd <= 90) vdTxt = ` · 当前 VDOT ${(Math.round(vd * 10) / 10)}`;
+  }
+  $('#kmHint').textContent = `推荐周跑量：${r[0]}–${r[1]} km（${GOAL_LABEL[goal]}${vdTxt}）；每周增幅 ≤10%，每 3–4 周安排 1 周减量。`;
+}
+$('#cGoal').addEventListener('change', () => {
+  $('#cKm').value = GOAL_KM_DEFAULT[$('#cGoal').value] || 40;
+  updateKmHint();
+});
+['#cDist', '#cTime'].forEach((id) => $(id).addEventListener('input', updateKmHint));
+updateKmHint();
 
 /* ---------- 心率区间（%最大心率） ---------- */
 function hrZones(maxHr) {
@@ -255,7 +280,7 @@ function buildWeekPlan(d) {
 }
 
 /* ---------- 渲染 ---------- */
-function render() {
+function render(opts = {}) {
   const sex = $('#cSex').value;
   const age = num('#cAge'), height = num('#cHeight'), weight = num('#cWeight');
   if (!age || !height || !weight) return toast('请先填写年龄、身高、体重');
@@ -295,6 +320,7 @@ function render() {
   };
   profile = Object.assign({}, profile, patch);
   try { localStorage.setItem('medifit.runCalc.v1', JSON.stringify({ vdot, dist: String(dist), time: $('#cTime').value })); } catch (e) {}
+  try { localStorage.setItem('medifit.coach.v1', JSON.stringify(coach)); } catch (e) {}
 
   const s = summary(profile);
   const brief = buildPersonalBrief(profile);
@@ -454,8 +480,10 @@ function render() {
           <span>${flags.join('<br>')}</span>
         </div>` : ''}
     </section>`;
-  toast('已生成综合提升计划，并同步更新到档案 / 跑步计划');
-  $('#cOut').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (!opts.silent) {
+    toast('已生成综合提升计划，并同步更新到档案 / 跑步计划');
+    $('#cOut').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
   return patch;
 }
 
@@ -473,6 +501,15 @@ $('#cGen').addEventListener('click', async () => {
     $('#cHint').textContent = isFinite(vd) ? `配速 ${fmtPace(sec / dist)}/km · VDOT ${(Math.round(vd * 10) / 10)}` : '';
   } else $('#cHint').textContent = '';
 }));
+
+/* 之前生成过：进页面直接展示上次的计划（可改数据后重新生成） */
+let hasCoach = !!(profile.coach && profile.coach.updatedAt);
+if (!hasCoach) {
+  try { hasCoach = !!localStorage.getItem('medifit.coach.v1'); } catch (e) {}
+}
+if (hasCoach) {
+  try { render({ silent: true }); } catch (e) {}
+}
 </script>
 <script src="js/lightbox.js?v=1"></script>
 </body>

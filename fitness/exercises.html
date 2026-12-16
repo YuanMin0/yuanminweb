@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="动作库：全部训练动作的解剖示意与教材动作图，点卡片查看讲解、动作规范与注意事项。">
 <title>动作库 · MediFit</title>
-<link rel="stylesheet" href="css/fitness2.css?v=26">
+<link rel="stylesheet" href="css/fitness2.css?v=27">
 <script src="../js/auth.js"></script>
 <script src="js/auth-guard.js?v=3"></script>
 </head>
@@ -39,6 +39,7 @@
   <section class="card" style="margin-bottom:14px">
     <input class="input" id="q" type="search" placeholder="搜索动作 / 肌群 / 器械，如 深蹲 / 胸大肌 / 哑铃" style="width:100%;padding:10px 12px;font-size:14px">
     <div class="seg" id="patSeg" style="margin-top:10px;flex-wrap:wrap"></div>
+    <div class="seg" id="equipSeg" style="margin-top:8px;flex-wrap:wrap"></div>
   </section>
 
   <div class="ex-grid" id="exGrid"></div>
@@ -79,8 +80,18 @@ const PATTERNS = [
   ['all', '全部'], ['squat', '深蹲'], ['hinge', '髋铰链'], ['push', '水平推'],
   ['push-vertical', '垂直推'], ['pull', '拉'], ['lunge', '弓步'], ['core', '核心']
 ];
+const EQUIPS = [['all', '全部器械'], ['barbell', '杠铃'], ['dumbbell', '哑铃'], ['body', '自重'], ['machine', '器械']];
 let curPat = 'all';
+let curEq = 'all';
 let curQ = '';
+
+function equipCat(e) {
+  const eq = e.equipment || [];
+  if (!eq.length || eq.every((x) => ['单杠', '双杠'].includes(x))) return 'body';
+  if (eq.includes('杠铃')) return 'barbell';
+  if (eq.includes('哑铃')) return 'dumbbell';
+  return 'machine';
+}
 
 $('#cntBadge').textContent = `共 ${all.length} 个动作 · 带教材图 ${all.filter((e) => e.image).length} 个`;
 
@@ -96,11 +107,24 @@ function renderSeg() {
   }));
 }
 
+function renderEquipSeg() {
+  $('#equipSeg').innerHTML = EQUIPS.map(([k, label]) => {
+    const n = k === 'all' ? all.length : all.filter((e) => equipCat(e) === k).length;
+    return `<button type="button" data-eq="${k}" class="${k === curEq ? 'on' : ''}">${label} ${n}</button>`;
+  }).join('');
+  $('#equipSeg').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+    curEq = b.dataset.eq;
+    renderEquipSeg();
+    renderGrid();
+  }));
+}
+
 function renderGrid() {
   const grid = $('#exGrid');
   const q = curQ.trim().toLowerCase();
   const list = all.filter((e) => {
     if (curPat !== 'all' && e.pattern !== curPat) return false;
+    if (curEq !== 'all' && equipCat(e) !== curEq) return false;
     if (!q) return true;
     const hay = [e.name, e.nameEn || '', PAT_CN[e.pattern] || '', ...(e.primary || []), ...(e.secondary || []), ...(e.equipment || [])].join(' ').toLowerCase();
     return hay.includes(q);
@@ -137,6 +161,7 @@ $('#q').addEventListener('input', () => {
 });
 
 renderSeg();
+renderEquipSeg();
 renderGrid();
 </script>
 <script src="js/lightbox.js?v=1"></script>

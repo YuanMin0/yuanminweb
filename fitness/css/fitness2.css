@@ -983,11 +983,11 @@ code,pre{overflow-wrap:anywhere;word-break:break-word}
   .ex-body{padding:9px 10px 10px}
   .ex-body b{font-size:13px}
 }
-#patSeg{display:flex;gap:8px;flex-wrap:wrap}
-#patSeg button{flex:0 0 auto;white-space:nowrap}
+#patSeg,#equipSeg{display:flex;gap:8px;flex-wrap:wrap}
+#patSeg button,#equipSeg button{flex:0 0 auto;white-space:nowrap}
 @media(max-width:760px){
-  #patSeg{gap:6px}
-  #patSeg button{font-size:12px;padding:6px 10px}
+  #patSeg,#equipSeg{gap:6px}
+  #patSeg button,#equipSeg button{font-size:12px;padding:6px 10px}
 }
 /* ===== 进度页：近 4 周打卡 ===== */
 .cal-head{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:6px}

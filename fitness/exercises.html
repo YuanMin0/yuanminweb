@@ -74,6 +74,7 @@ const PAT_CN = {
   squat: '深蹲', hinge: '髋铰链', push: '水平推', 'push-vertical': '垂直推',
   pull: '拉', lunge: '弓步', core: '核心'
 };
+const DIFF = ['', '入门', '简单', '中等', '较难', '高难'];
 const PATTERNS = [
   ['all', '全部'], ['squat', '深蹲'], ['hinge', '髋铰链'], ['push', '水平推'],
   ['push-vertical', '垂直推'], ['pull', '拉'], ['lunge', '弓步'], ['core', '核心']
@@ -122,6 +123,7 @@ function renderGrid() {
         <span class="ex-tags">
           <span class="badge">${PAT_CN[e.pattern] || e.pattern}</span>
           <span class="badge">${eq}</span>
+          <span class="badge blue">难度 ${DIFF[e.difficulty] || e.difficulty}</span>
           ${hasTextbook ? '<span class="badge green">教材图</span>' : ''}
         </span>
       </div>

@@ -70,7 +70,7 @@ import { cloudReady, flushPush } from './js/cloud.js?v=3';
 await cloudReady;
 import { getProfile, dbGet, dbPut, dbAll } from './js/db.js?v=3';
 import { estimateMinutes } from './js/planner.js?v=4';
-import { getDay, setSkipped } from './js/week.js?v=4';
+import { getDay, setSkipped } from './js/week.js?v=7';
 import { suggestWeight } from './js/progression.js?v=1';
 import { $, $$, todayStr, mondayOf, weekdayCN, toast } from './js/ui.js';
 
@@ -204,6 +204,57 @@ function buildWarmup() {
   };
 }
 
+/* ---------- 上次训练参考（Hevy / Strong 式「上次做了多少」） ---------- */
+function lastPerf(exId) {
+  const list = (history || [])
+    .filter((s) => s && s.date && s.date !== date)
+    .sort((a, b) => b.date.localeCompare(a.date));
+  for (const s of list) {
+    const it = (s.items || []).find((x) => x.exerciseId === exId);
+    if (!it) continue;
+    const done = (it.sets || []).filter((x) => x.done && (x.weight > 0 || x.reps > 0));
+    if (!done.length) continue;
+    const rpes = done.map((x) => x.rpe).filter((v) => v != null);
+    return { date: s.date, sets: done, rpe: rpes.length ? Math.max(...rpes) : null };
+  }
+  return null;
+}
+
+function lastRefHtml(it, sug) {
+  const lp = lastPerf(it.exerciseId);
+  const style = 'margin-top:6px;padding:6px 9px;border-radius:8px;background:rgba(77,163,255,.07);border:1px solid rgba(77,163,255,.22);font-size:12px;font-weight:700;color:var(--text-2);line-height:1.55';
+  if (!lp) {
+    return `<div class="last-ref" style="${style}">📌 上次：还没有记录，这是第一次做这个动作</div>`;
+  }
+  const kgStr = (x) => String(Math.round(x * 100) / 100);
+  const unit = it.unit || '';
+  const one = (x) => {
+    if (x.weight > 0) return `${kgStr(x.weight)} kg × ${x.reps}`;
+    return unit === 's' ? `${x.reps} 秒` : `${x.reps} 次`;
+  };
+  /* 相同组压缩：95 kg × 5 × 3 组 */
+  const groups = [];
+  lp.sets.forEach((x) => {
+    const t = one(x);
+    const g = groups[groups.length - 1];
+    if (g && g.t === t) g.n++; else groups.push({ t, n: 1 });
+  });
+  const setsTxt = groups.map((g) => (g.n > 1 ? `${g.t} × ${g.n} 组` : g.t)).join(' / ');
+  const days = Math.round((new Date(date + 'T00:00:00') - new Date(lp.date + 'T00:00:00')) / 86400000);
+  const when = days === 1 ? '昨天' : days > 1 ? `${days} 天前` : lp.date.slice(5);
+  let cmp = '';
+  if (sug && sug.weight != null) {
+    const maxW = Math.max(...lp.sets.map((x) => x.weight || 0));
+    if (maxW > 0) {
+      const d = Math.round((sug.weight - maxW) * 100) / 100;
+      if (d > 0) cmp = ` · <b style="color:#8FD16A">↑ 比上次最重 +${kgStr(d)} kg</b>`;
+      else if (d < 0) cmp = ` · <b style="color:#F2B84B">↓ 比上次最重 ${kgStr(d)} kg（按规则回调）</b>`;
+      else cmp = ' · <b style="color:#9FB6D0">= 与上次最重持平</b>';
+    }
+  }
+  return `<div class="last-ref" style="${style}">📌 上次（${lp.date.slice(5)} · ${when}）：<b style="color:var(--text)">${setsTxt}</b>${lp.rpe ? ' · RPE ' + lp.rpe : ''}${cmp}</div>`;
+}
+
 function renderItems() {
   const old = saved && saved.items ? saved.items : [];
   $('#items').innerHTML = day.items.map((it, idx) => {
@@ -251,6 +302,7 @@ function renderItems() {
               return info && info.guide ? `<p class="ex-guide">${info.guide}</p>` : '';
             })()}
             <div class="suggest">💡 本次建议：<b>${sug.weight != null ? sug.weight + ' kg' : '—'}</b> · ${sug.reason}</div>
+            ${lastRefHtml(it, sug)}
             ${(() => {
               const info = exercises.find((e) => e.id === it.exerciseId);
               const eq = (info && info.equipment) || [];

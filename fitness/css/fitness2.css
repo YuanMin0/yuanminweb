@@ -988,3 +988,24 @@ code,pre{overflow-wrap:anywhere;word-break:break-word}
   #patSeg{gap:6px}
   #patSeg button{font-size:12px;padding:6px 10px}
 }
+/* ===== 进度页：近 4 周打卡 ===== */
+.cal-head{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:6px}
+.cal-head span{text-align:center;font-size:11px;font-weight:800;color:var(--muted)}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal-cell{height:38px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.03);display:grid;place-items:center;font-size:11.5px;font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums}
+.cal-cell.blank{border:0;background:transparent}
+.cal-cell.gym{background:rgba(205,255,0,.22);border-color:rgba(205,255,0,.5);color:var(--text)}
+.cal-cell.run{background:rgba(77,163,255,.25);border-color:rgba(77,163,255,.55);color:var(--text)}
+.cal-cell.both{background:linear-gradient(135deg,rgba(205,255,0,.35),rgba(77,163,255,.35));border-color:rgba(205,255,0,.55);color:var(--text)}
+.cal-cell.diet{background:rgba(255,197,61,.16);border-color:rgba(255,197,61,.4);color:var(--text-2)}
+.cal-cell.today{outline:2px solid var(--fire);outline-offset:1px;color:var(--text)}
+.cal-legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:11.5px;font-weight:700;color:var(--muted)}
+.cal-legend i{display:inline-block;width:12px;height:12px;border-radius:4px;border:1px solid var(--line);background:rgba(255,255,255,.03);vertical-align:-1px;margin-right:4px}
+.cal-legend i.gym{background:rgba(205,255,0,.3);border-color:rgba(205,255,0,.55)}
+.cal-legend i.run{background:rgba(77,163,255,.35);border-color:rgba(77,163,255,.6)}
+.cal-legend i.both{background:linear-gradient(135deg,rgba(205,255,0,.45),rgba(77,163,255,.45));border-color:rgba(205,255,0,.6)}
+.cal-legend i.diet{background:rgba(255,197,61,.22);border-color:rgba(255,197,61,.45)}
+@media(max-width:760px){
+  .cal-cell{height:34px;border-radius:9px;font-size:11px}
+  .cal-grid,.cal-head{gap:5px}
+}

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="进度曲线：体重、体脂率与训练记录。">
 <title>进度 · MediFit</title>
-<link rel="stylesheet" href="css/fitness2.css?v=24">
+<link rel="stylesheet" href="css/fitness2.css?v=25">
 <script src="../js/auth.js"></script>
 <script src="js/auth-guard.js?v=3"></script>
 </head>
@@ -92,6 +92,13 @@
     <span class="line"></span>
   </div>
   <section class="card" id="runList"></section>
+
+  <div class="sec-title">
+    <h2>近 4 周打卡</h2>
+    <span class="line"></span>
+    <span class="badge" id="calBadge">—</span>
+  </div>
+  <section class="card" id="calCard"></section>
 
   <div class="sec-title">
     <h2>力量趋势（估算 1RM）</h2>
@@ -359,6 +366,59 @@ drawSessions();
 drawRuns();
 drawDiet();
 drawStrength();
+drawCal();
+
+/* ---------- 近 4 周打卡（28 天点阵：力量 / 跑步 / 饮食 / 无记录） ---------- */
+async function drawCal() {
+  const el = $('#calCard');
+  if (!el) return;
+  const [sessions, runLogs, nutritionLogs] = await Promise.all([
+    dbAll('sessions'), dbAll('runLogs'), dbAll('nutritionLogs')
+  ]);
+  const sSet = new Set((sessions || []).filter((s) => s && s.date).map((s) => s.date));
+  const rSet = new Set((runLogs || []).filter((r) => r && r.date && !r.deleted && r.distKm && r.timeSec).map((r) => r.date));
+  const nSet = new Set((nutritionLogs || []).filter((l) => l && l.date && (
+    (l.totals && Number(l.totals.kcal) > 0) ||
+    (Array.isArray(l.meals) && l.meals.some((m) => m.items && m.items.length)) ||
+    Number(l.waterMl) > 0
+  )).map((l) => l.date));
+  const today = todayStr();
+  const cells = [];
+  for (let i = 27; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const ds = localDate(d);
+    const s = sSet.has(ds), r = rSet.has(ds), n = nSet.has(ds);
+    const cls = s && r ? 'both' : s ? 'gym' : r ? 'run' : n ? 'diet' : '';
+    cells.push({ ds, day: d.getDate(), wd: d.getDay(), s, r, n, cls });
+  }
+  const nGym = cells.filter((c) => c.s).length;
+  const nRun = cells.filter((c) => c.r).length;
+  const nDiet = cells.filter((c) => c.n).length;
+  $('#calBadge').textContent = `力量 ${nGym} 天 · 跑步 ${nRun} 天 · 饮食 ${nDiet} 天`;
+  $('#calBadge').className = 'badge ' + (nGym + nRun > 0 ? 'green' : 'yellow');
+  const firstWd = (cells[0].wd + 6) % 7; /* 0 = 周一 */
+  const blanks = Array.from({ length: firstWd }, () => '<div class="cal-cell blank"></div>').join('');
+  el.innerHTML = `
+    <div class="cal-head">${['一', '二', '三', '四', '五', '六', '日'].map((w) => `<span>${w}</span>`).join('')}</div>
+    <div class="cal-grid">
+      ${blanks}
+      ${cells.map((c) => {
+        const tip = `${c.ds} ${[c.s ? '力量训练' : '', c.r ? '跑步' : '', c.n ? '饮食/饮水' : ''].filter(Boolean).join(' + ') || '无记录'}`;
+        return `<div class="cal-cell ${c.cls}${c.ds === today ? ' today' : ''}" title="${tip}"><span>${c.day}</span></div>`;
+      }).join('')}
+    </div>
+    <div class="cal-legend">
+      <span><i class="gym"></i>力量</span>
+      <span><i class="run"></i>跑步</span>
+      <span><i class="both"></i>力量 + 跑步</span>
+      <span><i class="diet"></i>仅饮食 / 饮水</span>
+      <span><i></i>无记录</span>
+    </div>
+    <p style="font-size:12px;color:var(--muted);font-weight:600;margin-top:8px;line-height:1.7">
+      最近 28 天（含今天），按天汇总力量训练、跑步与饮食记录；休息日也建议记录饮水或饮食，保持连续打卡。
+    </p>`;
+}
 
 /* ---------- 力量趋势（e1RM = 重量 × (1 + 次数/30)，Epley 公式） ---------- */
 async function drawStrength() {

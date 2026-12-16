@@ -107,6 +107,7 @@ if (day && day.status === 'skipped') {
 function render() {
   const mins = estimateMinutes(day);
   const done = saved ? saved.done : false;
+  const warm = buildWarmup();
 
   $('#main').innerHTML = `
     <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px;flex-wrap:wrap">
@@ -120,6 +121,18 @@ function render() {
     <p style="color:var(--muted);font-weight:600;font-size:13px;margin-bottom:16px">
       勾选「完成」会自动开始休息倒计时；左滑一组可以删掉。
     </p>
+
+    <section class="card tight" style="margin-bottom:14px">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+        <b style="font-size:13.5px">🔥 热身</b>
+        ${warm.title ? `<span class="badge">${warm.title}</span>` : ''}
+      </div>
+      ${warm.rows ? `
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+          ${warm.rows.map((r) => `<span class="badge blue" style="font-variant-numeric:tabular-nums">${r[0]} · ${r[1]} kg × ${r[2]}</span>`).join('')}
+        </div>` : ''}
+      <p style="font-size:12px;color:var(--muted);font-weight:600;line-height:1.7;margin:0">${warm.note}</p>
+    </section>
 
     <div id="items"></div>
 
@@ -144,6 +157,39 @@ function render() {
 
   renderItems();
   $('#saveBtn').addEventListener('click', save);
+}
+
+/* 热身建议：取第一个主项（复合动作）的本次建议重量，按空杆 → 40% → 60% → 80% 递进 */
+function buildWarmup() {
+  const items = (day && day.items) || [];
+  const main = items.find((it) => {
+    const ex = exercises.find((e) => e.id === it.exerciseId);
+    return ex && !ex.accessory && (it.unit || '') !== 's';
+  }) || items[0];
+  if (!main) return { title: '', rows: null, note: '今天没有训练动作。' };
+  const exInfo = exercises.find((e) => e.id === main.exerciseId);
+  const sug = suggestWeight(profile, main, history, date, exInfo);
+  const noteBase = '热身组不计入训练记录；每组之间休息约 1 分钟，动作与工作组一致，重量轻、动作慢。';
+  if (!sug || sug.weight == null || sug.weight < 20) {
+    return {
+      title: main.name,
+      rows: null,
+      note: '先做 5–10 分钟动态热身（关节活动 + 轻有氧），再用空杆或轻重量做 1–2 组熟悉动作，然后进入工作组。' + noteBase
+    };
+  }
+  const w = sug.weight;
+  const rnd = (x) => Math.max(20, Math.round(x / 2.5) * 2.5);
+  const rows = [
+    ['空杆', 20, 10],
+    ['40%', rnd(w * 0.4), 5],
+    ['60%', rnd(w * 0.6), 3],
+    ['80%', rnd(w * 0.8), 2]
+  ];
+  return {
+    title: `${main.name} · 工作组 ${w} kg`,
+    rows,
+    note: noteBase + ` 热身完成后进入工作组：${main.sets} 组 × ${main.repsLow}${main.unit === 's' ? '–' + main.repsHigh + ' 秒' : '–' + main.repsHigh + ' 次'}。`
+  };
 }
 
 function renderItems() {

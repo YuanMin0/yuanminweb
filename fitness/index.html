@@ -46,6 +46,7 @@
   </div>
   <section class="card">
     <div class="week" id="week"></div>
+    <div id="weekProg" style="margin-top:12px"></div>
     <p class="note" style="margin-top:14px">
       <span>💡</span>
       <span>点某一天可以看当天动作；训练完成后回到这里打卡。</span>
@@ -362,6 +363,32 @@ $('#week').innerHTML = week.days.map((d) => {
     <span style="font-size:15px">${isDone ? '✅' : isToday ? '●' : ''}</span>
   </a>`;
 }).join('');
+
+/* ---------- 本周训练进度（力量计划完成情况 + 本周跑步记录） ---------- */
+(function renderWeekProgress() {
+  const el = $('#weekProg');
+  if (!el) return;
+  const planned = week.days.filter((d) => d.status !== 'rest' && d.status !== 'skipped' && d.items && d.items.length);
+  const done = planned.filter((d) => sessions.some((x) => x && x.date === d.date && !x.deleted));
+  const total = planned.length;
+  const n = done.length;
+  const pct = total ? Math.round((n / total) * 100) : 0;
+  const sun = week.days[week.days.length - 1] ? week.days[week.days.length - 1].date : date;
+  const runWeek = runLogs.filter((r) => r && r.date && !r.deleted && r.distKm && r.timeSec && r.date >= week.monday && r.date <= sun);
+  const runKm = runWeek.reduce((a, r) => a + r.distKm, 0);
+  const cls = total && n >= total ? 'green' : (n > 0 ? 'yellow' : '');
+  const left = total - n;
+  const tip = !total ? '本周没有安排力量训练' : (left <= 0 ? '本周力量训练全部完成 💪' : `还剩 ${left} 次，练完就能打卡本周`);
+  el.innerHTML = `
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+      <b style="font-size:12.5px">本周训练进度</b>
+      <span class="badge ${cls}">力量 ${n} / ${total} 次</span>
+      ${runWeek.length ? `<span class="badge blue">跑步 ${runWeek.length} 次 · ${(Math.round(runKm * 10) / 10)} km</span>` : ''}
+      <span style="flex:1"></span>
+      <span style="font-size:11.5px;font-weight:700;color:var(--muted)">${tip}</span>
+    </div>
+    <div class="bar"><i style="width:${pct}%"></i></div>`;
+})();
 
 /* ---------- 本周跑步课（周一至周日，每天具体内容） ---------- */
 (function renderRunWeekHome() {

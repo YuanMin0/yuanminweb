@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="进度曲线：体重、体脂率与训练记录。">
 <title>进度 · MediFit</title>
-<link rel="stylesheet" href="css/fitness2.css?v=28">
+<link rel="stylesheet" href="css/fitness2.css?v=29">
 <script src="../js/auth.js"></script>
 <script src="js/auth-guard.js?v=3"></script>
 </head>
@@ -30,6 +30,13 @@
   <p style="color:var(--muted);font-weight:600;font-size:13.5px;margin-bottom:18px">
     体重、训练、跑量都记在这里，随账号同步。
   </p>
+
+  <div class="sec-title">
+    <h2>本周训练总结</h2>
+    <span class="line"></span>
+    <span class="badge" id="wsBadge">—</span>
+  </div>
+  <section class="card" id="weekSummary"></section>
 
   <!-- 记录体重 -->
   <section class="card" style="margin-bottom:16px">
@@ -360,6 +367,7 @@ $('#bSave').addEventListener('click', async () => {
   drawWeight();
 });
 
+drawWeekSummary();
 drawWeight();
 drawFat();
 drawSessions();
@@ -367,6 +375,144 @@ drawRuns();
 drawDiet();
 drawStrength();
 drawCal();
+
+/* ---------- 本周训练总结（周一至周日，对比上周） ---------- */
+async function drawWeekSummary() {
+  const el = $('#weekSummary');
+  const badge = $('#wsBadge');
+  if (!el) return;
+  const [sessions, runLogs, nutritionLogs] = await Promise.all([
+    dbAll('sessions'), dbAll('runLogs'), dbAll('nutritionLogs')
+  ]);
+  const mon = mondayOf(new Date());
+  const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  const thisMon = localDate(mon), thisSun = localDate(addDays(mon, 6));
+  const lastMon = localDate(addDays(mon, -7)), lastSun = localDate(addDays(mon, -1));
+  const inR = (d, a, b) => !!d && d >= a && d <= b;
+  const md = (s) => s.slice(5).replace('-', '/');
+
+  const stat = (a, b) => {
+    const ss = (sessions || []).filter((s) => s && s.date && inR(s.date, a, b));
+    let sets = 0, vol = 0;
+    ss.forEach((s) => (s.items || []).forEach((it) => (it.sets || []).forEach((x) => {
+      if (!x || !x.done) return;
+      sets++;
+      if (x.weight > 0 && x.reps > 0) vol += x.weight * x.reps;
+    })));
+    const rr = (runLogs || []).filter((r) => r && r.date && !r.deleted && r.distKm && r.timeSec && inR(r.date, a, b));
+    const km = rr.reduce((n, r) => n + r.distKm, 0);
+    const runSec = rr.reduce((n, r) => n + r.timeSec, 0);
+    const diet = (nutritionLogs || []).filter((l) => l && l.date && inR(l.date, a, b) && (
+      (l.totals && Number(l.totals.kcal) > 0) ||
+      (Array.isArray(l.meals) && l.meals.some((m) => m.items && m.items.length)) ||
+      Number(l.waterMl) > 0
+    ));
+    const kd = diet.filter((l) => l.totals && Number(l.totals.kcal) > 0);
+    const kcalAvg = kd.length ? kd.reduce((n, l) => n + Number(l.totals.kcal), 0) / kd.length : 0;
+    const pAvg = kd.length ? kd.reduce((n, l) => n + (Number(l.totals.p) || 0), 0) / kd.length : 0;
+    return {
+      gymN: ss.length, sets, vol: Math.round(vol),
+      runN: rr.length, km, runSec, longest: rr.length ? Math.max(...rr.map((r) => r.distKm)) : 0,
+      dietN: diet.length, kcalDays: kd.length, kcalAvg, pAvg
+    };
+  };
+  const cur = stat(thisMon, thisSun);
+  const prev = stat(lastMon, lastSun);
+
+  if (!cur.gymN && !cur.runN && !cur.dietN) {
+    el.innerHTML = `
+      <div class="empty">
+        <div class="big">📊</div>
+        <b>本周（${md(thisMon)}–${md(thisSun)}）还没有训练记录</b>
+        <p style="margin-top:6px">完成一次力量训练或跑步并保存，这里会汇总本周的力量、跑步与饮食，并与上周对比。</p>
+        <a class="btn sm" href="index.html" style="margin-top:10px">回今日页 →</a>
+      </div>`;
+    badge.textContent = '本周暂无记录';
+    badge.className = 'badge';
+    return;
+  }
+
+  badge.textContent = `力量 ${cur.gymN} 次 · 跑步 ${(Math.round(cur.km * 10) / 10)} km · 饮食 ${cur.dietN} 天`;
+  badge.className = 'badge ' + (cur.gymN + cur.runN > 0 ? 'green' : 'yellow');
+
+  const num = (v) => Math.round(v).toLocaleString('en-US');
+  const tile = (k, v, unit, sub, deltaTxt, deltaCls) => `
+    <div class="ws-tile">
+      <div class="k">${k}</div>
+      <div class="v">${v}${unit ? `<small> ${unit}</small>` : ''}</div>
+      <div class="d ${deltaCls}">${deltaTxt}</div>
+      <div class="s">${sub}</div>
+    </div>`;
+  const diffCls = (d) => (d > 0 ? 'ws-up' : d < 0 ? 'ws-down' : 'ws-flat');
+  const sign = (d, digits) => (d === 0 ? '持平' : (d > 0 ? '+' : '') + (digits == null ? d : d.toFixed(digits)));
+
+  /* 1. 力量次数 */
+  const dGym = cur.gymN - prev.gymN;
+  /* 2. 训练容量 */
+  const dVol = cur.vol - prev.vol;
+  const volPct = prev.vol > 0 ? Math.round((dVol / prev.vol) * 100) : null;
+  const volDelta = prev.vol > 0 ? (volPct === 0 ? '持平' : `${sign(volPct)}%`) : (cur.vol > 0 ? '首次记录' : '—');
+  /* 3. 跑步 */
+  const dKm = cur.km - prev.km;
+  const runDelta = prev.runN > 0 ? (Math.abs(dKm) < 0.05 ? '持平' : `${sign(dKm, 1)} km`) : (cur.runN > 0 ? '首次记录' : '—');
+  /* 4. 饮食 */
+  const dDiet = cur.dietN - prev.dietN;
+  const kPct = cur.kcalDays ? Math.round((cur.kcalAvg / sm.macros.kcal) * 100) : 0;
+  const pPct = cur.kcalDays ? Math.round((cur.pAvg / sm.macros.protein) * 100) : 0;
+  const dietSub = cur.kcalDays ? `平均热量 ${kPct}% · 蛋白 ${pPct}%` : (cur.dietN ? '仅记录饮水' : '本周未记录');
+
+  const tiles = [
+    tile('力量训练', cur.gymN, '次', `上周 ${prev.gymN} 次 · 共 ${cur.sets} 组`, (dGym === 0 ? '持平' : `${sign(dGym)} 次`), diffCls(dGym)),
+    tile('训练容量', num(cur.vol), 'kg', `上周 ${num(prev.vol)} kg`, volDelta, prev.vol > 0 ? diffCls(dVol) : 'ws-flat'),
+    tile('跑步', (Math.round(cur.km * 10) / 10), 'km', `上周 ${(Math.round(prev.km * 10) / 10)} km · ${cur.runN} 次`, runDelta, prev.runN > 0 ? diffCls(dKm) : 'ws-flat'),
+    tile('饮食记录', cur.dietN, '/ 7 天', `上周 ${prev.dietN} 天 · ${dietSub}`, (dDiet === 0 ? '持平' : `${sign(dDiet)} 天`), diffCls(dDiet))
+  ].join('');
+
+  /* 本周亮点 */
+  const lines = [];
+  if (cur.gymN) {
+    lines.push(`<b>力量</b>：${cur.gymN} 次训练、完成 ${cur.sets} 组，总容量 <b>${num(cur.vol)} kg</b>（单次平均 ${(cur.sets / cur.gymN).toFixed(1)} 组）`);
+  } else {
+    lines.push('<b>力量</b>：本周还没有完成的力量训练记录');
+  }
+  if (cur.runN) {
+    lines.push(`<b>跑步</b>：${cur.runN} 次、累计 <b>${(Math.round(cur.km * 10) / 10)} km</b>，最长 ${(Math.round(cur.longest * 10) / 10)} km，平均配速 ${fmtPace(cur.runSec / cur.km)}/km`);
+  } else {
+    lines.push('<b>跑步</b>：本周还没有跑步记录');
+  }
+  if (cur.dietN) {
+    lines.push(`<b>饮食</b>：记录 ${cur.dietN} 天${cur.kcalDays ? `，平均热量 ${Math.round(cur.kcalAvg)} kcal（目标 ${kPct}%）、蛋白 ${Math.round(cur.pAvg)} g（${pPct}%）` : '（仅饮水）'}`);
+  } else {
+    lines.push('<b>饮食</b>：本周还没有饮食 / 饮水记录');
+  }
+
+  /* 下周建议（规则来自训练量增幅 ≤10%、每周至少 2 次力量等通用原则） */
+  const tips = [];
+  if (cur.gymN < 2) tips.push('力量训练少于 2 次：想增肌或保住肌肉，建议每周至少 2 次全身训练。');
+  if (cur.runN === 0) tips.push('本周还没跑步：可以到跑步页查看本周课表，从一次轻松跑开始。');
+  if (cur.runN > 0 && prev.runN > 0 && prev.km > 0 && cur.km > prev.km * 1.1) {
+    const inc = Math.round(((cur.km - prev.km) / prev.km) * 100);
+    tips.push(`本周跑量比上周增加 ${inc}%，超过「每周增幅 ≤10%」的安全建议，下周先稳住或减量，避免过度使用伤。`);
+  }
+  if (cur.dietN < 5) tips.push(`饮食只记录了 ${cur.dietN} 天：记录满 5–7 天才能看出热量与蛋白是否达标。`);
+  if (!tips.length) tips.push('力量、跑步、饮食三项节奏都不错，下周保持同样强度，每 3–4 周安排一次减量周。');
+
+  el.innerHTML = `
+    <div class="ws-range">
+      <b>本周 ${md(thisMon)} – ${md(thisSun)}</b>
+      <span>对比上周 ${md(lastMon)} – ${md(lastSun)}</span>
+    </div>
+    <div class="ws-grid">${tiles}</div>
+    <div class="ws-sec">
+      <div class="ws-h">本周亮点</div>
+      <ul class="ws-list">${lines.map((t) => `<li>${t}</li>`).join('')}</ul>
+    </div>
+    <div class="ws-sec">
+      <div class="ws-h">下周建议</div>
+      <ul class="ws-list ws-tips">${tips.map((t) => `<li>${t}</li>`).join('')}</ul>
+    </div>
+    <p class="ws-note">统计周期为周一至周日，对比上一整周；训练容量 = Σ 重量 × 次数（仅已完成且带重量的组）；饮食按当前目标 ${sm.macros.kcal} kcal / 蛋白 ${sm.macros.protein} g 计算达成率。</p>`;
+}
 
 /* ---------- 近 4 周打卡（28 天点阵：力量 / 跑步 / 饮食 / 无记录） ---------- */
 async function drawCal() {

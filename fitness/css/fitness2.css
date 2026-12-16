@@ -1045,3 +1045,31 @@ code,pre{overflow-wrap:anywhere;word-break:break-word}
   .pl-tbl td,.pl-tbl th{padding:7px 6px;font-size:12px}
   .pl-chip{min-width:38px;height:30px;font-size:12px}
 }
+
+/* ===== 进度页：本周训练总结 ===== */
+.ws-range{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.ws-range b{font-size:13.5px;font-weight:900;color:var(--text)}
+.ws-range span{font-size:11.5px;font-weight:700;color:var(--muted)}
+.ws-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.ws-tile{padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.03);min-width:0}
+.ws-tile .k{font-size:11.5px;font-weight:800;color:var(--muted);letter-spacing:.02em}
+.ws-tile .v{font-size:20px;font-weight:900;color:var(--text);font-variant-numeric:tabular-nums;line-height:1.25;margin-top:2px;white-space:nowrap}
+.ws-tile .v small{font-size:11.5px;font-weight:700;color:var(--muted)}
+.ws-tile .d{font-size:11.5px;font-weight:800;margin-top:2px}
+.ws-tile .s{font-size:11px;font-weight:600;color:var(--muted);margin-top:2px;line-height:1.5}
+.ws-up{color:var(--fire-2)}
+.ws-down{color:var(--gold)}
+.ws-flat{color:var(--muted)}
+.ws-sec{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.ws-h{font-size:12px;font-weight:800;color:var(--muted);letter-spacing:.04em;margin-bottom:5px}
+.ws-list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+.ws-list li{font-size:12.5px;font-weight:600;color:var(--text-2);line-height:1.65}
+.ws-list li b{color:var(--text);font-weight:800}
+.ws-tips li{color:var(--text-2)}
+.ws-note{font-size:11.5px;font-weight:600;color:var(--muted);line-height:1.7;margin:10px 0 0}
+@media(max-width:760px){
+  .ws-grid{grid-template-columns:repeat(2,1fr);gap:8px}
+  .ws-tile{padding:9px 10px}
+  .ws-tile .v{font-size:17px}
+  .ws-list li{font-size:12px}
+}

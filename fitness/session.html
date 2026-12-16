@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="训练执行：逐组打卡、休息计时与个人纪录。">
 <title>训练 · MediFit</title>
-<link rel="stylesheet" href="css/fitness2.css?v=27">
+<link rel="stylesheet" href="css/fitness2.css?v=28">
 <script src="../js/auth.js"></script>
 <script src="js/auth-guard.js?v=3"></script>
 </head>
@@ -38,6 +38,18 @@
   <div class="rest-track"><i id="restFill"></i></div>
   <button class="btn sm" data-act="add" type="button">+30s</button>
   <button class="btn sm" data-act="skip" type="button">跳过</button>
+</div>
+
+<!-- 杠铃片计算器 + 1RM 百分比表 -->
+<div class="wk-modal pl-modal" id="plateModal" hidden role="dialog" aria-modal="true" aria-labelledby="plTitle">
+  <div class="wk-modal-box pl-box">
+    <div class="wk-modal-head">
+      <b id="plTitle" style="font-size:15px">🧮 杠铃片计算器</b>
+      <span class="badge blue" id="plSub"></span>
+      <button class="btn sm" id="plClose" type="button">关闭</button>
+    </div>
+    <div id="plBody"></div>
+  </div>
 </div>
 
 <footer class="foot">
@@ -239,6 +251,13 @@ function renderItems() {
               return info && info.guide ? `<p class="ex-guide">${info.guide}</p>` : '';
             })()}
             <div class="suggest">💡 本次建议：<b>${sug.weight != null ? sug.weight + ' kg' : '—'}</b> · ${sug.reason}</div>
+            ${(() => {
+              const info = exercises.find((e) => e.id === it.exerciseId);
+              const eq = (info && info.equipment) || [];
+              if (!eq.length || it.unit === 's') return '';
+              const isBar = eq.includes('杠铃');
+              return `<button class="plate-btn" type="button" data-plate="${it.exerciseId}" aria-label="打开${it.name}的${isBar ? '杠铃片计算器与 1RM 百分比表' : '1RM 百分比表'}">${isBar ? '🧮 杠铃片 / 1RM' : '📊 1RM 表'}</button>`;
+            })()}
           </div>
           <div class="spec">
             <span class="plan-sets">${it.sets} 组</span> × ${it.repsLow}${it.unit === 's' ? '–' + it.repsHigh + ' 秒' : '–' + it.repsHigh + ' 次'}
@@ -254,7 +273,188 @@ function renderItems() {
   bindSwipe();
   bindDone();
   bindSteppers();
+  $$('#items [data-plate]').forEach((b) => b.addEventListener('click', () => openPlate(b.dataset.plate)));
 }
+
+/* ---------- 杠铃片计算器 + 1RM 百分比表 ---------- */
+const PLATES = [25, 20, 15, 10, 5, 2.5, 1.25];
+const PLATE_STYLE = {
+  25: ['#E5484D', '#fff'], 20: ['#3B82F6', '#fff'], 15: ['#EAB308', '#1a1a1a'],
+  10: ['#22C55E', '#fff'], 5: ['#E5E7EB', '#1a1a1a'], 2.5: ['#4B5563', '#fff'], 1.25: ['#9CA3AF', '#1a1a1a']
+};
+const BAR_OPTS = [{ kg: 20, label: '20 kg 标准杆' }, { kg: 15, label: '15 kg 女杆' }, { kg: 10, label: '10 kg 技术杆' }];
+const PLATE_BAR_KEY = 'medifit.barKg.v1';
+const fmtKg = (x) => String(Math.round(x * 100) / 100);
+let plExId = null;
+let plTarget = 20;
+let plBar = (() => {
+  try {
+    const v = +localStorage.getItem(PLATE_BAR_KEY);
+    return BAR_OPTS.some((b) => b.kg === v) ? v : 20;
+  } catch (e) { return 20; }
+})();
+
+/* 每侧从重到轻贪心配片；返回按 floor 配出的结果 */
+function platesFloor(total, bar) {
+  const perSide = (total - bar) / 2;
+  if (perSide < 0) return { tooLight: true, exact: false, plates: [], got: bar };
+  let left = perSide;
+  const plates = [];
+  for (const p of PLATES) {
+    while (left >= p - 1e-9) { plates.push(p); left -= p; }
+  }
+  const got = bar + plates.reduce((s, p) => s + p, 0) * 2;
+  return { tooLight: false, exact: Math.abs(got - total) < 1e-6, plates, got };
+}
+
+/* 取最接近目标的可配重量（精确 → 原样；否则在 floor 与 floor+2.5 中取更近的） */
+function plateBreakdown(total, bar) {
+  const base = platesFloor(total, bar);
+  if (base.tooLight || base.exact) return base;
+  const up = { tooLight: false, exact: false, plates: base.plates.concat([1.25]), got: base.got + 2.5 };
+  const useUp = Math.abs(total - up.got) < Math.abs(total - base.got);
+  return useUp ? up : base;
+}
+
+/* 历史最佳估算 1RM（Epley：w × (1 + r/30)） */
+function bestE1RM(exId) {
+  let best = null;
+  (history || []).forEach((s) => {
+    if (!s) return;
+    const it = (s.items || []).find((x) => x.exerciseId === exId);
+    if (!it) return;
+    (it.sets || []).forEach((x) => {
+      if (!x.done || !(x.weight > 0) || !(x.reps > 0)) return;
+      const e = x.weight * (1 + x.reps / 30);
+      if (!best || e > best.e1rm) best = { e1rm: e, weight: x.weight, reps: x.reps, date: s.date };
+    });
+  });
+  return best;
+}
+
+function openPlate(exId) {
+  const it = day.items.find((x) => x.exerciseId === exId);
+  const exInfo = exercises.find((e) => e.id === exId);
+  if (!it) return;
+  plExId = exId;
+  const firstW = document.querySelector(`.swipe-inner[data-ex="${exId}"] .set-w`);
+  const cur = firstW && firstW.value !== '' ? +firstW.value : null;
+  const sug = suggestWeight(profile, it, history, date, exInfo);
+  plTarget = (cur != null && cur > 0) ? cur : (sug.weight != null ? sug.weight : 20);
+  plTarget = Math.round(plTarget * 2) / 2;
+  renderPlateModal();
+  const m = $('#plateModal');
+  m.hidden = false;
+  const closeBtn = $('#plClose');
+  if (closeBtn) closeBtn.focus();
+}
+
+function closePlate() {
+  const m = $('#plateModal');
+  if (m) m.hidden = true;
+}
+
+function renderPlateModal() {
+  const it = day.items.find((x) => x.exerciseId === plExId);
+  const exInfo = exercises.find((e) => e.id === plExId);
+  if (!it) return;
+  const eq = (exInfo && exInfo.equipment) || [];
+  const isBar = eq.includes('杠铃');
+  $('#plTitle').textContent = (isBar ? '🧮 ' : '📊 ') + it.name;
+  $('#plSub').textContent = isBar ? '杠铃片计算器 · 1RM 百分比表' : '1RM 百分比表';
+
+  let html = '';
+
+  if (isBar) {
+    const pb = plateBreakdown(plTarget, plBar);
+    const chips = (!pb.tooLight && pb.plates.length)
+      ? pb.plates.map((p) => `<span class="pl-chip" style="background:${PLATE_STYLE[p][0]};color:${PLATE_STYLE[p][1]}">${p}</span>`).join('')
+      : '';
+    const sideTxt = pb.tooLight
+      ? '—'
+      : (pb.plates.length ? pb.plates.map((p) => p + ' kg').join(' + ') + '（每侧）' : '不挂片（仅空杆）');
+    html += `
+      <section class="pl-sec">
+        <div class="pl-h">杠铃片配置 <span class="badge">杆重 ${plBar} kg</span></div>
+        <div class="pl-row">
+          <label class="pl-lbl" for="plTargetInp">目标重量（含杆）</label>
+          <div class="pl-inp-wrap">
+            <button class="btn sm" type="button" data-pl-step="-2.5" aria-label="减 2.5 kg">−</button>
+            <input class="input" id="plTargetInp" type="number" step="2.5" min="0" inputmode="decimal" value="${plTarget}">
+            <button class="btn sm" type="button" data-pl-step="2.5" aria-label="加 2.5 kg">+</button>
+            <span class="pl-unit">kg</span>
+          </div>
+        </div>
+        <div class="seg pl-seg" id="plBarSeg" role="group" aria-label="选择杆重">
+          ${BAR_OPTS.map((b) => `<button type="button" data-bar="${b.kg}" class="${b.kg === plBar ? 'on' : ''}">${b.label}</button>`).join('')}
+        </div>
+        <div class="pl-out">
+          ${pb.tooLight
+            ? `<div class="pl-warn">目标 ${fmtKg(plTarget)} kg 低于空杆 ${plBar} kg：请换更轻的杆，或检查重量是否填错。</div>`
+            : `<div class="pl-chips">${chips || '<span class="pl-none">空杆，不挂片</span>'}</div>
+               <div class="pl-res"><b>每侧：</b>${sideTxt}</div>
+               <div class="pl-res"><b>实际总重：</b><span class="${pb.exact ? 'pl-ok' : 'pl-warn-txt'}">${fmtKg(pb.got)} kg${pb.exact ? ' ✓ 精确' : `（最接近的可配重量，与目标差 ${fmtKg(Math.abs(pb.got - plTarget))} kg）`}</span></div>`}
+        </div>
+        <p class="pl-note">片色按国际惯例：25 红 · 20 蓝 · 15 黄 · 10 绿 · 5 白 · 2.5 黑 · 1.25 银。每侧从重到轻配片，总重只能是「杆重 + 2.5 kg 的整数倍」。</p>
+      </section>`;
+  }
+
+  const best = bestE1RM(plExId);
+  if (best) {
+    const rows = [100, 95, 90, 85, 80, 75, 70, 65, 60].map((pct) => {
+      const w = Math.max(2.5, Math.round((best.e1rm * pct / 100) / 2.5) * 2.5);
+      const reps = Math.max(1, Math.round(30 * (100 / pct - 1)));
+      return `<tr><td><b>${pct}%</b></td><td><b>${fmtKg(w)}</b> kg</td><td>约 ${reps} 次</td></tr>`;
+    }).join('');
+    html += `
+      <section class="pl-sec">
+        <div class="pl-h">1RM 百分比表 <span class="badge green">估算 1RM ${fmtKg(Math.round(best.e1rm * 10) / 10)} kg</span></div>
+        <p class="pl-src">由历史最佳完成组 <b>${fmtKg(best.weight)} kg × ${best.reps} 次</b>（${best.date.slice(5)}）按 Epley 公式估算：${fmtKg(best.weight)} × (1 + ${best.reps}/30)。</p>
+        <table class="tbl pl-tbl">
+          <thead><tr><th>强度</th><th>重量（取整 2.5 kg）</th><th>约可完成</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <p class="pl-note">重量按 2.5 kg 取整方便配片；「约可完成次数」由 Epley 公式反推（30 × (100/强度 − 1)），在 ≤10 次时较准、高次数会高估，只作选重参考，实际以 RPE 为准。</p>
+      </section>`;
+  } else {
+    html += `
+      <section class="pl-sec">
+        <div class="pl-h">1RM 百分比表</div>
+        <p class="pl-note" style="margin:0">这个动作还没有带重量的完成记录。先完成一次训练并保存（勾选「完成」并填写重量、次数），这里就会出现按 Epley 公式估算的 1RM 和 100%–60% 百分比对照表。</p>
+      </section>`;
+  }
+
+  $('#plBody').innerHTML = html;
+  bindPlateModal();
+}
+
+function bindPlateModal() {
+  const inp = $('#plTargetInp');
+  if (inp) {
+    inp.addEventListener('change', () => {
+      const v = +inp.value;
+      if (v >= 0 && Number.isFinite(v)) plTarget = Math.round(v * 2) / 2;
+      renderPlateModal();
+    });
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } });
+  }
+  $$('#plateModal [data-pl-step]').forEach((b) => b.addEventListener('click', () => {
+    plTarget = Math.max(0, Math.round((plTarget + (+b.dataset.plStep)) * 2) / 2);
+    renderPlateModal();
+  }));
+  $$('#plBarSeg [data-bar]').forEach((b) => b.addEventListener('click', () => {
+    plBar = +b.dataset.bar;
+    try { localStorage.setItem(PLATE_BAR_KEY, String(plBar)); } catch (e) {}
+    renderPlateModal();
+  }));
+}
+
+$('#plateModal').addEventListener('click', (e) => {
+  if (e.target.id === 'plateModal' || e.target.closest('#plClose')) closePlate();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !$('#plateModal').hidden) closePlate();
+});
 
 /* ---------- 左滑删除 ---------- */
 function bindSwipe() {

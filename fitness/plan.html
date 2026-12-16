@@ -6,6 +6,31 @@
 <meta name="description" content="本周训练计划：按分化自动排课，可调整动作与组次。">
 <title>计划 · MediFit</title>
 <link rel="stylesheet" href="css/fitness2.css?v=29">
+<style>
+/* 打印 / 导出 PDF：只输出「本周训练计划」打印版块（#printPlan） */
+#printPlan{display:none}
+@media print{
+  @page{size:A4;margin:12mm}
+  html,body{background:#fff !important;color:#111 !important}
+  body > header, body > nav, body > footer, main.shell > *:not(#printPlan){display:none !important}
+  main.shell{max-width:none !important;padding:0 !important;margin:0 !important}
+  #printPlan{display:block !important;color:#111 !important;font-family:"Microsoft YaHei","PingFang SC","Noto Sans SC",system-ui,sans-serif}
+  #printPlan h1{font-size:20px;margin:0 0 4px;color:#111}
+  #printPlan .pp-meta{font-size:12px;color:#444;margin-bottom:10px;line-height:1.6}
+  #printPlan .pp-day{border-top:1px solid #999;padding:8px 0;break-inside:avoid;page-break-inside:avoid}
+  #printPlan .pp-day h2{font-size:14px;margin:0 0 4px;color:#111}
+  #printPlan .pp-day h2 small{font-weight:600;color:#555;font-size:11.5px}
+  #printPlan .pp-item{display:flex;gap:8px;font-size:12.5px;padding:2px 0;color:#111;line-height:1.55}
+  #printPlan .pp-item .n{width:18px;flex:none;color:#666}
+  #printPlan .pp-item .n.w{width:34px;white-space:nowrap}
+  #printPlan .pp-item .nm{font-weight:700}
+  #printPlan .pp-item .spec{color:#333}
+  #printPlan .pp-item .sug{color:#0a6b2d;font-weight:700}
+  #printPlan .pp-rest{font-size:12px;color:#666;padding:2px 0}
+  #printPlan .pp-foot{margin-top:12px;border-top:1px solid #999;padding-top:6px;font-size:11px;color:#555;line-height:1.65}
+  #printPlan .pp-run{margin-top:10px}
+}
+</style>
 <script src="../js/auth.js"></script>
 <script src="js/auth-guard.js?v=3"></script>
 </head>
@@ -34,6 +59,7 @@
     <a class="btn sm" href="principles.html">📖 训练原理</a>
     <a class="btn sm" href="coach.html">🧭 综合提升计划</a>
     <button class="btn sm" id="swapWeek">换一套</button>
+    <button class="btn sm" id="printPlanBtn" type="button" title="打印或另存为 PDF">🖨 打印 / PDF</button>
   </div>
   <p style="color:var(--muted);font-weight:600;font-size:13.5px;margin-bottom:18px">
     按档案里的「每周天数 / 器械 / 经验 / 伤病」自动排，每周轮换动作与分化变体。某天没练可以点「未训练」，后面的训练会自动顺延。
@@ -64,6 +90,8 @@
     <span>📈</span>
     <span>渐进规则（按训练年限）：新手每次达标 +1.5–2.5 kg；中级每周 +1.25–2.5 kg；高级需连续 2 次达标才加重；连续 2 次未达标自动减载约 10%。训练页会显示每个动作的「本次建议重量」。</span>
   </p>
+
+  <section id="printPlan" aria-hidden="true"></section>
 </main>
 
 <footer class="foot">
@@ -95,6 +123,7 @@ import { getProfile, dbAll } from './js/db.js?v=3';
 import { estimateMinutes } from './js/planner.js?v=4';
 import { getWeek, setSkipped, setWeekVariant, saveDayPlan, resetDayPlan, getRunDay } from './js/week.js?v=7';
 import { buildPersonalBrief } from './js/personal.js?v=2';
+import { suggestWeight } from './js/progression.js?v=1';
 import { $, $$, todayStr, mondayOf, weekdayCN, toast } from './js/ui.js';
 
 const profile = await getProfile();
@@ -157,6 +186,7 @@ async function reload() {
   renderRunWeek();
   renderVolume();
   renderDetail();
+  renderPrintPlan();
 }
 
 function renderRunWeek() {
@@ -359,6 +389,7 @@ renderBrief();
 renderWeek();
 renderRunWeek();
 renderDetail();
+renderPrintPlan();
 
 /* ---------- 本周各肌群训练量（直接组 1 组、间接组 0.5 组；参考 MEV / MAV / MRV 区间） ---------- */
 const MUSCLE_GROUP = {
@@ -437,6 +468,51 @@ function renderVolume() {
     </p>`;
 }
 renderVolume();
+
+/* ---------- 打印 / 导出 PDF：整周 7 天（含组次与建议重量）+ 本周跑步课 ---------- */
+function renderPrintPlan() {
+  const el = document.getElementById('printPlan');
+  if (!el) return;
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const start = week.days[0] ? week.days[0].date : '';
+  const end = week.days[week.days.length - 1] ? week.days[week.days.length - 1].date : '';
+  let goalName = '';
+  try { const b = buildPersonalBrief(profile); goalName = b && b.training ? b.training.goalName : ''; } catch (e) {}
+  const daysHtml = week.days.map((d) => {
+    const wd = weekdayCN(new Date(d.date + 'T12:00:00'));
+    const isRest = d.status === 'rest' || !d.items.length;
+    const title = d.status === 'skipped' ? '未训练（已顺延）' : isRest ? '休息日' : d.name;
+    const sub = !isRest && d.status !== 'skipped' ? ` <small>${d.items.length} 个动作 · 约 ${estimateMinutes(d)} 分钟${d.moved ? ' · 顺延' : ''}${d.custom ? ' · 已调整' : ''}</small>` : '';
+    const head = `<h2>周${wd} · ${d.date.slice(5)} · ${esc(title)}${sub}</h2>`;
+    if (d.status === 'skipped') return `<div class="pp-day">${head}<div class="pp-rest">这天未训练，后面的训练已自动顺延到后面的休息日。</div></div>`;
+    if (isRest) return `<div class="pp-day">${head}<div class="pp-rest">休息日：散步、拉伸，或做 10 分钟灵活性训练。</div></div>`;
+    const items = d.items.map((it, i) => {
+      const exInfo = exercises.find((e) => e.id === it.exerciseId);
+      const sug = suggestWeight(profile, it, sessions, d.date, exInfo);
+      const repTxt = it.unit === 's' ? `${it.repsLow}–${it.repsHigh} 秒` : `${it.repsLow}–${it.repsHigh} 次`;
+      return `<div class="pp-item"><span class="n">${i + 1}.</span><span><span class="nm">${esc(it.name)}</span> <span class="spec">${it.sets} 组 × ${repTxt} · RPE ${it.rpe} · 休 ${it.restSec} 秒</span>${sug && sug.weight != null ? ` <span class="sug">建议 ${sug.weight} kg</span>` : ''}</span></div>`;
+    }).join('');
+    return `<div class="pp-day">${head}${items}</div>`;
+  }).join('');
+  const runFirst = week.days.length ? getRunDay(profile, week.days[0].date) : null;
+  const runRows = week.days.map((d) => {
+    const r = getRunDay(profile, d.date);
+    if (!r) return '';
+    return `<div class="pp-item"><span class="n w">周${weekdayCN(new Date(d.date + 'T12:00:00'))}</span><span>${esc(r.day.text)}</span></div>`;
+  }).join('');
+  const runBlock = runRows ? `<div class="pp-day pp-run"><h2>本周跑步课 <small>${esc(runFirst ? runFirst.race : '')} · 第 ${runFirst ? runFirst.weekNo : ''} / ${runFirst ? (runFirst.total || 20) : ''} 周</small></h2>${runRows}</div>` : '';
+  el.innerHTML = `
+    <h1>MediFit · 本周训练计划</h1>
+    <div class="pp-meta">${start.slice(5)} ～ ${end.slice(5)}（${start.slice(0, 4)} 年） · ${esc(splitName[week.split] || week.split)} · 变体 ${['A', 'B'][week.variant] || (week.variant + 1)}${goalName ? ' · 目标 ' + esc(goalName) : ''} · 打印日期 ${todayStr()}</div>
+    ${daysHtml}
+    ${runBlock}
+    <div class="pp-foot">渐进规则：新手每次达标 +1.5–2.5 kg；中级每周 +1.25–2.5 kg；高级连续 2 次达标才加重；连续 2 次未达标自动减载约 10%。「建议 X kg」按最近一次同动作成绩与目标 RPE 估算，仅供参考；热身组不计入正式组。本计划由算法生成，不构成医疗建议。</div>`;
+}
+
+$('#printPlanBtn').addEventListener('click', () => {
+  renderPrintPlan();
+  setTimeout(() => window.print(), 60);
+});
 
 $('#swapWeek').addEventListener('click', async () => {
   await setWeekVariant(mondayStr, (week.variant || 0) + 1);

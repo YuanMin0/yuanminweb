@@ -310,7 +310,7 @@ async function drawSessions() {
           <div class="idx">${new Date(s.date + 'T12:00:00').getDate()}</div>
           <div class="nm">
             <b>${escHtml(s.planName || '训练')} · 周${weekdayCN(new Date(s.date + 'T12:00:00'))}</b>
-            <span>${s.date} · RPE ${s.sessionRpe || '—'}${s.note ? ' · ' + escHtml(s.note) : ''}</span>
+            <span>${s.date} · RPE ${s.sessionRpe || '—'}${s.durationSec ? ' · ⏱ ' + durTxt(s.durationSec) : ''}${s.note ? ' · ' + escHtml(s.note) : ''}</span>
           </div>
           <div class="spec">${doneSets}/${totalSets} 组 <span style="color:var(--muted);font-weight:700;margin-left:4px" data-arrow="${si}">▾</span></div>
         </div>
@@ -332,6 +332,12 @@ async function drawSessions() {
 
 /* ---------- 跑步：VDOT 趋势 / 近 8 周跑量 / 跑步记录 ---------- */
 function escHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function durTxt(sec) {
+  sec = Math.max(0, Math.round(Number(sec) || 0));
+  if (sec < 60) return sec + ' 秒';
+  if (sec < 3600) return Math.round(sec / 60) + ' 分钟';
+  return Math.floor(sec / 3600) + ' 小时 ' + Math.round((sec % 3600) / 60) + ' 分';
+}
 const FEEL_CN = { easy: '轻松', moderate: '适中', hard: '吃力', race: '比赛/测试' };
 
 async function drawRuns() {
@@ -469,12 +475,15 @@ async function drawWeekSummary() {
 
   const stat = (a, b) => {
     const ss = (sessions || []).filter((s) => s && s.date && inR(s.date, a, b));
-    let sets = 0, vol = 0;
-    ss.forEach((s) => (s.items || []).forEach((it) => (it.sets || []).forEach((x) => {
-      if (!x || !x.done) return;
-      sets++;
-      if (x.weight > 0 && x.reps > 0) vol += x.weight * x.reps;
-    })));
+    let sets = 0, vol = 0, dur = 0;
+    ss.forEach((s) => {
+      if (Number(s.durationSec) > 0) dur += Number(s.durationSec);
+      (s.items || []).forEach((it) => (it.sets || []).forEach((x) => {
+        if (!x || !x.done) return;
+        sets++;
+        if (x.weight > 0 && x.reps > 0) vol += x.weight * x.reps;
+      }));
+    });
     const rr = (runLogs || []).filter((r) => r && r.date && !r.deleted && r.distKm && r.timeSec && inR(r.date, a, b));
     const km = rr.reduce((n, r) => n + r.distKm, 0);
     const runSec = rr.reduce((n, r) => n + r.timeSec, 0);
@@ -487,7 +496,7 @@ async function drawWeekSummary() {
     const kcalAvg = kd.length ? kd.reduce((n, l) => n + Number(l.totals.kcal), 0) / kd.length : 0;
     const pAvg = kd.length ? kd.reduce((n, l) => n + (Number(l.totals.p) || 0), 0) / kd.length : 0;
     return {
-      gymN: ss.length, sets, vol: Math.round(vol),
+      gymN: ss.length, sets, vol: Math.round(vol), durSec: Math.round(dur),
       runN: rr.length, km, runSec, longest: rr.length ? Math.max(...rr.map((r) => r.distKm)) : 0,
       dietN: diet.length, kcalDays: kd.length, kcalAvg, pAvg
     };
@@ -537,8 +546,9 @@ async function drawWeekSummary() {
   const pPct = cur.kcalDays ? Math.round((cur.pAvg / sm.macros.protein) * 100) : 0;
   const dietSub = cur.kcalDays ? `平均热量 ${kPct}% · 蛋白 ${pPct}%` : (cur.dietN ? '仅记录饮水' : '本周未记录');
 
+  const durMin = cur.durSec ? Math.max(1, Math.round(cur.durSec / 60)) : 0;
   const tiles = [
-    tile('力量训练', cur.gymN, '次', `上周 ${prev.gymN} 次 · 共 ${cur.sets} 组`, (dGym === 0 ? '持平' : `${sign(dGym)} 次`), diffCls(dGym)),
+    tile('力量训练', cur.gymN, '次', `上周 ${prev.gymN} 次 · 共 ${cur.sets} 组${durMin ? ` · 约 ${durMin} 分钟` : ''}`, (dGym === 0 ? '持平' : `${sign(dGym)} 次`), diffCls(dGym)),
     tile('训练容量', num(cur.vol), 'kg', `上周 ${num(prev.vol)} kg`, volDelta, prev.vol > 0 ? diffCls(dVol) : 'ws-flat'),
     tile('跑步', (Math.round(cur.km * 10) / 10), 'km', `上周 ${(Math.round(prev.km * 10) / 10)} km · ${cur.runN} 次`, runDelta, prev.runN > 0 ? diffCls(dKm) : 'ws-flat'),
     tile('饮食记录', cur.dietN, '/ 7 天', `上周 ${prev.dietN} 天 · ${dietSub}`, (dDiet === 0 ? '持平' : `${sign(dDiet)} 天`), diffCls(dDiet))
@@ -547,7 +557,7 @@ async function drawWeekSummary() {
   /* 本周亮点 */
   const lines = [];
   if (cur.gymN) {
-    lines.push(`<b>力量</b>：${cur.gymN} 次训练、完成 ${cur.sets} 组，总容量 <b>${num(cur.vol)} kg</b>（单次平均 ${(cur.sets / cur.gymN).toFixed(1)} 组）`);
+    lines.push(`<b>力量</b>：${cur.gymN} 次训练、完成 ${cur.sets} 组，总容量 <b>${num(cur.vol)} kg</b>（单次平均 ${(cur.sets / cur.gymN).toFixed(1)} 组${durMin ? `，累计约 ${durMin} 分钟` : ''}）`);
   } else {
     lines.push('<b>力量</b>：本周还没有完成的力量训练记录');
   }
@@ -587,7 +597,7 @@ async function drawWeekSummary() {
       <div class="ws-h">下周建议</div>
       <ul class="ws-list ws-tips">${tips.map((t) => `<li>${t}</li>`).join('')}</ul>
     </div>
-    <p class="ws-note">统计周期为周一至周日，对比上一整周；训练容量 = Σ 重量 × 次数（仅已完成且带重量的组）；饮食按当前目标 ${sm.macros.kcal} kcal / 蛋白 ${sm.macros.protein} g 计算达成率。</p>`;
+    <p class="ws-note">统计周期为周一至周日，对比上一整周；训练容量 = Σ 重量 × 次数（仅已完成且带重量的组）；训练用时来自训练页保存时的自动计时（单次上限 4 小时）；饮食按当前目标 ${sm.macros.kcal} kcal / 蛋白 ${sm.macros.protein} g 计算达成率。</p>`;
 }
 
 /* ---------- 近 4 周打卡（28 天点阵：力量 / 跑步 / 饮食 / 无记录） ---------- */

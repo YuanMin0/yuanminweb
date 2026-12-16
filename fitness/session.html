@@ -84,7 +84,7 @@ const [profile, exercises] = await Promise.all([
 ]);
 
 const day = await getDay(profile, exercises, mondayOf(), date);
-const saved = await dbGet('sessions', date);
+const saved = await dbGet('sessions', 's-' + date);   /* sessions 主键是 id（'s-' + date），不是 date */
 const history = await dbAll('sessions');
 
 if (day && day.status === 'skipped') {
@@ -127,12 +127,13 @@ function render() {
       <h1>${day.name}</h1>
       <span class="badge">${day.items.length} 个动作</span>
       <span class="badge blue">约 ${mins} 分钟</span>
+      <span class="badge" id="sessTimer" hidden style="font-variant-numeric:tabular-nums"></span>
       <span class="badge">周${weekdayCN(new Date(date))}</span>
       ${day.moved ? '<span class="badge blue">顺延</span>' : ''}
       ${done ? '<span class="badge green">✓ 已完成</span>' : ''}
     </div>
     <p style="color:var(--muted);font-weight:600;font-size:13px;margin-bottom:16px">
-      勾选「完成」会自动开始休息倒计时（按真实时间走，切到别的页面或刷新后仍继续）；左滑一组可以删掉。
+      勾选「完成」会自动开始休息倒计时（按真实时间走，切到别的页面或刷新后仍继续）；左滑一组可以删掉；顶部会自动计时，保存时把本次用时记入训练记录。
     </p>
 
     <section class="card tight" style="margin-bottom:14px">
@@ -748,6 +749,11 @@ async function save() {
   const doneCount = items.reduce((n, it) => n + it.sets.filter((s) => s.done).length, 0);
   if (doneCount === 0) return toast('至少勾选一组再保存');
 
+  /* 本次训练用时：优先取正在走的计时器；已完成的记录重新保存时保留原用时 */
+  const durSec = timerStart
+    ? Math.max(1, Math.min(MAX_SESS_SEC, Math.round((Date.now() - timerStart) / 1000)))
+    : ((saved && saved.durationSec) || null);
+
   const rec = {
     id: 's-' + date,
     date,
@@ -758,7 +764,9 @@ async function save() {
     done: true,
     savedAt: Date.now()
   };
+  if (durSec) rec.durationSec = durSec;
   await dbPut('sessions', rec);
+  clearTimer();
 
   /* 检测个人纪录：本次最大重量 > 历史最大重量 */
   const history = await dbAll('sessions');
@@ -805,8 +813,76 @@ function showPR(prs) {
   d.addEventListener('click', (e) => { if (e.target === d) close(); });
 }
 
+/* ---------- 训练计时（Hevy / Strong 式用时记录） ---------- */
+const TIMER_KEY = 'medifit.sessTimer.v1';
+const MAX_SESS_SEC = 4 * 3600;   /* 超过 4 小时视为上次忘了结束，重新计时 */
+let timerStart = 0;
+let timerInt = null;
+
+function fmtDur(sec) {
+  sec = Math.max(0, Math.round(sec));
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  return h
+    ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+    : `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function saveTimer() {
+  try { localStorage.setItem(TIMER_KEY, JSON.stringify({ date, startAt: timerStart })); } catch (e) {}
+}
+
+function clearTimer() {
+  try { localStorage.removeItem(TIMER_KEY); } catch (e) {}
+  clearInterval(timerInt);
+  timerInt = null;
+  timerStart = 0;
+}
+
+function paintTimer() {
+  const el = $('#sessTimer');
+  if (!el) return;
+  if (timerStart) {
+    el.hidden = false;
+    el.textContent = '⏱ 已练 ' + fmtDur((Date.now() - timerStart) / 1000);
+  } else if (saved && saved.done && saved.durationSec) {
+    const sec = Math.round(saved.durationSec);
+    el.hidden = false;
+    el.textContent = '⏱ 用时 ' + (sec < 60 ? sec + ' 秒'
+      : sec < 3600 ? Math.round(sec / 60) + ' 分钟'
+      : Math.floor(sec / 3600) + ' 小时 ' + Math.round((sec % 3600) / 60) + ' 分');
+  } else {
+    el.hidden = true;
+  }
+}
+
+/* 打开训练页即开始计时，起始时刻写入 localStorage：刷新 / 去动作详情再回来继续走 */
+function setupTimer() {
+  let o = null;
+  try { o = JSON.parse(localStorage.getItem(TIMER_KEY) || 'null'); } catch (e) {}
+  const now = Date.now();
+  if (saved && saved.done) {
+    timerStart = 0;                               /* 已完成的记录：只显示保存的用时 */
+    clearTimer();
+  } else if (o && o.date === date && o.startAt && now - o.startAt < MAX_SESS_SEC * 1000) {
+    timerStart = o.startAt;
+  } else if (date === todayStr()) {
+    timerStart = now;
+    saveTimer();
+  } else {
+    return;                                       /* 历史 / 未来日期的计划不计时 */
+  }
+  paintTimer();
+  if (timerStart) {
+    clearInterval(timerInt);
+    timerInt = setInterval(paintTimer, 1000);
+  }
+}
+
 /* 模块声明完成后恢复未结束的休息倒计时（避免 TDZ） */
-if (day && day.status !== 'skipped' && day.status !== 'rest' && day.items && day.items.length) restoreRest();
+if (day && day.status !== 'skipped' && day.status !== 'rest' && day.items && day.items.length) {
+  restoreRest();
+  setupTimer();
+}
 </script>
 <script src="js/lightbox.js?v=1"></script>
 </body>

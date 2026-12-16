@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="综合提升计划：填入身高体重、心率、成绩与跑步 App 数据，生成与健身计划一致的每日训练、跑步与饮食安排。">
+<title>综合提升计划 · MediFit</title>
+<link rel="stylesheet" href="css/fitness2.css?v=26">
+<script src="../js/auth.js"></script>
+<script src="js/auth-guard.js?v=3"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="index.html"><span class="dot"></span>MediFit</a>
+  <nav>
+    <a href="index.html">今日</a>
+    <a href="plan.html">计划</a>
+    <a href="run.html">跑步</a>
+    <a href="metrics.html">指标</a>
+    <a href="progress.html">进度</a>
+    <a href="profile.html">档案</a>
+    <a href="settings.html">设置</a>
+  </nav>
+  <a class="back" href="../subjects.html">← 学习站</a>
+</header>
+
+<main class="shell">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px;flex-wrap:wrap">
+    <h1>综合提升计划</h1>
+    <span class="badge yellow">身体 + 心率 + 跑步数据</span>
+    <span style="flex:1"></span>
+    <a class="btn sm" href="run.html">← 回跑步页</a>
+  </div>
+  <p style="color:var(--muted);font-weight:600;font-size:13.5px;margin-bottom:16px">
+    把身高体重、静息 / 最大心率、最近一次跑步成绩，以及跑步 App 里的心率、步频、步幅、爬升、训练负荷填进来，
+    生成一份和你的健身计划（目标 / 每周天数 / 器械 / 伤病）一致的<b>每日训练 + 跑步 + 饮食</b>安排与提升路线。
+  </p>
+
+  <!-- 数据填入 -->
+  <section class="card accent" style="--accent:var(--blue)">
+    <div class="sec-title" style="margin-top:0"><h2 style="font-size:15px">① 身体数据</h2><span class="line"></span></div>
+    <div class="grid g3" style="gap:10px">
+      <div class="field"><label>性别</label>
+        <select class="input" id="cSex"><option value="male">男</option><option value="female">女</option></select></div>
+      <div class="field"><label>年龄</label><input class="input" id="cAge" type="number" min="12" max="90" step="1"></div>
+      <div class="field"><label>身高（cm）</label><input class="input" id="cHeight" type="number" min="120" max="230" step="0.5"></div>
+      <div class="field"><label>体重（kg）</label><input class="input" id="cWeight" type="number" min="30" max="200" step="0.1"></div>
+      <div class="field"><label>静息心率（次/分）</label><input class="input" id="cRestHr" type="number" min="30" max="100" step="1" placeholder="如 58（选填）"></div>
+      <div class="field"><label>最大心率（次/分）</label><input class="input" id="cMaxHr" type="number" min="120" max="230" step="1" placeholder="留空按 220−年龄"></div>
+    </div>
+
+    <div class="sec-title" style="margin-top:16px"><h2 style="font-size:15px">② 最近一次跑步 / 测试成绩</h2><span class="line"></span></div>
+    <div class="grid g3" style="gap:10px">
+      <div class="field"><label>距离（公里）</label><input class="input" id="cDist" type="number" min="0.4" max="100" step="0.01" placeholder="如 5.03"></div>
+      <div class="field"><label>用时（分:秒 或 时:分:秒）</label><input class="input" id="cTime" placeholder="如 22:55 或 1:50:00"></div>
+      <div class="field"><label>跑步目标</label>
+        <select class="input" id="cGoal">
+          <option value="km3">3 公里</option>
+          <option value="5k" selected>5 公里</option>
+          <option value="10k">10 公里</option>
+          <option value="half">半程马拉松</option>
+          <option value="marathon">全程马拉松</option>
+        </select></div>
+      <div class="field"><label>每周跑量（公里）</label><input class="input" id="cKm" type="number" min="20" max="160" step="1" value="40"></div>
+    </div>
+
+    <div class="sec-title" style="margin-top:16px"><h2 style="font-size:15px">③ 跑步 App 详细数据（选填，填得越多评估越准）</h2><span class="line"></span></div>
+    <div class="grid g3" style="gap:10px">
+      <div class="field"><label>本次平均心率（次/分）</label><input class="input" id="cAvgHr" type="number" min="60" max="220" step="1" placeholder="如 153"></div>
+      <div class="field"><label>本次最大心率（次/分）</label><input class="input" id="cRunMaxHr" type="number" min="80" max="230" step="1" placeholder="如 162"></div>
+      <div class="field"><label>平均步频（步/分）</label><input class="input" id="cCad" type="number" min="120" max="230" step="1" placeholder="如 173"></div>
+      <div class="field"><label>最大步频（步/分）</label><input class="input" id="cCadMax" type="number" min="120" max="260" step="1" placeholder="如 190"></div>
+      <div class="field"><label>平均步幅（米）</label><input class="input" id="cStride" type="number" min="0.6" max="2.5" step="0.01" placeholder="如 1.26"></div>
+      <div class="field"><label>累计爬升（米）</label><input class="input" id="cClimb" type="number" min="0" max="3000" step="1" placeholder="如 0"></div>
+      <div class="field"><label>训练负荷</label><input class="input" id="cLoad" type="number" min="0" max="3000" step="1" placeholder="如 328"></div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;align-items:center">
+      <button class="btn primary" id="cGen" type="button">生成综合提升计划</button>
+      <span id="cHint" style="font-size:12.5px;font-weight:700;color:var(--muted)"></span>
+    </div>
+  </section>
+
+  <div id="cOut" style="margin-top:16px"></div>
+</main>
+
+<footer class="foot">
+  <div class="warn">
+    ⚠️ 本计划由算法生成，不构成医疗建议。有伤病史、心血管或代谢疾病请先咨询医生。
+  </div>
+</footer>
+
+<nav class="tabbar">
+  <a href="index.html" data-t="index"><span class="ico">⚡</span>今日</a>
+  <a href="plan.html" data-t="plan"><span class="ico">📋</span>计划</a>
+  <a href="progress.html" data-t="progress"><span class="ico">📈</span>进度</a>
+  <a href="profile.html" data-t="profile"><span class="ico">👤</span>我的</a>
+</nav>
+<script>
+(function(){
+  var here = (location.pathname.split('/').pop() || 'index.html');
+  document.querySelectorAll('.tabbar a').forEach(function(a){
+    var href = a.getAttribute('href');
+    if (href === here || (here === '' && href === 'index.html')) a.classList.add('on');
+  });
+})();
+</script>
+
+<script type="module">
+import { cloudReady } from './js/cloud.js?v=3';
+await cloudReady;
+import { vdotFromRace, pacesForVdot, fmtPace, fmtTime, parseTime, buildPlan } from './js/running.js?v=8';
+import { summary } from './js/calc.js?v=3';
+import { dayTargets, fuelPlan } from './js/nutrition.js?v=3';
+import { generateWeek } from './js/planner.js?v=4';
+import { getRunDay } from './js/week.js?v=6';
+import { buildPersonalBrief, GOAL_CN } from './js/personal.js?v=2';
+import { $, toast, mondayOf, weekdayCN } from './js/ui.js';
+import { getProfile, saveProfile, dbAll } from './js/db.js?v=3';
+
+let profile = await getProfile();
+let exercises = [];
+try { exercises = await fetch('./data/exercises.json').then((r) => r.json()); } catch (e) {}
+const runLogs = (await dbAll('runLogs')).filter((r) => r && r.date && !r.deleted && r.distKm && r.timeSec)
+  .sort((a, b) => b.date.localeCompare(a.date));
+
+const GOAL_LABEL = { km3: '3 公里', '5k': '5 公里', '10k': '10 公里', half: '半程马拉松', marathon: '全程马拉松' };
+const GOAL_TOTAL = { km3: 20, '5k': 20, '10k': 20, half: 16, marathon: 18 };
+const GOAL_KM_DEFAULT = { km3: 30, '5k': 35, '10k': 40, half: 45, marathon: 55 };
+const HR_ZONES = [
+  ['E', '轻松跑', 0.65, 0.78],
+  ['M', '马拉松配速', 0.79, 0.85],
+  ['T', '乳酸门槛', 0.88, 0.92],
+  ['I', '间歇跑', 0.95, 1.00],
+  ['R', '重复跑', 1.00, 1.06]
+];
+
+function localDate(d) { const p = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+function addDays(ds, n) { const [y, m, d] = ds.split('-').map(Number); return localDate(new Date(y, m - 1, d + n)); }
+function num(id) { const v = $(id).value; return v === '' ? null : Number(v); }
+
+/* ---------- 预填 ---------- */
+function prefill() {
+  const c = profile.coach || {};
+  const rc = profile.runCalc || {};
+  const lastLog = runLogs[0] || null;
+  $('#cSex').value = c.sex || profile.sex || 'male';
+  $('#cAge').value = c.age ?? profile.age ?? 21;
+  $('#cHeight').value = c.height ?? profile.height ?? 175;
+  $('#cWeight').value = c.weight ?? profile.weight ?? 70;
+  $('#cRestHr').value = c.restHr ?? profile.restingHr ?? '';
+  $('#cMaxHr').value = c.maxHr ?? profile.maxHr ?? '';
+  const goal = c.goal || (profile.runPlan && profile.runPlan.goal) || '5k';
+  $('#cGoal').value = GOAL_LABEL[goal] ? goal : '5k';
+  $('#cKm').value = c.km ?? (profile.runPlan && profile.runPlan.weeklyKm) ?? GOAL_KM_DEFAULT[goal] ?? 40;
+  if (c.dist != null) $('#cDist').value = c.dist;
+  else if (lastLog) $('#cDist').value = Math.round(lastLog.distKm * 100) / 100;
+  if (c.time) $('#cTime').value = c.time;
+  else if (lastLog) $('#cTime').value = fmtTime(lastLog.timeSec);
+  ['avgHr', 'runMaxHr', 'cad', 'cadMax', 'stride', 'climb', 'load'].forEach((k) => {
+    const id = { avgHr: '#cAvgHr', runMaxHr: '#cRunMaxHr', cad: '#cCad', cadMax: '#cCadMax', stride: '#cStride', climb: '#cClimb', load: '#cLoad' }[k];
+    if (c[k] != null) $(id).value = c[k];
+  });
+}
+prefill();
+
+/* ---------- 心率区间（%最大心率） ---------- */
+function hrZones(maxHr) {
+  return HR_ZONES.map(([k, name, lo, hi]) => ({
+    k, name, loPct: Math.round(lo * 100), hiPct: Math.round(hi * 100),
+    lo: Math.round(maxHr * lo), hi: Math.round(maxHr * hi)
+  }));
+}
+
+/* ---------- 本次跑步解读 ---------- */
+function analyzeRun(d) {
+  const notes = [];
+  const paceSec = d.timeSec / d.distKm;
+  const p = d.paces;
+  let paceZone = 'E';
+  if (paceSec <= p.R * 1.02) paceZone = 'R';
+  else if (paceSec <= p.I * 1.02) paceZone = 'I';
+  else if (paceSec <= p.T * 1.02) paceZone = 'T';
+  else if (paceSec <= p.M * 1.02) paceZone = 'M';
+  const zoneName = { E: '轻松跑 E', M: '马拉松配速 M', T: '乳酸门槛 T', I: '间歇 I', R: '重复 R' };
+  let hrZone = null;
+  if (d.avgHr) {
+    const pct = d.avgHr / d.maxHr;
+    if (pct >= 1.0) hrZone = 'R';
+    else if (pct >= 0.95) hrZone = 'I';
+    else if (pct >= 0.86) hrZone = 'T';
+    else if (pct >= 0.79) hrZone = 'M';
+    else if (pct >= 0.65) hrZone = 'E';
+    else hrZone = '恢复';
+    notes.push({
+      label: '心率强度',
+      text: `平均心率 ${d.avgHr} 次/分 = 最大心率的 ${Math.round(pct * 100)}% → ${hrZone === '恢复' ? '低于轻松跑区间（恢复跑 / 热身强度）' : zoneName[hrZone] + ' 区间'}${d.runMaxHr ? `；本次最高心率 ${d.runMaxHr}（${Math.round((d.runMaxHr / d.maxHr) * 100)}% 最大心率）` : ''}。`
+    });
+  }
+  notes.push({
+    label: '配速强度',
+    text: `平均配速 ${fmtPace(paceSec)}/km（VDOT ${d.vdot}），按当前配速表落在 <b>${zoneName[paceZone]}</b> 附近${hrZone && hrZone !== '恢复' && hrZone !== paceZone ? `；配速与心率区间不一致：可能受坡度、疲劳或心率偏高影响，建议以「能说短句」的体感校准 E 配速` : ''}。`
+  });
+  if (d.cad) {
+    const strideCalc = (1000 / paceSec) * (60 / d.cad);
+    const cadTxt = d.cad < 165 ? '偏慢（建议逐步提到 170–180 步/分，缩小步幅、提高频率可减少落地冲击）'
+      : d.cad < 170 ? '略低（可尝试 170–180 步/分，配合节拍器训练）'
+        : d.cad <= 185 ? '良好（170–185 步/分是常见的高效区间）'
+          : '偏快（只要不刻意小碎步且不喘，一般无妨；可留意步幅是否被压得过小）';
+    notes.push({
+      label: '步频与步幅',
+      text: `平均步频 ${d.cad} 步/分 → ${cadTxt}${d.cadMax ? `；最高步频 ${d.cadMax}` : ''}${d.stride ? `；平均步幅 ${d.stride} m（按配速和步频反算约 ${strideCalc.toFixed(2)} m${Math.abs(d.stride - strideCalc) / strideCalc > 0.15 ? '，与记录差异较大，可能来自不同设备 / 含间歇段' : '，与记录一致'}）` : `；按配速和步频反算步幅约 ${strideCalc.toFixed(2)} m`}。`
+    });
+  }
+  if (d.climb != null) {
+    notes.push({
+      label: '爬升',
+      text: d.climb < 30 ? `累计爬升 ${d.climb} m → 基本平路，配速可直接与配速表对照。`
+        : d.climb < 150 ? `累计爬升 ${d.climb} m → 有起伏，上坡段配速变慢属正常，评估 VDOT 时可略偏乐观 1–2%。`
+          : `累计爬升 ${d.climb} m → 爬坡较多，同等配速下实际强度更高，建议用「GAP 等效配速」评估。`
+    });
+  }
+  if (d.load != null) {
+    const ld = d.load < 200 ? '偏低（恢复 / 轻松课量级）' : d.load < 400 ? '中等（常规训练课量级）' : d.load < 600 ? '较高（质量课 / 长距离量级）' : '高（比赛或超长距离量级）';
+    const rec = d.load < 200 ? '当天可正常安排力量训练' : d.load < 400 ? '24 小时内避免下一次高强度课，力量训练可放轻松日' : d.load < 600 ? '建议 24–48 小时恢复：次日只做轻松跑或休息，不做大重量下肢' : '建议 48 小时以上恢复：先轻松跑 / 交叉训练，再回到质量课';
+    notes.push({ label: '训练负荷', text: `训练负荷 ${d.load} → ${ld}；${rec}。` });
+  }
+  return notes;
+}
+
+/* ---------- 本周每日安排 ---------- */
+function buildWeekPlan(d) {
+  const mon = mondayOf();
+  const week = generateWeek(d.profile, exercises, mon);
+  const days = [];
+  for (let i = 0; i < 7; i++) {
+    const ds = addDays(localDate(mon), i);
+    const wd = week.days.find((x) => x.date === ds) || { name: '休息', items: [], status: 'rest' };
+    const strength = wd.status === 'planned' && wd.items.length
+      ? { on: true, name: wd.name, count: wd.items.length, items: wd.items.map((it) => `${it.name} ${it.sets}×${it.repsLow}${it.unit === 's' ? '–' + it.repsHigh + ' 秒' : '–' + it.repsHigh}`) }
+      : { on: false };
+    let run = null;
+    const rd = getRunDay(d.profile, ds);
+    if (rd && rd.day) run = { on: true, t: rd.day.t, text: rd.day.text, fromPlan: true };
+    else if (!d.profile.runPlan) {
+      /* 没有跑步计划时给 3 次/周的建议跑法 */
+      if (i === 1) run = { on: true, t: 'E', text: `轻松跑 30 分钟（配速 ${fmtPace(d.paces.E_fast)}–${fmtPace(d.paces.E_slow)}/km）` };
+      else if (i === 3) run = { on: true, t: 'Q', text: d.suggestQ };
+      else if (i === 6) run = { on: true, t: 'L', text: `长距离 50–60 分钟（E 配速 ${fmtPace(d.paces.E_fast)}–${fmtPace(d.paces.E_slow)}/km，最后 10 分钟可提到 M 配速 ${fmtPace(d.paces.M)}）` };
+    }
+    const diet = dayTargets(d.profile, { training: strength.on, run: !!(run && run.on) });
+    days.push({ ds, wd: i, strength, run, diet });
+  }
+  return days;
+}
+
+/* ---------- 渲染 ---------- */
+function render() {
+  const sex = $('#cSex').value;
+  const age = num('#cAge'), height = num('#cHeight'), weight = num('#cWeight');
+  if (!age || !height || !weight) return toast('请先填写年龄、身高、体重');
+  const restHr = num('#cRestHr');
+  const maxHr = num('#cMaxHr') || (220 - age);
+  const dist = num('#cDist');
+  const timeSec = parseTime($('#cTime').value);
+  if (!dist || dist < 0.4 || dist > 120) return toast('请填写最近一次跑步距离（0.4–120 km）');
+  if (!timeSec || timeSec < 30) return toast('请填写有效用时，例如 22:55 或 1:50:00');
+  const goal = $('#cGoal').value;
+  const km = Number($('#cKm').value);
+  if (!km || km < 20 || km > 160) return toast('周跑量请输入 20–160 公里');
+  const vdRaw = vdotFromRace(dist * 1000, timeSec);
+  if (!isFinite(vdRaw) || vdRaw < 15 || vdRaw > 90) return toast('成绩超出常规范围，请检查距离与用时');
+  const vdot = Math.round(vdRaw * 10) / 10;
+  const paces = pacesForVdot(vdot);
+
+  const app = {
+    avgHr: num('#cAvgHr'), runMaxHr: num('#cRunMaxHr'),
+    cad: num('#cCad'), cadMax: num('#cCadMax'), stride: num('#cStride'),
+    climb: num('#cClimb'), load: num('#cLoad')
+  };
+
+  /* 更新档案：让力量计划 / 饮食 / 跑步课表用同一套数据 */
+  const prevRp = profile.runPlan || null;
+  const keepStart = prevRp && prevRp.goal === goal && prevRp.startMonday ? prevRp.startMonday : localDate(mondayOf());
+  const coach = {
+    sex, age, height, weight, restHr, maxHr, dist, time: $('#cTime').value,
+    goal, km, ...app, updatedAt: Date.now()
+  };
+  const patch = {
+    sex, age, height, weight,
+    restingHr: restHr, maxHr: maxHr,
+    runCalc: { vdot, dist: String(dist), time: $('#cTime').value, updatedAt: Date.now() },
+    runPlan: { goal, weeklyKm: km, vdot, startMonday: keepStart, setAt: (prevRp && prevRp.setAt) || Date.now() },
+    coach
+  };
+  profile = Object.assign({}, profile, patch);
+  try { localStorage.setItem('medifit.runCalc.v1', JSON.stringify({ vdot, dist: String(dist), time: $('#cTime').value })); } catch (e) {}
+
+  const s = summary(profile);
+  const brief = buildPersonalBrief(profile);
+  const zones = hrZones(maxHr);
+  const paceSec = timeSec / dist;
+  const d = { profile, paces, vdot, maxHr, restHr, avgHr: app.avgHr, runMaxHr: app.runMaxHr, cad: app.cad, cadMax: app.cadMax, stride: app.stride, climb: app.climb, load: app.load, distKm: dist, timeSec };
+  const suggestQ = goal === 'km3' || goal === '5k'
+    ? `${Math.min(6, Math.max(4, Math.floor((km * 0.08) / 0.8)))}×800 m I（${fmtPace(paces.I * 0.8)}/800 m，休 2–3 分钟慢跑）`
+    : goal === '10k'
+      ? `20 分钟 T（约 ${(Math.round((20 * 60 / paces.T) * 10) / 10)} km，${fmtPace(paces.T)}/km）+ 4×200 m R`
+      : goal === 'half'
+        ? `4×1.6 km T（${fmtPace(paces.T * 1.6)}/1.6 km，每段休 1 分钟）`
+        : `M 配速跑 ${Math.min(16, Math.round(km * 0.25))} km（${fmtPace(paces.M)}/km）`;
+  d.suggestQ = suggestQ;
+
+  const notes = analyzeRun(d);
+  const week = buildWeekPlan(d);
+  const plan = buildPlan(goal, km, vdot);
+  const weeks8 = plan.weeks.slice(0, 8);
+  const total = GOAL_TOTAL[goal] || 20;
+  const fuel = fuelPlan(profile, { training: true, run: true });
+
+  const bmiTone = s.bmiLabel.tone;
+  const flags = [];
+  if (restHr && restHr > 85) flags.push(`静息心率 ${restHr} 次/分偏高：先保证睡眠与恢复，轻松跑保持能聊天的强度，持续偏高建议体检。`);
+  if (s.bmi < 18.5) flags.push(`BMI ${s.bmi} 偏低：先把热量吃够（目标 ${s.target} kcal / 蛋白 ${s.macros.protein} g），再追求跑量。`);
+  else if (s.bmi >= 28) flags.push(`BMI ${s.bmi} 偏高：跑量循序渐进，优先低冲击有氧 + 力量，减脂靠温和缺口。`);
+  if ((profile.injuries || []).length) flags.push('已按档案里的伤病排除冲突动作；跑步若出现膝 / 跟腱 / 足底疼痛，先减量并换低冲击有氧。');
+  if (app.avgHr && app.runMaxHr && app.runMaxHr > maxHr) flags.push(`本次最大心率 ${app.runMaxHr} 超过设定的最大心率 ${maxHr}，建议把最大心率按实测值修正，或检查心率带读数。`);
+
+  const dayLabel = { E: '轻松跑', Q1: '质量课 Q1', Q2: '质量课 Q2', Q3: '质量课 Q3', L: '长距离', RACE: '比赛', Q: '质量课' };
+  const dayColor = { E: '#7FBEFF', Q1: 'var(--fire-2)', Q2: 'var(--fire-2)', Q3: 'var(--fire-2)', Q: 'var(--fire-2)', L: '#8FD16A', RACE: 'var(--red)' };
+
+  $('#cOut').innerHTML = `
+    <!-- 综合评估 -->
+    <div class="sec-title"><h2>② 综合评估</h2><span class="line"></span><span class="badge blue">VDOT ${vdot}</span></div>
+    <section class="card">
+      <div class="grid g4" style="gap:10px;margin-bottom:12px">
+        <div class="card tight"><span style="font-size:10.5px;font-weight:800;color:var(--muted);letter-spacing:.08em">VDOT</span><div style="font-size:26px;font-weight:900;font-variant-numeric:tabular-nums">${vdot}</div></div>
+        <div class="card tight"><span style="font-size:10.5px;font-weight:800;color:var(--muted);letter-spacing:.08em">BMI</span><div style="font-size:26px;font-weight:900">${s.bmi} <small style="font-size:12px;color:var(--muted)">${s.bmiLabel.text}</small></div></div>
+        <div class="card tight"><span style="font-size:10.5px;font-weight:800;color:var(--muted);letter-spacing:.08em">最大心率</span><div style="font-size:26px;font-weight:900">${maxHr}<small style="font-size:12px;color:var(--muted)"> 次/分</small></div></div>
+        <div class="card tight"><span style="font-size:10.5px;font-weight:800;color:var(--muted);letter-spacing:.08em">每日目标热量</span><div style="font-size:26px;font-weight:900">${s.target}<small style="font-size:12px;color:var(--muted)"> kcal</small></div></div>
+      </div>
+      <div class="note" style="margin-bottom:12px">
+        <span>🏃</span>
+        <span>本次 ${dist} km · ${fmtTime(timeSec)} · 平均配速 ${fmtPace(paceSec)}/km ｜ 目标 ${GOAL_LABEL[goal]} · 周跑量 ${km} km ｜ 健身目标 ${GOAL_CN[profile.goal] || profile.goal} · ${brief.training.splitName} ${brief.training.days} 天/周 · ${brief.training.equipName}</span>
+      </div>
+      <div class="grid g2" style="gap:10px">
+        <div>
+          <b style="font-size:13px">五档训练配速（每公里）</b>
+          <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;font-size:12.5px;font-weight:700;color:var(--text-2)">
+            <div><span class="badge blue">E</span> ${fmtPace(paces.E_fast)}–${fmtPace(paces.E_slow)} <span style="color:var(--muted)">轻松跑</span></div>
+            <div><span class="badge blue">M</span> ${fmtPace(paces.M)} <span style="color:var(--muted)">马拉松配速</span></div>
+            <div><span class="badge red">T</span> ${fmtPace(paces.T)} <span style="color:var(--muted)">乳酸门槛</span></div>
+            <div><span class="badge red">I</span> ${fmtPace(paces.I)} <span style="color:var(--muted)">间歇（400 m ${fmtPace(paces.I * 0.4)}）</span></div>
+            <div><span class="badge yellow">R</span> ${fmtPace(paces.R)} <span style="color:var(--muted)">重复（200 m ${fmtPace(paces.R * 0.2)}）</span></div>
+          </div>
+        </div>
+        <div>
+          <b style="font-size:13px">心率区间（按最大心率 ${maxHr} 估算）</b>
+          <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;font-size:12.5px;font-weight:700;color:var(--text-2)">
+            ${zones.map((z) => `<div><span class="badge ${z.k === 'E' || z.k === 'M' ? 'blue' : z.k === 'R' ? 'yellow' : 'red'}">${z.k}</span> ${z.lo}–${z.hi} 次/分 <span style="color:var(--muted)">${z.name} · ${z.loPct}–${z.hiPct}%${z.k === 'R' ? '（以配速为准）' : ''}</span></div>`).join('')}
+          </div>
+          <p style="font-size:11.5px;color:var(--muted);font-weight:600;margin-top:6px;line-height:1.6">
+            ${restHr ? `有静息心率 ${restHr}：也可用储备心率法，目标心率 = ${restHr} + 强度% ×（${maxHr}−${restHr}）。` : '填了静息心率后可用储备心率法（Karvonen）进一步校准；心率受气温、睡眠、咖啡因影响，配速为主、心率为辅。'}
+          </p>
+        </div>
+      </div>
+      ${notes.length ? `
+        <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px">
+          <b style="font-size:13px">本次跑步数据解读</b>
+          ${notes.map((n) => `<div style="display:flex;gap:8px;padding:5px 0;font-size:12.5px;font-weight:600;color:var(--text-2);line-height:1.7">
+            <span class="badge" style="flex:none;height:fit-content">${n.label}</span><span>${n.text}</span></div>`).join('')}
+        </div>` : ''}
+    </section>
+
+    <!-- 本周每日安排 -->
+    <div class="sec-title" style="margin-top:22px"><h2>③ 本周每日训练 + 跑步 + 饮食</h2><span class="line"></span></div>
+    <section class="card">
+      <p style="color:var(--muted);font-weight:600;font-size:12.5px;margin-bottom:10px">
+        与你的健身计划一致：力量按「${brief.training.splitName} · 每周 ${brief.training.days} 天」自动排，跑步按「${GOAL_LABEL[goal]} · 周跑量 ${km} km」课表；饮食按训练日 / 跑步日 / 休息日自动调碳水。
+      </p>
+      ${week.map((x) => {
+        const dObj = new Date(x.ds + 'T12:00:00');
+        const isToday = x.ds === localDate(new Date());
+        return `
+        <div style="padding:11px 0;border-top:1px solid var(--line)">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+            <span class="badge ${isToday ? 'green' : ''}">周${weekdayCN(dObj)} ${x.ds.slice(5)}${isToday ? ' · 今天' : ''}</span>
+            ${x.strength.on ? `<span class="badge red">🏋️ 力量 · ${x.strength.name}</span>` : '<span class="badge">🛋️ 力量休息</span>'}
+            ${x.run && x.run.on ? `<span class="badge blue">🏃 ${dayLabel[x.run.t] || '跑步'}</span>` : '<span class="badge">无跑步</span>'}
+            <span style="flex:1"></span>
+            <span class="badge yellow">${x.diet.dayLabel} · ${x.diet.kcal} kcal</span>
+          </div>
+          <div style="font-size:12.5px;font-weight:600;color:var(--text-2);line-height:1.75">
+            ${x.strength.on ? `<div><b style="color:var(--fire-2)">力量：</b>${x.strength.items.join('、')}</div>` : ''}
+            ${x.run && x.run.on ? `<div><b style="color:${dayColor[x.run.t] || '#7FBEFF'}">跑步：</b>${x.run.text}</div>` : ''}
+            <div><b style="color:#FFC53D">饮食：</b>蛋白 ${x.diet.protein} g · 碳水 ${x.diet.carb} g · 脂肪 ${x.diet.fat} g（${x.diet.dayLabel}${x.run && x.run.on ? '，跑步后 30–60 分钟补碳水 + 蛋白' : x.strength.on ? '，训练后 30–60 分钟补碳水 + 蛋白' : '，碳水 −25%、脂肪补足'}）</div>
+          </div>
+        </div>`;
+      }).join('')}
+      <p style="font-size:12px;color:var(--muted);font-weight:600;margin-top:10px;line-height:1.75">
+        力量处方：${brief.training.goalName} · ${brief.training.sets} 组 × ${brief.training.repsLow}–${brief.training.repsHigh}${brief.training.level === 'novice' ? '（新手每组少 1 组、RPE 降 1）' : ''} · RPE ${brief.training.rpe} · 组间休 ${brief.training.rest} 秒；蛋白 ${s.macros.protein} g/天（${brief.diet.pPerKg} g/kg），5 餐分配 25% / 10% / 30% / 10% / 25%。
+      </p>
+    </section>
+
+    <!-- 8 周提升路线 -->
+    <div class="sec-title" style="margin-top:22px"><h2>④ 8 周提升路线</h2><span class="line"></span><span class="badge">${GOAL_LABEL[goal]} · 共 ${total} 周</span></div>
+    <section class="card">
+      ${weeks8.map((w) => `
+        <div style="padding:9px 0;border-top:1px solid var(--line)">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span class="badge ${w.phase === 1 ? 'green' : w.phase === 2 ? 'blue' : w.phase === 3 ? 'red' : 'yellow'}">第 ${w.n} 周</span>
+            <b style="font-size:13px">阶段${'一二三四'[w.phase - 1]} · ${w.phaseName}</b>
+            <span style="flex:1"></span>
+            <span style="font-size:12px;font-weight:800;color:var(--muted)">周跑量 ${w.km} km</span>
+          </div>
+          <div style="font-size:12px;font-weight:600;color:var(--text-2);line-height:1.7;margin-top:4px">
+            ${w.days && w.days[1] ? `周二 Q1：${w.days[1].text}<br>` : ''}
+            ${w.days && w.days[3] ? `周四 Q2：${w.days[3].text}<br>` : ''}
+            ${w.days && w.days[6] ? `周日：${w.days[6].text}` : ''}
+          </div>
+        </div>`).join('')}
+      <p style="font-size:12px;color:var(--muted);font-weight:600;margin-top:10px;line-height:1.75">
+        完整 ${total} 周课表见「跑步页 → 训练计划」；每周跑量增幅 ≤10%，每 3–4 周安排 1 周减量；质量课每周 ≤2 次，力量训练放在轻松日或跑步后，大重量下肢日的前 24 小时不跑长距离。
+      </p>
+    </section>
+
+    <!-- 饮食与补给 -->
+    <div class="sec-title" style="margin-top:22px"><h2>⑤ 饮食与训练补给</h2><span class="line"></span></div>
+    <section class="card">
+      <div class="grid g2" style="gap:10px">
+        <div class="card tight">
+          <b style="font-size:13px">每日目标（${GOAL_CN[profile.goal] || profile.goal}）</b>
+          <div style="margin-top:8px;font-size:12.5px;font-weight:700;color:var(--text-2);line-height:1.9">
+            <div>热量 <b>${s.target} kcal</b>（TDEE ${s.tdee}，${s.target >= s.tdee ? '+' : ''}${s.target - s.tdee}）</div>
+            <div>蛋白 <b>${s.macros.protein} g</b>（${brief.diet.pPerKg} g/kg）</div>
+            <div>碳水 <b>${s.macros.carb} g</b> · 脂肪 <b>${s.macros.fat} g</b></div>
+            <div>水 <b>${brief.diet.waterBase}–${brief.diet.waterTrain} ml</b>（训练日加到上限，出汗多每丢 1 kg 体重补 1.5 L）</div>
+          </div>
+          <a class="btn sm" href="nutrition.html" style="margin-top:10px">去饮食页看今日配餐 →</a>
+        </div>
+        <div class="card tight">
+          <b style="font-size:13px">训练 / 跑步日补给（体重 ${fuel.weight} kg）</b>
+          <div style="margin-top:8px;font-size:12.5px;font-weight:700;color:var(--text-2);line-height:1.9">
+            <div>训练前 30–60 分钟：碳水 ${fuel.pre.carbLow}–${fuel.pre.carbHigh} g + 蛋白 ${fuel.pre.protLow}–${fuel.pre.protHigh} g</div>
+            <div>训练 / 跑步后 30–60 分钟：碳水 ${fuel.post.carbLow}–${fuel.post.carbHigh} g + 蛋白 ${fuel.post.protLow}–${fuel.post.protHigh} g</div>
+            <div>咖啡因（可选）：${fuel.caffeine.low}–${fuel.caffeine.high} mg（约 ${fuel.caffeine.cupsLow}–${fuel.caffeine.cupsHigh} 杯咖啡，上限 300 mg，提前约 1 小时）</div>
+            <div>训练中饮水：富钠矿泉水（钠 ${fuel.sodiumRange}）；>90 分钟或高温可加稀释果汁</div>
+            <div>酒精：尽量不喝，尤其训练后（男 ≤${fuel.alcohol.limitG} g / 女 ≤${fuel.alcohol.limitG / 2} g）</div>
+          </div>
+        </div>
+      </div>
+      ${flags.length ? `
+        <div class="note" style="margin-top:12px">
+          <span>⚠️</span>
+          <span>${flags.join('<br>')}</span>
+        </div>` : ''}
+    </section>`;
+  toast('已生成综合提升计划，并同步更新到档案 / 跑步计划');
+  $('#cOut').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  return patch;
+}
+
+$('#cGen').addEventListener('click', async () => {
+  const patch = render();
+  if (patch) {
+    try { profile = await saveProfile(patch); } catch (e) {}
+  }
+});
+/* 输入变化时实时提示 */
+['#cDist', '#cTime'].forEach((id) => $(id).addEventListener('input', () => {
+  const dist = num('#cDist'), sec = parseTime($('#cTime').value);
+  if (dist && sec && sec > 30) {
+    const vd = vdotFromRace(dist * 1000, sec);
+    $('#cHint').textContent = isFinite(vd) ? `配速 ${fmtPace(sec / dist)}/km · VDOT ${(Math.round(vd * 10) / 10)}` : '';
+  } else $('#cHint').textContent = '';
+}));
+</script>
+<script src="js/lightbox.js?v=1"></script>
+</body>
+</html>

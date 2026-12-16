@@ -285,7 +285,8 @@ const TOOLS = [
   { id: 'goal', ico: '🎯', name: '目标配速反推', desc: '目标全马成绩 → M / T / I / R 配速' },
   { id: 'detrain', ico: '⏸️', name: '停跑恢复', desc: '停跑后 VDOT 衰减与恢复跑量梯度' },
   { id: 'plan', ico: '🗓️', name: '训练计划', desc: '3K / 5K / 10K / 半马 / 全马，每周 7 天课表' },
-  { id: 'log', ico: '📝', name: '我的跑步记录', desc: '记录成绩，自动更新 VDOT' }
+  { id: 'log', ico: '📝', name: '我的跑步记录', desc: '记录成绩，自动更新 VDOT' },
+  { id: 'coach', ico: '🧭', name: '综合提升计划', desc: '填身高体重 / 心率 / 跑步数据，生成每日训练与饮食', href: 'coach.html' }
 ];
 const panelHome = new Map();
 /* 记住最近一次配速计算的「距离 / 成绩 / VDOT」，刷新后恢复（随档案云端同步） */
@@ -798,6 +799,11 @@ function toolSummary(id) {
       return { badge: `累计 ${(Math.round(logStat.total * 10) / 10)} km`, text: `近 30 天 ${(Math.round(logStat.last30 * 10) / 10)} km · 最佳 VDOT ${(Math.round(logStat.best * 10) / 10)}` };
     }
     if (id === 'zones') return { badge: 'E / M / T / I / R', text: '五档强度的定义、强度区间与上限' };
+    if (id === 'coach') {
+      const c = profile.coach;
+      if (c && c.updatedAt) return { badge: `VDOT ${(profile.runCalc && profile.runCalc.vdot) || currentVdot}`, text: `身高 ${c.height} cm · 体重 ${c.weight} kg · 最大心率 ${c.maxHr || '—'} · 最近 ${c.dist} km ${c.time}` };
+      return { badge: '身体 + 心率 + 成绩', text: '综合生成每日训练与饮食计划' };
+    }
   } catch (e) {}
   return { badge: '', text: '' };
 }
@@ -807,14 +813,14 @@ function renderToolCards() {
   if (!grid) return;
   grid.innerHTML = TOOLS.map((t) => {
     const s = toolSummary(t.id);
-    return `<button type="button" class="tool-card" data-tool="${t.id}">
-      <span class="tool-ico">${t.ico}</span>
+    const inner = `<span class="tool-ico">${t.ico}</span>
       <span class="tool-main">
         <span class="tool-top"><b>${t.name}</b><span class="badge">${s.badge}</span></span>
         <span class="tool-sub">${s.text || t.desc}</span>
       </span>
-      <span class="tool-arrow">→</span>
-    </button>`;
+      <span class="tool-arrow">→</span>`;
+    if (t.href) return `<a class="tool-card" href="${t.href}">${inner}</a>`;
+    return `<button type="button" class="tool-card" data-tool="${t.id}">${inner}</button>`;
   }).join('');
   grid.querySelectorAll('[data-tool]').forEach((b) => b.addEventListener('click', () => openTool(b.dataset.tool)));
 }

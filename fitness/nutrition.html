@@ -273,7 +273,7 @@ function renderSuggest() {
       <span class="badge">脂肪 ${r.total.f} / ${t.fat} g</span>
     </div>
     <p style="font-size:12px;color:var(--muted);font-weight:600;margin-top:8px;line-height:1.7">
-      按你的体重、目标与今日类型从食物库自动配餐：蛋白按 ${t.pPerKg} g/kg 分到 5 餐，主食按碳水目标缩放，坚果补足脂肪。蛋白食物与主食（谷豆 / 谷奶）搭配可提高蛋白利用率；蔬菜水果体积大、能量密度低，吃到八分饱即可，不必吃光盘中餐。点「换一套」换同类食物，点「套用到今日饮食」可继续手动微调。
+      按你的体重、目标与今日类型从食物库自动配餐：蛋白按 ${t.pPerKg} g/kg 分到 5 餐，主食按碳水目标缩放，坚果补足脂肪。蛋白食物与主食（谷豆 / 谷奶）搭配可提高蛋白利用率；蔬菜水果体积大、能量密度低，吃到八分饱即可，不必吃光盘中餐。增肌期饮食均衡者不必常规吃复合维生素矿物质片——真正容易缺的是<b>碘、铁、钙与维生素 D</b>，配餐保留乳品、蔬果与肉鱼蛋即可覆盖。点「换一套」换同类食物，点「套用到今日饮食」可继续手动微调。
     </p>`;
 }
 
@@ -303,7 +303,7 @@ function renderFuel() {
       ${row('☕', '咖啡因', '#D9A75E', `每日 ≤ 300 mg（约 3–4 杯过滤咖啡）；习惯饮用者可计入饮水，但不要用它代替白水。`)}
       ${row('🍺', '酒精', '#C0554A', alcLine)}
       <p style="font-size:12px;color:var(--muted);font-weight:600;margin-top:8px;line-height:1.7">
-        依据：《健身营养全书》第1章 1.8–1.10、第4章 4.7。
+        依据：《健身营养全书》第1章 1.8–1.10、第4章 4.7、第8章 8.4.2。
       </p>`;
     return;
   }
@@ -325,9 +325,11 @@ function renderFuel() {
       `按训练前后体重差：<b>每掉 1 kg 补 ${f.waterPerKgLost} L</b>，选含钠、钙、镁的水或稀释果汁；<b>别用咖啡 / 茶补水</b>（此时利尿不利于恢复）。`)}
     ${row('🔥', '训练顺序（减脂期）', '#C0554A',
       `力量训练后 <b>20 分钟内</b>接 <b>30–45 分钟</b>低强度有氧，燃脂效率最高；超过 45 分钟后再做差别不大。空腹晨练只在 <b>≤60 分钟</b>时脂肪利用率更高，晨练前可吃高蛋白或低 GI 碳水；晨练后按约 5 g/kg 碳水吃早餐有助糖原超量恢复。`)}
+    ${row('🛡️', '训练后免疫「开窗期」', '#8E7BA8',
+      `大强度 / 长时间训练后 <b>3–24 小时</b>免疫功能短暂下降，更容易感冒。易感冒者可在训练中每小时补 <b>30–60 g</b> 液态快吸收碳水（如稀释果汁），并保证睡眠与吃够热量；维生素 C / 锌等补剂预防感冒证据不足，不缺锌时补锌几乎无效。`)}
     ${row('🍺', '酒精', '#C0554A', alcLine)}
     <p style="font-size:12px;color:var(--muted);font-weight:600;margin-top:8px;line-height:1.7">
-      依据：《健身营养全书》第1章 1.8–1.10、第2章 p.60-63、第4章 4.7。
+      依据：《健身营养全书》第1章 1.8–1.10、第2章 p.60-63、第4章 4.7、第8章 8.4.2。
     </p>`;
 }
 
@@ -341,7 +343,7 @@ function renderWater() {
         <div style="font-size:26px;font-weight:900;font-variant-numeric:tabular-nums">${(waterMl / 1000).toFixed(2)} <small style="font-size:13px;color:var(--muted);font-weight:800">/ ${(WATER_TARGET / 1000).toFixed(1)} L 饮水</small></div>
         <div class="bar blue" style="margin-top:8px"><i style="width:${pct}%"></i></div>
         <p style="font-size:12px;color:var(--muted);font-weight:600;margin-top:8px;line-height:1.7">
-          每日总水约 2.5 L ＝ 饮水 1.3 L ＋ 食物水 0.9 L ＋ 代谢水 0.3 L${(isTraining || isRun) ? '；今天有训练 / 跑步，额外 +0.5 L' : ''}。日常首选白水 / 茶 / 黑咖啡（含糖饮料与果汁不提供饱腹感，热量要计入总热量）；少量多次，训练时按出汗量再补，训练后别用咖啡 / 茶补水。
+          每日总水约 2.5 L ＝ 饮水 1.3 L ＋ 食物水 0.9 L ＋ 代谢水 0.3 L${(isTraining || isRun) ? '；今天有训练 / 跑步，额外 +0.5 L' : ''}。日常首选白水 / 茶 / 黑咖啡（含糖饮料与果汁不提供饱腹感，热量要计入总热量）；少量多次，训练时按出汗量再补，训练后别用咖啡 / 茶补水。<b>蛋白吃得多（如减脂期 2.3 g/kg）更要少量多次喝够水</b>，帮助肾脏排出尿素等代谢废物。
         </p>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="动作库：全部训练动作的解剖示意与教材动作图，点卡片查看讲解、动作规范与注意事项。">
 <title>动作库 · MediFit</title>
-<link rel="stylesheet" href="css/fitness2.css?v=29">
+<link rel="stylesheet" href="css/fitness2.css?v=30">
 <script src="../js/auth.js"></script>
 <script src="js/auth-guard.js?v=3"></script>
 </head>
@@ -30,6 +30,7 @@
     <h1>动作库</h1>
     <span class="badge yellow" id="cntBadge">—</span>
     <span style="flex:1"></span>
+    <button type="button" class="btn sm" id="onlyTrainedBtn" aria-pressed="false" style="display:none">只看练过的</button>
     <a class="btn sm" href="principles.html?cat=training">📖 训练原理</a>
   </div>
   <p style="color:var(--muted);font-weight:600;font-size:13.5px;margin-bottom:16px">
@@ -69,6 +70,8 @@
 
 <script type="module">
 import { $, $$ } from './js/ui.js';
+import { cloudReady } from './js/cloud.js?v=3';
+import { dbAll } from './js/db.js?v=3';
 
 const all = await fetch('./data/exercises.json').then((r) => r.json());
 const PAT_CN = {
@@ -84,6 +87,8 @@ const EQUIPS = [['all', '全部器械'], ['barbell', '杠铃'], ['dumbbell', '�
 let curPat = 'all';
 let curEq = 'all';
 let curQ = '';
+let onlyTrained = false;
+let recMap = new Map();   /* exerciseId -> { bestE, bestW, bestReps, last, count } */
 
 function equipCat(e) {
   const eq = e.equipment || [];
@@ -119,10 +124,26 @@ function renderEquipSeg() {
   }));
 }
 
+function agoText(dateStr) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const d = new Date(dateStr + 'T00:00:00');
+  const days = Math.round((today - d) / 86400000);
+  if (isNaN(days)) return String(dateStr).slice(5);
+  if (days < 0) return String(dateStr).slice(5).replace('-', '/');
+  if (days === 0) return '今天';
+  if (days === 1) return '昨天';
+  if (days < 7) return days + ' 天前';
+  if (days < 30) return Math.floor(days / 7) + ' 周前';
+  if (days < 365) return Math.floor(days / 30) + ' 个月前';
+  return Math.floor(days / 365) + ' 年前';
+}
+
 function renderGrid() {
   const grid = $('#exGrid');
   const q = curQ.trim().toLowerCase();
   const list = all.filter((e) => {
+    if (onlyTrained && !recMap.has(e.id)) return false;
     if (curPat !== 'all' && e.pattern !== curPat) return false;
     if (curEq !== 'all' && equipCat(e) !== curEq) return false;
     if (!q) return true;
@@ -130,7 +151,10 @@ function renderGrid() {
     return hay.includes(q);
   });
   if (!list.length) {
-    grid.innerHTML = `<div class="card" style="grid-column:1/-1"><div class="empty"><div class="big">🔍</div><b>没有匹配的动作</b><p style="margin-top:6px">换个关键词，或点「全部」查看所有动作。</p></div></div>`;
+    const onlyMsg = onlyTrained && recMap.size
+      ? `<b>当前筛选下没有练过的动作</b><p style="margin-top:6px">点上方「只看练过的」可取消，或把筛选切回「全部」。</p>`
+      : `<b>没有匹配的动作</b><p style="margin-top:6px">换个关键词，或点「全部」查看所有动作。</p>`;
+    grid.innerHTML = `<div class="card" style="grid-column:1/-1"><div class="empty"><div class="big">🔍</div>${onlyMsg}</div></div>`;
     return;
   }
   grid.innerHTML = list.map((e) => {
@@ -139,6 +163,10 @@ function renderGrid() {
       ? `<img src="${e.image}" alt="${e.name}标准动作图" loading="lazy">`
       : `<img src="${e.anatomyImage}" alt="${e.name}肌群解剖示意" loading="lazy">`;
     const eq = (e.equipment || []).length ? e.equipment[0] : '自重';
+    const rec = recMap.get(e.id);
+    const recHtml = rec
+      ? `<div class="ex-rec" title="最佳重量组 ${rec.bestW} kg × ${rec.bestReps} · 共记录 ${rec.count} 次 · 最近 ${rec.last}"><span class="dot"></span>最佳 1RM <b>${rec.bestE}</b> kg<span class="ago">${agoText(rec.last)}</span></div>`
+      : (recMap.size ? '<div class="ex-rec none">还没练过</div>' : '');
     return `<a class="ex-card" href="exercise.html?id=${e.id}">
       <div class="ex-thumb${hasTextbook ? '' : ' dark'}">${thumb}</div>
       <div class="ex-body">
@@ -150,10 +178,70 @@ function renderGrid() {
           <span class="badge blue">难度 ${DIFF[e.difficulty] || e.difficulty}</span>
           ${hasTextbook ? '<span class="badge green">教材图</span>' : ''}
         </span>
+        ${recHtml}
       </div>
     </a>`;
   }).join('');
 }
+
+/* 从训练打卡汇总每个动作的个人记录（与动作详情页同一 Epley 估算：w × (1 + r/30)） */
+function calcRecords(sessions) {
+  const e1rm = (w, r) => Math.round(w * (1 + r / 30));
+  const map = new Map();
+  (sessions || []).forEach((s) => {
+    if (!s || !s.date || !Array.isArray(s.items)) return;
+    s.items.forEach((it) => {
+      if (!it || !it.exerciseId) return;
+      const done = (it.sets || []).filter((x) => x && x.done && x.weight > 0 && x.reps > 0);
+      if (!done.length) return;
+      let rec = map.get(it.exerciseId);
+      if (!rec) { rec = { bestE: 0, bestW: 0, bestReps: 0, last: '', dates: {} }; map.set(it.exerciseId, rec); }
+      done.forEach((x) => {
+        const e = e1rm(x.weight, x.reps);
+        if (e > rec.bestE) rec.bestE = e;
+        if (x.weight > rec.bestW || (x.weight === rec.bestW && x.reps > rec.bestReps)) {
+          rec.bestW = x.weight;
+          rec.bestReps = x.reps;
+        }
+      });
+      if (s.date > rec.last) rec.last = s.date;
+      rec.dates[s.date] = 1;
+    });
+  });
+  map.forEach((rec) => {
+    rec.count = Object.keys(rec.dates).length;
+    delete rec.dates;
+  });
+  return map;
+}
+
+async function loadRecords() {
+  try {
+    await cloudReady;
+    const sessions = await dbAll('sessions');
+    recMap = calcRecords(sessions);
+  } catch (e) {
+    recMap = new Map();
+  }
+  const btn = $('#onlyTrainedBtn');
+  if (recMap.size) {
+    btn.style.display = '';
+    btn.textContent = `只看练过的 ${recMap.size}`;
+    if (onlyTrained) btn.classList.add('primary');
+  } else {
+    btn.style.display = 'none';
+    onlyTrained = false;
+  }
+  renderGrid();
+}
+
+$('#onlyTrainedBtn').addEventListener('click', () => {
+  onlyTrained = !onlyTrained;
+  const btn = $('#onlyTrainedBtn');
+  btn.classList.toggle('primary', onlyTrained);
+  btn.setAttribute('aria-pressed', onlyTrained ? 'true' : 'false');
+  renderGrid();
+});
 
 $('#q').addEventListener('input', () => {
   curQ = $('#q').value || '';
@@ -163,6 +251,8 @@ $('#q').addEventListener('input', () => {
 renderSeg();
 renderEquipSeg();
 renderGrid();
+loadRecords();
+window.addEventListener('fit:synced', () => { loadRecords(); });
 </script>
 <script src="js/lightbox.js?v=1"></script>
 </body>

@@ -36,7 +36,8 @@
     <span class="rest-time" id="restTime">01:30</span>
   </div>
   <div class="rest-track"><i id="restFill"></i></div>
-  <button class="btn sm" data-act="add" type="button">+30s</button>
+  <button class="btn sm" data-act="sub" type="button" aria-label="休息时间减 30 秒">−30s</button>
+  <button class="btn sm" data-act="add" type="button" aria-label="休息时间加 30 秒">+30s</button>
   <button class="btn sm" data-act="skip" type="button">跳过</button>
 </div>
 
@@ -131,7 +132,7 @@ function render() {
       ${done ? '<span class="badge green">✓ 已完成</span>' : ''}
     </div>
     <p style="color:var(--muted);font-weight:600;font-size:13px;margin-bottom:16px">
-      勾选「完成」会自动开始休息倒计时；左滑一组可以删掉。
+      勾选「完成」会自动开始休息倒计时（按真实时间走，切到别的页面或刷新后仍继续）；左滑一组可以删掉。
     </p>
 
     <section class="card tight" style="margin-bottom:14px">
@@ -617,44 +618,95 @@ function bindDone() {
 }
 
 let restTimer = null;
-let restLeft = 0;
+let restEnd = 0;      /* 结束时刻（时间戳）：后台标签页被节流也不会走慢 */
 let restTotal = 0;
+const REST_KEY = 'medifit.rest.v1';
+const BASE_TITLE = document.title;
+
+function saveRest() {
+  try { localStorage.setItem(REST_KEY, JSON.stringify({ endAt: restEnd, total: restTotal, date })); } catch (e) {}
+}
+function clearRest() {
+  try { localStorage.removeItem(REST_KEY); } catch (e) {}
+}
+function restRemain() {
+  return Math.max(0, Math.ceil((restEnd - Date.now()) / 1000));
+}
+function showRestBar(on) {
+  const bar = $('#restBar');
+  if (on) {
+    bar.hidden = false;
+    requestAnimationFrame(() => bar.classList.add('on'));
+  } else {
+    bar.classList.remove('on');
+    setTimeout(() => { if (!restTimer) bar.hidden = true; }, 260);
+  }
+}
 
 function startRest(sec) {
   clearInterval(restTimer);
   restTotal = sec;
-  restLeft = sec;
-  const bar = $('#restBar');
-  bar.hidden = false;
-  bar.classList.add('on');
+  restEnd = Date.now() + sec * 1000;
+  saveRest();
+  showRestBar(true);
   paintRest();
-  restTimer = setInterval(() => {
-    restLeft--;
-    paintRest();
-    if (restLeft <= 0) {
-      clearInterval(restTimer);
-      restTimer = null;
-      beep();
-      toast('休息结束，继续下一组 💪');
-      setTimeout(() => { bar.classList.remove('on'); setTimeout(() => { bar.hidden = true; }, 240); }, 1400);
-    }
-  }, 1000);
+  restTimer = setInterval(tickRest, 250);
+}
+
+function tickRest() {
+  if (!restTimer) return;
+  if (Date.now() >= restEnd) { finishRest(true); return; }
+  paintRest();
+}
+
+function finishRest(natural) {
+  clearInterval(restTimer);
+  restTimer = null;
+  clearRest();
+  document.title = BASE_TITLE;
+  showRestBar(false);
+  if (natural) {
+    beep();
+    toast('休息结束，继续下一组 💪');
+  }
 }
 
 function paintRest() {
-  const t = Math.max(0, restLeft);
-  $('#restTime').textContent = String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
-  $('#restFill').style.width = (restTotal ? (1 - t / restTotal) * 100 : 0) + '%';
+  const t = restRemain();
+  const mmss = String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
+  $('#restTime').textContent = mmss;
+  $('#restFill').style.width = (restTotal ? Math.max(0, Math.min(100, (1 - t / restTotal) * 100)) : 0) + '%';
+  document.title = '⏳ ' + mmss + ' · 休息 · MediFit';
+}
+
+/* 刷新 / 从动作详情返回后恢复未结束的休息倒计时 */
+function restoreRest() {
+  let o = null;
+  try { o = JSON.parse(localStorage.getItem(REST_KEY) || 'null'); } catch (e) {}
+  if (!o || o.date !== date || !o.endAt) { clearRest(); return; }
+  if (o.endAt <= Date.now()) { clearRest(); return; }
+  restTotal = Math.max(1, +o.total || 90);
+  restEnd = +o.endAt;
+  showRestBar(true);
+  paintRest();
+  restTimer = setInterval(tickRest, 250);
 }
 
 $('#restBar').addEventListener('click', (e) => {
-  const act = e.target.dataset.act;
-  if (act === 'add') { restLeft += 30; restTotal += 30; paintRest(); }
-  if (act === 'skip') {
-    clearInterval(restTimer); restTimer = null;
-    $('#restBar').classList.remove('on');
-    setTimeout(() => { $('#restBar').hidden = true; }, 240);
+  const btn = e.target.closest('[data-act]');
+  if (!btn) return;
+  const act = btn.dataset.act;
+  if (act === 'add') {
+    restEnd += 30000; restTotal += 30;
+    saveRest(); paintRest();
   }
+  if (act === 'sub') {
+    restEnd -= 30000;
+    if (Date.now() >= restEnd) { finishRest(true); return; }
+    restTotal = Math.max(1, restTotal - 30);
+    saveRest(); paintRest();
+  }
+  if (act === 'skip') finishRest(false);
 });
 
 /* 提示音：短促两声，不依赖音频文件 */
@@ -752,6 +804,9 @@ function showPR(prs) {
   d.querySelector('#prClose').addEventListener('click', close);
   d.addEventListener('click', (e) => { if (e.target === d) close(); });
 }
+
+/* 模块声明完成后恢复未结束的休息倒计时（避免 TDZ） */
+if (day && day.status !== 'skipped' && day.status !== 'rest' && day.items && day.items.length) restoreRest();
 </script>
 <script src="js/lightbox.js?v=1"></script>
 </body>

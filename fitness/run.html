@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="跑步配速计算：基于丹尼尔斯 VDOT 体系，输入比赛成绩得到 E/M/T/I/R 训练配速与等效成绩。">
 <title>跑步配速 · MediFit</title>
-<link rel="stylesheet" href="css/fitness2.css?v=21">
+<link rel="stylesheet" href="css/fitness2.css?v=22">
 <script src="../js/auth.js"></script>
 <script src="js/auth-guard.js?v=3"></script>
 </head>
@@ -196,6 +196,8 @@
     <p style="color:var(--muted);font-weight:600;font-size:13px;margin-bottom:12px">
       记录每次跑步或比赛成绩，自动算出这次成绩对应的 VDOT；比当前 VDOT 更高时会同步更新上方配速与课表。一天一条，重复保存会覆盖当天。
     </p>
+    <button class="btn primary" id="logToggle" type="button">＋ 记录一次跑步</button>
+    <div id="logForm" hidden style="margin-top:12px">
     <div class="grid g2" style="gap:10px">
       <div class="field">
         <label>日期</label>
@@ -240,6 +242,7 @@
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px">
       <button class="btn primary" id="logBtn" type="button">保存这次跑步</button>
       <span id="logHint" style="font-size:12.5px;font-weight:700;color:var(--muted)"></span>
+    </div>
     </div>
     <div id="logList" style="margin-top:14px"></div>
   </section>
@@ -420,21 +423,68 @@ function renderPlan() {
       <span>VDOT ${plan.vdot} · 目标 ${plan.race} · 周跑量 ${plan.weeklyKm} km ｜ 每公里配速：E ${fmtPace(p.E_fast)}–${fmtPace(p.E_slow)} · M ${fmtPace(p.M)} · T ${fmtPace(p.T)} · I ${fmtPace(p.I)} · R ${fmtPace(p.R)}</span>
     </div>
     ${stateHtml}
-    ${plan.weeks.map((w) => `
-      <div style="padding:11px 0;border-top:1px solid var(--line)">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
-          <span class="badge ${phaseColor[w.phase]}">第 ${w.n} 周</span>
-          <b style="font-size:13.5px">阶段${cn[w.phase - 1]} · ${w.phaseName}</b>
+    <div class="wk-grid">
+      ${plan.weeks.map((w, wi) => {
+        const isCur = rp && rp.goal === plan.goal && wkNo === w.n;
+        const isRace = w.n === plan.total;
+        const hint = isRace ? `🏁 ${plan.race} 比赛` : (w.days && w.days[1] ? 'Q1 ' + w.days[1].text : w.q1);
+        return `<button type="button" class="wk-card${isCur ? ' cur' : ''}" data-week="${wi}">
+          <div class="wk-top">
+            <span class="badge ${phaseColor[w.phase]}">第 ${w.n} 周</span>
+            ${isCur ? '<span class="badge green">本周</span>' : ''}
+            <span class="wk-km">${w.km} km</span>
+          </div>
+          <b class="wk-name">阶段${cn[w.phase - 1]} · ${w.phaseName}</b>
+          <span class="wk-hint">${nb(hint)}</span>
+          <span class="wk-more">查看每天 →</span>
+        </button>`;
+      }).join('')}
+    </div>
+    <p style="font-size:12px;color:var(--muted);font-weight:600;margin-top:10px;line-height:1.75">
+      ${plan.notes.map((n) => '· ' + n).join('<br>')}
+    </p>`;
+
+  /* 周卡片 → 弹窗查看该周 7 天详细课表 */
+  let modal = document.getElementById('wkModal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'wkModal';
+    modal.className = 'wk-modal';
+    modal.hidden = true;
+    document.body.appendChild(modal);
+  }
+  const closeWeek = () => { modal.hidden = true; modal.innerHTML = ''; document.body.style.overflow = ''; };
+  const openWeek = (idx) => {
+    const w = plan.weeks[idx];
+    if (!w) return;
+    const isCur = rp && rp.goal === plan.goal && wkNo === w.n;
+    modal.innerHTML = `
+      <div class="wk-modal-box" role="dialog" aria-modal="true" aria-label="第 ${w.n} 周训练课表">
+        <div class="wk-modal-head">
+          <span class="badge ${phaseColor[w.phase]}">第 ${w.n} / ${plan.total} 周</span>
+          <b style="font-size:15px">阶段${cn[w.phase - 1]} · ${w.phaseName}</b>
+          ${isCur ? '<span class="badge green">本周</span>' : ''}
           <span style="flex:1"></span>
           <span style="font-size:12px;font-weight:800;color:var(--muted)">周跑量 ${w.km} km</span>
+          <button class="btn sm" type="button" data-close aria-label="关闭">✕</button>
         </div>
         <div>
           ${w.days && w.days.length ? daysHtml(w) : `<div style="font-size:12.5px;font-weight:600;color:var(--text-2);line-height:1.6">${cell('Q1', w.q1)}${cell('Q2', w.q2)}${cell('Q3', w.q3)}${cell('L', w.l)}</div>`}
         </div>
-      </div>`).join('')}
-    <p style="font-size:12px;color:var(--muted);font-weight:600;margin-top:10px;line-height:1.75">
-      ${plan.notes.map((n) => '· ' + n).join('<br>')}
-    </p>`;
+        <div style="display:flex;gap:8px;justify-content:space-between;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
+          <button class="btn sm" type="button" data-nav="${idx - 1}" ${idx <= 0 ? 'disabled' : ''}>← 上一周</button>
+          <button class="btn sm" type="button" data-nav="${idx + 1}" ${idx >= plan.weeks.length - 1 ? 'disabled' : ''}>下一周 →</button>
+        </div>
+      </div>`;
+    modal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    modal.querySelector('[data-close]').addEventListener('click', closeWeek);
+    modal.querySelectorAll('[data-nav]').forEach((b) => b.addEventListener('click', () => {
+      if (!b.disabled) openWeek(Number(b.dataset.nav));
+    }));
+    modal.onclick = (e) => { if (e.target === modal) closeWeek(); };
+  };
+  $('#planOut').querySelectorAll('[data-week]').forEach((b) => b.addEventListener('click', () => openWeek(Number(b.dataset.week))));
 
   const setBtn = $('#setPlanBtn');
   if (setBtn) setBtn.addEventListener('click', async () => {
@@ -626,20 +676,35 @@ $('#logDate').value = localDate(new Date());
 toggleCustom();
 await renderLogs();
 
+function setLogForm(open) {
+  const f = $('#logForm');
+  if (!f) return;
+  f.hidden = !open;
+  const b = $('#logToggle');
+  if (b) b.textContent = open ? '收起记录表单' : '＋ 记录一次跑步';
+}
+$('#logToggle').addEventListener('click', () => setLogForm($('#logForm').hidden));
+
 /* 今日有跑步课：比赛日预选对应距离；从今日页「记录完成」跳转过来时定位到记录表单 */
 const todayRd = getRunDay(profile, localDate(new Date()));
 if (todayRd && todayRd.day && todayRd.day.t === 'RACE') {
-  $('#logDist').value = todayRd.goal === 'half' ? 'half' : todayRd.goal === 'marathon' ? 'marathon' : todayRd.goal === '10k' ? 'km10' : 'km5';
+  $('#logDist').value = todayRd.goal === 'half' ? 'half' : todayRd.goal === 'marathon' ? 'marathon' : todayRd.goal === '10k' ? 'km10' : todayRd.goal === 'km3' ? 'km3' : 'km5';
   toggleCustom();
   logPreview();
 }
 if (location.hash === '#log') {
+  setLogForm(true);
   setTimeout(() => {
     const sec = $('#logDate').closest('section');
     if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
     setTimeout(() => { const t = $('#logTime'); if (t) t.focus({ preventScroll: true }); }, 400);
   }, 150);
 }
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  const m = document.getElementById('wkModal');
+  if (m && !m.hidden) { m.hidden = true; m.innerHTML = ''; document.body.style.overflow = ''; }
+});
 
 render(51);
 renderGoal();

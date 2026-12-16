@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="进度曲线：体重、体脂率与训练记录。">
 <title>进度 · MediFit</title>
-<link rel="stylesheet" href="css/fitness2.css?v=21">
+<link rel="stylesheet" href="css/fitness2.css?v=22">
 <script src="../js/auth.js"></script>
 <script src="js/auth-guard.js?v=3"></script>
 </head>
@@ -103,6 +103,7 @@
   <div class="sec-title">
     <h2>训练记录</h2>
     <span class="line"></span>
+    <span class="badge" id="sessBadge">—</span>
   </div>
   <section class="card" id="sessionList"></section>
 </main>
@@ -117,7 +118,7 @@
 import { cloudReady, flushPush } from './js/cloud.js?v=3';
 await cloudReady;
 import { dbAll, dbPut, getProfile } from './js/db.js?v=3';
-import { $, todayStr, weekdayCN, toast } from './js/ui.js';
+import { $, todayStr, weekdayCN, toast, mondayOf } from './js/ui.js';
 import { fmtPace, fmtTime } from './js/running.js?v=8';
 import { summary, epley1RM } from './js/calc.js?v=3';
 
@@ -177,6 +178,7 @@ async function drawWeight() {
 async function drawSessions() {
   const list = (await dbAll('sessions')).sort((a, b) => b.date.localeCompare(a.date));
   const el = $('#sessionList');
+  const badge = $('#sessBadge');
   if (!list.length) {
     el.innerHTML = `
       <div class="empty">
@@ -184,21 +186,60 @@ async function drawSessions() {
         <b>还没有训练记录</b>
         <p style="margin-top:6px">完成一次训练后保存，这里就会出现记录。</p>
       </div>`;
+    if (badge) { badge.textContent = '暂无记录'; badge.className = 'badge'; }
     return;
   }
-  el.innerHTML = list.map((s) => {
-    const doneSets = (s.items || []).reduce((n, it) => n + (it.sets || []).filter((x) => x.done).length, 0);
-    const totalSets = (s.items || []).reduce((n, it) => n + (it.sets || []).length, 0);
+  /* 统计：近 8 周次数 + 本周次数 */
+  const now = new Date();
+  const mon = mondayOf(now);
+  const monStr = localDate(mon);
+  const eightWeeksAgo = localDate(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() - 49));
+  const recent = list.filter((s) => s.date >= eightWeeksAgo);
+  const thisWeek = list.filter((s) => s.date >= monStr);
+  if (badge) {
+    badge.textContent = `本周 ${thisWeek.length} 次 · 近 8 周 ${recent.length} 次`;
+    badge.className = 'badge ' + (thisWeek.length >= 1 ? 'green' : 'yellow');
+  }
+  el.innerHTML = list.map((s, si) => {
+    const items = s.items || [];
+    const doneSets = items.reduce((n, it) => n + (it.sets || []).filter((x) => x.done).length, 0);
+    const totalSets = items.reduce((n, it) => n + (it.sets || []).length, 0);
+    const detail = items.map((it) => {
+      const sets = (it.sets || []).filter((x) => x.done).map((x) => {
+        const w = x.weight ? `${x.weight}kg` : '';
+        const r = x.reps ? `${x.reps}` : '—';
+        return `${w ? w + '×' : ''}${r}${x.rpe ? ' @' + x.rpe : ''}`;
+      });
+      return `
+        <div style="display:flex;gap:10px;padding:3px 0;font-size:12px;font-weight:600;color:var(--text-2);line-height:1.6">
+          <a href="exercise.html?id=${it.exerciseId}" style="flex:1;min-width:0;color:var(--text-2);text-decoration:none;font-weight:700">${escHtml(it.name || it.exerciseId)}</a>
+          <span style="color:var(--muted);text-align:right">${sets.length ? sets.join('、') : '未完成'}</span>
+        </div>`;
+    }).join('');
     return `
-      <div class="ex">
-        <div class="idx">${new Date(s.date).getDate()}</div>
-        <div class="nm">
-          <b>${s.planName || '训练'} · 周${weekdayCN(new Date(s.date))}</b>
-          <span>${s.date} · RPE ${s.sessionRpe || '—'}${s.note ? ' · ' + String(s.note).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])) : ''}</span>
+      <div>
+        <div class="ex" data-sess="${si}" style="cursor:pointer">
+          <div class="idx">${new Date(s.date + 'T12:00:00').getDate()}</div>
+          <div class="nm">
+            <b>${escHtml(s.planName || '训练')} · 周${weekdayCN(new Date(s.date + 'T12:00:00'))}</b>
+            <span>${s.date} · RPE ${s.sessionRpe || '—'}${s.note ? ' · ' + escHtml(s.note) : ''}</span>
+          </div>
+          <div class="spec">${doneSets}/${totalSets} 组 <span style="color:var(--muted);font-weight:700;margin-left:4px" data-arrow="${si}">▾</span></div>
         </div>
-        <div class="spec">${doneSets}/${totalSets} 组</div>
+        <div data-detail="${si}" hidden style="margin:2px 0 10px 41px;padding:8px 12px;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:10px">
+          ${detail || '<div style="font-size:12px;color:var(--muted);font-weight:600">没有动作明细</div>'}
+        </div>
       </div>`;
   }).join('');
+
+  el.querySelectorAll('[data-sess]').forEach((row) => row.addEventListener('click', () => {
+    const i = row.dataset.sess;
+    const box = el.querySelector(`[data-detail="${i}"]`);
+    const arrow = el.querySelector(`[data-arrow="${i}"]`);
+    if (!box) return;
+    box.hidden = !box.hidden;
+    if (arrow) arrow.textContent = box.hidden ? '▾' : '▴';
+  }));
 }
 
 /* ---------- 跑步：VDOT 趋势 / 近 8 周跑量 / 跑步记录 ---------- */

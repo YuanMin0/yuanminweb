@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="跑步配速计算：基于丹尼尔斯 VDOT 体系，输入比赛成绩得到 E/M/T/I/R 训练配速与等效成绩。">
 <title>跑步配速 · MediFit</title>
-<link rel="stylesheet" href="css/fitness2.css?v=23">
+<link rel="stylesheet" href="css/fitness2.css?v=24">
 <script src="../js/auth.js"></script>
 <script src="js/auth-guard.js?v=3"></script>
 </head>
@@ -288,6 +288,21 @@ const TOOLS = [
   { id: 'log', ico: '📝', name: '我的跑步记录', desc: '记录成绩，自动更新 VDOT' }
 ];
 const panelHome = new Map();
+/* 记住最近一次配速计算的「距离 / 成绩 / VDOT」，刷新后恢复（随档案云端同步） */
+async function saveRunCalc(vd, dist, time) {
+  try {
+    const vdR = Math.round(vd * 10) / 10;
+    const payload = {
+      vdot: vdR,
+      dist: dist || $('#dist').value,
+      time: time || $('#time').value,
+      updatedAt: Date.now()
+    };
+    /* 本机兜底（云端同步失败/未登录时也能恢复） */
+    try { localStorage.setItem('medifit.runCalc.v1', JSON.stringify({ vdot: payload.vdot, dist: payload.dist, time: payload.time })); } catch (e) {}
+    profile = await saveProfile({ runCalc: payload });
+  } catch (e) {}
+}
 function localDate(d) { const p = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
 function runPlanWeekNo(rp) {
   if (!rp || !rp.startMonday) return 0;
@@ -580,20 +595,22 @@ function render(vd) {
   renderToolCards();
 }
 
-$('#calcBtn').addEventListener('click', () => {
+$('#calcBtn').addEventListener('click', async () => {
   const sec = parseTime($('#time').value);
   if (!sec || sec < 60) return toast('请输入有效成绩，例如 25:30 或 1:50:00');
   const vd = vdotFromRace(distM($('#dist').value), sec);
   if (!isFinite(vd) || vd < 15 || vd > 90) return toast('成绩超出常规范围，请检查输入');
   $('#vdotInput').value = (Math.round(vd * 10) / 10);
   render(vd);
+  await saveRunCalc(vd);
   $('#result').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 
-$('#vdotBtn').addEventListener('click', () => {
+$('#vdotBtn').addEventListener('click', async () => {
   const vd = Number($('#vdotInput').value);
   if (!vd || vd < 20 || vd > 90) return toast('请输入 20–90 之间的 VDOT 值');
   render(vd);
+  await saveRunCalc(vd);
   $('#result').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 
@@ -647,11 +664,16 @@ async function renderLogs() {
         ${r.note ? `<div style="font-size:12px;color:var(--muted);font-weight:600;margin-top:3px">${esc(r.note)}</div>` : ''}
       </div>`;
   }).join('');
-  $('#logList').querySelectorAll('[data-use]').forEach((b) => b.addEventListener('click', () => {
+  $('#logList').querySelectorAll('[data-use]').forEach((b) => b.addEventListener('click', async () => {
     const r = rows.find((x) => x.date === b.dataset.use);
     if (!r) return;
     $('#vdotInput').value = Math.round(r.vdot * 10) / 10;
+    if (r.distKey && r.distKey !== 'custom' && [...$('#dist').options].some((o) => o.value === r.distKey)) {
+      $('#dist').value = r.distKey;
+      $('#time').value = fmtTime(r.timeSec);
+    }
     render(r.vdot);
+    await saveRunCalc(r.vdot);
     $('#result').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }));
   $('#logList').querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
@@ -682,7 +704,12 @@ $('#logBtn').addEventListener('click', async () => {
   $('#logNote').value = '';
   if (vdR > currentVdot + 0.1) {
     $('#vdotInput').value = vdR;
+    if (key !== 'custom' && [...$('#dist').options].some((o) => o.value === key)) {
+      $('#dist').value = key;
+      $('#time').value = fmtTime(sec);
+    }
     render(vdR);
+    await saveRunCalc(vdR);
     toast(`已保存 ${(Math.round(km * 100) / 100)} km · 成绩高于当前 VDOT，配速与课表已更新为 ${vdR}`);
   } else {
     toast(`已保存 ${(Math.round(km * 100) / 100)} km · VDOT ${vdR}`);
@@ -838,7 +865,19 @@ function closeTool() {
   renderToolCards();
 }
 
-render(51);
+/* 恢复上次计算的距离 / 成绩 / VDOT；没有记录时用默认 VDOT 51 */
+let rc = profile.runCalc;
+if (!rc || !rc.vdot) {
+  try { rc = JSON.parse(localStorage.getItem('medifit.runCalc.v1') || 'null'); } catch (e) { rc = null; }
+}
+if (rc && rc.vdot) {
+  if (rc.dist && [...$('#dist').options].some((o) => o.value === rc.dist)) $('#dist').value = rc.dist;
+  if (rc.time) $('#time').value = rc.time;
+  $('#vdotInput').value = rc.vdot;
+  render(rc.vdot);
+} else {
+  render(51);
+}
 renderGoal();
 renderDetrain();
 renderToolCards();

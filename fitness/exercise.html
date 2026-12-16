@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="动作详情：肌群、技术要点、常见错误与个人记录。">
 <title>动作详情 · MediFit</title>
-<link rel="stylesheet" href="css/fitness2.css?v=23">
+<link rel="stylesheet" href="css/fitness2.css?v=24">
 <script src="../js/auth.js"></script>
 <script src="js/auth-guard.js?v=3"></script>
 </head>
@@ -82,6 +82,7 @@ function render() {
   $('#main').innerHTML = `
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap">
       <a class="btn sm" href="javascript:history.back()">← 返回</a>
+      <a class="btn sm" href="exercises.html">动作库</a>
       <span class="badge">${PATTERN[ex.pattern] || ex.pattern}</span>
       <span class="badge blue">难度 ${DIFF[ex.difficulty] || ex.difficulty}</span>
       ${(ex.equipment || []).length ? `<span class="badge">${ex.equipment.join(' · ')}</span>` : '<span class="badge green">自重</span>'}

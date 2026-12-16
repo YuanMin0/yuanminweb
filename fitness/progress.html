@@ -115,6 +115,13 @@
   <section class="card" id="strengthChart"></section>
 
   <div class="sec-title">
+    <h2>个人纪录 PR 榜</h2>
+    <span class="line"></span>
+    <span class="badge" id="prBadge">—</span>
+  </div>
+  <section class="card" id="prCard"></section>
+
+  <div class="sec-title">
     <h2>训练记录</h2>
     <span class="line"></span>
     <span class="badge" id="sessBadge">—</span>
@@ -132,7 +139,7 @@
 import { cloudReady, flushPush } from './js/cloud.js?v=3';
 await cloudReady;
 import { dbAll, dbPut, getProfile } from './js/db.js?v=3';
-import { $, todayStr, weekdayCN, toast, mondayOf } from './js/ui.js';
+import { $, todayStr, weekdayCN, toast, mondayOf, esc } from './js/ui.js';
 import { fmtPace, fmtTime } from './js/running.js?v=8';
 import { summary, epley1RM } from './js/calc.js?v=3';
 
@@ -374,6 +381,7 @@ drawSessions();
 drawRuns();
 drawDiet();
 drawStrength();
+drawPR();
 drawCal();
 
 /* ---------- 本周训练总结（周一至周日，对比上周） ---------- */
@@ -636,6 +644,86 @@ async function drawStrength() {
     <p style="font-size:12px;color:var(--muted);font-weight:600;margin-top:8px;line-height:1.7">
       取每次训练中该动作完成组的最高估算值（Epley：重量 × (1 + 次数 ÷ 30)），按日期连线；取记录次数最多的前 3 个动作。
     </p>`;
+}
+
+/* ---------- 个人纪录 PR 榜（最佳重量组 / 估算 1RM / 最佳容量） ---------- */
+async function drawPR() {
+  const sessions = (await dbAll('sessions')).filter((s) => s && s.items && s.date).sort((a, b) => a.date.localeCompare(b.date));
+  const map = new Map();
+  sessions.forEach((s) => {
+    (s.items || []).forEach((it) => {
+      const sets = (it.sets || []).filter((x) => x && x.done && x.weight > 0 && x.reps > 0);
+      if (!sets.length || !it.exerciseId) return;
+      const vol = Math.round(sets.reduce((n, x) => n + x.weight * x.reps, 0));
+      const topW = sets.reduce((a, b) => ((b.weight > a.weight || (b.weight === a.weight && b.reps > a.reps)) ? b : a));
+      const bestE = sets.reduce((a, b) => (epley1RM(b.weight, b.reps) > epley1RM(a.weight, a.reps) ? b : a));
+      const e1 = epley1RM(bestE.weight, bestE.reps);
+      if (!map.has(it.exerciseId)) {
+        map.set(it.exerciseId, { id: it.exerciseId, name: it.name || it.exerciseId, w: null, e1: 0, e1d: '', e1set: null, vol: 0, vd: '', last: '', n: 0 });
+      }
+      const g = map.get(it.exerciseId);
+      if (!g.w || topW.weight > g.w.weight || (topW.weight === g.w.weight && topW.reps > g.w.reps)) {
+        g.w = { weight: topW.weight, reps: topW.reps, date: s.date };
+      }
+      if (e1 > g.e1) { g.e1 = e1; g.e1d = s.date; g.e1set = { weight: bestE.weight, reps: bestE.reps }; }
+      if (vol > g.vol) { g.vol = vol; g.vd = s.date; }
+      if (s.date > g.last) g.last = s.date;
+      g.n += 1;
+    });
+  });
+
+  const el = $('#prCard');
+  const list = Array.from(map.values()).sort((a, b) => b.last.localeCompare(a.last) || b.e1 - a.e1);
+  if (!list.length) {
+    el.innerHTML = `
+      <div class="empty">
+        <div class="big">🏆</div>
+        <b>还没有个人纪录</b>
+        <p style="margin-top:6px">在训练页勾选「完成」并保存带重量的组（如深蹲、卧推），这里会汇总每个动作的最佳重量组、估算 1RM 与最佳容量。</p>
+      </div>`;
+    $('#prBadge').textContent = '暂无数据';
+    $('#prBadge').className = 'badge';
+    return;
+  }
+
+  const today = todayStr();
+  const daysAgo = (d) => Math.round((new Date(today + 'T00:00:00') - new Date(d + 'T00:00:00')) / 86400000);
+  const isNew = (g) => [g.w.date, g.e1d, g.vd].some((d) => daysAgo(d) <= 30);
+  const fresh = list.filter(isNew).length;
+  $('#prBadge').textContent = `${list.length} 个动作 · 近 30 天新纪录 ${fresh} 项`;
+  $('#prBadge').className = 'badge ' + (fresh ? 'green' : 'yellow');
+
+  const kStyle = 'font-size:10.5px;font-weight:800;color:var(--muted);letter-spacing:.06em';
+  const vStyle = 'font-size:14px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap';
+  const sStyle = 'font-size:11px;font-weight:700;color:var(--muted);margin-left:3px';
+  const row = (g) => `
+    <div style="padding:10px 0;border-top:1px solid var(--line)">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <a href="exercise.html?id=${encodeURIComponent(g.id)}" style="font-size:13.5px;font-weight:800;color:var(--text);text-decoration:none">${esc(g.name)}</a>
+        ${isNew(g) ? '<span class="badge green">★ 近 30 天新纪录</span>' : ''}
+        <span style="flex:1"></span>
+        <span style="font-size:11.5px;font-weight:700;color:var(--muted)">最近 ${g.last.slice(5)} · 练过 ${g.n} 次</span>
+      </div>
+      <div style="display:flex;gap:8px 18px;flex-wrap:wrap;margin-top:7px">
+        <div><div style="${kStyle}">最佳重量组</div><div style="${vStyle}">${g.w.weight} kg × ${g.w.reps}<span style="${sStyle}">${g.w.date.slice(5)}</span></div></div>
+        <div><div style="${kStyle}">估算 1RM</div><div style="${vStyle}">${g.e1} kg<span style="${sStyle}">${g.e1set.weight}×${g.e1set.reps}</span></div></div>
+        <div><div style="${kStyle}">最佳容量</div><div style="${vStyle}">${g.vol.toLocaleString()} kg<span style="${sStyle}">${g.vd.slice(5)}</span></div></div>
+      </div>
+    </div>`;
+
+  const head = list.slice(0, 8).map(row).join('');
+  const rest = list.slice(8).map(row).join('');
+  el.innerHTML = head + (rest ? `<div id="prMore" hidden>${rest}</div>
+    <button class="btn sm" id="prToggle" type="button" style="margin-top:10px">展开全部 ${list.length} 个动作 ▾</button>` : '') + `
+    <p style="font-size:12px;color:var(--muted);font-weight:600;margin-top:8px;line-height:1.7">
+      只统计勾选「完成」且填了重量与次数的组：最佳重量组取单组最重（同重量取次数多），估算 1RM 用 Epley 公式（重量 × (1 + 次数 ÷ 30)），最佳容量为单次训练该动作所有完成组的总重量；近 30 天内刷新过任一项标「★ 近 30 天新纪录」。点动作名可看进步曲线。
+    </p>`;
+  const tg = $('#prToggle');
+  if (tg) tg.addEventListener('click', () => {
+    const m = $('#prMore');
+    m.hidden = !m.hidden;
+    tg.textContent = m.hidden ? `展开全部 ${list.length} 个动作 ▾` : '收起 ▴';
+  });
 }
 
 /* ---------- 近 7 天饮食达成 ---------- */

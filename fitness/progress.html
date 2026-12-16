@@ -95,6 +95,13 @@
   <section class="card" id="dietChart"></section>
 
   <div class="sec-title">
+    <h2>本周饮食周报</h2>
+    <span class="line"></span>
+    <span class="badge" id="dietWeekBadge">—</span>
+  </div>
+  <section class="card" id="dietWeekCard"></section>
+
+  <div class="sec-title">
     <h2>跑步记录</h2>
     <span class="line"></span>
   </div>
@@ -440,6 +447,7 @@ drawFat();
 drawSessions();
 drawRuns();
 drawDiet();
+drawDietWeek();
 drawStrength();
 drawPR();
 drawCal();
@@ -856,6 +864,118 @@ async function drawDiet() {
   }).join('') + `
     <p style="font-size:12px;color:var(--muted);font-weight:600;margin-top:8px;line-height:1.7">
       按当前目标 ${targetK} kcal / 蛋白 ${targetP} g 对比；条形为热量达成率（90–110% 为达标）。数据来自今日页与饮食页，随账号同步。
+    </p>`;
+}
+
+/* ---------- 本周饮食周报（近 7 天热量 / 蛋白 / 饮水达标 + 食物多样性 + 规则建议） ---------- */
+async function drawDietWeek() {
+  const el = $('#dietWeekCard');
+  const badge = $('#dietWeekBadge');
+  if (!el) return;
+  const [logs, foods] = await Promise.all([
+    dbAll('nutritionLogs'),
+    fetch('./data/foods.json').then((r) => r.json()).catch(() => [])
+  ]);
+  const foodById = new Map((foods || []).map((f) => [f.id, f]));
+  const CATS = ['主食', '蛋白', '蔬菜', '水果', '乳品', '坚果'];
+  const byDate = new Map((logs || []).filter((x) => x && x.date).map((x) => [x.date, x]));
+  const targetK = sm.macros.kcal;
+  const targetP = sm.macros.protein;
+  const WATER_OK = 1300;
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const ds = localDate(d);
+    const l = byDate.get(ds);
+    const t = l && l.totals;
+    const kcal = t ? Number(t.kcal) || 0 : 0;
+    const p = t ? Number(t.p) || 0 : 0;
+    const water = l ? Number(l.waterMl) || 0 : 0;
+    const meals = (l && Array.isArray(l.meals)) ? l.meals : [];
+    const foodIds = [];
+    let breakfast = false;
+    meals.forEach((m) => {
+      const items = (m.items || []).filter((it) => it && it.foodId && foodById.has(it.foodId) && Number(it.servings) > 0);
+      if (!items.length) return;
+      if (m.slot === 'breakfast') breakfast = true;
+      items.forEach((it) => foodIds.push(it.foodId));
+    });
+    const cats = new Set(foodIds.map((id) => foodById.get(id).category));
+    days.push({ date: ds, has: !!(l && (kcal > 0 || foodIds.length || water > 0)), kcal, p, water, foodIds, cats, breakfast });
+  }
+  const recorded = days.filter((d) => d.has);
+  if (!recorded.length) {
+    el.innerHTML = `
+      <div class="empty">
+        <div class="big">📋</div>
+        <b>近 7 天还没有饮食记录</b>
+        <p style="margin-top:6px">记录几天饮食后，这里会自动汇总热量、蛋白、饮水达标与食物多样性。</p>
+      </div>`;
+    badge.textContent = '还没有记录';
+    badge.className = 'badge';
+    return;
+  }
+  const kcalDays = days.filter((d) => d.kcal > 0);
+  const pDays = days.filter((d) => d.p > 0);
+  const waterDays = days.filter((d) => d.water > 0);
+  const avgK = kcalDays.length ? Math.round(kcalDays.reduce((n, d) => n + d.kcal, 0) / kcalDays.length) : 0;
+  const avgP = pDays.length ? Math.round(pDays.reduce((n, d) => n + d.p, 0) / pDays.length) : 0;
+  const avgW = waterDays.length ? waterDays.reduce((n, d) => n + d.water, 0) / waterDays.length / 1000 : 0;
+  const okK = kcalDays.filter((d) => d.kcal >= targetK * 0.9 && d.kcal <= targetK * 1.1).length;
+  const okP = pDays.filter((d) => d.p >= targetP * 0.9).length;
+  const okW = waterDays.filter((d) => d.water >= WATER_OK).length;
+  const allFoodIds = new Set();
+  days.forEach((d) => d.foodIds.forEach((id) => allFoodIds.add(id)));
+  const catDays = {};
+  CATS.forEach((c) => { catDays[c] = days.filter((d) => d.cats.has(c)).length; });
+  const bfDays = days.filter((d) => d.breakfast).length;
+
+  badge.textContent = `记录 ${recorded.length} / 7 天 · 吃过 ${allFoodIds.size} 种食物`;
+  badge.className = 'badge ' + (recorded.length >= 5 && okP >= 4 ? 'green' : 'yellow');
+
+  const stat = (label, value, sub) => `
+    <div style="flex:1;min-width:118px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03)">
+      <div style="font-size:10.5px;font-weight:800;color:var(--muted);letter-spacing:.06em">${label}</div>
+      <div style="font-size:21px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.3;margin-top:2px">${value}</div>
+      <div style="font-size:11px;font-weight:700;color:var(--muted);line-height:1.5">${sub}</div>
+    </div>`;
+
+  const tips = [];
+  if (kcalDays.length >= 2) {
+    const diff = Math.round(((avgK - targetK) / targetK) * 100);
+    if (diff > 10) tips.push(`平均热量比目标高 ${diff}%：优先减少油炸、甜饮料与坚果零食的份数，主食按配餐建议缩放。`);
+    else if (diff < -10) tips.push(`平均热量比目标低 ${Math.abs(diff)}%：吃太少容易掉肌肉，训练日把主食和加餐吃够。`);
+  }
+  if (pDays.length && okP < Math.ceil(pDays.length / 2)) tips.push(`蛋白达标 ${okP}/${pDays.length} 天：每餐先定蛋白食物份数（早餐 1 份蛋奶、午晚各 1 份肉鱼豆），加餐用酸奶 / 牛奶 / 鸡蛋补。`);
+  if (catDays['蔬菜'] < 4) tips.push(`蔬菜只有 ${catDays['蔬菜']}/7 天：配餐建议每餐都带一份蔬菜，点「套用到今日饮食」最省事。`);
+  if (catDays['水果'] < 4) tips.push(`水果 ${catDays['水果']}/7 天：上下午加餐各放 1 份水果（香蕉 / 苹果 / 橙子）。`);
+  if (catDays['乳品'] < 4) tips.push(`乳品 ${catDays['乳品']}/7 天：每天 1 杯奶或 1 份酸奶，补钙与优质蛋白。`);
+  if (bfDays < 4) tips.push(`早餐记录 ${bfDays}/7 天：早餐是蛋白达标最容易的一餐，别漏记。`);
+  if (waterDays.length && okW < Math.ceil(waterDays.length / 2)) tips.push(`饮水达标 ${okW}/${waterDays.length} 天：训练 / 跑步日目标 1.8 L，用饮食页饮水卡随手 ＋250 / ＋500。`);
+  if (!tips.length) tips.push('热量、蛋白、饮水与食物多样性都达标，继续保持这一周的节奏。');
+
+  el.innerHTML = `
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+      ${stat('记录天数', `${recorded.length}<small style="font-size:12px;color:var(--muted)"> / 7 天</small>`, `早餐 ${bfDays}/7 天`)}
+      ${stat('平均热量', kcalDays.length ? `${avgK}<small style="font-size:12px;color:var(--muted)"> kcal</small>` : '—', kcalDays.length ? `目标 ${targetK} · 达标 ${okK}/${kcalDays.length} 天` : `目标 ${targetK} · 暂无记录`)}
+      ${stat('平均蛋白', pDays.length ? `${avgP}<small style="font-size:12px;color:var(--muted)"> g</small>` : '—', pDays.length ? `目标 ${targetP} · 达标 ${okP}/${pDays.length} 天` : `目标 ${targetP} · 暂无记录`)}
+      ${stat('平均饮水', waterDays.length ? `${avgW.toFixed(1)}<small style="font-size:12px;color:var(--muted)"> L</small>` : '—', waterDays.length ? `≥1.3 L 达标 ${okW}/${waterDays.length} 天` : '≥1.3 L · 暂无记录')}
+    </div>
+    <div style="font-size:12px;font-weight:800;color:var(--muted);margin-bottom:6px">
+      食物多样性：近 7 天吃过 <b style="color:var(--text)">${allFoodIds.size}</b> 种食物，六大类覆盖天数（达标线 4 天）
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">
+      ${CATS.map((c) => `<span class="badge ${catDays[c] >= 4 ? 'green' : (catDays[c] > 0 ? 'yellow' : '')}">${c} ${catDays[c]}/7 天</span>`).join('')}
+    </div>
+    <div style="padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03)">
+      <div style="font-size:12px;font-weight:800;color:var(--muted);margin-bottom:4px">本周建议</div>
+      <ul style="margin:0;padding-left:18px;font-size:12.5px;font-weight:600;color:var(--text-2);line-height:1.85">
+        ${tips.slice(0, 3).map((t) => `<li>${t}</li>`).join('')}
+      </ul>
+    </div>
+    <p style="font-size:12px;color:var(--muted);font-weight:600;margin-top:8px;line-height:1.7">
+      按当前目标 ${targetK} kcal / 蛋白 ${targetP} g 对比；热量 90–110%、蛋白 ≥90% 记为达标；饮水按 ≥1.3 L 计（训练 / 跑步日建议 1.8 L）。食物分类来自食物库（主食 / 蛋白 / 蔬菜 / 水果 / 乳品 / 坚果）。
     </p>`;
 }
 

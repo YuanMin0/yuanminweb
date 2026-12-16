@@ -57,6 +57,17 @@ const PATTERN = {
   squat: '蹲', hinge: '髋铰链', push: '水平推', 'push-vertical': '垂直推',
   pull: '拉', lunge: '弓步', core: '核心'
 };
+// 进步曲线状态（参考 Hevy / Barbellistics / Gript：按动作看 1RM、重量与容量随时间的变化 + 外推）
+let histMetric = 'e1rm';
+let histAll = false;
+let histRows = [];
+const HIST_METRICS = {
+  e1rm: { label: '估算 1RM', unit: 'kg', get: (r) => r.e1rm },
+  maxW: { label: '最大重量', unit: 'kg', get: (r) => r.maxW },
+  volume: { label: '单次容量', unit: 'kg', get: (r) => r.volume }
+};
+const fmtNum = (v) => Math.round(v).toLocaleString('en-US');
+const fmtKg1 = (v) => (Math.round(v * 10) / 10).toString();
 
 if (!ex) {
   $('#main').innerHTML = `
@@ -181,7 +192,7 @@ function render() {
       <div class="sec-title"><h2>做不了？换这些</h2><span class="line"></span></div>
       <section class="card tight" style="display:flex;flex-wrap:wrap;gap:8px">${alts}</section>` : ''}
 
-    <div class="sec-title"><h2>我的记录</h2><span class="line"></span></div>
+    <div class="sec-title"><h2>我的记录与进步曲线</h2><span class="line"></span></div>
     <section class="card" id="history">
       <div class="empty" style="padding:24px"><b>加载中…</b></div>
     </section>`;
@@ -191,6 +202,7 @@ function render() {
 
 async function drawHistory() {
   const sessions = (await dbAll('sessions')).sort((a, b) => a.date.localeCompare(b.date));
+  const e1rm = (w, r) => Math.round(w * (1 + r / 30));
   const rows = [];
 
   sessions.forEach((s) => {
@@ -199,11 +211,13 @@ async function drawHistory() {
     const done = (it.sets || []).filter((x) => x.done && x.weight && x.reps);
     if (!done.length) return;
     const maxW = Math.max(...done.map((x) => x.weight));
+    const topSet = done.filter((x) => x.weight === maxW).reduce((a, b) => (b.reps > a.reps ? b : a));
     const volume = done.reduce((n, x) => n + x.weight * x.reps, 0);
-    const topSet = done.reduce((a, b) => (a.weight * a.reps >= b.weight * b.reps ? a : b));
-    rows.push({ date: s.date, sets: done.length, maxW, volume, topSet });
+    const bestE = Math.max(...done.map((x) => e1rm(x.weight, x.reps)));
+    rows.push({ date: s.date, sets: done.length, maxW, topSet, volume, e1rm: bestE });
   });
 
+  histRows = rows;
   const el = $('#history');
   if (!rows.length) {
     el.innerHTML = `
@@ -214,53 +228,143 @@ async function drawHistory() {
       </div>`;
     return;
   }
+  renderHist();
+}
 
-  // 1RM 估算（Epley）
-  const e1rm = (w, r) => Math.round(w * (1 + r / 30));
-  const points = rows.map((r) => ({ date: r.date, v: e1rm(r.topSet.weight, r.topSet.reps) }));
-  const vals = points.map((p) => p.v);
-  const min = Math.min(...vals) - 2, max = Math.max(...vals) + 2;
-  const W = 860, H = 180, PAD = 30;
-  const x = (i) => PAD + (points.length === 1 ? (W - PAD * 2) / 2 : (i / (points.length - 1)) * (W - PAD * 2));
-  const y = (v) => PAD + (1 - (v - min) / (max - min || 1)) * (H - PAD * 2);
+function renderHist() {
+  const rows = histRows;
+  const el = $('#history');
+  const n = rows.length;
+  const M = HIST_METRICS[histMetric];
+  const pts = rows.map((r) => ({ date: r.date, v: M.get(r) }));
 
-  const poly = points.map((p, i) => `${x(i)},${y(p.v)}`).join(' ');
-  const dots = points.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.v)}" r="4.5" fill="#A9DB00" stroke="#0A0A0E" stroke-width="2"/>`).join('');
-  const labels = points.map((p, i) => {
-    const step = Math.ceil(points.length / 6);
-    if (i % step !== 0 && i !== points.length - 1) return '';
-    return `<text x="${x(i)}" y="${H - 6}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#7A7E8C">${p.date.slice(5)}</text>`;
+  // 4 周外推：取最近至多 6 次做线性回归（按真实日期间隔）
+  let projV = null, projSlope = 0;
+  if (n >= 3) {
+    const k = Math.min(6, n);
+    const t0 = new Date(rows[n - k].date + 'T00:00:00').getTime();
+    const xs = [], ys = [];
+    for (let j = n - k; j < n; j++) {
+      xs.push((new Date(rows[j].date + 'T00:00:00').getTime() - t0) / 86400000);
+      ys.push(M.get(rows[j]));
+    }
+    const mx = xs.reduce((a, b) => a + b, 0) / k, my = ys.reduce((a, b) => a + b, 0) / k;
+    let num = 0, den = 0;
+    for (let j = 0; j < k; j++) { num += (xs[j] - mx) * (ys[j] - my); den += (xs[j] - mx) ** 2; }
+    projSlope = den ? num / den : 0;
+    const lastV = ys[k - 1];
+    if (projSlope > 0) projV = Math.min(lastV + projSlope * 28, lastV * 1.25);
+  }
+
+  const vals = pts.map((p) => p.v);
+  if (projV != null) vals.push(projV);
+  const vmin = Math.min(...vals), vmax = Math.max(...vals);
+  const padV = (vmax - vmin || vmax || 1) * 0.12;
+  const min = Math.max(0, vmin - padV), max = vmax + padV;
+  const W = 860, H = 190, PADX = 34, PADT = 26, PADB = 30;
+  const slots = projV != null ? n + 1 : n;
+  const x = (i) => PADX + (slots === 1 ? (W - PADX * 2) / 2 : (i / (slots - 1)) * (W - PADX * 2));
+  const y = (v) => PADT + (1 - (v - min) / (max - min || 1)) * (H - PADT - PADB);
+
+  const poly = pts.map((p, i) => `${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ');
+  const area = n > 1 ? `<polygon points="${x(0).toFixed(1)},${H - PADB} ${poly} ${x(n - 1).toFixed(1)},${H - PADB}" fill="url(#histGrad)"/>` : '';
+  const dots = pts.map((p, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="4.5" fill="#CDFF00" stroke="#0A0A0E" stroke-width="2"/>`).join('');
+  const step = Math.max(1, Math.ceil(n / 6));
+  const labels = pts.map((p, i) => {
+    if (i % step !== 0 && i !== n - 1) return '';
+    if (i === n - 1 && projV != null) return '';
+    return `<text x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#7A7E8C">${p.date.slice(5)}</text>`;
   }).join('');
+  const lastLabel = `<text x="${x(n - 1).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#7A7E8C">${pts[n - 1].date.slice(5)}</text>`;
+  const projSvg = projV != null ? `
+    <line x1="${x(n - 1).toFixed(1)}" y1="${y(pts[n - 1].v).toFixed(1)}" x2="${x(n).toFixed(1)}" y2="${y(projV).toFixed(1)}" stroke="#8E7BA8" stroke-width="2" stroke-dasharray="5 5"/>
+    <circle cx="${x(n).toFixed(1)}" cy="${y(projV).toFixed(1)}" r="5" fill="#0A0A0E" stroke="#8E7BA8" stroke-width="2.5"/>
+    <text x="${x(n).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#8E7BA8">4 周后</text>` : '';
 
-  const last = rows[rows.length - 1];
-  const prev = rows.length > 1 ? rows[rows.length - 2] : null;
-  const delta = prev ? last.maxW - prev.maxW : 0;
+  const last = rows[n - 1], first = rows[0];
+  const bestE = rows.reduce((a, b) => (b.e1rm > a.e1rm ? b : a));
+  const bestW = rows.reduce((a, b) => (b.maxW > a.maxW ? b : a));
+  const bestV = rows.reduce((a, b) => (b.volume > a.volume ? b : a));
+  const firstE = first.e1rm, delta = last.e1rm - firstE;
+  const pctChg = firstE ? Math.round((delta / firstE) * 100) : 0;
+  const spanDays = Math.max(0, Math.round((new Date(last.date + 'T00:00:00') - new Date(first.date + 'T00:00:00')) / 86400000));
+
+  // 近 4 次 vs 之前（≥8 次取前 4 次，4–7 次取前半）
+  let trendHtml = '';
+  if (n >= 4) {
+    const half = n >= 8 ? 4 : Math.floor(n / 2);
+    const recent = rows.slice(-half).map((r) => r.e1rm);
+    const prevArr = rows.slice(-2 * half, -half).map((r) => r.e1rm);
+    const avg = (a) => a.reduce((s, v) => s + v, 0) / a.length;
+    const ra = avg(recent), pa = avg(prevArr);
+    const d = ra - pa;
+    trendHtml = `<span class="badge ${d > 0.4 ? 'green' : (d < -0.4 ? 'red' : '')}">近 ${half} 次 1RM 均值 ${fmtKg1(ra)} kg · 较之前 ${d > 0 ? '+' : ''}${fmtKg1(d)} kg</span>`;
+  }
+
+  const tile = (k, v, d) => `<div style="min-width:110px"><span style="display:block;font-size:10px;font-weight:800;color:var(--muted);letter-spacing:.1em">${k}</span>
+    <div style="font-size:22px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.25">${v}</div>
+    <span style="display:block;font-size:11px;font-weight:700;color:var(--muted);margin-top:1px">${d}</span></div>`;
+
+  const metricBtn = (key) => `<button type="button" class="${histMetric === key ? 'on' : ''}" data-m="${key}">${HIST_METRICS[key].label}</button>`;
+
+  // 历史列表：标出当时新高 / 个人最佳
+  let runningBest = 0;
+  const marked = rows.map((r, i) => {
+    const isAll = r.e1rm >= bestE.e1rm;
+    const isNew = i > 0 && !isAll && r.e1rm > runningBest;
+    if (r.e1rm > runningBest) runningBest = r.e1rm;
+    return { ...r, isAll, isNew };
+  });
+  const shown = histAll ? marked.slice().reverse() : marked.slice().reverse().slice(0, 8);
+
+  const trendLine = projV != null
+    ? `按最近 ${Math.min(6, n)} 次线性外推：若保持当前节奏，约 4 周后${M.label} ≈ <b>${histMetric === 'volume' ? fmtNum(projV) : fmtKg1(projV)} ${M.unit}</b>（仅供参考）。`
+    : (n >= 3 ? `最近 ${Math.min(6, n)} 次趋势持平或回落，先把动作技术、睡眠与热量缺口稳住，再追求加重。` : '');
 
   el.innerHTML = `
-    <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:baseline;margin-bottom:12px">
-      <div><span class="k" style="font-size:10px;font-weight:800;color:var(--muted);letter-spacing:.1em">最近最大重量</span>
-        <div style="font-size:24px;font-weight:900;font-variant-numeric:tabular-nums">${last.maxW}<small style="font-size:12px;color:var(--muted)"> kg</small></div></div>
-      <div><span class="k" style="font-size:10px;font-weight:800;color:var(--muted);letter-spacing:.1em">估算 1RM</span>
-        <div style="font-size:24px;font-weight:900;font-variant-numeric:tabular-nums">${points[points.length - 1].v}<small style="font-size:12px;color:var(--muted)"> kg</small></div></div>
-      ${prev ? `<span class="badge ${delta >= 0 ? 'green' : 'red'}">${delta >= 0 ? '▲' : '▼'} ${Math.abs(delta)} kg</span>` : ''}
+    <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;margin-bottom:12px">
+      ${tile('最佳估算 1RM', `${bestE.e1rm}<small style="font-size:12px;color:var(--muted)"> kg</small>`, bestE.date.slice(5) + ' · ' + bestE.maxW + ' kg × ' + bestE.topSet.reps)}
+      ${tile('最佳重量组', `${bestW.maxW}<small style="font-size:12px;color:var(--muted)"> kg × ${bestW.topSet.reps}</small>`, bestW.date.slice(5))}
+      ${tile('单次最佳容量', `${fmtNum(bestV.volume)}<small style="font-size:12px;color:var(--muted)"> kg</small>`, bestV.date.slice(5))}
+      ${tile('训练次数', `${n}<small style="font-size:12px;color:var(--muted)"> 次</small>`, spanDays ? `跨度 ${spanDays} 天` : '首次记录')}
     </div>
-
-    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">
-      <polyline points="${poly}" fill="none" stroke="#CDFF00" stroke-width="2.5"
-        stroke-linejoin="round" stroke-linecap="round" opacity=".85"/>
-      ${dots}${labels}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+      ${n > 1 ? `<span class="badge ${delta > 0 ? 'green' : (delta < 0 ? 'red' : '')}">1RM 较首次 ${delta > 0 ? '+' : ''}${delta} kg${firstE ? `（${pctChg > 0 ? '+' : ''}${pctChg}%）` : ''}</span>` : ''}
+      ${trendHtml}
+    </div>
+    <div class="seg" id="histSeg" style="max-width:420px;margin-bottom:12px">${metricBtn('e1rm')}${metricBtn('maxW')}${metricBtn('volume')}</div>
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="${ex.name}${M.label}进步曲线">
+      <defs><linearGradient id="histGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#CDFF00" stop-opacity=".22"/><stop offset="100%" stop-color="#CDFF00" stop-opacity="0"/>
+      </linearGradient></defs>
+      ${area}
+      <polyline points="${poly}" fill="none" stroke="#CDFF00" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" opacity=".9"/>
+      ${dots}${labels}${lastLabel}${projSvg}
     </svg>
+    ${trendLine ? `<p style="font-size:12px;color:var(--muted);font-weight:700;margin:8px 0 0;line-height:1.7">${trendLine}</p>` : ''}
 
     <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:4px">
-      ${rows.slice().reverse().slice(0, 8).map((r) => `
-        <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)">
-          <span style="font-size:12.5px;font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums">${r.date.slice(5)}</span>
-          <span style="font-size:12.5px;font-weight:700;color:var(--text-2)">周${weekdayCN(new Date(r.date))}</span>
-          <span style="flex:1"></span>
-          <span style="font-size:12.5px;font-weight:800">${r.maxW} kg × ${r.topSet.reps}</span>
-          <span style="font-size:11.5px;font-weight:700;color:var(--muted)">容量 ${Math.round(r.volume)}</span>
+      ${shown.map((r) => `
+        <div style="padding:9px 0;border-top:1px solid var(--line)">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span style="font-size:12.5px;font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums">${r.date.slice(5)}</span>
+            <span style="font-size:12.5px;font-weight:700;color:var(--text-2)">周${weekdayCN(new Date(r.date))}</span>
+            ${r.isAll ? '<span class="badge green">★ 个人最佳</span>' : (r.isNew ? '<span class="badge yellow">新高</span>' : '')}
+            <span style="flex:1"></span>
+            <span style="font-size:13px;font-weight:800;font-variant-numeric:tabular-nums">${r.maxW} kg × ${r.topSet.reps}</span>
+          </div>
+          <div style="font-size:11.5px;font-weight:700;color:var(--muted);margin-top:3px">
+            估算 1RM ${r.e1rm} kg · 容量 ${fmtNum(r.volume)} kg · ${r.sets} 组
+          </div>
         </div>`).join('')}
+      ${n > 8 ? `<button type="button" class="btn sm" id="histToggle" style="margin-top:10px">${histAll ? '收起' : `展开全部 ${n} 次`}</button>` : ''}
     </div>`;
+
+  el.querySelectorAll('#histSeg button').forEach((b) => {
+    b.addEventListener('click', () => { histMetric = b.dataset.m; renderHist(); });
+  });
+  const tg = $('#histToggle');
+  if (tg) tg.addEventListener('click', () => { histAll = !histAll; renderHist(); });
 }
 </script>
 <script src="js/lightbox.js?v=1"></script>

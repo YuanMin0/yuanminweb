@@ -49,6 +49,13 @@
 
   <div class="week" id="week" style="margin-bottom:20px"></div>
 
+  <div class="sec-title" style="margin-top:6px">
+    <h2>本周各肌群训练量</h2>
+    <span class="line"></span>
+    <span class="badge" id="volBadge">—</span>
+  </div>
+  <section class="card" id="volCard" style="margin-bottom:20px"></section>
+
   <section class="card" id="runWeek" style="margin-bottom:20px" hidden></section>
 
   <section class="card" id="detail"></section>
@@ -148,6 +155,7 @@ async function reload() {
   $('#splitBadge').textContent = splitName[week.split] || week.split;
   renderWeek();
   renderRunWeek();
+  renderVolume();
   renderDetail();
 }
 
@@ -351,6 +359,84 @@ renderBrief();
 renderWeek();
 renderRunWeek();
 renderDetail();
+
+/* ---------- 本周各肌群训练量（直接组 1 组、间接组 0.5 组；参考 MEV / MAV / MRV 区间） ---------- */
+const MUSCLE_GROUP = {
+  '胸大肌': 'chest', '胸大肌上束': 'chest', '胸大肌下束': 'chest',
+  '背阔肌': 'back', '斜方肌': 'back', '斜方肌中部': 'back', '斜方肌上部': 'back', '斜方肌中下部': 'back',
+  '斜方肌上束': 'back', '菱形肌': 'back', '肩胛提肌': 'back',
+  '三角肌前束': 'deltF', '三角肌中束': 'deltS', '三角肌后束': 'deltR', '后束三角肌': 'deltR', '肩袖肌群': 'deltR',
+  '肱二头肌': 'biceps', '前臂': 'biceps',
+  '肱三头肌': 'triceps', '肘肌': 'triceps',
+  '股四头肌': 'quads', '腘绳肌': 'hams', '臀大肌': 'glutes', '臀中肌': 'glutes',
+  '腓肠肌': 'calves', '比目鱼肌': 'calves',
+  '核心': 'core', '腹直肌': 'core', '腹直肌下部': 'core', '腹横肌': 'core',
+  '竖脊肌': 'lowerBack'
+};
+/* [中文名, key, MEV, MAV 下限, MAV 上限, MRV]（参考 Israetel / RP 公开的周组数范围，个体差异大） */
+const VOL_LM = [
+  ['胸', 'chest', 8, 12, 18, 22],
+  ['背', 'back', 8, 14, 20, 24],
+  ['肩前束', 'deltF', 4, 8, 12, 16],
+  ['肩中束', 'deltS', 6, 12, 18, 24],
+  ['肩后束', 'deltR', 6, 12, 16, 22],
+  ['肱二头', 'biceps', 6, 12, 16, 22],
+  ['肱三头', 'triceps', 6, 10, 14, 20],
+  ['股四头', 'quads', 8, 12, 18, 22],
+  ['腘绳肌', 'hams', 6, 10, 16, 20],
+  ['臀', 'glutes', 4, 8, 14, 18],
+  ['小腿', 'calves', 6, 12, 16, 20],
+  ['核心', 'core', 4, 8, 14, 18],
+  ['下背', 'lowerBack', 4, 8, 12, 16]
+];
+function mgKey(name) { return MUSCLE_GROUP[String(name || '').replace(/\s+/g, '')] || null; }
+function renderVolume() {
+  const el = $('#volCard');
+  if (!el) return;
+  const acc = {};
+  VOL_LM.forEach((g) => { acc[g[1]] = 0; });
+  (week.days || []).forEach((d) => {
+    if (d.status !== 'planned') return;
+    (d.items || []).forEach((it) => {
+      const ex = exercises.find((e) => e.id === it.exerciseId);
+      if (!ex) return;
+      const sets = Number(it.sets) || 0;
+      (ex.primary || []).forEach((m) => { const k = mgKey(m); if (k) acc[k] += sets; });
+      (ex.secondary || []).forEach((m) => { const k = mgKey(m); if (k) acc[k] += sets * 0.5; });
+    });
+  });
+  let total = 0, ok = 0;
+  const rows = VOL_LM.map(([label, key, mev, mavLo, mavHi, mrv]) => {
+    const sets = Math.round(acc[key] * 2) / 2;
+    total += sets;
+    const max = mrv * 1.2;
+    let status, color;
+    if (sets < mev) { status = '低于 MEV'; color = '#FFC53D'; }
+    else if (sets <= mavHi) { status = '有效区间'; color = 'var(--fire-2)'; ok++; }
+    else if (sets <= mrv) { status = '接近上限'; color = '#7FBEFF'; ok++; }
+    else { status = '超过 MRV'; color = '#E5322D'; }
+    return { label, sets, mev, mavLo, mavHi, mrv, max, status, color };
+  });
+  const badge = $('#volBadge');
+  if (badge) {
+    badge.textContent = `共 ${Math.round(total * 2) / 2} 组 · 达标 ${ok} / ${VOL_LM.length} 肌群`;
+    badge.className = 'badge ' + (ok >= VOL_LM.length - 2 ? 'green' : 'yellow');
+  }
+  el.innerHTML = `
+    ${rows.map((r) => `
+      <div style="display:flex;align-items:center;gap:8px;padding:4px 0;font-size:12px;font-weight:700;color:var(--text-2)">
+        <span style="width:50px;flex:none">${r.label}</span>
+        <div style="flex:1;height:10px;border-radius:99px;background:rgba(255,255,255,.06);position:relative;overflow:hidden">
+          <div style="position:absolute;left:${(r.mev / r.max) * 100}%;width:${((r.mrv - r.mev) / r.max) * 100}%;top:0;bottom:0;background:rgba(205,255,0,.14)" title="MEV–MRV 区间"></div>
+          <div style="position:absolute;left:0;top:0;bottom:0;width:${Math.min(100, (r.sets / r.max) * 100)}%;background:${r.color};border-radius:99px;opacity:.9"></div>
+        </div>
+        <span style="width:132px;flex:none;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap">${r.sets} 组 <span style="color:${r.color};font-weight:800">${r.status}</span></span>
+      </div>`).join('')}
+    <p style="font-size:12px;color:var(--muted);font-weight:600;margin-top:10px;line-height:1.75">
+      按本周计划统计：主动作每组计 1 组、协同肌群计 0.5 组。浅绿色区间为常见「有效—可恢复」范围（MEV 最小有效量 → MAV 最佳适应量 → MRV 最大可恢复量，参考 Israetel / RP 公开范围，个体差异大）：低于 MEV 可加 1–2 组或补孤立动作；超过 MRV 且伴随持续酸痛或训练表现下降时，先减 1 组或拆到下周。${profile.goal === 'strength' ? '当前目标是力量提升（大重量 4–6 次）：MEV/MAV/MRV 按增肌研究给出，力量计划组数可略低于 MEV，属正常。' : ''}
+    </p>`;
+}
+renderVolume();
 
 $('#swapWeek').addEventListener('click', async () => {
   await setWeekVariant(mondayStr, (week.variant || 0) + 1);

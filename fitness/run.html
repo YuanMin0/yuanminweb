@@ -65,8 +65,6 @@
 
   <section id="result" style="margin-top:18px"></section>
 
-  <section id="result" style="margin-top:18px"></section>
-
   <div class="sec-title" style="margin-top:24px">
     <h2>训练工具</h2>
     <span class="line"></span>
@@ -120,6 +118,42 @@
       <button class="btn primary" id="goalBtn" type="button">反推训练配速</button>
     </div>
     <div id="goalOut" style="margin-top:14px"></div>
+  </section>
+  </div>
+  <div class="tool-panel" id="panel-pace" hidden>
+  <section class="card">
+    <p style="color:var(--muted);font-weight:600;font-size:13px;margin-bottom:12px">
+      输入比赛距离与目标成绩，生成每公里分段配速表。匀速最稳；负分段（前慢后快）适合多数比赛；正分段（前快后慢）只建议短距离或小幅使用。
+    </p>
+    <div class="grid g2" style="gap:10px">
+      <div class="field">
+        <label>比赛距离</label>
+        <select class="input" id="paceDist">
+          <option value="km3">3 公里</option>
+          <option value="km5" selected>5 公里</option>
+          <option value="km10">10 公里</option>
+          <option value="half">半程马拉松</option>
+          <option value="marathon">全程马拉松</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>目标成绩（分:秒 或 时:分:秒）</label>
+        <input class="input" id="paceTime" placeholder="例如 22:00 或 1:45:00">
+      </div>
+      <div class="field" style="grid-column:1/-1">
+        <label>配速策略</label>
+        <div class="seg" id="paceStrat">
+          <button type="button" data-v="even" class="on">匀速</button>
+          <button type="button" data-v="neg">负分段</button>
+          <button type="button" data-v="pos">正分段</button>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;align-items:center">
+      <button class="btn primary" id="paceBtn" type="button">生成分段配速表</button>
+      <button class="btn sm" id="paceReset" type="button">用当前 VDOT 等效成绩</button>
+    </div>
+    <div id="paceOut" style="margin-top:14px"></div>
   </section>
   </div>
   <div class="tool-panel" id="panel-detrain" hidden>
@@ -283,6 +317,7 @@ const TOOLS = [
   { id: 'zones', ico: '🏃', name: '五档训练强度', desc: 'E / M / T / I / R 的定义、强度区间与总量上限' },
   { id: 'caps', ico: '📏', name: '训练量红线', desc: '按周跑量算各档单次 / 每周上限' },
   { id: 'goal', ico: '🎯', name: '目标配速反推', desc: '目标全马成绩 → M / T / I / R 配速' },
+  { id: 'pace', ico: '⏱️', name: '比赛配速策略', desc: '按目标成绩生成每公里分段配速表（匀速 / 负分段 / 正分段）' },
   { id: 'detrain', ico: '⏸️', name: '停跑恢复', desc: '停跑后 VDOT 衰减与恢复跑量梯度' },
   { id: 'plan', ico: '🗓️', name: '训练计划', desc: '3K / 5K / 10K / 半马 / 全马，每周 7 天课表' },
   { id: 'log', ico: '📝', name: '我的跑步记录', desc: '记录成绩，自动更新 VDOT' },
@@ -397,6 +432,120 @@ function renderDetrain() {
       恢复 VDOT =（停跑前体重 × 停跑前 VDOT ÷ 现在体重）× FVDOT；恢复期先做 E 跑，可在 E 跑后加跨步跑，暂不加 Q 训练。依据：第 15 章。
     </p>`;
 }
+
+/* ---------- 比赛配速策略（分段配速表） ---------- */
+const PACE_DISTS = {
+  km3: { km: 3, label: '3 公里' },
+  km5: { km: 5, label: '5 公里' },
+  km10: { km: 10, label: '10 公里' },
+  half: { km: 21.0975, label: '半程马拉松' },
+  marathon: { km: 42.195, label: '全程马拉松' }
+};
+/* 线性渐进：配速倍率 1 + δ(1 − 2x)，x 为已完成比例；全程平均倍率恰为 1，总用时不变 */
+function paceSplits(km, goalSec, stratKey) {
+  const delta = stratKey === 'neg' ? 0.02 : (stratKey === 'pos' ? -0.02 : 0);
+  const p = goalSec / km;
+  const segs = [];
+  const n = Math.floor(km);
+  for (let i = 0; i < n; i++) segs.push({ a: i, b: i + 1, len: 1 });
+  const rem = km - n;
+  if (rem > 0.001) segs.push({ a: n, b: km, len: rem });
+  let total = 0;
+  const raw = segs.map((s) => {
+    const x = (s.a + s.b) / 2 / km;
+    const mult = 1 + delta * (1 - 2 * x);
+    const t = p * s.len * mult;
+    total += t;
+    return { ...s, pace: p * mult, time: t };
+  });
+  const k = goalSec / total;
+  let cum = 0;
+  const rows = raw.map((r) => {
+    const t = r.time * k;
+    cum += t;
+    return { ...r, pace: r.pace * k, time: t, cum };
+  });
+  rows[rows.length - 1].cum = goalSec;
+  return {
+    rows, avg: goalSec / km, delta,
+    half1: goalSec * (0.5 + 0.25 * delta),
+    half2: goalSec * (0.5 - 0.25 * delta)
+  };
+}
+function paceStrat() {
+  const b = $('#paceStrat').querySelector('.on');
+  return b ? b.dataset.v : 'even';
+}
+function paceEquiv() {
+  const key = $('#paceDist').value;
+  const races = raceTimesForVdot(currentVdot);
+  return fmtTime(races[key]);
+}
+function renderPace(resetTime) {
+  const key = $('#paceDist').value;
+  const d = PACE_DISTS[key] || PACE_DISTS.km5;
+  if (resetTime) $('#paceTime').value = paceEquiv();
+  const sec = parseTime($('#paceTime').value);
+  const minSec = d.km * 120, maxSec = d.km * 900;
+  if (!sec || sec < minSec || sec > maxSec) {
+    $('#paceOut').innerHTML = `<div class="empty"><b>请输入有效的目标成绩</b><p style="margin-top:6px;font-size:12.5px">${d.label} 合理范围约 ${fmtTime(minSec)} – ${fmtTime(maxSec)}，例如 ${paceEquiv()}。</p></div>`;
+    return;
+  }
+  const strat = paceStrat();
+  const sp = paceSplits(d.km, sec, strat);
+  const firstPace = sp.rows[0].pace, lastPace = sp.rows[sp.rows.length - 1].pace;
+  const diffPct = Math.round(Math.abs(sp.delta) * 100);
+  const stratText = strat === 'even'
+    ? '全程同一配速，最稳妥，适合第一次比赛或配速控制还不稳时。'
+    : strat === 'neg'
+      ? `前慢后快：前半程比平均慢约 ${diffPct / 2}%，后半程快约 ${diffPct / 2}%，两半程用时相差约 ${diffPct}%。比赛从 2/3 处才开始，留有余力后程提速更稳。`
+      : `前快后慢：前半程比平均快约 ${diffPct / 2}%，后半程慢约 ${diffPct / 2}%。只建议 3–5 公里或小幅使用；前程过快是半马 / 全马后程掉速的常见原因。`;
+  const stat = (k, v, color) => `<div class="stat"><span class="k">${k}</span><span class="v"${color ? ` style="font-size:22px;color:${color}"` : ''}>${v}</span></div>`;
+  const rowsHtml = sp.rows.map((r, i) => {
+    const isRem = r.len < 0.999;
+    const label = isRem ? `最后 ${(Math.round(r.len * 10000) / 10000)} km` : `第 ${i + 1} 公里`;
+    const color = r.pace < sp.avg - 0.5 ? 'var(--fire-2)' : (r.pace > sp.avg + 0.5 ? '#7FBEFF' : 'var(--text-2)');
+    return `<tr>
+      <td style="font-weight:700;color:var(--muted)">${label}</td>
+      <td style="font-weight:900;color:${color};font-variant-numeric:tabular-nums">${fmtPace(r.pace)}<span style="font-size:11px;font-weight:700;color:var(--muted)">/km</span></td>
+      <td style="font-weight:800;font-variant-numeric:tabular-nums;text-align:right">${fmtTime(r.cum)}</td>
+    </tr>`;
+  }).join('');
+  const notes = [];
+  if (key === 'km3') notes.push('3 公里约以 I 配速（vVO₂max）跑，出发别冲太快，第 2 圈可比第 1 圈略快（第 9 章）。');
+  if (key === 'km5') notes.push('5 公里约用 95–98% VO₂max：前 3 km 不要快于计划配速，3.3 km（2/3 处）之后再逐步提速（第 10 章）。');
+  if (key === 'km10') notes.push('10 公里约用 90–94% VO₂max：前 6.7 km（2/3 处）稳住节奏，后段再加速（第 10 章）。');
+  if (key === 'half') notes.push('半马配速接近 T 配速（普通跑者比 T 每公里慢约 5–7 秒）：5 km 起每 30–45 分钟补水 / 补一支能量胶，15 km 后若还有余力再提速（第 13 章）。');
+  if (key === 'marathon') notes.push('全马前 5 km 别超速，30 km 后掉速多半是前程过快；从 5–7 km 起每 30–45 分钟补碳水，每小时 30–60 g（超过 2.5 小时可到 90 g）—— ISSN 营养时机立场声明（2017）。');
+  notes.push('表内配速按所选策略线性渐进，累计用时合计恰为目标成绩；实际比赛受坡度、天气与补给影响，以体感与配速带为准。');
+  $('#paceOut').innerHTML = `
+    <div class="note" style="margin-bottom:12px">
+      <span>⏱️</span>
+      <span>${d.label} · 目标 ${fmtTime(sec)} · 平均配速 ${fmtPace(sp.avg)}/km · 策略「${{ even: '匀速', neg: '负分段', pos: '正分段' }[strat]}」</span>
+    </div>
+    <div style="display:flex;gap:20px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px">
+      ${stat('首公里', fmtPace(firstPace), '#7FBEFF')}
+      ${stat('末公里', fmtPace(lastPace), 'var(--fire-2)')}
+      ${stat('前半程', fmtTime(sp.half1))}
+      ${stat('后半程', fmtTime(sp.half2))}
+    </div>
+    <p style="font-size:12.5px;font-weight:600;color:var(--text-2);line-height:1.7;margin-bottom:10px">${stratText}</p>
+    <table class="tbl">
+      <thead><tr><th>分段</th><th>配速</th><th style="text-align:right">累计用时</th></tr></thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>
+    <p style="font-size:12px;color:var(--muted);font-weight:600;margin-top:10px;line-height:1.75">
+      ${notes.map((n) => '· ' + n).join('<br>')}
+    </p>`;
+}
+$('#paceBtn').addEventListener('click', () => renderPace(false));
+$('#paceReset').addEventListener('click', () => renderPace(true));
+$('#paceTime').addEventListener('change', () => renderPace(false));
+$('#paceDist').addEventListener('change', () => renderPace(true));
+$('#paceStrat').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+  $('#paceStrat').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+  renderPace(false);
+}));
 
 $('#capBtn').addEventListener('click', renderCaps);
 $('#wk').addEventListener('change', renderCaps);
@@ -592,6 +741,7 @@ function render(vd) {
       </table>
     </section>`;
   renderCaps();
+  renderPace(true);
   renderPlan();
   renderToolCards();
 }
@@ -773,6 +923,13 @@ function toolSummary(id) {
       }
       return { badge: '目标全马', text: '输入目标全马成绩，反推训练配速' };
     }
+    if (id === 'pace') {
+      const key = ($('#paceDist') && $('#paceDist').value) || 'km5';
+      const d = PACE_DISTS[key] || PACE_DISTS.km5;
+      const sec = parseTime($('#paceTime') ? $('#paceTime').value : '') || raceTimesForVdot(currentVdot)[key];
+      const st = { even: '匀速', neg: '负分段', pos: '正分段' }[paceStrat()];
+      return { badge: `${d.label} · ${fmtTime(sec)}`, text: `平均 ${fmtPace(sec / d.km)}/km · ${st} · 点开看每公里分段` };
+    }
     if (id === 'detrain') {
       const d = Number($('#offDays').value) || 0;
       const crossBtn = $('#crossSeg').querySelector('button.on');
@@ -833,6 +990,7 @@ function openTool(id) {
   if (!panelHome.has(id)) panelHome.set(id, { parent: panel.parentNode, next: panel.nextSibling });
   if (id === 'caps') renderCaps();
   else if (id === 'goal') renderGoal();
+  else if (id === 'pace') renderPace(false);
   else if (id === 'detrain') renderDetrain();
   else if (id === 'plan') renderPlan();
   modal.innerHTML = '';

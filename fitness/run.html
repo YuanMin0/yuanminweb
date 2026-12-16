@@ -308,7 +308,7 @@ await cloudReady;
 import { DISTS, vdotFromRace, pacesForVdot, raceTimesForVdot, fmtPace, fmtTime, parseTime, volumeCaps, pacesFromMarathon, detrain, buildPlan } from './js/running.js?v=8';
 import { $, toast, mondayOf } from './js/ui.js';
 import { getProfile, saveProfile, dbAll, dbPut } from './js/db.js?v=3';
-import { getRunDay } from './js/week.js?v=6';
+import { getRunDay, runPlanInfo } from './js/week.js?v=7';
 
 let currentVdot = 51;
 let profile = await getProfile();
@@ -674,12 +674,16 @@ function renderPlan() {
     });
     toast('已设为我的跑步计划，今日页会显示每天的跑步课');
     renderPlan();
+    renderRaceCount();
+    renderToolCards();
   });
   const clearBtn = $('#clearPlanBtn');
   if (clearBtn) clearBtn.addEventListener('click', async () => {
     profile = await saveProfile({ runPlan: null });
     toast('已取消跑步计划');
     renderPlan();
+    renderRaceCount();
+    renderToolCards();
   });
 }
 
@@ -710,6 +714,7 @@ function render(vd) {
     </div>`;
 
   $('#result').innerHTML = `
+    <div id="raceCount"></div>
     <div class="card" style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:16px">
       <div>
         <div style="font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.1em">你的 VDOT</div>
@@ -743,7 +748,51 @@ function render(vd) {
   renderCaps();
   renderPace(true);
   renderPlan();
+  renderRaceCount();
   renderToolCards();
+}
+
+/* ---------- 比赛日倒计时 + 计划进度条（已设置跑步计划时显示） ---------- */
+function renderRaceCount() {
+  const el = $('#raceCount');
+  if (!el) return;
+  const info = runPlanInfo(profile, localDate(new Date()));
+  if (!info) { el.innerHTML = ''; return; }
+  const d = info.daysToRace;
+  const big = d > 0 ? `${d}` : (d === 0 ? '今天' : `${-d}`);
+  const unit = d > 0 ? '天后比赛' : (d === 0 ? '就是比赛日 🏁' : '天前已过比赛日');
+  const done = d < 0;
+  const urgent = d >= 0 && d <= 7;
+  const col = done ? 'var(--muted)' : (urgent ? 'var(--red)' : 'var(--fire-2)');
+  const wkTxt = info.weekNo < 1 ? '尚未开始' : (info.weekNo > info.total ? `${info.total} 周计划已完成` : `第 ${info.weekNo} / ${info.total} 周 · 阶段${'一二三四'[info.phase - 1]} ${info.phaseName}`);
+  const taperTxt = info.taperKm[0] != null
+    ? `最后两周自动减量：第 ${info.total - 1} 周 ${info.taperKm[0]} km → 第 ${info.total} 周 ${info.taperKm[1]} km（比赛周）。`
+    : '';
+  const tail = done
+    ? `计划已结束。想开新周期：在下方「训练计划」里选目标与周跑量，点「设为我的跑步计划」即可重新开始，今日页与本页会按新周期显示。`
+    : (d === 0
+      ? `今天是比赛日：按课表减量、保证睡眠与碳水，赛前 2–3 小时吃完易消化的早餐。${taperTxt}`
+      : `还剩 ${info.weeksLeft} 周（含比赛周）· 本周跑量 ${info.km} km。${taperTxt}`);
+  el.innerHTML = `
+    <section class="card" style="margin-bottom:16px;border-left:3px solid ${col}">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+        <b style="font-size:14px">🏁 比赛日倒计时</b>
+        <span class="badge blue">${info.race}</span>
+        <span class="badge">${info.raceDate} 周日</span>
+        <span style="flex:1"></span>
+        <span class="badge ${done ? '' : 'green'}">${wkTxt}</span>
+      </div>
+      <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+        <span style="font-size:38px;font-weight:900;color:${col};line-height:1.05;font-variant-numeric:tabular-nums">${big}</span>
+        <span style="font-size:14px;font-weight:800">${unit}</span>
+        <span style="font-size:12.5px;font-weight:700;color:var(--muted)">共 ${info.total} 周 · 每周跑量按计划比例起伏</span>
+      </div>
+      ${bar(info.pct, done ? 'var(--muted)' : 'linear-gradient(90deg,var(--fire),var(--fire-2))')}
+      <div style="display:flex;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:700;color:var(--muted);margin-top:6px;flex-wrap:wrap">
+        <span>开始 ${info.startMonday}</span><span>计划进度 ${info.pct}%</span><span>比赛日 ${info.raceDate}</span>
+      </div>
+      <p style="font-size:12.5px;font-weight:600;color:var(--text-2);line-height:1.7;margin-top:8px">${tail}</p>
+    </section>`;
 }
 
 $('#calcBtn').addEventListener('click', async () => {
@@ -947,7 +996,9 @@ function toolSummary(id) {
         const tot = rp.goal === 'half' ? 16 : rp.goal === 'marathon' ? 18 : 20;
         const wk = runPlanWeekNo(rp);
         const wkTxt = wk >= 1 && wk <= tot ? `第 ${wk} / ${tot} 周` : (wk > tot ? `${tot} 周已完成` : '尚未开始');
-        return { badge: `已设为我的计划 · ${wkTxt}`, text: `${label} · 周跑量 ${rp.weeklyKm} km · VDOT ${rp.vdot}` };
+        const ri = runPlanInfo(profile, localDate(new Date()));
+        const cd = ri ? (ri.daysToRace > 0 ? ` · 距比赛 ${ri.daysToRace} 天` : (ri.daysToRace === 0 ? ' · 今天比赛' : ' · 比赛日已过')) : '';
+        return { badge: `已设为我的计划 · ${wkTxt}`, text: `${label} · 周跑量 ${rp.weeklyKm} km · VDOT ${rp.vdot}${cd}` };
       }
       return { badge: `${label} · ${goalSel === 'half' ? 16 : goalSel === 'marathon' ? 18 : 20} 周`, text: `周跑量 ${km} km · VDOT ${currentVdot}，点开看周卡片` };
     }

@@ -105,4 +105,36 @@ export function getRunDay(profile, dateStr) {
   };
 }
 
+/** 跑步计划进度与比赛日倒计时（比赛日固定在最后一周周日）
+   返回 null 表示尚未设置跑步计划；否则 { weekNo, total, goal, race, startMonday, raceDate, daysToRace, pct, phase, phaseName, km, weeksLeft, taperKm } */
+export function runPlanInfo(profile, dateStr) {
+  const rp = profile && profile.runPlan;
+  if (!rp || !rp.startMonday || !rp.weeklyKm || !rp.vdot) return null;
+  const sp = String(rp.startMonday).split('-').map(Number);
+  const dp = String(dateStr || localDate(new Date())).split('-').map(Number);
+  if (sp.length !== 3 || dp.length !== 3) return null;
+  const start = new Date(sp[0], sp[1] - 1, sp[2]);
+  const dt = new Date(dp[0], dp[1] - 1, dp[2]);
+  if (isNaN(start.getTime()) || isNaN(dt.getTime())) return null;
+  const plan = buildPlan(rp.goal, rp.weeklyKm, rp.vdot);
+  const total = plan.total || 20;
+  const span = total * 7 - 1;
+  const raceDate = new Date(sp[0], sp[1] - 1, sp[2] + span);
+  const diff = Math.round((dt - start) / 86400000);
+  const weekNo = Math.floor(diff / 7) + 1;
+  const daysToRace = Math.round((raceDate - dt) / 86400000);
+  const pct = Math.max(0, Math.min(100, Math.round((diff / span) * 100)));
+  const w = plan.weeks[Math.max(0, Math.min(total - 1, weekNo - 1))];
+  return {
+    weekNo, total, goal: plan.goal, race: plan.race,
+    startMonday: rp.startMonday, raceDate: localDate(raceDate),
+    daysToRace, pct, phase: w.phase, phaseName: w.phaseName, km: w.km,
+    weeksLeft: Math.max(0, total - Math.max(1, weekNo) + 1),
+    taperKm: [
+      plan.weeks[total - 2] ? plan.weeks[total - 2].km : null,
+      plan.weeks[total - 1] ? plan.weeks[total - 1].km : null
+    ]
+  };
+}
+
 export { localDate };

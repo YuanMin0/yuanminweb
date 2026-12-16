@@ -91,7 +91,7 @@ await cloudReady;
 import { getProfile, dbAll, dbGet, dbPut } from './js/db.js?v=3';
 import { summary } from './js/calc.js?v=3';
 import { estimateMinutes } from './js/planner.js?v=4';
-import { getWeek, setSkipped, getRunDay } from './js/week.js?v=6';
+import { getWeek, setSkipped, getRunDay, runPlanInfo } from './js/week.js?v=7';
 import { buildDayMeals } from './js/nutrition.js?v=3';
 import { $, $$, todayStr, mondayOf, weekdayCN, toast, countUp } from './js/ui.js';
 
@@ -381,12 +381,19 @@ $('#week').innerHTML = week.days.map((d) => {
   const wd = ['一', '二', '三', '四', '五', '六', '日'];
   const label = { E: '轻松跑', Q1: 'Q1', Q2: 'Q2', Q3: 'Q3', L: '长距离', RACE: '比赛' };
   const color = { E: '#7FBEFF', Q1: 'var(--fire-2)', Q2: 'var(--fire-2)', Q3: 'var(--fire-2)', L: '#8FD16A', RACE: 'var(--red)' };
+  const ri = runPlanInfo(profile, date);
+  const cdBadge = ri
+    ? (ri.daysToRace > 0
+      ? `<span class="badge yellow">距比赛 ${ri.daysToRace} 天</span>`
+      : (ri.daysToRace === 0 ? '<span class="badge red">🏁 今天比赛</span>' : ''))
+    : '';
   el.hidden = false;
   el.innerHTML = `
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
       <h2 style="font-size:16px;margin:0">🏃 本周跑步课</h2>
       <span class="badge blue">${first.r.race} · 第 ${first.r.weekNo} / ${first.r.total || 20} 周</span>
       <span class="badge">阶段${'一二三四'[first.r.phase - 1]} · 周跑量 ${first.r.km} km</span>
+      ${cdBadge}
       <span style="flex:1"></span>
       <a class="btn sm" href="run.html">调整跑步计划</a>
     </div>

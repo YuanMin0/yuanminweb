@@ -221,20 +221,80 @@ async function drawSessions() {
     badge.textContent = `本周 ${thisWeek.length} 次 · 近 8 周 ${recent.length} 次`;
     badge.className = 'badge ' + (thisWeek.length >= 1 ? 'green' : 'yellow');
   }
+  /* 每个动作的最佳组表现（用于「较上次同动作」对比） */
+  const asc = list.slice().sort((a, b) => a.date.localeCompare(b.date));
+  const perfOf = (sess, exId) => {
+    const it = (sess.items || []).find((x) => x.exerciseId === exId);
+    if (!it) return null;
+    const done = (it.sets || []).filter((x) => x.done && ((Number(x.weight) || 0) > 0 || (Number(x.reps) || 0) > 0));
+    if (!done.length) return null;
+    const maxW = Math.max(...done.map((x) => Number(x.weight) || 0));
+    const repsAtMax = Math.max(...done.filter((x) => (Number(x.weight) || 0) === maxW).map((x) => Number(x.reps) || 0));
+    const vol = done.reduce((n, x) => n + (Number(x.weight) || 0) * (Number(x.reps) || 0), 0);
+    return { maxW, repsAtMax, vol, date: sess.date };
+  };
+  const cmpOf = (sess, exId) => {
+    const cur = perfOf(sess, exId);
+    if (!cur) return null;
+    const idx = asc.indexOf(sess);
+    let prev = null;
+    for (let i = idx - 1; i >= 0; i--) {
+      const p = perfOf(asc[i], exId);
+      if (p) { prev = p; break; }
+    }
+    if (!prev) return { cur, prev: null, label: '', tone: '', volPct: 0 };
+    let label, tone;
+    const dw = Math.round((cur.maxW - prev.maxW) * 100) / 100;
+    const dr = cur.repsAtMax - prev.repsAtMax;
+    if (cur.maxW === 0 && prev.maxW === 0) {
+      if (dr > 0) { label = `↑ 次数 +${dr}`; tone = 'green'; }
+      else if (dr < 0) { label = `↓ 次数 ${dr}`; tone = 'yellow'; }
+      else { label = '= 持平'; tone = ''; }
+    } else if (dw > 0) { label = `↑ +${dw} kg`; tone = 'green'; }
+    else if (dw < 0) { label = `↓ ${dw} kg`; tone = 'yellow'; }
+    else if (dr > 0) { label = `↑ 同重量 +${dr} 次`; tone = 'green'; }
+    else if (dr < 0) { label = `↓ 同重量 ${dr} 次`; tone = 'yellow'; }
+    else { label = '= 持平'; tone = ''; }
+    const volPct = prev.vol > 0 ? Math.round(((cur.vol - prev.vol) / prev.vol) * 100) : 0;
+    return { cur, prev, label, tone, volPct };
+  };
   el.innerHTML = list.map((s, si) => {
     const items = s.items || [];
     const doneSets = items.reduce((n, it) => n + (it.sets || []).filter((x) => x.done).length, 0);
     const totalSets = items.reduce((n, it) => n + (it.sets || []).length, 0);
-    const detail = items.map((it) => {
+    const cmps = items.map((it) => cmpOf(s, it.exerciseId));
+    const withPrev = cmps.filter((c) => c && c.prev);
+    const up = withPrev.filter((c) => c.tone === 'green').length;
+    const down = withPrev.filter((c) => c.tone === 'yellow').length;
+    const flat = withPrev.length - up - down;
+    const curVol = withPrev.reduce((n, c) => n + c.cur.vol, 0);
+    const prevVol = withPrev.reduce((n, c) => n + c.prev.vol, 0);
+    const volPct = prevVol > 0 ? Math.round(((curVol - prevVol) / prevVol) * 100) : 0;
+    const summary = withPrev.length
+      ? `<div style="font-size:11.5px;font-weight:800;color:var(--muted);padding-bottom:5px;margin-bottom:3px;border-bottom:1px dashed var(--line)">
+           较上次同动作：<span style="color:#8FD16A">↑ 进步 ${up}</span> · 持平 ${flat} · <span style="color:#FFC53D">↓ 下降 ${down}</span>${volPct !== 0 ? ` · 总容量 ${volPct > 0 ? '+' : ''}${volPct}%` : ''}
+         </div>`
+      : '';
+    const detail = items.map((it, ii) => {
+      const cmp = cmps[ii];
       const sets = (it.sets || []).filter((x) => x.done).map((x) => {
         const w = x.weight ? `${x.weight}kg` : '';
         const r = x.reps ? `${x.reps}` : '—';
         return `${w ? w + '×' : ''}${r}${x.rpe ? ' @' + x.rpe : ''}`;
       });
+      const badge = cmp && cmp.prev
+        ? `<span class="badge ${cmp.tone}" style="font-size:10.5px;padding:1px 7px;flex:none">${cmp.label}</span>`
+        : '';
+      const prevTxt = cmp && cmp.prev
+        ? `<span style="font-size:11px;font-weight:700;color:var(--muted)">上次 ${cmp.prev.maxW > 0 ? cmp.prev.maxW + 'kg×' + cmp.prev.repsAtMax : cmp.prev.repsAtMax + ' 次'}（${cmp.prev.date.slice(5)}）${cmp.volPct ? ' · 容量 ' + (cmp.volPct > 0 ? '+' : '') + cmp.volPct + '%' : ''}</span>`
+        : '';
       return `
-        <div style="display:flex;gap:10px;padding:3px 0;font-size:12px;font-weight:600;color:var(--text-2);line-height:1.6">
-          <a href="exercise.html?id=${it.exerciseId}" style="flex:1;min-width:0;color:var(--text-2);text-decoration:none;font-weight:700">${escHtml(it.name || it.exerciseId)}</a>
-          <span style="color:var(--muted);text-align:right">${sets.length ? sets.join('、') : '未完成'}</span>
+        <div style="padding:5px 0;font-size:12px;font-weight:600;color:var(--text-2);line-height:1.6">
+          <div style="display:flex;gap:4px 8px;align-items:center;flex-wrap:wrap">
+            <a href="exercise.html?id=${it.exerciseId}" style="min-width:0;color:var(--text-2);text-decoration:none;font-weight:700">${escHtml(it.name || it.exerciseId)}</a>
+            ${badge}${prevTxt}
+          </div>
+          <div style="color:var(--muted);margin-top:2px">${sets.length ? sets.join('、') : '未完成'}</div>
         </div>`;
     }).join('');
     return `
@@ -248,7 +308,7 @@ async function drawSessions() {
           <div class="spec">${doneSets}/${totalSets} 组 <span style="color:var(--muted);font-weight:700;margin-left:4px" data-arrow="${si}">▾</span></div>
         </div>
         <div data-detail="${si}" hidden style="margin:2px 0 10px 41px;padding:8px 12px;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:10px">
-          ${detail || '<div style="font-size:12px;color:var(--muted);font-weight:600">没有动作明细</div>'}
+          ${summary}${detail || '<div style="font-size:12px;color:var(--muted);font-weight:600">没有动作明细</div>'}
         </div>
       </div>`;
   }).join('');

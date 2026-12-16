@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="跑步配速计算：基于丹尼尔斯 VDOT 体系，输入比赛成绩得到 E/M/T/I/R 训练配速与等效成绩。">
 <title>跑步配速 · MediFit</title>
-<link rel="stylesheet" href="css/fitness2.css?v=22">
+<link rel="stylesheet" href="css/fitness2.css?v=23">
 <script src="../js/auth.js"></script>
 <script src="js/auth-guard.js?v=3"></script>
 </head>
@@ -65,10 +65,22 @@
 
   <section id="result" style="margin-top:18px"></section>
 
+  <section id="result" style="margin-top:18px"></section>
+
   <div class="sec-title" style="margin-top:24px">
-    <h2>五档训练强度</h2>
+    <h2>训练工具</h2>
     <span class="line"></span>
   </div>
+  <section class="card" style="margin-bottom:16px">
+    <div class="tool-grid" id="toolGrid"></div>
+    <p style="font-size:12px;color:var(--muted);font-weight:600;margin-top:12px">
+      点卡片进入对应工具；配速、红线与课表按上方当前 VDOT 计算。
+    </p>
+  </section>
+
+  <div id="toolModal" class="wk-modal" hidden></div>
+
+  <div class="tool-panel" id="panel-zones" hidden>
   <section class="card">
     <div class="run-zone"><b>E · 轻松跑</b><span>59–74% VO₂max / 65–78% 最大心率；能边跑边聊，单次 30 分钟起，最长一般不超过 150 分钟；占每周跑量的大部分。</span></div>
     <div class="run-zone"><b>M · 马拉松配速跑</b><span>以目标马拉松配速跑，通常 30–90 分钟，用来适应比赛节奏与补给。</span></div>
@@ -79,11 +91,8 @@
       依据：《丹尼尔斯经典跑步训练法》第 4–5 章（VDOT 体系）。配速表按 Daniels 公式计算，已与原书示例（VDOT 51、60）核对。
     </p>
   </section>
-
-  <div class="sec-title" style="margin-top:24px">
-    <h2>训练量红线</h2>
-    <span class="line"></span>
   </div>
+  <div class="tool-panel" id="panel-caps" hidden>
   <section class="card">
     <p style="color:var(--muted);font-weight:600;font-size:13px;margin-bottom:12px">
       丹尼尔斯对每档训练的「单次 / 每周总量」都给了硬上限。输入你的周跑量，看各档最多能跑多少（时间上限按上方当前 VDOT 的配速估算）。
@@ -97,11 +106,8 @@
     </div>
     <div id="capOut" style="margin-top:14px"></div>
   </section>
-
-  <div class="sec-title" style="margin-top:24px">
-    <h2>目标配速反推</h2>
-    <span class="line"></span>
   </div>
+  <div class="tool-panel" id="panel-goal" hidden>
   <section class="card">
     <p style="color:var(--muted);font-weight:600;font-size:13px;margin-bottom:12px">
       不用 VDOT 时，可用目标全马成绩反推：T = M − 9.375 秒/公里，I = T − 6 秒/400 米，R = I − 3 秒/200 米。
@@ -115,11 +121,8 @@
     </div>
     <div id="goalOut" style="margin-top:14px"></div>
   </section>
-
-  <div class="sec-title" style="margin-top:24px">
-    <h2>停跑恢复</h2>
-    <span class="line"></span>
   </div>
+  <div class="tool-panel" id="panel-detrain" hidden>
   <section class="card">
     <p style="color:var(--muted);font-weight:600;font-size:13px;margin-bottom:12px">
       停跑 5 天内不损失；6 周完全不练腿 VDOT 约降 11%，坚持交叉训练只降约 5.5%；约 10 周接近 20% 的下降上限。恢复时不要试图把损失补回来。
@@ -158,11 +161,8 @@
     </div>
     <div id="detOut" style="margin-top:14px"></div>
   </section>
-
-  <div class="sec-title" style="margin-top:24px">
-    <h2>3K / 5K / 10K / 半马 / 全马 训练计划</h2>
-    <span class="line"></span>
   </div>
+  <div class="tool-panel" id="panel-plan" hidden>
   <section class="card">
     <p style="color:var(--muted);font-weight:600;font-size:13px;margin-bottom:12px">
       按丹尼尔斯四阶段规则生成训练计划：3 公里 / 5 公里 / 10 公里为 20 周（第 9–10 章），半程马拉松为 16 周（第 13 章），全程马拉松为 18 周 2Q（第 14 章）。课表详细到每天（周一至周日），每堂 Q 课的量按你的周跑量封顶，配速用上方当前 VDOT。
@@ -186,13 +186,10 @@
     </div>
     <div id="planOut" style="margin-top:14px"></div>
   </section>
-
-  <div class="sec-title" style="margin-top:24px">
-    <h2>我的跑步记录</h2>
-    <span class="line"></span>
-    <span class="badge blue" id="runStatBadge">—</span>
   </div>
+  <div class="tool-panel" id="panel-log" hidden>
   <section class="card">
+    <div style="display:flex;justify-content:flex-end;margin-bottom:8px"><span class="badge blue" id="runStatBadge">—</span></div>
     <p style="color:var(--muted);font-weight:600;font-size:13px;margin-bottom:12px">
       记录每次跑步或比赛成绩，自动算出这次成绩对应的 VDOT；比当前 VDOT 更高时会同步更新上方配速与课表。一天一条，重复保存会覆盖当天。
     </p>
@@ -246,6 +243,7 @@
     </div>
     <div id="logList" style="margin-top:14px"></div>
   </section>
+  </div>
 </main>
 
 <footer class="foot">
@@ -280,6 +278,16 @@ import { getRunDay } from './js/week.js?v=6';
 
 let currentVdot = 51;
 let profile = await getProfile();
+/* 训练工具卡片定义（须在首次 renderLogs / renderToolCards 前初始化，避免 TDZ） */
+const TOOLS = [
+  { id: 'zones', ico: '🏃', name: '五档训练强度', desc: 'E / M / T / I / R 的定义、强度区间与总量上限' },
+  { id: 'caps', ico: '📏', name: '训练量红线', desc: '按周跑量算各档单次 / 每周上限' },
+  { id: 'goal', ico: '🎯', name: '目标配速反推', desc: '目标全马成绩 → M / T / I / R 配速' },
+  { id: 'detrain', ico: '⏸️', name: '停跑恢复', desc: '停跑后 VDOT 衰减与恢复跑量梯度' },
+  { id: 'plan', ico: '🗓️', name: '训练计划', desc: '3K / 5K / 10K / 半马 / 全马，每周 7 天课表' },
+  { id: 'log', ico: '📝', name: '我的跑步记录', desc: '记录成绩，自动更新 VDOT' }
+];
+const panelHome = new Map();
 function localDate(d) { const p = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
 function runPlanWeekNo(rp) {
   if (!rp || !rp.startMonday) return 0;
@@ -453,7 +461,12 @@ function renderPlan() {
     modal.hidden = true;
     document.body.appendChild(modal);
   }
-  const closeWeek = () => { modal.hidden = true; modal.innerHTML = ''; document.body.style.overflow = ''; };
+  const closeWeek = () => {
+    modal.hidden = true;
+    modal.innerHTML = '';
+    const tm = document.getElementById('toolModal');
+    document.body.style.overflow = (tm && !tm.hidden) ? 'hidden' : '';
+  };
   const openWeek = (idx) => {
     const w = plan.weeks[idx];
     if (!w) return;
@@ -564,6 +577,7 @@ function render(vd) {
     </section>`;
   renderCaps();
   renderPlan();
+  renderToolCards();
 }
 
 $('#calcBtn').addEventListener('click', () => {
@@ -585,6 +599,7 @@ $('#vdotBtn').addEventListener('click', () => {
 
 /* ---------- 我的跑步记录（runLogs，云端同步） ---------- */
 const FEEL_CN = { easy: '轻松', moderate: '适中', hard: '吃力', race: '比赛/测试' };
+let logStat = { n: 0, total: 0, last30: 0, best: 0 };
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function distKmOf(key) {
   if (key === 'custom') return Number($('#logKm').value) || 0;
@@ -606,11 +621,13 @@ async function renderLogs() {
   const cutoff = localDate(new Date(Date.now() - 30 * 86400000));
   const last30 = rows.filter((r) => r.date >= cutoff).reduce((n, r) => n + r.distKm, 0);
   const best = rows.reduce((m, r) => Math.max(m, r.vdot || 0), 0);
+  logStat = { n: rows.length, total, last30, best };
   $('#runStatBadge').textContent = rows.length
     ? `累计 ${(Math.round(total * 10) / 10)} km · 近 30 天 ${(Math.round(last30 * 10) / 10)} km · 最佳 VDOT ${(Math.round(best * 10) / 10)}`
     : '还没有记录';
   if (!rows.length) {
     $('#logList').innerHTML = '<div class="empty" style="padding:18px"><b>还没有跑步记录</b><p style="margin-top:6px;font-size:12.5px">记录一次比赛或测试成绩，就能看到 VDOT 变化。</p></div>';
+    renderToolCards();
     return;
   }
   $('#logList').innerHTML = rows.map((r) => {
@@ -642,6 +659,7 @@ async function renderLogs() {
     toast('已删除这条记录');
     await renderLogs();
   }));
+  renderToolCards();
 }
 
 $('#logDist').addEventListener('change', () => { toggleCustom(); logPreview(); });
@@ -693,22 +711,137 @@ if (todayRd && todayRd.day && todayRd.day.t === 'RACE') {
   logPreview();
 }
 if (location.hash === '#log') {
-  setLogForm(true);
   setTimeout(() => {
-    const sec = $('#logDate').closest('section');
-    if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    setTimeout(() => { const t = $('#logTime'); if (t) t.focus({ preventScroll: true }); }, 400);
+    openTool('log');
+    setLogForm(true);
+    setTimeout(() => { const t = $('#logTime'); if (t) t.focus({ preventScroll: true }); }, 300);
   }, 150);
 }
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   const m = document.getElementById('wkModal');
-  if (m && !m.hidden) { m.hidden = true; m.innerHTML = ''; document.body.style.overflow = ''; }
+  if (m && !m.hidden) {
+    m.hidden = true; m.innerHTML = '';
+    const tm = document.getElementById('toolModal');
+    if (!(tm && !tm.hidden)) document.body.style.overflow = '';
+    return;
+  }
+  closeTool();
 });
+
+/* ---------- 训练工具卡片 + 弹窗 ---------- */
+function toolSummary(id) {
+  try {
+    if (id === 'caps') {
+      const w = Math.max(1, Number($('#wk').value) || 50);
+      const c = volumeCaps(w, currentVdot);
+      return { badge: `周跑量 ${w} km`, text: `L ≤ ${(Math.round(c.lCap * 10) / 10)} km · M ≤ ${Math.round(c.mCap)} km · T ≤ ${(Math.round(c.tCap * 10) / 10)} km · I ≤ ${(Math.round(c.iCap * 10) / 10)} km` };
+    }
+    if (id === 'goal') {
+      const sec = parseTime($('#goal').value);
+      if (sec && sec > 3000) {
+        const p = pacesFromMarathon(sec);
+        return { badge: `全马 ${$('#goal').value}`, text: `M ${fmtPace(p.M)} · T ${fmtPace(p.T)} · I ${fmtPace(p.I400)}/400 m · R ${fmtPace(p.R200)}/200 m` };
+      }
+      return { badge: '目标全马', text: '输入目标全马成绩，反推训练配速' };
+    }
+    if (id === 'detrain') {
+      const d = Number($('#offDays').value) || 0;
+      const crossBtn = $('#crossSeg').querySelector('button.on');
+      const cross = crossBtn && crossBtn.dataset.v === '1';
+      const preW = Number($('#preW').value) || 0, curW = Number($('#curW').value) || 0, preV = Number($('#preV').value) || 0;
+      const r = detrain(d, cross, preW, preV, curW);
+      return { badge: `停跑 ${d} 天`, text: `恢复 VDOT ${(Math.round(r.vdotNow * 10) / 10)}（系数 ${r.f}）· ${cross ? '有交叉训练' : '无交叉训练'}` };
+    }
+    if (id === 'plan') {
+      const rp = profile.runPlan;
+      const goalSel = $('#planGoal').value || '5k';
+      const km = Number($('#planKm').value) || 40;
+      const label = { km3: '3 公里', '5k': '5 公里', '10k': '10 公里', half: '半程马拉松', marathon: '全程马拉松' }[rp ? rp.goal : goalSel] || '5 公里';
+      if (rp) {
+        const tot = rp.goal === 'half' ? 16 : rp.goal === 'marathon' ? 18 : 20;
+        const wk = runPlanWeekNo(rp);
+        const wkTxt = wk >= 1 && wk <= tot ? `第 ${wk} / ${tot} 周` : (wk > tot ? `${tot} 周已完成` : '尚未开始');
+        return { badge: `已设为我的计划 · ${wkTxt}`, text: `${label} · 周跑量 ${rp.weeklyKm} km · VDOT ${rp.vdot}` };
+      }
+      return { badge: `${label} · ${goalSel === 'half' ? 16 : goalSel === 'marathon' ? 18 : 20} 周`, text: `周跑量 ${km} km · VDOT ${currentVdot}，点开看周卡片` };
+    }
+    if (id === 'log') {
+      if (!logStat.n) return { badge: '还没有记录', text: '记录一次比赛或测试成绩，自动算 VDOT' };
+      return { badge: `累计 ${(Math.round(logStat.total * 10) / 10)} km`, text: `近 30 天 ${(Math.round(logStat.last30 * 10) / 10)} km · 最佳 VDOT ${(Math.round(logStat.best * 10) / 10)}` };
+    }
+    if (id === 'zones') return { badge: 'E / M / T / I / R', text: '五档强度的定义、强度区间与上限' };
+  } catch (e) {}
+  return { badge: '', text: '' };
+}
+
+function renderToolCards() {
+  const grid = $('#toolGrid');
+  if (!grid) return;
+  grid.innerHTML = TOOLS.map((t) => {
+    const s = toolSummary(t.id);
+    return `<button type="button" class="tool-card" data-tool="${t.id}">
+      <span class="tool-ico">${t.ico}</span>
+      <span class="tool-main">
+        <span class="tool-top"><b>${t.name}</b><span class="badge">${s.badge}</span></span>
+        <span class="tool-sub">${s.text || t.desc}</span>
+      </span>
+      <span class="tool-arrow">→</span>
+    </button>`;
+  }).join('');
+  grid.querySelectorAll('[data-tool]').forEach((b) => b.addEventListener('click', () => openTool(b.dataset.tool)));
+}
+
+function openTool(id) {
+  const modal = $('#toolModal');
+  const panel = $('#panel-' + id);
+  const meta = TOOLS.find((t) => t.id === id);
+  if (!modal || !panel || !meta) return;
+  if (!panelHome.has(id)) panelHome.set(id, { parent: panel.parentNode, next: panel.nextSibling });
+  if (id === 'caps') renderCaps();
+  else if (id === 'goal') renderGoal();
+  else if (id === 'detrain') renderDetrain();
+  else if (id === 'plan') renderPlan();
+  modal.innerHTML = '';
+  const box = document.createElement('div');
+  box.className = 'wk-modal-box tool-modal-box';
+  box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-modal', 'true');
+  box.setAttribute('aria-label', meta.name);
+  box.innerHTML = `<div class="wk-modal-head">
+      <span style="font-size:20px">${meta.ico}</span>
+      <b style="font-size:16px">${meta.name}</b>
+      <span style="flex:1"></span>
+      <button class="btn sm" type="button" data-close aria-label="关闭">✕</button>
+    </div>`;
+  box.appendChild(panel);
+  panel.hidden = false;
+  modal.appendChild(box);
+  modal.hidden = false;
+  document.body.style.overflow = 'hidden';
+  box.querySelector('[data-close]').addEventListener('click', closeTool);
+  modal.onclick = (e) => { if (e.target === modal) closeTool(); };
+}
+
+function closeTool() {
+  const modal = $('#toolModal');
+  if (!modal || modal.hidden) return;
+  modal.querySelectorAll('.tool-panel').forEach((p) => {
+    const id = p.id.replace('panel-', '');
+    const home = panelHome.get(id);
+    p.hidden = true;
+    if (home && home.parent) home.parent.insertBefore(p, home.next && home.next.parentNode === home.parent ? home.next : null);
+  });
+  modal.hidden = true;
+  modal.innerHTML = '';
+  document.body.style.overflow = '';
+  renderToolCards();
+}
 
 render(51);
 renderGoal();
 renderDetrain();
+renderToolCards();
 </script>
 <script src="js/lightbox.js?v=1"></script>
 </body>

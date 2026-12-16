@@ -479,6 +479,47 @@ export function buildPlan(goal, weeklyKm, vdot) {
   return build5k10kPlan(goal, weeklyKm, vdot);
 }
 
+/* ---------- 用户自定比赛日（raceDate）：比赛日落在最后一周，计划开始周按比赛日倒推 ---------- */
+function _ymd(d) {
+  const p = (n) => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+function _parseYmd(s) {
+  const a = String(s || '').split('-').map(Number);
+  if (a.length !== 3 || a.some((n) => !isFinite(n))) return null;
+  const d = new Date(a[0], a[1] - 1, a[2]);
+  return isNaN(d.getTime()) ? null : d;
+}
+/** 按比赛日对齐的计划开始周一：比赛周周一往前推 (total-1) 周（total 默认 20） */
+export function startMondayForRace(raceDate, total) {
+  const race = _parseYmd(raceDate);
+  if (!race) return null;
+  const totalW = total || 20;
+  const mon = new Date(race.getFullYear(), race.getMonth(), race.getDate() - ((race.getDay() + 6) % 7));
+  return _ymd(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() - (totalW - 1) * 7));
+}
+/** 把自定比赛日写进计划：最后一周的 RACE 标记移到 raceDate 当天（原 RACE 日改为赛前放松），并按 raceName 改名 */
+export function applyRace(plan, raceDate, raceName) {
+  const race = _parseYmd(raceDate);
+  if (!race || !plan || !plan.weeks) return plan;
+  const total = plan.total || 20;
+  const start = _parseYmd(startMondayForRace(raceDate, total));
+  if (!start) return plan;
+  const di = Math.round((race - start) / 86400000) - (total - 1) * 7;  /* 0 = 周一 … 6 = 周日 */
+  if (di < 0 || di > 6) return plan;
+  const weeks = plan.weeks.slice();
+  const w = weeks[total - 1];
+  if (!w || !w.days) return plan;
+  const label = `🏁 ${raceName ? raceName + ' 比赛' : plan.race + ' 比赛'}`;
+  const days = w.days.map((d, i) => {
+    if (i === di) return { t: 'RACE', text: label };
+    if (d.t === 'RACE') return { t: 'E', text: '赛前放松：E 跑 20–30 分钟或休息，睡够吃够' };
+    return d;
+  });
+  weeks[total - 1] = Object.assign({}, w, { days });
+  return Object.assign({}, plan, { weeks, raceDate: _ymd(race), raceName: raceName || plan.race });
+}
+
 /** 解析时间输入：25:30 / 1:50:00 / 45（分钟） */
 export function parseTime(str) {
   const parts = String(str || '').trim().split(':').map((x) => Number(x));

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="今日饮食：按份数记录三餐两点，不称重。">
 <title>饮食 · MediFit</title>
-<link rel="stylesheet" href="css/fitness2.css?v=29">
+<link rel="stylesheet" href="css/fitness2.css?v=30">
 <script src="../js/auth.js"></script>
 <script src="js/auth-guard.js?v=3"></script>
 </head>
@@ -81,7 +81,7 @@ import { getProfile, dbGet, dbPut } from './js/db.js?v=3';
 import { summary } from './js/calc.js?v=3';
 import { $, $$, todayStr, toast, mondayOf } from './js/ui.js';
 import { buildDayMeals, fuelPlan } from './js/nutrition.js?v=3';
-import { getWeek, getRunDay } from './js/week.js?v=7';
+import { getWeek, getRunDay } from './js/week.js?v=8';
 
 const profile = await getProfile();
 const s = summary(profile);

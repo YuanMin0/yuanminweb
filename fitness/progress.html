@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="进度曲线：体重、体脂率与训练记录。">
 <title>进度 · MediFit</title>
-<link rel="stylesheet" href="css/fitness2.css?v=29">
+<link rel="stylesheet" href="css/fitness2.css?v=30">
 <script src="../js/auth.js"></script>
 <script src="js/auth-guard.js?v=3"></script>
 </head>
@@ -147,7 +147,7 @@ import { cloudReady, flushPush } from './js/cloud.js?v=3';
 await cloudReady;
 import { dbAll, dbPut, getProfile } from './js/db.js?v=3';
 import { $, todayStr, weekdayCN, toast, mondayOf, esc } from './js/ui.js';
-import { fmtPace, fmtTime } from './js/running.js?v=8';
+import { fmtPace, fmtTime } from './js/running.js?v=9';
 import { summary, epley1RM } from './js/calc.js?v=3';
 
 const profile = await getProfile();

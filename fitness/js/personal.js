@@ -65,7 +65,8 @@ export function buildPersonalBrief(profile) {
   }
   if (p.runPlan && p.runPlan.startMonday) {
     run.hasPlan = true;
-    run.planGoal = { 'km3': '3 公里', '5k': '5 公里', '10k': '10 公里', half: '半程马拉松', marathon: '全程马拉松' }[p.runPlan.goal] || '5 公里';
+    const baseGoal = { 'km3': '3 公里', '5k': '5 公里', '10k': '10 公里', half: '半程马拉松', marathon: '全程马拉松' }[p.runPlan.goal] || '5 公里';
+    run.planGoal = p.runPlan.raceName ? `${p.runPlan.raceName}（${baseGoal}${p.runPlan.raceDate ? ' · ' + p.runPlan.raceDate : ''}）` : baseGoal;
     run.planKm = p.runPlan.weeklyKm;
   } else {
     run.hasPlan = false;

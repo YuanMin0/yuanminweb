@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="综合提升计划：填入身高体重、心率、成绩与跑步 App 数据，生成与健身计划一致的每日训练、跑步与饮食安排。">
 <title>综合提升计划 · MediFit</title>
-<link rel="stylesheet" href="css/fitness2.css?v=29">
+<link rel="stylesheet" href="css/fitness2.css?v=30">
 <script src="../js/auth.js"></script>
 <script src="js/auth-guard.js?v=3"></script>
 </head>
@@ -110,12 +110,12 @@
 <script type="module">
 import { cloudReady } from './js/cloud.js?v=3';
 await cloudReady;
-import { vdotFromRace, pacesForVdot, fmtPace, fmtTime, parseTime, buildPlan } from './js/running.js?v=8';
+import { vdotFromRace, pacesForVdot, fmtPace, fmtTime, parseTime, buildPlan } from './js/running.js?v=9';
 import { summary } from './js/calc.js?v=3';
 import { dayTargets, fuelPlan } from './js/nutrition.js?v=3';
 import { generateWeek } from './js/planner.js?v=4';
-import { getRunDay } from './js/week.js?v=7';
-import { buildPersonalBrief, GOAL_CN } from './js/personal.js?v=2';
+import { getRunDay } from './js/week.js?v=8';
+import { buildPersonalBrief, GOAL_CN } from './js/personal.js?v=3';
 import { $, toast, mondayOf, weekdayCN } from './js/ui.js';
 import { getProfile, saveProfile, dbAll } from './js/db.js?v=3';
 
@@ -306,7 +306,9 @@ function render(opts = {}) {
 
   /* 更新档案：让力量计划 / 饮食 / 跑步课表用同一套数据 */
   const prevRp = profile.runPlan || null;
-  const keepStart = prevRp && prevRp.goal === goal && prevRp.startMonday ? prevRp.startMonday : localDate(mondayOf());
+  const sameGoal = !!(prevRp && prevRp.goal === goal);
+  const keepStart = sameGoal && prevRp.startMonday ? prevRp.startMonday : localDate(mondayOf());
+  const keepRace = sameGoal && prevRp.raceDate ? { raceDate: prevRp.raceDate, raceName: prevRp.raceName || '' } : {};
   const coach = {
     sex, age, height, weight, restHr, maxHr, dist, time: $('#cTime').value,
     goal, km, ...app, updatedAt: Date.now()
@@ -315,7 +317,7 @@ function render(opts = {}) {
     sex, age, height, weight,
     restingHr: restHr, maxHr: maxHr,
     runCalc: { vdot, dist: String(dist), time: $('#cTime').value, updatedAt: Date.now() },
-    runPlan: { goal, weeklyKm: km, vdot, startMonday: keepStart, setAt: (prevRp && prevRp.setAt) || Date.now() },
+    runPlan: Object.assign({ goal, weeklyKm: km, vdot, startMonday: keepStart, setAt: (prevRp && prevRp.setAt) || Date.now() }, keepRace),
     coach
   };
   profile = Object.assign({}, profile, patch);

@@ -4,7 +4,7 @@
 */
 import { dbAll, dbPut } from './db.js?v=3';
 import { generateWeek, applySkips } from './planner.js?v=4';
-import { buildPlan } from './running.js?v=8';
+import { buildPlan, startMondayForRace } from './running.js?v=9';
 
 function localDate(d) {
   const p = (n) => String(n).padStart(2, '0');
@@ -81,55 +81,80 @@ export async function getDay(profile, exercises, monday, date) {
   return week.days.find((d) => d.date === date) || null;
 }
 
-/** 读取某天的跑步课（来自档案里已保存的 20 周跑步计划），没有则返回 null */
+/** 读取某天的跑步课（来自档案里已保存的跑步计划），没有则返回 null
+    支持用户自定比赛日 rp.raceDate / 比赛名称 rp.raceName：比赛日当天必为 RACE，原最后一周周日若被占用则改为赛前放松 */
 export function getRunDay(profile, dateStr) {
   const rp = profile && profile.runPlan;
   if (!rp || !rp.startMonday || !rp.weeklyKm || !rp.vdot) return null;
-  const sp = String(rp.startMonday).split('-').map(Number);
   const dp = String(dateStr).split('-').map(Number);
-  if (sp.length !== 3 || dp.length !== 3) return null;
-  const start = new Date(sp[0], sp[1] - 1, sp[2]);
+  if (dp.length !== 3) return null;
   const dt = new Date(dp[0], dp[1] - 1, dp[2]);
-  const diff = Math.round((dt - start) / 86400000);
-  const weekNo = Math.floor(diff / 7) + 1;
+  if (isNaN(dt.getTime())) return null;
   const plan = buildPlan(rp.goal, rp.weeklyKm, rp.vdot);
   const total = plan.total || 20;
+  const startStr = (rp.raceDate && startMondayForRace(rp.raceDate, total)) || rp.startMonday;
+  const sp = String(startStr).split('-').map(Number);
+  if (sp.length !== 3) return null;
+  const start = new Date(sp[0], sp[1] - 1, sp[2]);
+  const diff = Math.round((dt - start) / 86400000);
+  const weekNo = Math.floor(diff / 7) + 1;
   if (weekNo < 1 || weekNo > total) return null;
   const w = plan.weeks[weekNo - 1];
   const wd = (dt.getDay() + 6) % 7;   /* 0 = 周一 */
-  const day = w.days && w.days[wd];
+  let day = w.days && w.days[wd];
   if (!day) return null;
+  if (rp.raceDate) {
+    if (dateStr === rp.raceDate) {
+      day = { t: 'RACE', text: `🏁 ${rp.raceName ? rp.raceName + ' 比赛' : plan.race + ' 比赛'}` };
+    } else if (weekNo === total && day.t === 'RACE') {
+      day = { t: 'E', text: '赛前放松：E 跑 20–30 分钟或休息，睡够吃够' };
+    }
+  }
   return {
     weekNo, total, phase: w.phase, phaseName: w.phaseName,
-    km: w.km, day, goal: plan.goal, race: plan.race
+    km: w.km, day, goal: plan.goal, race: rp.raceName || plan.race,
+    raceDate: rp.raceDate || '', startMonday: startStr
   };
 }
 
-/** 跑步计划进度与比赛日倒计时（比赛日固定在最后一周周日）
-   返回 null 表示尚未设置跑步计划；否则 { weekNo, total, goal, race, startMonday, raceDate, daysToRace, pct, phase, phaseName, km, weeksLeft, taperKm } */
+/** 跑步计划进度与比赛日倒计时（比赛日优先用用户自定 rp.raceDate，否则为最后一周周日）
+   返回 null 表示尚未设置跑步计划；否则 { weekNo, total, goal, race, raceName, raceBase, startMonday, raceDate, daysToRace, pct, phase, phaseName, km, weeksLeft, taperKm } */
 export function runPlanInfo(profile, dateStr) {
   const rp = profile && profile.runPlan;
   if (!rp || !rp.startMonday || !rp.weeklyKm || !rp.vdot) return null;
-  const sp = String(rp.startMonday).split('-').map(Number);
   const dp = String(dateStr || localDate(new Date())).split('-').map(Number);
-  if (sp.length !== 3 || dp.length !== 3) return null;
-  const start = new Date(sp[0], sp[1] - 1, sp[2]);
+  if (dp.length !== 3) return null;
   const dt = new Date(dp[0], dp[1] - 1, dp[2]);
-  if (isNaN(start.getTime()) || isNaN(dt.getTime())) return null;
+  if (isNaN(dt.getTime())) return null;
   const plan = buildPlan(rp.goal, rp.weeklyKm, rp.vdot);
   const total = plan.total || 20;
   const span = total * 7 - 1;
-  const raceDate = new Date(sp[0], sp[1] - 1, sp[2] + span);
+  let raceDate, startStr;
+  const rc = rp.raceDate ? String(rp.raceDate).split('-').map(Number) : null;
+  if (rc && rc.length === 3 && isFinite(rc[0])) {
+    raceDate = new Date(rc[0], rc[1] - 1, rc[2]);
+    startStr = startMondayForRace(rp.raceDate, total) || rp.startMonday;
+  } else {
+    const sp = String(rp.startMonday).split('-').map(Number);
+    if (sp.length !== 3) return null;
+    startStr = rp.startMonday;
+    raceDate = new Date(sp[0], sp[1] - 1, sp[2] + span);
+  }
+  const ss = String(startStr).split('-').map(Number);
+  const start = new Date(ss[0], ss[1] - 1, ss[2]);
+  if (isNaN(start.getTime()) || isNaN(raceDate.getTime())) return null;
   const diff = Math.round((dt - start) / 86400000);
   const weekNo = Math.floor(diff / 7) + 1;
   const daysToRace = Math.round((raceDate - dt) / 86400000);
-  const pct = Math.max(0, Math.min(100, Math.round((diff / span) * 100)));
+  const fullSpan = Math.max(1, Math.round((raceDate - start) / 86400000));
+  const pct = Math.max(0, Math.min(100, Math.round((diff / fullSpan) * 100)));
   const w = plan.weeks[Math.max(0, Math.min(total - 1, weekNo - 1))];
   return {
-    weekNo, total, goal: plan.goal, race: plan.race,
-    startMonday: rp.startMonday, raceDate: localDate(raceDate),
+    weekNo, total, goal: plan.goal, race: rp.raceName || plan.race,
+    raceName: rp.raceName || '', raceBase: plan.race,
+    startMonday: startStr, raceDate: localDate(raceDate),
     daysToRace, pct, phase: w.phase, phaseName: w.phaseName, km: w.km,
-    weeksLeft: Math.max(0, total - Math.max(1, weekNo) + 1),
+    weeksLeft: weekNo < 1 ? total : Math.max(0, total - Math.max(1, weekNo) + 1),
     taperKm: [
       plan.weeks[total - 2] ? plan.weeks[total - 2].km : null,
       plan.weeks[total - 1] ? plan.weeks[total - 1].km : null

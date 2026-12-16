@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="跑步配速计算：基于丹尼尔斯 VDOT 体系，输入比赛成绩得到 E/M/T/I/R 训练配速与等效成绩。">
 <title>跑步配速 · MediFit</title>
-<link rel="stylesheet" href="css/fitness2.css?v=29">
+<link rel="stylesheet" href="css/fitness2.css?v=30">
 <script src="../js/auth.js"></script>
 <script src="js/auth-guard.js?v=3"></script>
 </head>
@@ -216,8 +216,20 @@
         <label>周跑量（公里）</label>
         <input class="input" id="planKm" type="number" min="25" max="160" step="1" value="40">
       </div>
+      <div class="field" style="width:190px">
+        <label>比赛名称（选填）</label>
+        <input class="input" id="planRaceName" type="text" maxlength="24" placeholder="如 2027 春季半马">
+      </div>
+      <div class="field" style="width:172px">
+        <label>比赛日期</label>
+        <input class="input" id="planRaceDate" type="date">
+      </div>
       <button class="btn primary" id="planBtn" type="button">生成训练计划</button>
     </div>
+    <p style="font-size:12px;color:var(--muted);font-weight:600;margin-top:8px;line-height:1.75">
+      🏁 比赛名称与日期由你自己定：不填日期时默认取计划最后一周的周日；填了日期会按比赛日倒推开始周，比赛当天标记为「比赛日」（周日以外也支持，原周日改为赛前放松）。
+      <button class="btn sm" id="planRaceReset" type="button" style="margin-left:4px">恢复默认日期</button>
+    </p>
     <div id="planOut" style="margin-top:14px"></div>
   </section>
   </div>
@@ -305,10 +317,10 @@
 <script type="module">
 import { cloudReady } from './js/cloud.js?v=3';
 await cloudReady;
-import { DISTS, vdotFromRace, pacesForVdot, raceTimesForVdot, fmtPace, fmtTime, parseTime, volumeCaps, pacesFromMarathon, detrain, buildPlan } from './js/running.js?v=8';
+import { DISTS, vdotFromRace, pacesForVdot, raceTimesForVdot, fmtPace, fmtTime, parseTime, volumeCaps, pacesFromMarathon, detrain, buildPlan, applyRace, startMondayForRace } from './js/running.js?v=9';
 import { $, toast, mondayOf } from './js/ui.js';
 import { getProfile, saveProfile, dbAll, dbPut } from './js/db.js?v=3';
-import { getRunDay, runPlanInfo } from './js/week.js?v=7';
+import { getRunDay, runPlanInfo } from './js/week.js?v=8';
 
 let currentVdot = 51;
 let profile = await getProfile();
@@ -559,7 +571,37 @@ function renderPlan() {
   const goal = $('#planGoal').value;
   const km = Number($('#planKm').value);
   if (!km || km < 25 || km > 160) { $('#planOut').innerHTML = '<div class="empty"><b>请输入 25–160 之间的周跑量</b></div>'; return; }
-  const plan = buildPlan(goal, km, currentVdot);
+  const totalFor = (g) => (g === 'half' ? 16 : g === 'marathon' ? 18 : 20);
+  const raceNameEl = $('#planRaceName');
+  const raceDateEl = $('#planRaceDate');
+  const rpSaved = profile.runPlan;
+  if (raceNameEl && raceDateEl) {
+    if (!raceDateEl.dataset.init) {
+      raceDateEl.dataset.init = '1';
+      if (rpSaved && rpSaved.raceName) raceNameEl.value = rpSaved.raceName;
+      if (rpSaved) {
+        const tot0 = totalFor(rpSaved.goal);
+        const sp0 = String(rpSaved.startMonday || '').split('-').map(Number);
+        const auto0 = sp0.length === 3 ? localDate(new Date(sp0[0], sp0[1] - 1, sp0[2] + tot0 * 7 - 1)) : '';
+        raceDateEl.value = rpSaved.raceDate || auto0;
+      }
+    }
+    if (!raceDateEl.value) {
+      const mon0 = mondayOf();
+      raceDateEl.value = localDate(new Date(mon0.getFullYear(), mon0.getMonth(), mon0.getDate() + totalFor(goal) * 7 - 1));
+    }
+  }
+  const raceName = raceNameEl ? raceNameEl.value.trim() : '';
+  const raceDate = raceDateEl ? raceDateEl.value : '';
+  const rawPlan = buildPlan(goal, km, currentVdot);
+  const plan = raceDate ? applyRace(rawPlan, raceDate, raceName) : rawPlan;
+  const totalW = plan.total || 20;
+  const startMon = raceDate ? (startMondayForRace(raceDate, totalW) || localDate(mondayOf())) : localDate(mondayOf());
+  const raceTxt = raceName || plan.race;
+  const WD = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+  const raceWd = raceDate ? WD[new Date(raceDate + 'T12:00:00').getDay()] : '周日';
+  const curWkOf = Math.floor(Math.round((mondayOf() - new Date(startMon + 'T12:00:00')) / 86400000) / 7) + 1;
+  const wkPosTxt = curWkOf < 1 ? `计划将从 ${startMon} 开始` : (curWkOf > totalW ? `${totalW} 周已全部排完` : `今天处于第 ${curWkOf} / ${totalW} 周`);
   const p = plan.paces;
   const phaseColor = { 1: 'green', 2: 'blue', 3: 'red', 4: 'yellow' };
   const cn = ['一', '二', '三', '四'];
@@ -577,11 +619,12 @@ function renderPlan() {
   const rp = profile.runPlan;
   const wkNo = runPlanWeekNo(rp);
   const rpTotal = rp && rp.goal === 'half' ? 16 : (rp && rp.goal === 'marathon' ? 18 : 20);
-  const rpRace = rp ? (rp.goal === 'half' ? '半程马拉松' : rp.goal === 'marathon' ? '全程马拉松' : rp.goal === '10k' ? '10 公里' : rp.goal === 'km3' ? '3 公里' : '5 公里') : '';
+  const rpBase = rp ? (rp.goal === 'half' ? '半程马拉松' : rp.goal === 'marathon' ? '全程马拉松' : rp.goal === '10k' ? '10 公里' : rp.goal === 'km3' ? '3 公里' : '5 公里') : '';
+  const rpRace = rp ? (rp.raceName ? `${rp.raceName}（${rpBase}）` : rpBase) : '';
   const stateHtml = rp
     ? `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
         <span class="badge green">✓ 已设为我的跑步计划</span>
-        <span style="font-size:12.5px;font-weight:700;color:var(--text-2)">${rpRace} · 周跑量 ${rp.weeklyKm} km · VDOT ${rp.vdot} · ${wkNo >= 1 && wkNo <= rpTotal ? '第 ' + wkNo + ' / ' + rpTotal + ' 周' : (wkNo > rpTotal ? rpTotal + ' 周已完成' : '尚未开始')}</span>
+        <span style="font-size:12.5px;font-weight:700;color:var(--text-2)">${rpRace}${rp.raceDate ? ' · 比赛日 ' + rp.raceDate : ''} · 周跑量 ${rp.weeklyKm} km · VDOT ${rp.vdot} · ${wkNo >= 1 && wkNo <= rpTotal ? '第 ' + wkNo + ' / ' + rpTotal + ' 周' : (wkNo > rpTotal ? rpTotal + ' 周已完成' : '尚未开始')}</span>
         <span style="flex:1"></span>
         <button class="btn sm" id="setPlanBtn" type="button">更新为当前设置</button>
         <button class="btn sm" id="clearPlanBtn" type="button" style="border-color:#E5322D;color:#E5322D">取消跑步计划</button>
@@ -595,12 +638,16 @@ function renderPlan() {
       <span>🏁</span>
       <span>VDOT ${plan.vdot} · 目标 ${plan.race} · 周跑量 ${plan.weeklyKm} km ｜ 每公里配速：E ${fmtPace(p.E_fast)}–${fmtPace(p.E_slow)} · M ${fmtPace(p.M)} · T ${fmtPace(p.T)} · I ${fmtPace(p.I)} · R ${fmtPace(p.R)}</span>
     </div>
+    <div class="note" style="margin-bottom:12px">
+      <span>📅</span>
+      <span>目标赛事 <b>${esc(raceTxt)}</b>${raceDate ? ` · 比赛日 <b>${raceDate}（${raceWd}）</b>` : ''} · 按 ${totalW} 周倒推第 1 周开始于 <b>${startMon}</b> · ${wkPosTxt}</span>
+    </div>
     ${stateHtml}
     <div class="wk-grid">
       ${plan.weeks.map((w, wi) => {
         const isCur = rp && rp.goal === plan.goal && wkNo === w.n;
         const isRace = w.n === plan.total;
-        const hint = isRace ? `🏁 ${plan.race} 比赛` : (w.days && w.days[1] ? 'Q1 ' + w.days[1].text : w.q1);
+        const hint = isRace ? `🏁 ${raceTxt} 比赛${raceDate ? '（' + raceDate.slice(5) + ' ' + raceWd + '）' : ''}` : (w.days && w.days[1] ? 'Q1 ' + w.days[1].text : w.q1);
         return `<button type="button" class="wk-card${isCur ? ' cur' : ''}" data-week="${wi}">
           <div class="wk-top">
             <span class="badge ${phaseColor[w.phase]}">第 ${w.n} 周</span>
@@ -666,13 +713,25 @@ function renderPlan() {
 
   const setBtn = $('#setPlanBtn');
   if (setBtn) setBtn.addEventListener('click', async () => {
+    let rd = raceDate || '';
+    if (rd) {
+      const raceD = new Date(rd + 'T12:00:00');
+      const today0 = new Date(); today0.setHours(0, 0, 0, 0);
+      if (isNaN(raceD.getTime())) { toast('比赛日期格式不正确'); return; }
+      if (raceD < today0) { toast('比赛日期不能早于今天，请重新选择'); return; }
+    } else {
+      const mon0 = mondayOf();
+      rd = localDate(new Date(mon0.getFullYear(), mon0.getMonth(), mon0.getDate() + totalW * 7 - 1));
+    }
+    const sm = startMondayForRace(rd, totalW) || localDate(mondayOf());
     profile = await saveProfile({
       runPlan: {
         goal: plan.goal, weeklyKm: plan.weeklyKm, vdot: plan.vdot,
-        startMonday: localDate(mondayOf()), setAt: Date.now()
+        startMonday: sm, raceDate: rd, raceName: raceName || '', setAt: Date.now()
       }
     });
-    toast('已设为我的跑步计划，今日页会显示每天的跑步课');
+    const wkStartTxt = new Date(sm + 'T12:00:00') > mondayOf() ? `，计划将于 ${sm} 开始` : '';
+    toast(raceName ? `已设为我的跑步计划：${raceName}（${rd}）${wkStartTxt}` : `已设为我的跑步计划 · 比赛日 ${rd}${wkStartTxt}`);
     renderPlan();
     renderRaceCount();
     renderToolCards();
@@ -689,7 +748,26 @@ function renderPlan() {
 
 $('#planBtn').addEventListener('click', renderPlan);
 $('#planKm').addEventListener('change', renderPlan);
-$('#planGoal').addEventListener('change', renderPlan);
+$('#planGoal').addEventListener('change', () => {
+  /* 换目标时若没手动改过日期，同步成新目标的默认比赛日 */
+  const el = $('#planRaceDate');
+  if (el) {
+    const g = $('#planGoal').value;
+    const tot = g === 'half' ? 16 : g === 'marathon' ? 18 : 20;
+    const mon0 = mondayOf();
+    el.value = localDate(new Date(mon0.getFullYear(), mon0.getMonth(), mon0.getDate() + tot * 7 - 1));
+  }
+  renderPlan();
+});
+if ($('#planRaceDate')) $('#planRaceDate').addEventListener('change', renderPlan);
+if ($('#planRaceName')) $('#planRaceName').addEventListener('change', renderPlan);
+if ($('#planRaceReset')) $('#planRaceReset').addEventListener('click', () => {
+  const g = $('#planGoal').value;
+  const tot = g === 'half' ? 16 : g === 'marathon' ? 18 : 20;
+  const mon0 = mondayOf();
+  $('#planRaceDate').value = localDate(new Date(mon0.getFullYear(), mon0.getMonth(), mon0.getDate() + tot * 7 - 1));
+  renderPlan();
+});
 
 function distM(key) {
   const d = DISTS.find((x) => x.key === key);
@@ -769,23 +847,30 @@ function renderRaceCount() {
     ? `最后两周自动减量：第 ${info.total - 1} 周 ${info.taperKm[0]} km → 第 ${info.total} 周 ${info.taperKm[1]} km（比赛周）。`
     : '';
   const tail = done
-    ? `计划已结束。想开新周期：在下方「训练计划」里选目标与周跑量，点「设为我的跑步计划」即可重新开始，今日页与本页会按新周期显示。`
+    ? `计划已结束。想开新周期：在下方「训练计划」里选目标、周跑量与比赛日，点「设为我的跑步计划」即可重新开始，今日页与本页会按新周期显示。`
     : (d === 0
       ? `今天是比赛日：按课表减量、保证睡眠与碳水，赛前 2–3 小时吃完易消化的早餐。${taperTxt}`
-      : `还剩 ${info.weeksLeft} 周（含比赛周）· 本周跑量 ${info.km} km。${taperTxt}`);
+      : (info.weekNo < 1
+        ? `计划将从 ${info.startMonday} 开始（距比赛正好 ${info.total} 周）。${taperTxt}`
+        : `还剩 ${info.weeksLeft} 周（含比赛周）· 本周跑量 ${info.km} km。${taperTxt}`));
+  const WD = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+  const rw = info.raceDate ? WD[new Date(info.raceDate + 'T12:00:00').getDay()] : '';
+  const raceBadges = info.raceName
+    ? `<span class="badge blue">${esc(info.raceName)}</span><span class="badge">${info.raceBase}</span>`
+    : `<span class="badge blue">${info.raceBase}</span>`;
   el.innerHTML = `
     <section class="card" style="margin-bottom:16px;border-left:3px solid ${col}">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
         <b style="font-size:14px">🏁 比赛日倒计时</b>
-        <span class="badge blue">${info.race}</span>
-        <span class="badge">${info.raceDate} 周日</span>
+        ${raceBadges}
+        <span class="badge">${info.raceDate} ${rw}</span>
         <span style="flex:1"></span>
         <span class="badge ${done ? '' : 'green'}">${wkTxt}</span>
       </div>
       <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
         <span style="font-size:38px;font-weight:900;color:${col};line-height:1.05;font-variant-numeric:tabular-nums">${big}</span>
         <span style="font-size:14px;font-weight:800">${unit}</span>
-        <span style="font-size:12.5px;font-weight:700;color:var(--muted)">共 ${info.total} 周 · 每周跑量按计划比例起伏</span>
+        <span style="font-size:12.5px;font-weight:700;color:var(--muted)">共 ${info.total} 周 · 比赛名称与日期可在下方「训练计划」里修改</span>
       </div>
       ${bar(info.pct, done ? 'var(--muted)' : 'linear-gradient(90deg,var(--fire),var(--fire-2))')}
       <div style="display:flex;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:700;color:var(--muted);margin-top:6px;flex-wrap:wrap">
@@ -998,7 +1083,8 @@ function toolSummary(id) {
         const wkTxt = wk >= 1 && wk <= tot ? `第 ${wk} / ${tot} 周` : (wk > tot ? `${tot} 周已完成` : '尚未开始');
         const ri = runPlanInfo(profile, localDate(new Date()));
         const cd = ri ? (ri.daysToRace > 0 ? ` · 距比赛 ${ri.daysToRace} 天` : (ri.daysToRace === 0 ? ' · 今天比赛' : ' · 比赛日已过')) : '';
-        return { badge: `已设为我的计划 · ${wkTxt}`, text: `${label} · 周跑量 ${rp.weeklyKm} km · VDOT ${rp.vdot}${cd}` };
+        const rpLabel = rp.raceName ? `${rp.raceName}（${label}）` : label;
+        return { badge: `已设为我的计划 · ${wkTxt}`, text: `${rpLabel}${rp.raceDate ? ' · 比赛日 ' + rp.raceDate : ''} · 周跑量 ${rp.weeklyKm} km · VDOT ${rp.vdot}${cd}` };
       }
       return { badge: `${label} · ${goalSel === 'half' ? 16 : goalSel === 'marathon' ? 18 : 20} 周`, text: `周跑量 ${km} km · VDOT ${currentVdot}，点开看周卡片` };
     }

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="本周训练计划：按分化自动排课，可调整动作与组次。">
 <title>计划 · MediFit</title>
-<link rel="stylesheet" href="css/fitness2.css?v=29">
+<link rel="stylesheet" href="css/fitness2.css?v=30">
 <style>
 /* 打印 / 导出 PDF：只输出「本周训练计划」打印版块（#printPlan） */
 #printPlan{display:none}
@@ -121,8 +121,8 @@ import { cloudReady, flushPush } from './js/cloud.js?v=3';
 await cloudReady;
 import { getProfile, dbAll } from './js/db.js?v=3';
 import { estimateMinutes } from './js/planner.js?v=4';
-import { getWeek, setSkipped, setWeekVariant, saveDayPlan, resetDayPlan, getRunDay } from './js/week.js?v=7';
-import { buildPersonalBrief } from './js/personal.js?v=2';
+import { getWeek, setSkipped, setWeekVariant, saveDayPlan, resetDayPlan, getRunDay } from './js/week.js?v=8';
+import { buildPersonalBrief } from './js/personal.js?v=3';
 import { suggestWeight } from './js/progression.js?v=1';
 import { $, $$, todayStr, mondayOf, weekdayCN, toast } from './js/ui.js';
 

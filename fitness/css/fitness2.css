@@ -946,7 +946,7 @@ code,pre{overflow-wrap:anywhere;word-break:break-word}
   .wk-modal-box{max-height:82vh;border-radius:18px 18px 14px 14px}
 }
 /* ===== 跑步页：训练工具卡片 ===== */
-.tool-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.tool-grid{display:grid;grid-template-columns:1fr;gap:8px}
 .tool-card{display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.035);color:var(--text);cursor:pointer;font-family:inherit;transition:border-color .16s ease,transform .16s ease,background .16s ease}
 .tool-card:hover{border-color:rgba(205,255,0,.45);background:rgba(205,255,0,.05);transform:translateY(-2px)}
 .tool-card:focus-visible{outline:2px solid var(--fire);outline-offset:2px}
@@ -961,6 +961,7 @@ code,pre{overflow-wrap:anywhere;word-break:break-word}
 @media(max-width:760px){
   .tool-grid{grid-template-columns:1fr;gap:8px}
   .tool-card{padding:11px 12px}
+  .tool-sub{-webkit-line-clamp:2}
   .tool-ico{width:36px;height:36px;font-size:18px}
 }
 /* ===== 动作库 ===== */

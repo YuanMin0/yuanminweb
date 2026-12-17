@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="进度曲线：体重、体脂率与训练记录。">
 <title>进度 · MediFit</title>
-<link rel="stylesheet" href="css/fitness2.css?v=30">
+<link rel="stylesheet" href="css/fitness2.css?v=31">
 <script src="../js/auth.js"></script>
 <script src="js/auth-guard.js?v=3"></script>
 </head>
@@ -55,6 +55,23 @@
       </div>
       <button class="btn green" id="bSave" type="button">记录</button>
     </div>
+    <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-top:12px">
+      <div class="field" style="width:124px">
+        <label>腰围 cm（选填）</label>
+        <input class="input" type="number" step="0.1" id="bWaist" placeholder="—">
+      </div>
+      <div class="field" style="width:124px">
+        <label>上臂围 cm（选填）</label>
+        <input class="input" type="number" step="0.1" id="bArm" placeholder="—">
+      </div>
+      <div class="field" style="width:124px">
+        <label>大腿围 cm（选填）</label>
+        <input class="input" type="number" step="0.1" id="bThigh" placeholder="—">
+      </div>
+    </div>
+    <p style="font-size:12px;color:var(--muted);font-weight:600;margin-top:10px">
+      围度每 2–4 周量一次：固定位置（如腰围量肚脐水平、上臂围量放松时最粗处、大腿围量臀横纹下）、同一时间（早晨空腹）、软尺贴皮肤不勒紧。只填围度不填体重时会沿用当天已记录的体重。
+    </p>
   </section>
 
   <div class="sec-title">
@@ -70,6 +87,13 @@
     <span class="badge" id="fDelta">—</span>
   </div>
   <section class="card" id="fatChart"></section>
+
+  <div class="sec-title">
+    <h2>围度与热量校准</h2>
+    <span class="line"></span>
+    <span class="badge" id="girthBadge">—</span>
+  </div>
+  <section class="card" id="girthCard"></section>
 
   <div class="sec-title">
     <h2>VDOT 趋势</h2>
@@ -108,7 +132,7 @@
   <section class="card" id="runList"></section>
 
   <div class="sec-title">
-    <h2>近 4 周打卡</h2>
+    <h2>近 12 周训练热力图</h2>
     <span class="line"></span>
     <span class="badge" id="calBadge">—</span>
   </div>
@@ -145,7 +169,7 @@
 <script type="module">
 import { cloudReady, flushPush } from './js/cloud.js?v=3';
 await cloudReady;
-import { dbAll, dbPut, getProfile } from './js/db.js?v=3';
+import { dbAll, dbPut, dbGet, getProfile } from './js/db.js?v=3';
 import { $, todayStr, weekdayCN, toast, mondayOf, esc } from './js/ui.js';
 import { fmtPace, fmtTime } from './js/running.js?v=9';
 import { summary, epley1RM } from './js/calc.js?v=3';
@@ -436,19 +460,209 @@ async function drawRuns() {
   }).join('');
 }
 
+const numOrNull = (id) => {
+  const v = String($(id).value || '').trim();
+  if (v === '') return null;
+  const n = +v;
+  return Number.isFinite(n) ? n : NaN;
+};
+
 $('#bSave').addEventListener('click', async () => {
   const date = $('#bDate').value;
-  const weight = +$('#bWeight').value;
+  const wIn = String($('#bWeight').value || '').trim();
+  let weight = wIn === '' ? NaN : +wIn;
   const fat = $('#bFat').value === '' ? null : +$('#bFat').value;
   if (!date) return toast('请选择日期');
-  if (!(weight >= 35 && weight <= 200)) return toast('体重请填 35–200 kg');
-  await dbPut('bodyMetrics', { date, weight, bodyFat: fat });
+  const waist = numOrNull('#bWaist'), arm = numOrNull('#bArm'), thigh = numOrNull('#bThigh');
+  if (Number.isNaN(waist) || Number.isNaN(arm) || Number.isNaN(thigh)) return toast('围度请填数字');
+  if (waist != null && !(waist >= 40 && waist <= 200)) return toast('腰围请填 40–200 cm');
+  if (arm != null && !(arm >= 15 && arm <= 80)) return toast('上臂围请填 15–80 cm');
+  if (thigh != null && !(thigh >= 25 && thigh <= 100)) return toast('大腿围请填 25–100 cm');
+  const old = await dbGet('bodyMetrics', date);
+  const hasG = waist != null || arm != null || thigh != null;
+  /* 只填围度时沿用当天已有体重（或档案当前体重），方便单独补量围度 */
+  if (!(weight >= 35 && weight <= 200)) {
+    if (hasG && old && old.weight >= 35 && old.weight <= 200) weight = old.weight;
+    else if (hasG && !old && profile.weight >= 35 && profile.weight <= 200) weight = profile.weight;
+    else return toast('体重请填 35–200 kg');
+  }
+  const row = Object.assign({}, old || {}, {
+    date, weight,
+    bodyFat: fat != null ? fat : (old && old.bodyFat != null ? old.bodyFat : null),
+    updatedAt: Date.now()
+  });
+  if (waist != null) row.waist = waist;
+  if (arm != null) row.arm = arm;
+  if (thigh != null) row.thigh = thigh;
+  await dbPut('bodyMetrics', row);
   toast('已记录');
+  $('#bWaist').value = ''; $('#bArm').value = ''; $('#bThigh').value = '';
   drawWeight();
+  drawGirth();
 });
+
+/* ---------- 围度与热量校准 ---------- */
+function gfmt(v) { return (Math.round(v * 10) / 10).toFixed(1); }
+function gSigned(v, unit) {
+  if (Math.abs(v) < 0.05) return '持平';
+  return (v > 0 ? '+' : '') + gfmt(v) + (unit ? ' ' + unit : '');
+}
+function gDeltaCls(d) {
+  if (d == null || Math.abs(d) < 0.05) return 'ws-flat';
+  return d > 0 ? 'ws-up' : 'ws-down';
+}
+
+async function drawGirth() {
+  const el = $('#girthCard'), badge = $('#girthBadge');
+  if (!el) return;
+  const rows = (await dbAll('bodyMetrics'))
+    .filter((x) => x && (x.waist != null || x.arm != null || x.thigh != null))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  if (!rows.length) {
+    el.innerHTML = `
+      <div class="empty">
+        <div class="big">📏</div>
+        <b>还没有围度记录</b>
+        <p style="margin-top:6px">在上方记录体重时顺便填腰围 / 上臂围 / 大腿围（选填）。每 2–4 周在固定位置量一次，用「四肢在涨、腰围稳住」判断热量是否合适。</p>
+      </div>`;
+    badge.textContent = '暂无数据';
+    badge.className = 'badge';
+    return;
+  }
+  const last = rows[rows.length - 1];
+  const dayDiff = (a, b) => Math.round((Date.parse(b + 'T00:00:00') - Date.parse(a + 'T00:00:00')) / 86400000);
+  /* 基线：距最近一次 ≥14 天（2–4 周校准窗口）的最近一条；没有就取最早一条 */
+  let base = null;
+  for (let i = rows.length - 2; i >= 0; i--) {
+    if (dayDiff(rows[i].date, last.date) >= 14) { base = rows[i]; break; }
+  }
+  if (!base && rows.length > 1) base = rows[0];
+  const span = base ? dayDiff(base.date, last.date) : 0;
+  const prevOf = (key) => {
+    if (last[key] == null) return null;
+    if (base && base[key] != null) return base;
+    for (let i = rows.length - 2; i >= 0; i--) if (rows[i][key] != null) return rows[i];
+    return null;
+  };
+  const dOf = (key) => {
+    const p = prevOf(key);
+    return p ? last[key] - p[key] : null;
+  };
+  const dW = dOf('waist'), dA = dOf('arm'), dT = dOf('thigh');
+  const dWt = (base && last.weight >= 35 && base.weight >= 35) ? last.weight - base.weight : null;
+  const limbs = [];
+  if (dA != null) limbs.push(dA);
+  if (dT != null) limbs.push(dT);
+  const dL = limbs.length ? limbs.reduce((s, v) => s + v, 0) / limbs.length : null;
+
+  /* 判读方向：按档案目标体重与目标类型 */
+  const wantGain = ((profile.targetWeight || 0) - (profile.weight || 0) > 0.3) || profile.goal === 'muscle';
+  const wantLoss = ((profile.weight || 0) - (profile.targetWeight || 0) > 0.3) || profile.goal === 'fatloss';
+  const mode = wantGain && !wantLoss ? 'gain' : (wantLoss && !wantGain ? 'loss' : 'maintain');
+  const modeCN = { gain: '增重 / 增肌', loss: '减脂', maintain: '维持' };
+
+  const vs = [];
+  if (dW == null && dL == null) {
+    vs.push({ tone: 'flat', text: '目前只有一次围度记录，还没有变化可判读。2–4 周后在固定位置再量一次（体重也一起记），就能判断热量是否合适。' });
+  } else if (mode === 'gain') {
+    if (dW != null && dL != null) {
+      if (dW <= 0.6 && dL >= 0.4) vs.push({ tone: 'good', text: `四肢在涨（平均 ${gSigned(dL, 'cm')}）而腰围只 ${gSigned(dW, 'cm')} → 热量合适、训练在起效，继续保持。` });
+      else if (dW > 0.6 && dW >= dL) vs.push({ tone: 'warn', text: `腰围涨得比四肢快（腰 ${gSigned(dW, 'cm')} vs 四肢平均 ${gSigned(dL, 'cm')}）→ 热量偏高：先增加运动频率 / 时长 / 强度，同时把每日热量回调 100–200 kcal，2 周后再量。` });
+      else if (dL < 0.4 && dW <= 0.6) vs.push({ tone: 'warn', text: `四肢围度变化不明显（平均 ${gSigned(dL, 'cm')}）、腰围没涨 → 增重偏慢：每天小幅加 100–200 kcal 或每周多一次训练。` });
+      else vs.push({ tone: 'good', text: `四肢涨幅大于腰围（四肢平均 ${gSigned(dL, 'cm')}、腰 ${gSigned(dW, 'cm')}）→ 热量基本合适；腰围每 2–4 周涨幅尽量控制在 0.6 cm 左右。` });
+    } else if (dW != null) {
+      if (dW > 0.6) vs.push({ tone: 'warn', text: `腰围涨了 ${gfmt(dW)} cm（增肌期每 2–4 周涨 0.6 cm 左右较合适）：补测上臂围 / 大腿围——如果四肢没跟上，先加运动并回调热量。` });
+      else vs.push({ tone: 'good', text: `腰围 ${gSigned(dW, 'cm')}，涨幅不大；补测上臂围 / 大腿围就能判断四肢有没有跟上。` });
+    } else {
+      if (dL >= 0.4) vs.push({ tone: 'good', text: `四肢平均 ${gSigned(dL, 'cm')}，方向不错；补测腰围确认没有涨得更快。` });
+      else vs.push({ tone: 'warn', text: `四肢围度变化不明显（平均 ${gSigned(dL, 'cm')}）→ 增重偏慢：每天小幅加 100–200 kcal 或加训练量，并补测腰围。` });
+    }
+  } else if (mode === 'loss') {
+    if (dW != null && dW <= -0.5) {
+      if (dL != null && dL <= -1) vs.push({ tone: 'warn', text: `腰围降了 ${gfmt(-dW)} cm，但四肢围度也降了 ${gfmt(-dL)} cm → 减脂速度可能偏快：把缺口收回一点、蛋白吃够 2.2–2.4 g/kg，力量训练量别减。` });
+      else vs.push({ tone: 'good', text: `腰围降了 ${gfmt(-dW)} cm${dL != null ? `、四肢围度基本稳住（平均 ${gSigned(dL, 'cm')}）` : ''} → 减脂方向正确，掉的更多是脂肪。` });
+    } else if (dW != null && dW > 0.5) {
+      vs.push({ tone: 'warn', text: `减脂期腰围反而涨了 ${gfmt(dW)} cm → 先核对饮食记录（隐形热量、周末放松、饮料），再把日常步数 / 有氧加上去。` });
+    } else if (dW != null) {
+      vs.push({ tone: 'flat', text: `腰围基本持平（${gSigned(dW, 'cm')}）。如果体重在降而腰围没动，多半是测量位置或时间不固定——尽量都在早晨空腹、同一位置量。` });
+    } else if (dL != null && dL <= -1) {
+      vs.push({ tone: 'warn', text: `四肢围度降了 ${gfmt(-dL)} cm：补测腰围确认是不是在掉脂肪；如果腰围没怎么降，把缺口收小并保证蛋白 2.2–2.4 g/kg。` });
+    } else {
+      vs.push({ tone: 'flat', text: `四肢平均 ${gSigned(dL, 'cm')}；补测腰围就能判断减脂方向。` });
+    }
+  } else {
+    if (dW != null && dW > 0.6) vs.push({ tone: 'warn', text: `腰围涨了 ${gfmt(dW)} cm → 热量偏高：增加运动频率 / 时长 / 强度，同时把每日热量回调一点。` });
+    else if (dW != null) vs.push({ tone: 'good', text: `腰围 ${gSigned(dW, 'cm')}，维持在合理范围。` });
+    else vs.push({ tone: 'flat', text: '补测腰围，就能用「腰围是否上涨超过 0.6 cm」判断热量是否合适。' });
+  }
+  if (mode === 'maintain' && dL != null && dW != null && dW <= 0.6 && dL < -0.5) {
+    vs.push({ tone: 'flat', text: `四肢围度降了 ${gfmt(-dL)} cm、腰围没涨：如果不是刻意减脂，留意蛋白与总热量是否吃够。` });
+  }
+
+  const toneMap = {
+    good: ['green', '合适', 'green'],
+    warn: ['yellow', '注意', 'yellow'],
+    flat: ['', '提示', '']
+  };
+  const main = toneMap[vs[0].tone];
+  badge.textContent = vs[0].tone === 'good' ? '热量合适' : (vs[0].tone === 'warn' ? '需要调整' : '继续记录');
+  badge.className = 'badge' + (main[2] ? ' ' + main[2] : '');
+
+  const tile = (label, val, d, unit) => {
+    const u = unit || 'cm';
+    const dTxt = d == null ? '—' : gSigned(d, u);
+    return `<div class="ws-tile">
+      <div class="k">${label}</div>
+      <div class="v">${val == null ? '—' : gfmt(val) + '<small> ' + u + '</small>'}</div>
+      <div class="d ${gDeltaCls(d)}">${dTxt}</div>
+    </div>`;
+  };
+  const head = base
+    ? `<div class="ws-range"><b>${last.date.slice(5).replace('-', '/')} vs ${base.date.slice(5).replace('-', '/')}</b><span>间隔 ${span} 天 · 按档案目标「${modeCN[mode]}」判读 · 共 ${rows.length} 次围度记录</span></div>`
+    : `<div class="ws-range"><b>${last.date.slice(5).replace('-', '/')}（首次围度记录）</b><span>按档案目标「${modeCN[mode]}」判读 · 2–4 周后再量一次就有变化可看</span></div>`;
+
+  const hist = rows.slice(-5).reverse().map((r) => {
+    const md = r.date.slice(5).replace('-', '/');
+    const parts = [];
+    if (r.waist != null) parts.push(`腰 ${gfmt(r.waist)}`);
+    if (r.arm != null) parts.push(`臂 ${gfmt(r.arm)}`);
+    if (r.thigh != null) parts.push(`腿 ${gfmt(r.thigh)}`);
+    return `<div style="display:flex;gap:8px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line);flex-wrap:wrap">
+      <b style="font-size:12.5px;min-width:44px">${md}</b>
+      <span style="font-size:12.5px;font-weight:700;color:var(--text-2)">${parts.join(' · ')} cm</span>
+      <span style="flex:1"></span>
+      <span style="font-size:11.5px;font-weight:700;color:var(--muted)">${r.weight != null ? gfmt(r.weight) + ' kg' : ''}</span>
+    </div>`;
+  }).join('');
+
+  el.innerHTML = `
+    ${head}
+    <div class="ws-grid">
+      ${tile('腰围', last.waist, dW)}
+      ${tile('上臂围', last.arm, dA)}
+      ${tile('大腿围', last.thigh, dT)}
+      ${tile('体重', last.weight, dWt, 'kg')}
+    </div>
+    <div class="ws-sec">
+      <div class="ws-h">热量校准判读</div>
+      ${vs.map((v) => {
+        const t = toneMap[v.tone] || toneMap.flat;
+        return `<div style="display:flex;gap:8px;align-items:flex-start;margin-top:6px">
+          <span class="badge ${t[0]}" style="flex-shrink:0">${t[1]}</span>
+          <span style="font-size:12.5px;font-weight:600;color:var(--text-2);line-height:1.65;min-width:0">${v.text}</span>
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="ws-sec">
+      <div class="ws-h">最近 ${Math.min(5, rows.length)} 次围度记录</div>
+      ${hist}
+    </div>
+    <p class="ws-note">判读依据：《健身营养全书》第 6 章 6.3.6 —— 每天早晨如厕后称重，同时在固定位置量腰围 / 上臂围 / 大腿围：体重上升时上臂围 / 大腿围 +1–2 cm、腰围约 +0.6 cm 说明热量合适；腰围比四肢长得快，就增加运动频率 / 时长 / 强度并减少热量。单次 0.5 cm 以内的波动属正常，看 2–4 周的趋势。</p>`;
+}
 
 drawWeekSummary();
 drawWeight();
+drawGirth();
 drawFat();
 drawSessions();
 drawRuns();
@@ -600,7 +814,7 @@ async function drawWeekSummary() {
     <p class="ws-note">统计周期为周一至周日，对比上一整周；训练容量 = Σ 重量 × 次数（仅已完成且带重量的组）；训练用时来自训练页保存时的自动计时（单次上限 4 小时）；饮食按当前目标 ${sm.macros.kcal} kcal / 蛋白 ${sm.macros.protein} g 计算达成率。</p>`;
 }
 
-/* ---------- 近 4 周打卡（28 天点阵：力量 / 跑步 / 饮食 / 无记录） ---------- */
+/* ---------- 近 12 周训练热力图（12 列 × 7 天：力量 / 跑步 / 力量+跑步 / 仅饮食 / 无记录） ---------- */
 async function drawCal() {
   const el = $('#calCard');
   if (!el) return;
@@ -615,30 +829,92 @@ async function drawCal() {
     Number(l.waterMl) > 0
   )).map((l) => l.date));
   const today = todayStr();
+  const now = new Date();
+  const todayD = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const mon0 = new Date(todayD.getFullYear(), todayD.getMonth(), todayD.getDate() - ((todayD.getDay() + 6) % 7));
+  const start = new Date(mon0.getFullYear(), mon0.getMonth(), mon0.getDate() - 77); /* 当前周 + 前 11 周 = 12 列 */
+  const WEEKS = 12, DAYS = WEEKS * 7;
   const cells = [];
-  for (let i = 27; i >= 0; i--) {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
+  for (let i = 0; i < DAYS; i++) {
+    const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
     const ds = localDate(d);
     const s = sSet.has(ds), r = rSet.has(ds), n = nSet.has(ds);
-    const cls = s && r ? 'both' : s ? 'gym' : r ? 'run' : n ? 'diet' : '';
-    cells.push({ ds, day: d.getDate(), wd: d.getDay(), s, r, n, cls });
+    const future = d > todayD;
+    const cls = future ? 'future' : (s && r ? 'both' : s ? 'gym' : r ? 'run' : n ? 'diet' : '');
+    cells.push({ ds, d, wd: (d.getDay() + 6) % 7, s, r, n, future, cls, active: !future && (s || r || n) });
   }
-  const nGym = cells.filter((c) => c.s).length;
-  const nRun = cells.filter((c) => c.r).length;
-  const nDiet = cells.filter((c) => c.n).length;
-  $('#calBadge').textContent = `力量 ${nGym} 天 · 跑步 ${nRun} 天 · 饮食 ${nDiet} 天`;
-  $('#calBadge').className = 'badge ' + (nGym + nRun > 0 ? 'green' : 'yellow');
-  const firstWd = (cells[0].wd + 6) % 7; /* 0 = 周一 */
-  const blanks = Array.from({ length: firstWd }, () => '<div class="cal-cell blank"></div>').join('');
+  /* 统计：活跃天数 / 当前连续 / 最长连续 / 周均 */
+  const past = cells.filter((c) => !c.future);
+  const activeN = past.filter((c) => c.active).length;
+  const nGym = past.filter((c) => c.s).length;
+  const nRun = past.filter((c) => c.r).length;
+  const nDietOnly = past.filter((c) => !c.s && !c.r && c.n).length;
+  const todayCell = cells.find((c) => c.ds === today);
+  const todayDone = !!(todayCell && todayCell.active);
+  let cur = 0;
+  for (let i = cells.length - 1; i >= 0; i--) {
+    const c = cells[i];
+    if (c.future) continue;
+    if (c.active) { cur++; continue; }
+    if (c.ds === today) continue; /* 今天还没记录不算断签，从昨天起算 */
+    break;
+  }
+  let best = 0, bestStart = null, bestEnd = null, run = 0, runStart = null;
+  past.forEach((c) => {
+    if (c.active) {
+      if (!run) runStart = c;
+      run++;
+      if (run > best) { best = run; bestStart = runStart; bestEnd = c; }
+    } else run = 0;
+  });
+  const last4 = cells.slice(-28).filter((c) => c.active).length;
+  const md = (d) => `${d.getMonth() + 1}/${d.getDate()}`;
+  const wdName = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+  $('#calBadge').textContent = `活跃 ${activeN} 天 · 当前连续 ${cur} 天`;
+  $('#calBadge').className = 'badge ' + (activeN > 0 ? 'green' : 'yellow');
+  /* 月份标签：每周一所在月份变化时标注 */
+  const monthLabels = [];
+  let prevM = -1;
+  for (let w = 0; w < WEEKS; w++) {
+    const m = cells[w * 7].d.getMonth();
+    monthLabels.push(m !== prevM ? `${m + 1}月` : '');
+    prevM = m;
+  }
+  const wdLabel = ['一', '', '三', '', '五', '', '日'];
   el.innerHTML = `
-    <div class="cal-head">${['一', '二', '三', '四', '五', '六', '日'].map((w) => `<span>${w}</span>`).join('')}</div>
-    <div class="cal-grid">
-      ${blanks}
-      ${cells.map((c) => {
-        const tip = `${c.ds} ${[c.s ? '力量训练' : '', c.r ? '跑步' : '', c.n ? '饮食/饮水' : ''].filter(Boolean).join(' + ') || '无记录'}`;
-        return `<div class="cal-cell ${c.cls}${c.ds === today ? ' today' : ''}" title="${tip}"><span>${c.day}</span></div>`;
-      }).join('')}
+    <div class="ws-grid hm-stats">
+      <div class="ws-tile">
+        <div class="k">当前连续打卡</div>
+        <div class="v">${cur} <small>天</small></div>
+        <div class="s">${cur ? (todayDone ? '今天已完成记录' : '今天还没记录，从昨天起算') : (activeN ? '今天打卡就能重新开始连续' : '还没有记录，先去完成一次训练或记饮食')}</div>
+      </div>
+      <div class="ws-tile">
+        <div class="k">近 12 周最长连续</div>
+        <div class="v">${best} <small>天</small></div>
+        <div class="s">${best ? `${md(bestStart.d)}–${md(bestEnd.d)}` : '—'}</div>
+      </div>
+      <div class="ws-tile">
+        <div class="k">近 12 周活跃天数</div>
+        <div class="v">${activeN} <small>天</small></div>
+        <div class="s">力量 ${nGym} · 跑步 ${nRun} · 仅饮食 ${nDietOnly}</div>
+      </div>
+      <div class="ws-tile">
+        <div class="k">周均活跃</div>
+        <div class="v">${(activeN / WEEKS).toFixed(1)} <small>天/周</small></div>
+        <div class="s">近 4 周 ${last4} 天（周均 ${(last4 / 4).toFixed(1)} 天）</div>
+      </div>
+    </div>
+    <div class="hm-wrap">
+      <div class="hm-days">${wdLabel.map((w) => `<span>${w}</span>`).join('')}</div>
+      <div class="hm-main">
+        <div class="hm-months">${monthLabels.map((m) => `<span>${m}</span>`).join('')}</div>
+        <div class="hm-grid">
+          ${cells.map((c) => {
+            const tip = `${c.ds} ${wdName[c.wd]} · ${c.future ? '还没到' : ([c.s ? '力量训练' : '', c.r ? '跑步' : '', c.n ? '饮食/饮水' : ''].filter(Boolean).join(' + ') || '无记录')}`;
+            return `<div class="hm-cell ${c.cls}${c.ds === today ? ' today' : ''}" title="${tip}" aria-label="${tip}"${c.future ? '' : ` data-tip="${tip}"`}></div>`;
+          }).join('')}
+        </div>
+      </div>
     </div>
     <div class="cal-legend">
       <span><i class="gym"></i>力量</span>
@@ -647,9 +923,8 @@ async function drawCal() {
       <span><i class="diet"></i>仅饮食 / 饮水</span>
       <span><i></i>无记录</span>
     </div>
-    <p style="font-size:12px;color:var(--muted);font-weight:600;margin-top:8px;line-height:1.7">
-      最近 28 天（含今天），按天汇总力量训练、跑步与饮食记录；休息日也建议记录饮水或饮食，保持连续打卡。
-    </p>`;
+    <p class="ws-note">最近 12 周（84 天，含本周）：每列一周、从上到下为周一至周日，每格一天；点格子可看当天记录。有力量训练、跑步或饮食 / 饮水任一记录即算活跃一天；今天还没记录不算断签，从昨天起算连续天数。</p>`;
+  el.querySelectorAll('.hm-cell[data-tip]').forEach((c) => c.addEventListener('click', () => toast(c.dataset.tip)));
 }
 
 /* ---------- 力量趋势（e1RM = 重量 × (1 + 次数/30)，Epley 公式） ---------- */

@@ -6,6 +6,32 @@
 <meta name="description" content="综合提升计划：填入身高体重、心率、成绩与跑步 App 数据，生成与健身计划一致的每日训练、跑步与饮食安排。">
 <title>综合提升计划 · MediFit</title>
 <link rel="stylesheet" href="css/fitness2.css?v=31">
+<style>
+/* 打印 / 导出 PDF：只输出综合提升计划结果（#cOut），强制白底黑字 */
+.coach-print-head{display:none}
+@media print{
+  @page{size:A4;margin:12mm}
+  html,body{background:#fff !important;color:#111 !important}
+  body > header, body > nav, body > footer, main.shell > *:not(#cOut){display:none !important}
+  main.shell{max-width:none !important;padding:0 !important;margin:0 !important}
+  .no-print{display:none !important}
+  #cOut{display:block !important;margin:0 !important}
+  .coach-print-head{display:block !important;margin-bottom:10px}
+  .coach-print-head h1{font-size:19px;margin:0 0 4px;color:#111}
+  .coach-print-head .cp-meta{font-size:11.5px;color:#444;line-height:1.6;margin:0}
+  #cOut, #cOut *{color:#111 !important;background:#fff !important;border-color:#999 !important;box-shadow:none !important;text-shadow:none !important}
+  #cOut .card, #cOut .note, #cOut .sec-title{break-inside:avoid;page-break-inside:avoid}
+  #cOut .card{border:1px solid #bbb !important;border-radius:6px !important;padding:10px 12px !important;margin-bottom:10px !important}
+  #cOut .sec-title{margin:12px 0 6px !important}
+  #cOut .sec-title h2{font-size:15px !important;color:#111 !important}
+  #cOut .sec-title .line{background:#999 !important}
+  #cOut .badge{border:1px solid #999 !important;background:#f2f2f2 !important;color:#111 !important;font-size:10.5px !important}
+  #cOut .grid{gap:8px !important}
+  #cOut h1,#cOut h2,#cOut h3{color:#111 !important}
+  #cOut a{color:#111 !important;text-decoration:none !important}
+  #cOut .note{border:1px solid #bbb !important;border-radius:6px !important;padding:8px 10px !important}
+}
+</style>
 <script src="../js/auth.js"></script>
 <script src="js/auth-guard.js?v=3"></script>
 </head>
@@ -402,6 +428,13 @@ function render(opts = {}) {
   const dayColor = { E: '#7FBEFF', Q1: 'var(--fire-2)', Q2: 'var(--fire-2)', Q3: 'var(--fire-2)', Q: 'var(--fire-2)', L: '#8FD16A', RACE: 'var(--red)' };
 
   $('#cOut').innerHTML = `
+    <div class="coach-print-head">
+      <h1>MediFit 综合提升计划</h1>
+      <p class="cp-meta">生成日期 ${localDate(new Date())} · 跑步目标 ${GOAL_LABEL[goal]}（VDOT ${vdot} · 周跑量 ${km} km）${raceDate ? ` · 赛事 ${raceTxt}（${raceDate}）` : ''} · 健身目标 ${GOAL_CN[profile.goal] || profile.goal}（${brief.training.splitName} ${brief.training.days} 天/周）</p>
+    </div>
+    <div class="no-print" style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:10px">
+      <button class="btn sm" id="coachPrintBtn" type="button" title="打印或另存为 PDF">🖨 打印 / PDF</button>
+    </div>
     <!-- 综合评估 -->
     <div class="sec-title"><h2>② 综合评估</h2><span class="line"></span><span class="badge blue">VDOT ${vdot}</span></div>
     <section class="card">
@@ -527,6 +560,8 @@ function render(opts = {}) {
           <span>${flags.join('<br>')}</span>
         </div>` : ''}
     </section>`;
+  const pbtn = $('#coachPrintBtn');
+  if (pbtn) pbtn.addEventListener('click', () => window.print());
   if (!opts.silent) {
     toast(raceDate ? `已生成综合提升计划：${raceTxt}（${raceDate}），已同步到档案 / 跑步计划` : '已生成综合提升计划，并同步更新到档案 / 跑步计划');
     $('#cOut').scrollIntoView({ behavior: 'smooth', block: 'start' });

@@ -569,7 +569,7 @@ async function drawGirth() {
       if (dW <= 0.6 && dL >= 0.4) vs.push({ tone: 'good', text: `四肢在涨（平均 ${gSigned(dL, 'cm')}）而腰围只 ${gSigned(dW, 'cm')} → 热量合适、训练在起效，继续保持。` });
       else if (dW > 0.6 && dW >= dL) vs.push({ tone: 'warn', text: `腰围涨得比四肢快（腰 ${gSigned(dW, 'cm')} vs 四肢平均 ${gSigned(dL, 'cm')}）→ 热量偏高：先增加运动频率 / 时长 / 强度，同时把每日热量回调 100–200 kcal，2 周后再量。` });
       else if (dL < 0.4 && dW <= 0.6) vs.push({ tone: 'warn', text: `四肢围度变化不明显（平均 ${gSigned(dL, 'cm')}）、腰围没涨 → 增重偏慢：每天小幅加 100–200 kcal 或每周多一次训练。` });
-      else vs.push({ tone: 'good', text: `四肢涨幅大于腰围（四肢平均 ${gSigned(dL, 'cm')}、腰 ${gSigned(dW, 'cm')}）→ 热量基本合适；腰围每 2–4 周涨幅尽量控制在 0.6 cm 左右。` });
+      else vs.push({ tone: 'good', text: `腰围 ${gSigned(dW, 'cm')}、四肢平均 ${gSigned(dL, 'cm')} → 四肢涨幅不小于腰围，热量基本合适；腰围每 2–4 周涨幅尽量控制在 0.6 cm 左右。` });
     } else if (dW != null) {
       if (dW > 0.6) vs.push({ tone: 'warn', text: `腰围涨了 ${gfmt(dW)} cm（增肌期每 2–4 周涨 0.6 cm 左右较合适）：补测上臂围 / 大腿围——如果四肢没跟上，先加运动并回调热量。` });
       else vs.push({ tone: 'good', text: `腰围 ${gSigned(dW, 'cm')}，涨幅不大；补测上臂围 / 大腿围就能判断四肢有没有跟上。` });

@@ -1006,7 +1006,9 @@ $('#logBtn').addEventListener('click', async () => {
   await renderLogs();
 });
 
-$('#logDate').value = localDate(new Date());
+/* 支持 ?logdate=YYYY-MM-DD#log：从计划页「记录 / 补记 / 修改」跳转过来时预填日期 */
+const _ldQ = new URLSearchParams(location.search).get('logdate');
+$('#logDate').value = (_ldQ && /^\d{4}-\d{2}-\d{2}$/.test(_ldQ)) ? _ldQ : localDate(new Date());
 toggleCustom();
 await renderLogs();
 

@@ -348,6 +348,7 @@ $('#splitBadge').textContent = splitName[week.split] || week.split;
 $('#week').innerHTML = week.days.map((d) => {
   const isToday = d.date === date;
   const isDone = sessions.some((x) => x.date === d.date);
+  const runDone = runLogs.some((r) => r && r.date === d.date && !r.deleted && r.distKm && r.timeSec);
   const cls = ['day'];
   if (d.status === 'rest') cls.push('rest');
   if (isToday) cls.push('today');
@@ -360,7 +361,7 @@ $('#week').innerHTML = week.days.map((d) => {
     <span class="w">周${weekdayCN(new Date(d.date))}</span>
     <span class="t">${label}</span>
     <span style="font-size:12px;color:var(--muted);font-weight:700">${d.moved ? '顺延' : ''}</span>
-    <span style="font-size:15px">${isDone ? '✅' : isToday ? '●' : ''}</span>
+    <span style="font-size:15px">${isDone ? '✅' : ''}${runDone ? '🏃' : ''}${!isDone && !runDone && isToday ? '●' : ''}</span>
   </a>`;
 }).join('');
 
@@ -376,6 +377,13 @@ $('#week').innerHTML = week.days.map((d) => {
   const sun = week.days[week.days.length - 1] ? week.days[week.days.length - 1].date : date;
   const runWeek = runLogs.filter((r) => r && r.date && !r.deleted && r.distKm && r.timeSec && r.date >= week.monday && r.date <= sun);
   const runKm = runWeek.reduce((a, r) => a + r.distKm, 0);
+  /* 本周跑步计划：应跑天数 / 已记录 / 目标周跑量（取本周第一个有课日的周跑量） */
+  const runPlanDays = week.days.map((d) => getRunDay(profile, d.date)).filter(Boolean);
+  const runPlanned = runPlanDays.filter((r) => r.day && r.day.text && r.day.text !== '—').length;
+  const runTarget = runPlanDays.length ? (Number(runPlanDays[0].km) || 0) : 0;
+  const runBadge = runPlanned
+    ? `<span class="badge ${runTarget && runKm >= runTarget ? 'green' : 'blue'}">跑步 ${runWeek.length} / ${runPlanned} 次 · ${(Math.round(runKm * 10) / 10)} / ${runTarget} km</span>`
+    : (runWeek.length ? `<span class="badge blue">跑步 ${runWeek.length} 次 · ${(Math.round(runKm * 10) / 10)} km</span>` : '');
   const cls = total && n >= total ? 'green' : (n > 0 ? 'yellow' : '');
   const left = total - n;
   const tip = !total ? '本周没有安排力量训练' : (left <= 0 ? '本周力量训练全部完成 💪' : `还剩 ${left} 次，练完就能打卡本周`);
@@ -383,14 +391,14 @@ $('#week').innerHTML = week.days.map((d) => {
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
       <b style="font-size:12.5px">本周训练进度</b>
       <span class="badge ${cls}">力量 ${n} / ${total} 次</span>
-      ${runWeek.length ? `<span class="badge blue">跑步 ${runWeek.length} 次 · ${(Math.round(runKm * 10) / 10)} km</span>` : ''}
+      ${runBadge}
       <span style="flex:1"></span>
       <span style="font-size:11.5px;font-weight:700;color:var(--muted)">${tip}</span>
     </div>
     <div class="bar"><i style="width:${pct}%"></i></div>`;
 })();
 
-/* ---------- 本周跑步课（周一至周日，每天具体内容） ---------- */
+/* ---------- 本周跑步课（周一至周日，结合 runLogs 显示完成情况） ---------- */
 (function renderRunWeekHome() {
   const el = $('#runWeekCard');
   if (!el) return;
@@ -432,6 +440,47 @@ $('#week').innerHTML = week.days.map((d) => {
       ? `<span class="badge yellow">距比赛 ${ri.daysToRace} 天</span>`
       : (ri.daysToRace === 0 ? '<span class="badge red">🏁 今天比赛</span>' : ''))
     : '';
+  /* 与「我的跑步记录」按日期匹配（口径同 plan.html） */
+  const logMap = {};
+  runLogs.forEach((r) => { if (r && r.date && !r.deleted && r.distKm && r.timeSec) logMap[r.date] = r; });
+  const escH = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmtT = (sec) => Math.floor(sec / 60) + ':' + String(Math.round(sec) % 60).padStart(2, '0');
+  const paceTxt = (r) => { const p = Math.round(r.timeSec / r.distKm); return Math.floor(p / 60) + ':' + String(p % 60).padStart(2, '0'); };
+  const logTxt = (log) => `<b style="color:var(--text)">${Math.round(log.distKm * 100) / 100} km</b> · ${fmtT(log.timeSec)} · ${paceTxt(log)}/km`;
+  const isPlan = (x) => !!(x.r && x.r.day && x.r.day.text && x.r.day.text !== '—');
+  const QUAL = { Q1: 1, Q2: 1, Q3: 1, L: 1, RACE: 1 };
+  const qDays = list.filter((x) => isPlan(x) && QUAL[x.r.day.t]);
+  const qDone = qDays.filter((x) => logMap[x.ds]);
+  const logged = list.filter((x) => logMap[x.ds]);
+  const weekKm = logged.reduce((a, x) => a + logMap[x.ds].distKm, 0);
+  const targetKm = Number(first.r.km) || 0;
+  const pct = targetKm ? Math.min(100, Math.round((weekKm / targetKm) * 100)) : 0;
+  const leftKm = Math.max(0, Math.round((targetKm - weekKm) * 10) / 10);
+  const tip = !logged.length
+    ? '跑完记一笔，这里会显示完成情况'
+    : (pct >= 100 ? '本周跑量已达标 🎉' : `还差 ${leftKm} km 达到周跑量`);
+  const rows = list.map(({ ds, r }, i) => {
+    const isToday = ds === date;
+    const log = logMap[ds];
+    const dateTag = isToday ? ' · 今天' : '';
+    if (!r) {
+      if (log) return `<div class="run-zone"><b>周${wd[i]}${dateTag} · <span style="color:#8FD16A">自由跑</span></b><span style="flex:1;min-width:0">✅ 已完成 · ${logTxt(log)}${log.note ? ' · ' + escH(log.note) : ''}</span><a href="run.html?logdate=${ds}#log" style="flex:none;font-size:12px;font-weight:800;color:var(--ice);white-space:nowrap">修改</a></div>`;
+      return `<div class="run-zone" style="opacity:.55"><b>周${wd[i]}</b><span>—</span></div>`;
+    }
+    const t = r.day.t;
+    const planOk = isPlan({ r });
+    let body = escH(r.day.text), right = '';
+    if (log) {
+      body = `✅ 已完成 · ${logTxt(log)}${log.note ? ' · ' + escH(log.note) : ''}${planOk ? `<span style="display:block;font-size:11.5px;color:var(--muted);font-weight:600;margin-top:2px">原计划：${escH(r.day.text)}</span>` : ''}`;
+      right = `<a href="run.html?logdate=${ds}#log" style="flex:none;font-size:12px;font-weight:800;color:var(--ice);white-space:nowrap">修改</a>`;
+    } else if (planOk) {
+      if (ds < date) right = `<span style="flex:none;white-space:nowrap"><span class="badge yellow">未记录</span> <a href="run.html?logdate=${ds}#log" style="font-size:12px;font-weight:800;color:var(--ice)">补记 →</a></span>`;
+      else if (isToday) right = `<a class="btn primary sm" href="run.html?logdate=${ds}#log" style="flex:none">记录 →</a>`;
+    } else {
+      body = '—';
+    }
+    return `<div class="run-zone"><b style="${isToday ? 'color:var(--fire-2)' : ''}">周${wd[i]}${dateTag} · <span style="color:${color[t] || 'var(--muted)'}">${label[t] || t}</span></b><span style="flex:1;min-width:0">${body}</span>${right}</div>`;
+  }).join('');
   el.hidden = false;
   el.innerHTML = `
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
@@ -442,12 +491,15 @@ $('#week').innerHTML = week.days.map((d) => {
       <span style="flex:1"></span>
       <a class="btn sm" href="run.html">调整跑步计划</a>
     </div>
-    ${list.map(({ ds, r }, i) => {
-      const isToday = ds === date;
-      if (!r) return `<div class="run-zone" style="opacity:.55"><b>周${wd[i]}</b><span>—</span></div>`;
-      const t = r.day.t;
-      return `<div class="run-zone"><b style="${isToday ? 'color:var(--fire-2)' : ''}">周${wd[i]}${isToday ? ' · 今天' : ''} · <span style="color:${color[t] || 'var(--muted)'}">${label[t] || t}</span></b><span>${r.day.text}</span></div>`;
-    }).join('')}`;
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+      <span class="badge ${pct >= 100 ? 'green' : ''}">已跑 ${Math.round(weekKm * 10) / 10} / ${targetKm} km · ${pct}%</span>
+      <span class="badge">记录 ${logged.length} 天</span>
+      ${qDays.length ? `<span class="badge ${qDone.length >= qDays.length ? 'green' : 'yellow'}">质量课 ${qDone.length} / ${qDays.length}</span>` : ''}
+      <span style="flex:1"></span>
+      <span style="font-size:11.5px;font-weight:700;color:var(--muted)">${tip}</span>
+    </div>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <div style="margin-top:6px">${rows}</div>`;
 })();
 
 /* ============================================================

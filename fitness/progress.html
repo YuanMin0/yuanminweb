@@ -189,41 +189,95 @@ async function drawWeight() {
       <div class="empty">
         <div class="big">📉</div>
         <b>还没有体重记录</b>
-        <p style="margin-top:6px">每周固定时间（比如早上空腹）称一次，曲线才有意义。</p>
+        <p style="margin-top:6px">每天早晨空腹称一次最好（趋势线会自动平滑水分波动）；至少每周固定时间称一次，曲线才有意义。</p>
       </div>`;
     $('#bDelta').textContent = '暂无数据';
     return;
   }
 
   const vals = list.map((x) => x.weight);
-  const min = Math.min(...vals) - 0.5;
-  const max = Math.max(...vals) + 0.5;
-  const W = 900, H = 220, PAD = 34;
   const n = list.length;
+  /* 7 天时间常数指数平滑趋势：逐日称重时平滑水分波动，相隔多天称重按间隔加权 */
+  const dayN = (s) => Date.parse(s + 'T00:00:00');
+  const trend = [vals[0]];
+  for (let i = 1; i < n; i++) {
+    const gap = Math.max(1, Math.round((dayN(list[i].date) - dayN(list[i - 1].date)) / 86400000));
+    const a = 1 - Math.exp(-gap / 7);
+    trend.push(trend[i - 1] + a * (vals[i] - trend[i - 1]));
+  }
+  const allV = vals.concat(trend);
+  const min = Math.min(...allV) - 0.5;
+  const max = Math.max(...allV) + 0.5;
+  const W = 900, H = 220, PAD = 34;
   const x = (i) => PAD + (n === 1 ? (W - PAD * 2) / 2 : (i / (n - 1)) * (W - PAD * 2));
   const y = (v) => PAD + (1 - (v - min) / (max - min || 1)) * (H - PAD * 2);
 
   const pts = list.map((d, i) => `${x(i)},${y(d.weight)}`).join(' ');
-  const dots = list.map((d, i) => `<circle cx="${x(i)}" cy="${y(d.weight)}" r="5" fill="#A9DB00" stroke="#0A0A0E" stroke-width="2.5"/>`).join('');
+  const tPts = list.map((d, i) => `${x(i)},${y(trend[i])}`).join(' ');
+  const dots = list.map((d, i) => `<circle cx="${x(i)}" cy="${y(d.weight)}" r="4.5" fill="#A9DB00" stroke="#0A0A0E" stroke-width="2"><title>${d.date} · ${d.weight} kg（趋势 ${trend[i].toFixed(1)} kg）</title></circle>`).join('');
   const labels = list.map((d, i) => {
     const step = Math.ceil(n / 6);
     if (i % step !== 0 && i !== n - 1) return '';
     return `<text x="${x(i)}" y="${H - 6}" text-anchor="middle" font-size="11" font-weight="700" fill="#7A7E8C">${d.date.slice(5)}</text>`;
   }).join('');
 
+  /* 趋势速率：最近一次 vs 距其 ≥14 天的最近记录（没有就取最早一条），换算成 kg/周 与 %体重/周 */
+  const lastMs = dayN(list[n - 1].date);
+  let bi = 0;
+  for (let i = n - 2; i >= 0; i--) {
+    if (lastMs - dayN(list[i].date) >= 14 * 86400000) { bi = i; break; }
+  }
+  const spanD = (lastMs - dayN(list[bi].date)) / 86400000;
+  const rate = (n > 1 && spanD >= 4) ? (trend[n - 1] - trend[bi]) / spanD * 7 : null;
+  const ratePct = rate != null && profile.weight > 0 ? rate / profile.weight * 100 : null;
+  const goalGain = ((profile.targetWeight || 0) - (profile.weight || 0) > 0.3) || profile.goal === 'muscle';
+  const goalLoss = ((profile.weight || 0) - (profile.targetWeight || 0) > 0.3) || profile.goal === 'fatloss';
+  let rateTxt = '';
+  if (rate != null) {
+    const pct1 = Math.round(ratePct * 10) / 10;
+    const rS = (rate >= 0 ? '+' : '') + rate.toFixed(1) + ' kg/周（' + (pct1 >= 0 ? '+' : '') + pct1.toFixed(1) + '% 体重/周）';
+    const bw = profile.weight;
+    if (goalGain && !goalLoss) {
+      const lo = Math.round(bw * 0.0025 * 100) / 100, hi = Math.round(bw * 0.005 * 100) / 100;
+      if (pct1 > 0.5) rateTxt = `按当前趋势 ${rS}，快于增肌建议的每周 0.25–0.5% 体重（约 +${lo}–${hi} kg）→ 多出来的多半是脂肪，留意腰围，必要时回调热量。`;
+      else if (pct1 < 0.25) rateTxt = `按当前趋势 ${rS}，慢于增肌建议的每周 0.25–0.5% 体重（约 +${lo}–${hi} kg）→ 可以每天小幅加 100–200 kcal。`;
+      else rateTxt = `按当前趋势 ${rS}，落在增肌建议的每周 0.25–0.5% 体重（约 +${lo}–${hi} kg）→ 节奏合适。`;
+    } else if (goalLoss && !goalGain) {
+      const lo = Math.round(bw * 0.005 * 100) / 100, hi = Math.round(bw * 0.01 * 100) / 100;
+      if (pct1 < -1) rateTxt = `按当前趋势 ${rS}，快于减脂建议的每周 0.5–1% 体重（约 −${lo}–${hi} kg）→ 缺口别太大，蛋白吃够 2.2–2.4 g/kg。`;
+      else if (pct1 > -0.5) rateTxt = `按当前趋势 ${rS}，慢于减脂建议的每周 0.5–1% 体重（约 −${lo}–${hi} kg）→ 可以小幅加活动量或把每日热量回调 100–200 kcal。`;
+      else rateTxt = `按当前趋势 ${rS}，落在减脂建议的每周 0.5–1% 体重（约 −${lo}–${hi} kg）→ 节奏合适。`;
+    } else {
+      if (Math.abs(pct1) <= 0.25) rateTxt = `按当前趋势 ${rS}，基本稳定（每周 ±0.25% 体重以内）。`;
+      else rateTxt = `按当前趋势 ${rS}，${rate > 0 ? '在缓慢上升' : '在缓慢下降'}；如果目标是维持，留意热量与活动量。`;
+    }
+  }
+
   el.innerHTML = `
     <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">
-      <polyline points="${pts}" fill="none" stroke="#0A0A0E" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+      <polyline points="${pts}" fill="none" stroke="#6E7488" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+      ${n > 1 ? `<polyline points="${tPts}" fill="none" stroke="#CDFF00" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>` : ''}
       ${dots}
       ${labels}
     </svg>
-    <p style="font-size:12.5px;color:var(--muted);font-weight:700;margin-top:6px">
-      共 ${n} 条记录 · 最低 ${Math.min(...vals)} kg · 最高 ${Math.max(...vals)} kg
-    </p>`;
+    <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:12px;font-weight:700;color:var(--muted);margin-top:8px">
+      <span style="display:inline-flex;align-items:center;gap:6px"><i style="width:10px;height:10px;border-radius:50%;background:#A9DB00;display:inline-block"></i>每次称重</span>
+      <span style="display:inline-flex;align-items:center;gap:6px"><i style="width:18px;height:3px;border-radius:2px;background:#CDFF00;display:inline-block"></i>趋势（7 天指数平滑）</span>
+    </div>
+    <p style="font-size:12.5px;color:var(--muted);font-weight:700;margin-top:8px">
+      共 ${n} 条记录 · 最低 ${Math.min(...vals)} kg · 最高 ${Math.max(...vals)} kg · 最新趋势 ${trend[n - 1].toFixed(1)} kg
+    </p>
+    ${rateTxt ? `<p style="font-size:12.5px;font-weight:700;color:var(--text-2);margin-top:6px;line-height:1.65">${rateTxt}</p>` : ''}
+    <p class="ws-note">趋势线用时间常数 7 天的指数平滑（与 TrendWeight / Hacker's Diet 同法）：逐日称重时自动平滑水分与糖原波动，相隔多天称重按间隔加权；单次称重涨跌不代表体成分变化，看趋势和 2–4 周的变化。速率建议：增肌每周 +0.25–0.5% 体重（Iraki et al., Sports 2019;7(7):154），减脂每周 −0.5–1% 体重（Helms et al., J Int Soc Sports Nutr 2014;11:20）。</p>`;
 
   const delta = vals[n - 1] - vals[0];
-  $('#bDelta').textContent = (delta >= 0 ? '+' : '') + delta.toFixed(1) + ' kg';
-  $('#bDelta').className = 'badge ' + (delta <= 0 ? 'green' : 'yellow');
+  if (rate != null) {
+    $('#bDelta').textContent = `趋势 ${rate >= 0 ? '+' : ''}${rate.toFixed(1)} kg/周`;
+    $('#bDelta').className = 'badge blue';
+  } else {
+    $('#bDelta').textContent = (delta >= 0 ? '+' : '') + delta.toFixed(1) + ' kg';
+    $('#bDelta').className = 'badge ' + (delta <= 0 ? 'green' : 'yellow');
+  }
 }
 
 /* ---------- 训练记录 ---------- */

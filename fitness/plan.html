@@ -464,7 +464,7 @@ function renderVolume() {
         <span style="width:132px;flex:none;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap">${r.sets} 组 <span style="color:${r.color};font-weight:800">${r.status}</span></span>
       </div>`).join('')}
     <p style="font-size:12px;color:var(--muted);font-weight:600;margin-top:10px;line-height:1.75">
-      按本周计划统计：主动作每组计 1 组、协同肌群计 0.5 组。浅绿色区间为常见「有效—可恢复」范围（MEV 最小有效量 → MAV 最佳适应量 → MRV 最大可恢复量，参考 Israetel / RP 公开范围，个体差异大）：低于 MEV 可加 1–2 组或补孤立动作；超过 MRV 且伴随持续酸痛或训练表现下降时，先减 1 组或拆到下周。${profile.goal === 'strength' ? '当前目标是力量提升（大重量 4–6 次）：MEV/MAV/MRV 按增肌研究给出，力量计划组数可略低于 MEV，属正常。' : ''}
+      按本周计划统计：主动作每组计 1 组、协同肌群计 0.5 组。浅绿色区间为常见「有效—可恢复」范围（MEV 最小有效量 → MAV 最佳适应量 → MRV 最大可恢复量，参考 Israetel / RP 公开范围，个体差异大）：低于 MEV 可加 1–2 组或补孤立动作；超过 MRV 且伴随持续酸痛或训练表现下降时，先减 1 组或拆到下周。剂量效应：Schoenfeld 2017 荟萃回归（15 项研究 34 组）显示每肌群每周每多 1 组，肌肉增长效应量约 +0.023（约 +0.37%），10 组以上优于 5 组以下——先稳在 MAV 区间、恢复跟得上再逐步加组。${profile.goal === 'strength' ? '当前目标是力量提升（大重量 4–6 次）：MEV/MAV/MRV 按增肌研究给出，力量计划组数可略低于 MEV，属正常。' : ''}
     </p>`;
 }
 renderVolume();

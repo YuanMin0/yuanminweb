@@ -183,7 +183,7 @@ function buildWarmup() {
   if (!main) return { title: '', rows: null, note: '今天没有训练动作。' };
   const exInfo = exercises.find((e) => e.id === main.exerciseId);
   const sug = suggestWeight(profile, main, history, date, exInfo);
-  const noteBase = '热身组不计入训练记录；每组之间休息约 1 分钟，动作与工作组一致，重量轻、动作慢。热身以动态活动为主（关节活动 + 轻有氧），训练前静态拉伸每个肌群 30–60 秒、总时长别超过 90 秒——想练柔韧性放到训练后。';
+  const noteBase = '热身组不计入训练记录；每组之间休息约 1 分钟，动作与工作组一致，重量轻、动作慢。热身以动态活动为主（关节活动 + 轻有氧），训练前静态拉伸每个肌群 30–60 秒、总时长别超过 90 秒——想练柔韧性放到训练后。动作节奏：向心（举起）1–2 秒、离心（放下）2–3 秒可控即可，不必刻意超慢（每次 0.5–8 秒的增肌效果相近，超过 10 秒反而更差；Schoenfeld 2015）。';
   if (!sug || sug.weight == null || sug.weight < 20) {
     return {
       title: main.name,

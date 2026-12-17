@@ -41,6 +41,7 @@
     <input class="input" id="q" type="search" placeholder="搜索动作 / 肌群 / 器械，如 深蹲 / 胸大肌 / 哑铃" style="width:100%;padding:10px 12px;font-size:14px">
     <div class="seg" id="patSeg" style="margin-top:10px;flex-wrap:wrap"></div>
     <div class="seg" id="equipSeg" style="margin-top:8px;flex-wrap:wrap"></div>
+    <div class="seg" id="sortSeg" style="margin-top:8px;flex-wrap:wrap;display:none" aria-label="排序方式"></div>
   </section>
 
   <div class="ex-grid" id="exGrid"></div>
@@ -84,9 +85,16 @@ const PATTERNS = [
   ['push-vertical', '垂直推'], ['pull', '拉'], ['lunge', '弓步'], ['core', '核心']
 ];
 const EQUIPS = [['all', '全部器械'], ['barbell', '杠铃'], ['dumbbell', '哑铃'], ['body', '自重'], ['machine', '器械']];
+const SORTS = [['default', '默认排序'], ['recent', '最近练过'], ['e1rm', '1RM 最高'], ['count', '练得最多']];
+const SORT_KEY = 'medifit.exSort.v1';
 let curPat = 'all';
 let curEq = 'all';
 let curQ = '';
+let curSort = 'default';
+try {
+  const sv = localStorage.getItem(SORT_KEY);
+  if (SORTS.some(([k]) => k === sv)) curSort = sv;
+} catch (e) {}
 let onlyTrained = false;
 let recMap = new Map();   /* exerciseId -> { bestE, bestW, bestReps, last, count } */
 
@@ -124,6 +132,44 @@ function renderEquipSeg() {
   }));
 }
 
+function renderSortSeg() {
+  const box = $('#sortSeg');
+  box.innerHTML = SORTS.map(([k, label]) =>
+    `<button type="button" data-sort="${k}" class="${k === curSort ? 'on' : ''}" aria-pressed="${k === curSort}">${label}</button>`
+  ).join('');
+  box.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+    curSort = b.dataset.sort;
+    try { localStorage.setItem(SORT_KEY, curSort); } catch (e) {}
+    renderSortSeg();
+    renderGrid();
+  }));
+}
+
+function sortList(list) {
+  if (curSort === 'default' || !recMap.size) return list;
+  const arr = list.slice();
+  if (curSort === 'recent') {
+    arr.sort((a, b) => {
+      const ra = recMap.get(a.id), rb = recMap.get(b.id);
+      if (ra && rb) return String(rb.last).localeCompare(String(ra.last)) || rb.bestE - ra.bestE;
+      return ra ? -1 : (rb ? 1 : 0);
+    });
+  } else if (curSort === 'e1rm') {
+    arr.sort((a, b) => {
+      const ra = recMap.get(a.id), rb = recMap.get(b.id);
+      if (ra && rb) return rb.bestE - ra.bestE || rb.bestW - ra.bestW;
+      return ra ? -1 : (rb ? 1 : 0);
+    });
+  } else if (curSort === 'count') {
+    arr.sort((a, b) => {
+      const ra = recMap.get(a.id), rb = recMap.get(b.id);
+      if (ra && rb) return rb.count - ra.count || rb.bestE - ra.bestE;
+      return ra ? -1 : (rb ? 1 : 0);
+    });
+  }
+  return arr;
+}
+
 function agoText(dateStr) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -157,7 +203,7 @@ function renderGrid() {
     grid.innerHTML = `<div class="card" style="grid-column:1/-1"><div class="empty"><div class="big">🔍</div>${onlyMsg}</div></div>`;
     return;
   }
-  grid.innerHTML = list.map((e) => {
+  grid.innerHTML = sortList(list).map((e) => {
     const hasTextbook = !!e.image;
     const thumb = hasTextbook
       ? `<img src="${e.image}" alt="${e.name}标准动作图" loading="lazy">`
@@ -224,12 +270,16 @@ async function loadRecords() {
     recMap = new Map();
   }
   const btn = $('#onlyTrainedBtn');
+  const sortBox = $('#sortSeg');
   if (recMap.size) {
     btn.style.display = '';
     btn.textContent = `只看练过的 ${recMap.size}`;
     if (onlyTrained) btn.classList.add('primary');
+    sortBox.style.display = '';
+    renderSortSeg();
   } else {
     btn.style.display = 'none';
+    sortBox.style.display = 'none';
     onlyTrained = false;
   }
   renderGrid();

@@ -769,14 +769,14 @@ async function save() {
   clearTimer();
 
   /* 检测个人纪录：本次最大重量 > 历史最大重量 */
-  const history = await dbAll('sessions');
+  const all = await dbAll('sessions');
   const prs = [];
   items.forEach((it) => {
     const done = (it.sets || []).filter((s) => s.done && s.weight);
     if (!done.length) return;
     const maxW = Math.max(...done.map((s) => s.weight));
     let histMax = 0;
-    history.forEach((h) => {
+    all.forEach((h) => {
       if (h.date === date) return;
       const hi = (h.items || []).find((x) => x.exerciseId === it.exerciseId);
       if (hi) (hi.sets || []).forEach((s) => { if (s.done && s.weight > histMax) histMax = s.weight; });
@@ -784,33 +784,75 @@ async function save() {
     if (maxW > histMax) prs.push({ name: it.name, weight: maxW, prev: histMax });
   });
 
-  if (prs.length) {
-    showPR(prs);
-  } else {
-    toast('已保存 · 本周完成 +1');
-    setTimeout(() => location.href = 'index.html', 700);
-  }
+  /* 本次训练总结：组数 / 容量 / 用时 / 与上一次训练对比（Hevy / Strong 式完成页） */
+  const volOf = (arr) => (arr || []).reduce((n, it) => n + (it.sets || []).filter((s) => s.done && s.weight > 0 && s.reps > 0).reduce((a, s) => a + s.weight * s.reps, 0), 0);
+  const setsOf = (arr) => (arr || []).reduce((n, it) => n + (it.sets || []).filter((s) => s.done).length, 0);
+  const prev = all.filter((s) => s && s.done && s.date && s.date < date).sort((a, b) => b.date.localeCompare(a.date))[0] || null;
+  const sum = {
+    sets: doneCount,
+    vol: Math.round(volOf(items)),
+    ex: items.filter((it) => it.done).length,
+    dur: durSec || null,
+    rpe: rec.sessionRpe,
+    prevDate: prev ? prev.date : null,
+    prevPlan: prev ? (prev.planName || '训练') : '',
+    prevVol: prev ? Math.round(volOf(prev.items)) : null,
+    prevSets: prev ? setsOf(prev.items) : null
+  };
+  showSummary(prs, sum);
 }
 
-function showPR(prs) {
+function showSummary(prs, sum) {
+  const fmtN = (n) => Math.round(n).toLocaleString('en-US');
+  const fmtMin = (sec) => sec < 60 ? sec + ' 秒'
+    : sec < 3600 ? Math.round(sec / 60) + ' 分钟'
+    : Math.floor(sec / 3600) + ' 小时 ' + Math.round((sec % 3600) / 60) + ' 分';
+  const tile = (label, val, sub) => `<div style="background:rgba(127,140,160,.10);border:1px solid var(--line);border-radius:10px;padding:8px 6px;text-align:center">
+      <div style="font-size:11px;font-weight:700;color:var(--muted)">${label}</div>
+      <div style="font-size:16px;font-weight:900;color:var(--text);font-variant-numeric:tabular-nums;line-height:1.4">${val}</div>
+      ${sub ? `<div style="font-size:10.5px;font-weight:700;color:var(--muted)">${sub}</div>` : ''}
+    </div>`;
+  let cmp;
+  if (sum.prevVol == null) {
+    cmp = '<div style="margin-top:12px;font-size:12px;font-weight:700;color:var(--muted);line-height:1.6">这是第一条训练记录，下次保存就能看到与本次的对比。</div>';
+  } else {
+    const dv = sum.vol - sum.prevVol;
+    const pct = sum.prevVol > 0 ? Math.round((dv / sum.prevVol) * 100) : null;
+    const ds = sum.sets - sum.prevSets;
+    const col = dv > 0 ? '#8FD16A' : dv < 0 ? '#F2B84B' : 'var(--text-2)';
+    const vTxt = dv === 0 ? '容量持平' : `容量 ${dv > 0 ? '+' : '−'}${fmtN(Math.abs(dv))} kg${pct != null ? `（${dv > 0 ? '+' : '−'}${Math.abs(pct)}%）` : ''}`;
+    const sTxt = ds === 0 ? '组数持平' : `组数 ${ds > 0 ? '+' : '−'}${Math.abs(ds)}`;
+    cmp = `<div style="margin-top:12px;padding:8px 10px;border-radius:10px;background:rgba(77,163,255,.07);border:1px solid rgba(77,163,255,.22);font-size:12px;font-weight:700;color:var(--text-2);line-height:1.6">
+      较上次（${sum.prevDate.slice(5)} · ${sum.prevPlan}）：<b style="color:${col}">${vTxt}</b> · ${sTxt}
+    </div>`;
+  }
   const d = document.createElement('div');
   d.className = 'pr-pop';
   d.innerHTML = `
-    <div class="pr-card">
-      <div class="pr-ico">🏆</div>
-      <div class="pr-title">新纪录！</div>
+    <div class="pr-card" role="dialog" aria-modal="true" aria-label="本次训练总结">
+      <div class="pr-ico">${prs.length ? '🏆' : '💪'}</div>
+      <div class="pr-title">${prs.length ? '新纪录！' : '训练完成'}</div>
       ${prs.map((p) => `<div class="pr-item"><b>${p.name}</b> ${p.weight} kg <span>${p.prev ? '上次 ' + p.prev + ' kg' : '首次记录'}</span></div>`).join('')}
-      <button class="btn primary" id="prClose" type="button">继续</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:${prs.length ? '12px' : '2px'};text-align:left">
+        ${tile('完成组数', sum.sets + ' 组', sum.ex + ' 个动作')}
+        ${tile('训练容量', fmtN(sum.vol) + ' kg', '重量 × 次数')}
+        ${tile('用时', sum.dur ? fmtMin(sum.dur) : '—', sum.dur ? '自动计时' : '未记录')}
+        ${tile('整体 RPE', 'RPE ' + sum.rpe, '自感用力')}
+      </div>
+      ${cmp}
+      <button class="btn primary" id="prClose" type="button">回首页</button>
+      <button class="btn" id="prProg" type="button" style="margin-top:8px">查看训练进度 →</button>
     </div>`;
   document.body.appendChild(d);
   requestAnimationFrame(() => d.classList.add('on'));
-  try { if (navigator.vibrate) navigator.vibrate([40, 40, 80]); } catch (e) {}
-  const close = () => {
+  try { if (navigator.vibrate) navigator.vibrate(prs.length ? [40, 40, 80] : 30); } catch (e) {}
+  const go = (href) => {
     d.classList.remove('on');
-    setTimeout(() => { d.remove(); location.href = 'index.html'; }, 260);
+    setTimeout(() => { d.remove(); if (href) location.href = href; }, 260);
   };
-  d.querySelector('#prClose').addEventListener('click', close);
-  d.addEventListener('click', (e) => { if (e.target === d) close(); });
+  d.querySelector('#prClose').addEventListener('click', () => go('index.html'));
+  d.querySelector('#prProg').addEventListener('click', () => go('progress.html'));
+  d.addEventListener('click', (e) => { if (e.target === d) go(''); });
 }
 
 /* ---------- 训练计时（Hevy / Strong 式用时记录） ---------- */

@@ -191,7 +191,7 @@ function updateKmHint() {
     const vd = vdotFromRace(dist * 1000, sec);
     if (isFinite(vd) && vd >= 15 && vd <= 90) vdTxt = ` · 当前 VDOT ${(Math.round(vd * 10) / 10)}`;
   }
-  $('#kmHint').textContent = `推荐周跑量：${r[0]}–${r[1]} km（${GOAL_LABEL[goal]}${vdTxt}）；每周增幅 ≤10%，每 3–4 周安排 1 周减量。`;
+  $('#kmHint').textContent = `推荐周跑量：${r[0]}–${r[1]} km（${GOAL_LABEL[goal]}${vdTxt}）；每周增幅不超过 10%，每 3–4 周安排 1 周减量（两周内突增超过 30% 与距离相关伤病风险升高）。`;
 }
 $('#cGoal').addEventListener('change', () => {
   $('#cKm').value = GOAL_KM_DEFAULT[$('#cGoal').value] || 40;
@@ -245,9 +245,9 @@ function analyzeRun(d) {
   });
   if (d.cad) {
     const strideCalc = (1000 / paceSec) * (60 / d.cad);
-    const cadTxt = d.cad < 165 ? '偏慢（建议逐步提到 170–180 步/分，缩小步幅、提高频率可减少落地冲击）'
-      : d.cad < 170 ? '略低（可尝试 170–180 步/分，配合节拍器训练）'
-        : d.cad <= 185 ? '良好（170–185 步/分是常见的高效区间）'
+    const cadTxt = d.cad < 165 ? `偏慢（不必硬追 180：先在自己习惯步频上 +5%（约 +${Math.round(d.cad * 0.05)} 步/分），适应 2–4 周后再看是否加到 10%；研究显示步频 +5–10% 可减轻膝髋负荷）`
+      : d.cad < 170 ? `略低（可在习惯步频上 +5%（约 +${Math.round(d.cad * 0.05)} 步/分），配合节拍器逐步适应）`
+        : d.cad <= 185 ? '良好（170–185 步/分是常见区间；想进一步减轻膝髋冲击，可在自身步频上再 +5%，不必强求 180）'
           : '偏快（只要不刻意小碎步且不喘，一般无妨；可留意步幅是否被压得过小）';
     notes.push({
       label: '步频与步幅',
@@ -492,7 +492,7 @@ function render(opts = {}) {
           </div>
         </div>`).join('')}
       <p style="font-size:12px;color:var(--muted);font-weight:600;margin-top:10px;line-height:1.75">
-        完整 ${total} 周课表见「跑步页 → 训练计划」；每周跑量增幅 ≤10%，每 3–4 周安排 1 周减量；质量课每周 ≤2 次，力量训练放在轻松日或跑步后，大重量下肢日的前 24 小时不跑长距离。
+        完整 ${total} 周课表见「跑步页 → 训练计划」；每周跑量增幅不超过 10%（两周内突增超过 30% 与距离相关伤病风险升高，Nielsen 2014 JOSPT），每 3–4 周安排 1 周减量；赛前最后两周按计划减量（降量不降强度，Bosquet 2007）；质量课每周不超过 2 次，力量训练放在轻松日或跑步后（每周 2–3 次，Blagrove 2018），大重量下肢日的前 24 小时不跑长距离。
       </p>
     </section>
 

@@ -2310,14 +2310,26 @@ const AI_ASK_SYSTEM = AI_FOLLOWUP_SYSTEM
   .replace('用户已经收到一份「本周 AI 教练点评」，现在向你追问一个问题。', '用户正在使用 MediFit 的 AI 健身助手，直接向你咨询一个健身问题。')
   .replace('用户消息里依次包含：用户的事实数据 JSON、上一轮点评 JSON、用户的问题。', '用户消息里包含：用户的事实数据 JSON、用户的问题。');
 
-function buildFollowupMessages(facts, prev, question) {
+/** 最近对话历史（多轮上下文）：只保留 user / ai 两种角色与纯文本，最多 6 条、每条 400 字 */
+function sanitizeHistory(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw.slice(-6).map((x) => {
+    const role = x && (x.role === 'ai' || x.role === 'assistant') ? 'assistant' : (x && x.role === 'user' ? 'user' : '');
+    const text = aiStr(x && x.text, 400);
+    return role && text ? { role, content: text } : null;
+  }).filter(Boolean);
+}
+
+function buildFollowupMessages(facts, prev, question, history) {
   const hasPrev = !!(prev && (prev.summary || (prev.nextWeek && prev.nextWeek.length) || (prev.highlights && prev.highlights.length)));
+  const hist = sanitizeHistory(history);
   const user = '以下是用户的事实数据（JSON）：\n' + JSON.stringify(facts) +
     (hasPrev ? '\n\n上一轮点评（JSON）：\n' + JSON.stringify(prev) : '') +
     '\n\n用户的问题：\n' + question +
     '\n\n请严格按约定的 JSON 结构输出回答。';
   return [
     { role: 'system', content: hasPrev ? AI_FOLLOWUP_SYSTEM : AI_ASK_SYSTEM },
+    ...hist,
     { role: 'user', content: user }
   ];
 }
@@ -2543,15 +2555,19 @@ async function apiAiCoach(request, env) {
   const isFollowup = !!question;
   const isAdjust = !isFollowup && body.action === 'adjust';
   const mode = isFollowup ? 'followup' : isAdjust ? 'adjust' : 'coach';
-  const messages = isFollowup
-    ? buildFollowupMessages(facts, sanitizePrevResult(body.result), question)
+  let messages = isFollowup
+    ? buildFollowupMessages(facts, sanitizePrevResult(body.result), question, body.history)
     : isAdjust
       ? buildAdjustMessages(facts, body.result)
       : buildCoachMessages(facts);
+  /* 追问带上历史后超长：丢弃历史再试一次，不影响主流程 */
+  if (isFollowup && JSON.stringify(messages).length > AI_PAYLOAD_MAX) {
+    messages = buildFollowupMessages(facts, sanitizePrevResult(body.result), question, []);
+  }
   if (JSON.stringify(messages).length > AI_PAYLOAD_MAX) return failRes(request, env, '数据量过大，请精简后重试');
 
-  /* 缓存：同样事实（追问还包含问题本身）12 小时内复用，不扣次数 */
-  const h = await sha256Hex(messages[0].content + '\n' + messages[1].content + '\n' + (env.AI_MODEL || AI_DEFAULT_MODEL));
+  /* 缓存：同样事实 + 同样问题 + 同样历史对话 12 小时内复用，不扣次数 */
+  const h = await sha256Hex(messages.map((m) => m.role + ':' + m.content).join('\n') + '\n' + (env.AI_MODEL || AI_DEFAULT_MODEL));
   try {
     const c = await env.DB.prepare('SELECT v, ts FROM ai_cache WHERE h = ?').bind(h).first();
     if (c && c.v && Date.now() - c.ts < AI_CACHE_TTL) {
@@ -2609,7 +2625,7 @@ async function apiAiCoach(request, env) {
 }
 
 /* 测试钩子（不影响线上路由） */
-export const __aiTest = { sanitizeFacts, buildCoachMessages, parseCoachReply, aiCallUpstream, sanitizePrevResult, buildFollowupMessages, parseFollowupReply, buildAdjustMessages, parseAdjustReply, validateAdjust };
+export const __aiTest = { sanitizeFacts, buildCoachMessages, parseCoachReply, aiCallUpstream, sanitizePrevResult, buildFollowupMessages, parseFollowupReply, buildAdjustMessages, parseAdjustReply, validateAdjust, sanitizeHistory };
 
 const ROUTES = {
   '/api/auth/register': { POST: apiRegister },

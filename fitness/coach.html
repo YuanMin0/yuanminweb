@@ -1005,6 +1005,11 @@ async function askAi(question) {
   if (!aiState.result) return toast('请先生成 AI 教练点评');
   const facts = buildFacts();
   if (!facts) return toast('请先生成综合提升计划');
+  /* 多轮上下文：带上最近几轮已完成的追问，AI 能接住「那这个呢」这类指代 */
+  const hist = [];
+  (aiState.followups || []).slice(-4).forEach((f) => {
+    if (f && f.status === 'done' && f.a) { hist.push({ role: 'user', text: f.q }); hist.push({ role: 'ai', text: f.a }); }
+  });
   const item = { q, a: '', tips: [], status: 'loading', error: '' };
   aiState.followups.push(item);
   aiState.asking = true;
@@ -1015,7 +1020,7 @@ async function askAi(question) {
     const r = await fetch('/api/ai/coach', {
       method: 'POST', credentials: 'include', cache: 'no-store',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ facts, result: aiState.result, question: q }), signal: ctrl.signal
+      body: JSON.stringify(hist.length ? { facts, result: aiState.result, question: q, history: hist.slice(-4) } : { facts, result: aiState.result, question: q }), signal: ctrl.signal
     });
     let j = null;
     try { j = await r.json(); } catch (e) {}
@@ -1077,6 +1082,6 @@ if (hasCoach) {
 }
 </script>
 <script src="js/lightbox.js?v=1"></script>
-<script type="module" src="js/ai-ball.js?v=1"></script>
+<script type="module" src="js/ai-ball.js?v=2"></script>
 </body>
 </html>

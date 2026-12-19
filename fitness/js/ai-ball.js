@@ -22,6 +22,7 @@ const AI_RULES = [
 const RUN_GOAL_LABEL = { km3: '3 公里', '5k': '5 公里', '10k': '10 公里', half: '半程马拉松', marathon: '全程马拉松' };
 const RUN_GOAL_TOTAL = { km3: 20, '5k': 20, '10k': 20, half: 16, marathon: 18 };
 const CHIPS = ['根据我的情况给点建议', '下周训练怎么安排？', '蛋白吃不够怎么补？', '膝盖不舒服怎么调？'];
+const STORE_KEY = 'medifit.aiBall.v1';
 
 function p2(n) { return String(n).padStart(2, '0'); }
 function localDate(d) { return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); }
@@ -187,6 +188,8 @@ const CSS = `
 .aib-badge.yellow{color:var(--gold,#FFC53D);border-color:rgba(255,197,61,.5)}
 .aib-x{background:none;border:0;color:var(--muted,#7A7E8C);font-size:22px;line-height:1;cursor:pointer;padding:2px 6px;border-radius:8px}
 .aib-x:hover{color:var(--text,#F2F3F7);background:rgba(255,255,255,.06)}
+.aib-clear{background:none;border:1px solid var(--line-2,#3A3A4A);color:var(--muted,#7A7E8C);font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:99px;cursor:pointer;font-family:inherit;white-space:nowrap}
+.aib-clear:hover{color:var(--text,#F2F3F7);border-color:var(--fire,#CDFF00)}
 .aib-body{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}
 .aib-msg{max-width:88%;font-size:12.5px;line-height:1.75;font-weight:600;border-radius:12px;padding:9px 11px;word-break:break-word}
 .aib-msg.ai{align-self:flex-start;background:var(--surface-2,#1A1A21);border:1px solid var(--line,#32323F);color:var(--text-2,#B9BCC8)}
@@ -240,6 +243,7 @@ function injectUi() {
       <span class="aib-ico">🤖</span>
       <div class="aib-title"><b>AI 健身助手</b><em id="aiBallSub">已读取你的档案与近期训练 / 跑步 / 饮食记录</em></div>
       <span class="aib-badge" id="aiBallQuota" hidden></span>
+      <button class="aib-clear" id="aiBallClear" type="button" title="清空当前对话">清空</button>
       <button class="aib-x" id="aiBallClose" type="button" aria-label="关闭">×</button>
     </div>
     <div class="aib-body" id="aiBallBody"></div>
@@ -248,19 +252,21 @@ function injectUi() {
       <input class="aib-input" id="aiBallInput" type="text" maxlength="200" placeholder="问点什么，例如：下周训练怎么安排？" autocomplete="off">
       <button class="aib-send" id="aiBallSend" type="button">发送</button>
     </div>
-    <div class="aib-tip">🤖 内容由外部大模型根据你的数据生成，仅供参考，不构成医疗建议 · 每次提问计 1 次额度</div>`;
+    <div class="aib-tip">🤖 内容由外部大模型根据你的数据生成，仅供参考，不构成医疗建议 · 每次提问计 1 次额度 · 支持多轮追问，对话在本标签页保留</div>`;
   document.body.appendChild(mask);
   document.body.appendChild(ball);
   document.body.appendChild(panel);
   root = { mask, ball, panel };
   els = {
     body: panel.querySelector('#aiBallBody'), chips: panel.querySelector('#aiBallChips'), input: panel.querySelector('#aiBallInput'),
-    send: panel.querySelector('#aiBallSend'), quota: panel.querySelector('#aiBallQuota'), close: panel.querySelector('#aiBallClose'), sub: panel.querySelector('#aiBallSub')
+    send: panel.querySelector('#aiBallSend'), quota: panel.querySelector('#aiBallQuota'), close: panel.querySelector('#aiBallClose'), sub: panel.querySelector('#aiBallSub'),
+    clear: panel.querySelector('#aiBallClear')
   };
 
   ball.addEventListener('click', () => (state.open ? closePanel() : openPanel()));
   mask.addEventListener('click', closePanel);
   els.close.addEventListener('click', closePanel);
+  els.clear.addEventListener('click', clearChat);
   els.send.addEventListener('click', () => { submit(els.input.value); });
   els.input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(els.input.value); } });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.open) closePanel(); });
@@ -301,10 +307,32 @@ function paintMsgs() {
   els.body.innerHTML = html;
   paintChips();
   scrollBottom();
+  saveMsgs();
+}
+
+/* 会话保持：同一标签页内切换页面 / 关闭面板后再打开，对话仍在（sessionStorage，最多保留最近 14 条） */
+function saveMsgs() {
+  try {
+    const keep = state.msgs.filter((m) => !m.loading && m.text).map((m) => ({ role: m.role, text: m.text, tips: m.tips || [], err: !!m.err, greet: !!m.greet }));
+    sessionStorage.setItem(STORE_KEY, JSON.stringify(keep.slice(-14)));
+  } catch (e) {}
+}
+function loadSaved() {
+  try {
+    const arr = JSON.parse(sessionStorage.getItem(STORE_KEY) || 'null');
+    if (Array.isArray(arr) && arr.length) {
+      state.msgs = arr.filter((m) => m && (m.role === 'user' || m.role === 'ai') && typeof m.text === 'string').map((m) => ({ role: m.role, text: m.text, tips: Array.isArray(m.tips) ? m.tips : [], err: !!m.err, greet: !!m.greet }));
+    }
+  } catch (e) {}
+}
+function clearChat() {
+  try { sessionStorage.removeItem(STORE_KEY); } catch (e) {}
+  welcome();
+  try { els.input.focus(); } catch (e) {}
 }
 
 function welcome() {
-  state.msgs = [{ role: 'ai', text: '我是你的 AI 健身助手，已读取你的档案、本周训练 / 跑步 / 饮食安排与近期记录。可以直接问我训练安排、动作选择、饮食配比、跑步配速或恢复问题。' }];
+  state.msgs = [{ role: 'ai', text: '我是你的 AI 健身助手，已读取你的档案、本周训练 / 跑步 / 饮食安排与近期记录。可以直接问我训练安排、动作选择、饮食配比、跑步配速或恢复问题。', greet: true }];
   paintMsgs();
 }
 
@@ -348,6 +376,11 @@ async function submit(raw) {
   }
   els.input.value = '';
   state.asking = true;
+  /* 多轮上下文：把最近 4 条有效对话（不含欢迎语 / 失败消息）一起发给服务端，追问「那这个呢」也能接上 */
+  const history = state.msgs
+    .filter((m) => !m.loading && !m.err && !m.greet && m.text)
+    .slice(-4)
+    .map((m) => ({ role: m.role === 'user' ? 'user' : 'ai', text: m.text }));
   state.msgs.push({ role: 'user', text: q });
   const pending = { role: 'ai', loading: true };
   state.msgs.push(pending);
@@ -361,10 +394,12 @@ async function submit(raw) {
       pending.loading = false; pending.err = true; pending.text = '读取本机档案失败，请刷新页面后重试。'; pending.retry = q;
       paintMsgs(); return;
     }
+    const payload = { facts, question: q };
+    if (history.length) payload.history = history;
     const r = await fetch('/api/ai/coach', {
       method: 'POST', credentials: 'include', cache: 'no-store',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ facts, question: q }), signal: ctrl.signal
+      body: JSON.stringify(payload), signal: ctrl.signal
     });
     let j = null;
     try { j = await r.json(); } catch (e) {}
@@ -412,5 +447,6 @@ function bindDelegates() {
   });
 }
 
+loadSaved();
 injectUi();
 bindDelegates();

@@ -1,5 +1,18 @@
 window.CHANGELOG = [
   {
+    v: 'v1.5.162',
+    date: '2026-12-20',
+    title: '3D 动作人物升级为写实肌肉解剖人体：Z-Anatomy 开源模型减面 + 蒙皮，灰色肌肉纤维线条 + 橙色目标肌群',
+    sub: '用 Blender 无头管线把 Z-Anatomy 开源肌肉解剖模型（CC BY-SA 4.0）处理成适合网页的写实人体：剔除筋膜 / 腱鞘 / 深层小肌，按肌群分组减面并绑定到原有 18 关节骨架，Draco 压缩后仅约 862 KB；动作详情页 3D 卡片改为加载该模型，保留 36 个动作姿势、器械随动、肌群高亮与四视角，模型加载失败自动回退到程序化解剖人体。',
+    items: [
+      { t: 'new', text: 'fitness/models/muscle-body.glb：写实肌肉解剖人体（Z-Anatomy · © Lluís Vinent，CC BY-SA 4.0），由 Blender 4.3 管线处理——保留 352 个肌肉对象、约 17.4 万三角面，按 14 个肌群（胸 / 腹 / 竖脊 / 背阔 / 斜方 / 三角 / 肱二 / 肱三 / 前臂 / 臀 / 股四 / 腘绳 / 小腿 / 其他）分组并逐对象减面，Draco 压缩后约 862 KB（未压缩 5.0 MB）。' },
+      { t: 'new', text: 'fitness/js/ex3d.js：肌肉网格蒙皮到原有 18 关节骨架（root / pelvis / spine / chest / neck / head + 左右肩肘腕、髋膝踝），按连通壳体把每块肌肉归属到躯干 / 左臂 / 右臂 / 左腿 / 右腿，再按骨段距离做高斯权重（最多 3 根骨骼），手臂与腿部不再互相牵扯；肌群高亮沿用主练橙 / 协同浅橙 / 其他灰，向心阶段发光增强。' },
+      { t: 'new', text: 'fitness/js/vendor/：本地打包 GLTFLoader / DRACOLoader / BufferGeometryUtils 与 Draco 解码器（wasm），与 three.js 0.160 同版本；模型与解码器全部同源加载、无外部请求。' },
+      { t: 'opt', text: 'fitness/js/ex3d.js：短裤改为腰腹 / 髋 / 臀三层椭球 + 两条裤腿，腰部上缘自然收进腹壁、臀部完全包覆；模型加载中显示「正在加载 3D 肌肉人体模型…」，加载失败或 WebGL 不可用时自动回退到程序化解剖人体，不影响图文与个人记录。' },
+      { t: 'opt', text: 'fitness/exercise.html：3D 卡片初始文案改为加载肌肉人体模型，脚本升为 ex3d.js?v=3；3D 卡片底部注明人体模型来源与许可（Z-Anatomy，© Lluís Vinent，CC BY-SA 4.0，经减面与蒙皮处理）。' }
+    ]
+  },
+  {
     v: 'v1.5.161',
     date: '2026-12-19',
     title: '3D 动作人物全面升级：解剖泥塑风格人体 + 背面视角，动作详情页按参考重排',

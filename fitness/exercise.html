@@ -152,7 +152,7 @@ function render() {
     </p>
 
     <section class="card" id="ex3dCard" style="margin-bottom:16px">
-      <div class="ex3d-loading"><span class="ex3d-spin"></span>正在生成 3D 动图…</div>
+      <div class="ex3d-loading"><span class="ex3d-spin"></span>正在加载 3D 肌肉人体模型…</div>
     </section>
 
     ${ex.image ? `
@@ -256,7 +256,7 @@ function render() {
 function mountEx3D() {
   const host = $('#ex3dCard');
   if (!host) return;
-  import('./js/ex3d.js?v=2')
+  import('./js/ex3d.js?v=3')
     .then((m) => m.mountEx3D(host, ex))
     .catch(() => {
       host.innerHTML = '<div class="ex3d-fallback">3D 动图加载失败（可能是网络问题），不影响下方图文内容。</div>';

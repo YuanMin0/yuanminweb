@@ -1,5 +1,5 @@
-/* MediFit · 动作 3D 动图（解剖泥塑风格程序化人体 + 关键姿势动画，Three.js 本地打包，无外部请求）
-   - 用法：import { mountEx3D } from './ex3d.js?v=2'; mountEx3D(hostEl, exercise);
+/* MediFit · 动作 3D 动图（写实肌肉解剖人体 Z-Anatomy CC BY-SA 4.0 + 关键姿势动画；加载失败退回程序化泥塑人体）
+   - 用法：import { mountEx3D } from './ex3d.js?v=3'; mountEx3D(hostEl, exercise);
    - 人体：按关节分组的解剖细节网格（头/五官/头发、胸大肌、腹直肌 8 块、腹外斜肌、前锯肌、背阔肌、
      斜方肌、三角肌三束、肱二/三头肌、前臂肌群、臀大肌、股四头肌三头、腘绳肌、腓肠肌两头 + 比目鱼肌、
      手/脚趾等），深色短裤；主练肌群橙色发光、协同肌群浅橙，向心阶段发光增强。
@@ -496,6 +496,119 @@ function buildMannequin(mats) {
   return rig;
 }
 
+/* ---------- 写实肌肉解剖人体（Z-Anatomy 开源模型，CC BY-SA 4.0 © Lluís Vinent；经 Blender 减面 + 蒙皮 + Draco 压缩）
+   模型只有骨架驱动网格，没有内置骨架：这里用与程序化人体完全一致的关节骨架去绑定它，
+   因此 EX3D 姿势表 / 落地算法 / 器械定位全部不用改。加载失败时自动退回程序化泥塑人体。 ---------- */
+const BODY_URL = new URL('../models/muscle-body.glb', import.meta.url).href;
+let _bodyP = null;
+function loadBody() {
+  if (_bodyP) return _bodyP;
+  _bodyP = (async () => {
+    const [gl, dr] = await Promise.all([import('./vendor/GLTFLoader.js?v=1'), import('./vendor/DRACOLoader.js?v=1')]);
+    const draco = new dr.DRACOLoader();
+    draco.setDecoderPath(new URL('./vendor/draco/', import.meta.url).href);
+    const loader = new gl.GLTFLoader();
+    loader.setDRACOLoader(draco);
+    const res = await fetch(BODY_URL);
+    if (!res.ok) throw new Error('body ' + res.status);
+    const buf = await res.arrayBuffer();
+    const gltf = await new Promise((ok, no) => loader.parse(buf, '', ok, no));
+    const meshes = [];
+    gltf.scene.traverse((o) => { if (o.isMesh) meshes.push(o); });
+    if (!meshes.length) throw new Error('body empty');
+    return { meshes };
+  })();
+  _bodyP.catch(() => { _bodyP = null; });
+  return _bodyP;
+}
+
+/** 只含关节骨架 + 短裤的轻量 rig（关节位置与 buildMannequin 完全一致） */
+function buildBodyRig(mats) {
+  const rig = { muscles: {} };
+  const root = new THREE.Group();
+  rig.root = root;
+  const pelvis = new THREE.Group();
+  root.add(pelvis);
+  rig.pelvis = pelvis;
+  /* 短裤：腰腹/髋/臀三层椭球 + 两条裤腿，腰部上缘自然收进腹壁 */
+  ellipsoid(pelvis, mats.shorts, [0, 0.005, -0.004], [0.158, 0.075, 0.122]);
+  ellipsoid(pelvis, mats.shorts, [0, -0.045, -0.006], [0.17, 0.118, 0.125]);
+  ellipsoid(pelvis, mats.shorts, [0, -0.086, -0.030], [0.164, 0.102, 0.10]);
+  const spine = new THREE.Group();
+  spine.position.set(0, 0.13, 0);
+  pelvis.add(spine);
+  rig.spine = spine;
+  const chest = new THREE.Group();
+  chest.position.set(0, 0.16, 0);
+  spine.add(chest);
+  rig.chest = chest;
+  const neck = new THREE.Group();
+  neck.position.set(0, 0.20, 0);
+  chest.add(neck);
+  rig.neck = neck;
+  const head = new THREE.Group();
+  head.position.set(0, 0.09, 0);
+  neck.add(head);
+  rig.head = head;
+  ['L', 'R'].forEach((side) => {
+    const sx = side === 'L' ? 1 : -1;
+    const sh = new THREE.Group();
+    sh.position.set(sx * 0.205, 0.115, 0);
+    chest.add(sh);
+    rig['shoulder' + side] = sh;
+    const el = new THREE.Group();
+    el.position.set(0, -0.28, 0);
+    sh.add(el);
+    rig['elbow' + side] = el;
+    const wr = new THREE.Group();
+    wr.position.set(0, -0.25, 0);
+    el.add(wr);
+    rig['wrist' + side] = wr;
+    const hip = new THREE.Group();
+    hip.position.set(sx * 0.095, -0.07, 0);
+    pelvis.add(hip);
+    rig['hip' + side] = hip;
+    tube(hip, mats.shorts, 0.102, 0.096, 0.14, -0.05, 0, 0.004, 0.96);
+    const kn = new THREE.Group();
+    kn.position.set(0, -0.42, 0);
+    hip.add(kn);
+    rig['knee' + side] = kn;
+    const an = new THREE.Group();
+    an.position.set(0, -0.42, 0);
+    kn.add(an);
+    rig['ankle' + side] = an;
+  });
+  return rig;
+}
+
+/** 把写实肌肉网格绑定到程序化关节骨架，返回 { rig, root, muscles } */
+function attachBody(mats, loaded) {
+  const rig = buildBodyRig(mats);
+  /* 逆绑定矩阵必须在「站立静止姿势」下计算：root 位于默认高度 rootY=0.98，
+     这样 applyPose 把 root 移到 0.98 附近时蒙皮矩阵才接近单位阵（否则会整体多抬升 0.98） */
+  rig.root.position.set(0, POSE_DEFAULT.rootY, 0);
+  rig.root.updateMatrixWorld(true);
+  const root = new THREE.Group();
+  let skel = null;
+  const muscles = {};
+  loaded.meshes.forEach((src) => {
+    if (!skel) {
+      const gb = src.skeleton && src.skeleton.bones ? src.skeleton.bones : [];
+      const mapped = gb.map((b) => rig[b.name] || rig.pelvis);
+      skel = new THREE.Skeleton(mapped);
+    }
+    const m = new THREE.SkinnedMesh(src.geometry, mats.muscleIdle);
+    m.bind(skel, new THREE.Matrix4());
+    m.frustumCulled = false;
+    m.castShadow = true;
+    m.receiveShadow = true;
+    const gname = ((src.material && src.material.name) || '').replace(/^g_/, '') || 'other';
+    (muscles[gname] = muscles[gname] || []).push(m);
+    root.add(m);
+  });
+  return { rig, root, muscles };
+}
+
 /* ---------- 器械 ---------- */
 function mkBar(mats, len, plates) {
   const g = new THREE.Group();
@@ -646,7 +759,7 @@ function mkSeat(mats, y, z) {
 function makeMats() {
   return {
     body: new THREE.MeshStandardMaterial({ color: 0xe4d6cb, roughness: 0.52, metalness: 0.0, envMapIntensity: 0.5 }),
-    muscleIdle: new THREE.MeshStandardMaterial({ color: 0xcdc3bc, roughness: 0.5, metalness: 0.0, envMapIntensity: 0.45 }),
+    muscleIdle: new THREE.MeshStandardMaterial({ color: 0xb4b8c0, roughness: 0.5, metalness: 0.0, envMapIntensity: 0.45 }),
     musclePrimary: new THREE.MeshStandardMaterial({ color: 0xf26a2e, roughness: 0.4, metalness: 0.0, emissive: 0xff5a1f, emissiveIntensity: 0.3, envMapIntensity: 0.6 }),
     muscleSecondary: new THREE.MeshStandardMaterial({ color: 0xf5b26b, roughness: 0.45, metalness: 0.0, emissive: 0xc87a2a, emissiveIntensity: 0.18, envMapIntensity: 0.6 }),
     shorts: new THREE.MeshStandardMaterial({ color: 0x1b1d25, roughness: 0.82, metalness: 0.05, envMapIntensity: 0.4 }),
@@ -735,9 +848,13 @@ function setupScene(renderer, mats) {
 }
 
 /* ---------- 世界：人体 + 器械 + 轨迹（mount 与 renderStatic 共用，保证两处一致） ---------- */
-function buildWorld(scene, mats, ex) {
+function buildWorld(scene, mats, ex, body) {
   const def = EX3D[ex.id];
-  const rig = buildMannequin(mats);
+  const rig = body ? body.rig : buildMannequin(mats);
+  if (body) {
+    rig.muscles = body.muscles;
+    scene.add(body.root);
+  }
   scene.add(rig.root);
 
   const prim = new Set(), sec = new Set();
@@ -874,7 +991,7 @@ function buildWorld(scene, mats, ex) {
     placeProps();
   }
 
-  return { def, rig, gY, plantZ, pose, trailLine };
+  return { def, rig, gY, plantZ, pose, trailLine, bodyRoot: body ? body.root : null };
 }
 
 /* ---------- 视角 ---------- */
@@ -906,6 +1023,7 @@ export function mountEx3D(host, ex) {
         <span><i style="background:#F5B26B"></i>协同肌群</span>
         <span><i style="background:#C7CBD3"></i>其他</span>
       </div>
+      <div class="ex3d-loading" data-k="load"><span class="ex3d-spin"></span>正在加载肌肉人体模型…</div>
     </div>
     <div class="ex3d-ctrl">
       <button type="button" class="ex3d-btn primary" data-k="play">暂停</button>
@@ -917,10 +1035,11 @@ export function mountEx3D(host, ex) {
       </div>
       <button type="button" class="ex3d-btn" data-k="trail">轨迹</button>
     </div>
-    <div class="ex3d-note">解剖泥塑风格 3D 人体实时渲染：橙色为主练肌群、浅橙为协同肌群，向心阶段肌群发光增强；可切换斜面 / 正面 / 侧面 / 背面视角，拖动旋转观察。虚线为动作轨迹示意，仅供参考，不替代真人示范。</div>`;
+    <div class="ex3d-note">写实肌肉解剖 3D 人体实时渲染：橙色为主练肌群、浅橙为协同肌群，向心阶段肌群发光增强；可切换斜面 / 正面 / 侧面 / 背面视角，拖动旋转观察。虚线为动作轨迹示意，仅供参考，不替代真人示范。人体模型：Z-Anatomy（© Lluís Vinent，CC BY-SA 4.0），经减面与蒙皮处理。</div>`;
 
   const stage = host.querySelector('[data-k="stage"]');
   const canvas = host.querySelector('[data-k="cv"]');
+  const loadEl = host.querySelector('[data-k="load"]');
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
@@ -937,8 +1056,6 @@ export function mountEx3D(host, ex) {
   const mats = makeMats();
   const scene = setupScene(renderer, mats);
   const camera = new THREE.PerspectiveCamera(30, 16 / 10, 0.1, 30);
-  const world = buildWorld(scene, mats, ex);
-  const rig = world.rig, trailLine = world.trailLine;
 
   /* 视角与交互 */
   const camCfg = def.cam || { y: 0.95, d: 3.4 };
@@ -971,6 +1088,7 @@ export function mountEx3D(host, ex) {
 
   /* 控件 */
   let playing = true, speed = 1, phase = 0, lastT = 0, raf = 0, visible = true, clock = 0;
+  let world = null, trailLine = null;
   const phaseEl = host.querySelector('[data-k="phase"]');
   const playBtn = host.querySelector('[data-k="play"]');
   const trailBtn = host.querySelector('[data-k="trail"]');
@@ -989,10 +1107,10 @@ export function mountEx3D(host, ex) {
     viewBox.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
   });
   trailBtn.addEventListener('click', () => {
+    if (!trailLine) return;
     trailLine.visible = !trailLine.visible;
     trailBtn.classList.toggle('on', trailLine.visible);
   });
-  trailBtn.classList.add('on');
 
   function resize() {
     const w = stage.clientWidth || 640;
@@ -1007,6 +1125,7 @@ export function mountEx3D(host, ex) {
   }
 
   function draw(s, ph) {
+    if (!world) return;
     world.pose(s, clock);
     updateCamera();
     const conc = Math.max(0, Math.sin((ph || 0) * Math.PI * 2));
@@ -1029,6 +1148,22 @@ export function mountEx3D(host, ex) {
     draw(s, phase);
   }
 
+  /* 启动：优先写实肌肉人体；加载失败自动退回程序化泥塑人体 */
+  function boot(body) {
+    if (world) {
+      scene.remove(world.rig.root);
+      if (world.bodyRoot) scene.remove(world.bodyRoot);
+      scene.remove(world.trailLine);
+    }
+    world = buildWorld(scene, mats, ex, body);
+    trailLine = world.trailLine;
+    trailBtn.classList.toggle('on', trailLine.visible);
+    if (loadEl && loadEl.parentNode) loadEl.parentNode.removeChild(loadEl);
+    lastT = 0;
+    draw(0, 0);
+  }
+  loadBody().then((loaded) => boot(attachBody(mats, loaded))).catch(() => boot(null));
+
   if ('IntersectionObserver' in window) {
     const io = new IntersectionObserver((ents) => {
       visible = ents[0].isIntersecting;
@@ -1037,14 +1172,13 @@ export function mountEx3D(host, ex) {
     io.observe(host);
   }
   raf = requestAnimationFrame(tick);
-  draw(0, 0);
 }
 
 /* 供本地测试/审查使用：导出姿势表与骨架构建（不影响页面） */
-export const __ex3dTest = { EX3D, POSE_DEFAULT, applyPose, lerpPose, buildMannequin, sym, plantZOf };
+export const __ex3dTest = { EX3D, POSE_DEFAULT, applyPose, lerpPose, buildMannequin, buildBodyRig, loadBody, attachBody, sym, plantZOf };
 
-/* 供本地测试画廊使用：静态渲染某一相位 */
-export function renderStatic(canvas, ex, s, view) {
+/* 供本地测试画廊使用：静态渲染某一相位（异步：需等写实人体加载） */
+export async function renderStatic(canvas, ex, s, view) {
   const def = EX3D[ex.id];
   if (!def) return;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -1057,7 +1191,9 @@ export function renderStatic(canvas, ex, s, view) {
   const mats = makeMats();
   const scene = setupScene(renderer, mats);
   const camera = new THREE.PerspectiveCamera(30, canvas.width / canvas.height, 0.1, 30);
-  const world = buildWorld(scene, mats, ex);
+  let body = null;
+  try { body = attachBody(mats, await loadBody()); } catch (e) { body = null; }
+  const world = buildWorld(scene, mats, ex, body);
   world.pose(s, 0);
   const conc = Math.sin(Math.PI * s);
   mats.musclePrimary.emissiveIntensity = 0.2 + 0.6 * conc;

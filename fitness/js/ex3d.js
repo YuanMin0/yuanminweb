@@ -1,7 +1,10 @@
-/* MediFit · 动作 3D 动图（程序化人体模型 + 关键姿势动画，Three.js 本地打包，无外部请求）
-   - 用法：import { mountEx3D } from './ex3d.js?v=1'; mountEx3D(hostEl, exercise);
-   - 全部 36 个动作共用一套骨架：每个动作定义起始姿势 A 与结束姿势 B（角度制），
-     播放时在 A ↔ B 之间按余弦缓动往返；肌群按 exercises.json 的 primary / secondary 着色。
+/* MediFit · 动作 3D 动图（解剖泥塑风格程序化人体 + 关键姿势动画，Three.js 本地打包，无外部请求）
+   - 用法：import { mountEx3D } from './ex3d.js?v=2'; mountEx3D(hostEl, exercise);
+   - 人体：按关节分组的解剖细节网格（头/五官/头发、胸大肌、腹直肌 8 块、腹外斜肌、前锯肌、背阔肌、
+     斜方肌、三角肌三束、肱二/三头肌、前臂肌群、臀大肌、股四头肌三头、腘绳肌、腓肠肌两头 + 比目鱼肌、
+     手/脚趾等），深色短裤；主练肌群橙色发光、协同肌群浅橙，向心阶段发光增强。
+   - 光照：PMREM 环境光（程序化影棚贴图）+ 三点光 + 柔和阴影 + 渐变接影地面。
+   - 动作：每个动作定义起始姿势 A 与结束姿势 B（角度制），余弦缓动往返，带呼吸微动。
    - 低配 / 无 WebGL 环境自动降级为文字提示，不影响页面其他功能。 */
 import * as THREE from './vendor/three.module.min.js?v=1';
 
@@ -9,12 +12,13 @@ const D = Math.PI / 180;
 
 /* 中文肌群 → 模型肌群块 */
 const MUSCLE_MAP = {
-  '股四头肌': ['quads'], '臀大肌': ['glutes'], '腘绳肌': ['hams'], '竖脊肌': ['erectors'],
+  '股四头肌': ['quads'], '臀大肌': ['glutes'], '臀中肌': ['glutes'], '腘绳肌': ['hams'], '竖脊肌': ['erectors'],
   '胸大肌': ['chest'], '胸大肌上束': ['chest'], '胸大肌下束': ['chest'],
   '背阔肌': ['lats'], '斜方肌': ['traps'], '斜方肌上部': ['traps'], '斜方肌中部': ['traps'], '斜方肌中下部': ['traps'],
-  '三角肌前束': ['delts'], '三角肌中束': ['delts'], '三角肌后束': ['delts'], '后束三角肌': ['delts'],
-  '肱三头肌': ['triceps'], '肱二头肌': ['biceps'],
-  '腹直肌': ['abs'], '腹直肌下部': ['abs'], '腹横肌': ['abs'], '核心': ['abs', 'erectors'],
+  '斜方肌上束': ['traps'], '菱形肌': ['traps'], '肩胛提肌': ['traps'],
+  '三角肌前束': ['delts'], '三角肌中束': ['delts'], '三角肌后束': ['delts'], '后束三角肌': ['delts'], '肩袖肌群': ['delts'],
+  '肱三头肌': ['triceps'], '肘肌': ['triceps'], '肱二头肌': ['biceps'],
+  '腹直肌': ['abs'], '腹直肌下部': ['abs'], '腹横肌': ['abs'], '腹外斜肌': ['abs'], '核心': ['abs', 'erectors'],
   '腓肠肌': ['calves'], '比目鱼肌': ['calves'], '前臂': ['forearms']
 };
 const ALL_MUSCLES = ['chest', 'abs', 'erectors', 'lats', 'traps', 'delts', 'biceps', 'triceps', 'forearms', 'glutes', 'quads', 'hams', 'calves'];
@@ -42,7 +46,7 @@ function sym(p) {
 }
 
 /* 脚底采样点（踝关节局部坐标），用于自动落地：把最低的脚底点贴到地面高度 */
-const FOOT_PTS = [[-0.042, -0.053, -0.05], [0.042, -0.053, -0.05], [0, -0.053, 0.06], [-0.042, -0.053, 0.175], [0.042, -0.053, 0.175]];
+const FOOT_PTS = [[-0.04, -0.053, -0.05], [0.04, -0.053, -0.05], [0, -0.053, 0.06], [-0.042, -0.053, 0.17], [0.042, -0.053, 0.17]];
 const _gv = new THREE.Vector3();
 function groundRig(rig, floorY, plantZ) {
   rig.root.updateMatrixWorld(true);
@@ -288,133 +292,200 @@ const EX3D = {
   }
 };
 
-/* ---------- 模型与器械 ---------- */
-function ellipsoid(parent, mat, pos, scale) {
-  const m = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), mat);
+/* ---------- 网格辅助 ---------- */
+const G_SPHERE = new THREE.SphereGeometry(1, 20, 14);
+const G_SPHERE_LO = new THREE.SphereGeometry(1, 12, 9);
+function ellipsoid(parent, mat, pos, scale, rot, lo) {
+  const m = new THREE.Mesh(lo ? G_SPHERE_LO : G_SPHERE, mat);
   m.position.set(pos[0], pos[1], pos[2]);
   m.scale.set(scale[0], scale[1], scale[2]);
+  if (rot) m.rotation.set(rot[0], rot[1], rot[2]);
   m.castShadow = true;
   parent.add(m);
   return m;
 }
-function capsuleDown(parent, mat, r, len, pos) {
-  const g = new THREE.CapsuleGeometry(r, len, 6, 14);
-  g.translate(0, -len / 2, 0);
-  const m = new THREE.Mesh(g, mat);
-  if (pos) m.position.set(pos[0], pos[1], pos[2]);
-  m.castShadow = true;
-  parent.add(m);
-  return m;
-}
-function capsuleMid(parent, mat, r, len, pos) {
-  const g = new THREE.CapsuleGeometry(r, len, 6, 14);
-  const m = new THREE.Mesh(g, mat);
-  m.position.set(pos[0], pos[1], pos[2]);
+/** 锥形圆柱：y 为几何中心，rTop 在 +y 端、rBot 在 -y 端 */
+function tube(parent, mat, rTop, rBot, len, y, x, z, sz) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, len, 20, 1), mat);
+  m.position.set(x || 0, y, z || 0);
+  if (sz) m.scale.z = sz;
   m.castShadow = true;
   parent.add(m);
   return m;
 }
 
+/* ---------- 程序化解剖人体（关节位置与原版一致，姿势表无需改动） ---------- */
 function buildMannequin(mats) {
   const rig = { muscles: {} };
-  const addMuscle = (key, parent, pos, scale, rot) => {
-    const m = ellipsoid(parent, mats.muscleIdle, pos, scale);
-    if (rot) m.rotation.set(rot[0], rot[1], rot[2]);
+  const addM = (key, parent, pos, scale, rot) => {
+    const m = ellipsoid(parent, mats.muscleIdle, pos, scale, rot, true);
     (rig.muscles[key] = rig.muscles[key] || []).push(m);
+    return m;
   };
+
+  /* 骨盆 + 短裤 */
   const root = new THREE.Group();
   rig.root = root;
   const pelvis = new THREE.Group();
   root.add(pelvis);
   rig.pelvis = pelvis;
-  ellipsoid(pelvis, mats.body, [0, -0.01, 0], [0.145, 0.10, 0.10]);
-  addMuscle('glutes', pelvis, [0.08, -0.055, -0.075], [0.088, 0.09, 0.08]);
-  addMuscle('glutes', pelvis, [-0.08, -0.055, -0.075], [0.088, 0.09, 0.08]);
+  ellipsoid(pelvis, mats.body, [0, -0.015, 0], [0.136, 0.104, 0.096]);
+  ellipsoid(pelvis, mats.body, [0.085, 0.012, 0.012], [0.05, 0.058, 0.068]);
+  ellipsoid(pelvis, mats.body, [-0.085, 0.012, 0.012], [0.05, 0.058, 0.068]);
+  tube(pelvis, mats.shorts, 0.14, 0.146, 0.075, 0.045, 0, 0, 0.74);
+  ellipsoid(pelvis, mats.shorts, [0, -0.06, 0.014], [0.142, 0.085, 0.09]);
+  ellipsoid(pelvis, mats.shorts, [0.078, -0.035, 0.012], [0.07, 0.075, 0.078]);
+  ellipsoid(pelvis, mats.shorts, [-0.078, -0.035, 0.012], [0.07, 0.075, 0.078]);
+  ellipsoid(pelvis, mats.shorts, [0, -0.055, -0.012], [0.142, 0.082, 0.095]);
+  addM('glutes', pelvis, [0.07, -0.06, -0.055], [0.08, 0.086, 0.06]);
+  addM('glutes', pelvis, [-0.07, -0.06, -0.055], [0.08, 0.086, 0.06]);
 
+  /* 腰腹 */
   const spine = new THREE.Group();
   spine.position.set(0, 0.13, 0);
   pelvis.add(spine);
   rig.spine = spine;
-  capsuleMid(spine, mats.body, 0.085, 0.12, [0, 0.05, 0]);
-  addMuscle('abs', spine, [0.048, 0.07, 0.068], [0.05, 0.135, 0.045]);
-  addMuscle('abs', spine, [-0.048, 0.07, 0.068], [0.05, 0.135, 0.045]);
-  addMuscle('erectors', spine, [0.055, 0.06, -0.065], [0.04, 0.15, 0.045]);
-  addMuscle('erectors', spine, [-0.055, 0.06, -0.065], [0.04, 0.15, 0.045]);
+  tube(spine, mats.body, 0.112, 0.094, 0.21, 0.06, 0, 0, 0.8);
+  ellipsoid(spine, mats.body, [0, -0.02, 0], [0.118, 0.075, 0.086]);
+  [0.145, 0.09, 0.035, -0.02].forEach((y) => {
+    addM('abs', spine, [0.036, y, 0.079], [0.037, 0.025, 0.018]);
+    addM('abs', spine, [-0.036, y, 0.079], [0.037, 0.025, 0.018]);
+  });
+  addM('abs', spine, [0, -0.056, 0.078], [0.05, 0.026, 0.018]);
+  addM('abs', spine, [0.102, 0.05, 0.018], [0.03, 0.075, 0.055]);
+  addM('abs', spine, [-0.102, 0.05, 0.018], [0.03, 0.075, 0.055]);
+  addM('erectors', spine, [0.045, 0.06, -0.066], [0.036, 0.115, 0.04]);
+  addM('erectors', spine, [-0.045, 0.06, -0.066], [0.036, 0.115, 0.04]);
 
+  /* 胸廓 + 胸肌 / 背阔肌 / 斜方肌 */
   const chest = new THREE.Group();
   chest.position.set(0, 0.16, 0);
   spine.add(chest);
   rig.chest = chest;
-  capsuleMid(chest, mats.body, 0.105, 0.14, [0, 0.07, 0]);
-  ellipsoid(chest, mats.body, [0, 0.10, 0.02], [0.155, 0.12, 0.095]);
-  addMuscle('chest', chest, [0.072, 0.105, 0.085], [0.088, 0.09, 0.062]);
-  addMuscle('chest', chest, [-0.072, 0.105, 0.085], [0.088, 0.09, 0.062]);
-  addMuscle('lats', chest, [0.145, 0.05, -0.03], [0.055, 0.15, 0.085], [0, 0, -0.22]);
-  addMuscle('lats', chest, [-0.145, 0.05, -0.03], [0.055, 0.15, 0.085], [0, 0, 0.22]);
-  addMuscle('traps', chest, [0, 0.19, -0.03], [0.115, 0.05, 0.07]);
+  ellipsoid(chest, mats.body, [0, 0.085, 0], [0.168, 0.142, 0.106]);
+  ellipsoid(chest, mats.body, [0, 0.155, 0.012], [0.152, 0.06, 0.086]);
+  ellipsoid(chest, mats.body, [0, 0.135, 0.088], [0.02, 0.05, 0.02]);
+  addM('traps', chest, [0.1, 0.178, -0.022], [0.1, 0.038, 0.062], [0, 0, -0.32]);
+  addM('traps', chest, [-0.1, 0.178, -0.022], [0.1, 0.038, 0.062], [0, 0, 0.32]);
+  addM('traps', chest, [0, 0.165, -0.052], [0.09, 0.07, 0.05]);
+  addM('chest', chest, [0.076, 0.106, 0.086], [0.084, 0.068, 0.032], [0, 0.28, -0.1]);
+  addM('chest', chest, [-0.076, 0.106, 0.086], [0.084, 0.068, 0.032], [0, -0.28, 0.1]);
+  addM('chest', chest, [0.07, 0.15, 0.074], [0.07, 0.04, 0.026], [0, 0.25, -0.15]);
+  addM('chest', chest, [-0.07, 0.15, 0.074], [0.07, 0.04, 0.026], [0, -0.25, 0.15]);
+  addM('lats', chest, [0.148, 0.035, -0.028], [0.046, 0.16, 0.092], [0, 0, -0.2]);
+  addM('lats', chest, [-0.148, 0.035, -0.028], [0.046, 0.16, 0.092], [0, 0, 0.2]);
+  addM('abs', chest, [0.142, 0.06, 0.05], [0.026, 0.05, 0.02]);
+  addM('abs', chest, [-0.142, 0.06, 0.05], [0.026, 0.05, 0.02]);
 
+  /* 颈 + 头 */
   const neck = new THREE.Group();
   neck.position.set(0, 0.20, 0);
   chest.add(neck);
   rig.neck = neck;
-  const neckMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.048, 0.10, 14), mats.body);
-  neckMesh.position.y = 0.04;
-  neckMesh.castShadow = true;
-  neck.add(neckMesh);
+  tube(neck, mats.body, 0.044, 0.052, 0.12, 0.045);
+  ellipsoid(neck, mats.body, [0.032, 0.035, 0.022], [0.017, 0.055, 0.02], [0.25, 0, -0.3]);
+  ellipsoid(neck, mats.body, [-0.032, 0.035, 0.022], [0.017, 0.055, 0.02], [0.25, 0, 0.3]);
   const head = new THREE.Group();
   head.position.set(0, 0.09, 0);
   neck.add(head);
   rig.head = head;
-  ellipsoid(head, mats.body, [0, 0.085, 0.012], [0.095, 0.115, 0.105]);
+  /* 颅骨、面部与五官 */
+  ellipsoid(head, mats.body, [0, 0.086, -0.004], [0.088, 0.112, 0.098]);
+  ellipsoid(head, mats.body, [0, 0.046, 0.024], [0.072, 0.07, 0.078]);
+  ellipsoid(head, mats.body, [0, 0.006, 0.052], [0.034, 0.03, 0.034]);
+  ellipsoid(head, mats.body, [0, 0.052, 0.088], [0.03, 0.022, 0.02]);
+  ellipsoid(head, mats.body, [0, 0.062, 0.098], [0.013, 0.024, 0.02], [0.22, 0, 0]);
+  ellipsoid(head, mats.body, [0, 0.046, 0.105], [0.015, 0.011, 0.013]);
+  [1, -1].forEach((sx) => {
+    ellipsoid(head, mats.body, [sx * 0.031, 0.094, 0.086], [0.03, 0.009, 0.017], [0, 0, -sx * 0.08]);
+    ellipsoid(head, mats.eyeWhite, [sx * 0.03, 0.075, 0.092], [0.0135, 0.008, 0.008], null, true);
+    ellipsoid(head, mats.dark, [sx * 0.03, 0.075, 0.0975], [0.0062, 0.0062, 0.004], null, true);
+    ellipsoid(head, mats.hair, [sx * 0.031, 0.09, 0.096], [0.017, 0.0035, 0.005], [0, 0, -sx * 0.12], true);
+    ellipsoid(head, mats.body, [sx * 0.083, 0.07, 0.004], [0.01, 0.027, 0.018], [0, sx * 0.25, 0], true);
+  });
+  ellipsoid(head, mats.muscleIdle, [0, 0.022, 0.094], [0.022, 0.0045, 0.007], null, true);
+  /* 头发：头顶发盖 + 后脑 + 刘海 + 鬓角 */
+  ellipsoid(head, mats.hair, [0, 0.132, 0], [0.094, 0.068, 0.094]);
+  ellipsoid(head, mats.hair, [0, 0.086, -0.03], [0.09, 0.096, 0.092]);
+  ellipsoid(head, mats.hair, [0.018, 0.168, 0.044], [0.055, 0.022, 0.04], [-0.3, 0, -0.15]);
+  ellipsoid(head, mats.hair, [0.082, 0.078, 0.012], [0.012, 0.042, 0.028], [0, 0, -0.1], true);
+  ellipsoid(head, mats.hair, [-0.082, 0.078, 0.012], [0.012, 0.042, 0.028], [0, 0, 0.1], true);
 
+  /* 手臂 */
   const mkArm = (side) => {
     const sx = side === 'L' ? 1 : -1;
     const sh = new THREE.Group();
     sh.position.set(sx * 0.205, 0.115, 0);
     chest.add(sh);
-    ellipsoid(sh, mats.body, [0, 0, 0], [0.062, 0.062, 0.062]);
-    capsuleDown(sh, mats.body, 0.046, 0.22, [0, 0, 0]);
-    addMuscle('delts', sh, [0, 0.008, 0], [0.07, 0.068, 0.07]);
-    addMuscle('biceps', sh, [0, -0.135, 0.036], [0.04, 0.105, 0.038]);
-    addMuscle('triceps', sh, [0, -0.145, -0.036], [0.04, 0.112, 0.038]);
+    ellipsoid(sh, mats.body, [sx * 0.004, -0.005, 0], [0.054, 0.06, 0.054]);
+    addM('delts', sh, [sx * 0.008, 0.012, 0.024], [0.044, 0.05, 0.042]);
+    addM('delts', sh, [sx * 0.02, -0.006, 0], [0.046, 0.062, 0.048]);
+    addM('delts', sh, [sx * 0.008, 0.006, -0.024], [0.044, 0.05, 0.042]);
+    tube(sh, mats.body, 0.042, 0.036, 0.24, -0.145);
+    addM('biceps', sh, [0, -0.135, 0.032], [0.036, 0.092, 0.034]);
+    addM('biceps', sh, [sx * 0.012, -0.12, 0.022], [0.026, 0.075, 0.03]);
+    addM('triceps', sh, [0, -0.145, -0.034], [0.038, 0.1, 0.036]);
+    addM('triceps', sh, [sx * 0.026, -0.125, -0.02], [0.026, 0.072, 0.028]);
     const el = new THREE.Group();
     el.position.set(0, -0.28, 0);
     sh.add(el);
-    ellipsoid(el, mats.body, [0, 0, 0], [0.042, 0.042, 0.042]);
-    capsuleDown(el, mats.body, 0.036, 0.20, [0, 0, 0]);
-    addMuscle('forearms', el, [0, -0.10, 0], [0.043, 0.105, 0.043]);
+    ellipsoid(el, mats.body, [0, 0.005, -0.01], [0.038, 0.042, 0.042]);
+    ellipsoid(el, mats.body, [0, 0, 0.005], [0.036, 0.04, 0.038]);
+    tube(el, mats.body, 0.036, 0.026, 0.21, -0.115);
+    addM('forearms', el, [0, -0.085, 0.018], [0.032, 0.088, 0.032]);
+    addM('forearms', el, [sx * 0.016, -0.075, -0.016], [0.026, 0.078, 0.028]);
+    addM('forearms', el, [-sx * 0.012, -0.07, 0.01], [0.024, 0.07, 0.026]);
+    ellipsoid(el, mats.body, [0, -0.215, 0], [0.024, 0.03, 0.024]);
     const wr = new THREE.Group();
     wr.position.set(0, -0.25, 0);
     el.add(wr);
-    ellipsoid(wr, mats.body, [0, -0.035, 0], [0.036, 0.05, 0.028]);
+    ellipsoid(wr, mats.body, [0, 0.005, 0], [0.024, 0.028, 0.022]);
+    ellipsoid(wr, mats.body, [0, -0.042, 0.004], [0.018, 0.05, 0.034]);
+    [0.021, 0.007, -0.007, -0.021].forEach((z, i) => {
+      ellipsoid(wr, mats.body, [0, -0.092 - (i === 3 ? 0.006 : 0), z], [0.0105, 0.028 - (i === 3 ? 0.005 : 0), 0.0092], [0.12, 0, 0], true);
+    });
+    ellipsoid(wr, mats.body, [sx * 0.004, -0.05, 0.04], [0.011, 0.03, 0.013], [0.55, 0, 0], true);
     return { sh, el, wr };
   };
   const armL = mkArm('L'), armR = mkArm('R');
   rig.shoulderL = armL.sh; rig.elbowL = armL.el; rig.wristL = armL.wr;
   rig.shoulderR = armR.sh; rig.elbowR = armR.el; rig.wristR = armR.wr;
 
+  /* 腿 */
   const mkLeg = (side) => {
     const sx = side === 'L' ? 1 : -1;
     const hip = new THREE.Group();
     hip.position.set(sx * 0.095, -0.07, 0);
     pelvis.add(hip);
-    ellipsoid(hip, mats.body, [0, 0, 0], [0.075, 0.075, 0.075]);
-    capsuleDown(hip, mats.body, 0.07, 0.34, [0, 0, 0]);
-    addMuscle('quads', hip, [0, -0.19, 0.042], [0.058, 0.165, 0.05]);
-    addMuscle('hams', hip, [0, -0.21, -0.045], [0.052, 0.165, 0.045]);
+    ellipsoid(hip, mats.body, [0, 0, 0], [0.072, 0.075, 0.072]);
+    tube(hip, mats.shorts, 0.098, 0.092, 0.14, -0.05, 0, 0.004, 0.95);
+    tube(hip, mats.body, 0.072, 0.058, 0.3, -0.2);
+    addM('quads', hip, [0, -0.185, 0.048], [0.046, 0.135, 0.042]);
+    addM('quads', hip, [sx * 0.044, -0.175, 0.014], [0.04, 0.125, 0.048]);
+    addM('quads', hip, [-sx * 0.03, -0.295, 0.034], [0.032, 0.062, 0.036]);
+    addM('hams', hip, [sx * 0.02, -0.195, -0.044], [0.04, 0.13, 0.038]);
+    addM('hams', hip, [-sx * 0.022, -0.195, -0.042], [0.036, 0.125, 0.036]);
+    ellipsoid(hip, mats.body, [-sx * 0.042, -0.13, 0], [0.03, 0.09, 0.042]);
     const kn = new THREE.Group();
     kn.position.set(0, -0.42, 0);
     hip.add(kn);
-    ellipsoid(kn, mats.body, [0, 0, 0], [0.055, 0.055, 0.055]);
-    capsuleDown(kn, mats.body, 0.048, 0.34, [0, 0, 0]);
-    addMuscle('calves', kn, [0, -0.14, -0.03], [0.04, 0.12, 0.04]);
+    ellipsoid(kn, mats.body, [0, 0.005, 0], [0.048, 0.05, 0.048]);
+    ellipsoid(kn, mats.body, [0, 0.01, 0.043], [0.024, 0.03, 0.016], null, true);
+    tube(kn, mats.body, 0.048, 0.03, 0.3, -0.17);
+    addM('calves', kn, [sx * 0.024, -0.13, -0.034], [0.03, 0.085, 0.034]);
+    addM('calves', kn, [-sx * 0.024, -0.14, -0.034], [0.031, 0.09, 0.035]);
+    addM('calves', kn, [0, -0.205, -0.026], [0.028, 0.062, 0.03]);
     const an = new THREE.Group();
     an.position.set(0, -0.42, 0);
     kn.add(an);
-    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.05, 0.23), mats.body);
-    foot.position.set(0, -0.028, 0.062);
-    foot.castShadow = true;
-    an.add(foot);
+    ellipsoid(an, mats.body, [0, 0.008, 0], [0.03, 0.036, 0.034]);
+    ellipsoid(an, mats.body, [0, -0.025, -0.022], [0.036, 0.028, 0.042]);
+    ellipsoid(an, mats.body, [0, -0.025, 0.05], [0.043, 0.027, 0.072]);
+    ellipsoid(an, mats.body, [0, -0.028, 0.112], [0.046, 0.024, 0.048]);
+    ellipsoid(an, mats.body, [0, -0.036, 0.148], [0.043, 0.016, 0.022]);
+    [-0.027, -0.01, 0.003, 0.016, 0.028].forEach((x, i) => {
+      ellipsoid(an, mats.body, [x, -0.04, 0.156 + (i === 0 ? 0.006 : 0)], [0.0092, 0.0115, 0.015 - i * 0.0008], null, true);
+    });
     return { hip, kn, an };
   };
   const legL = mkLeg('L'), legR = mkLeg('R');
@@ -425,6 +496,7 @@ function buildMannequin(mats) {
   return rig;
 }
 
+/* ---------- 器械 ---------- */
 function mkBar(mats, len, plates) {
   const g = new THREE.Group();
   const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, len, 12), mats.metal);
@@ -432,11 +504,15 @@ function mkBar(mats, len, plates) {
   g.add(bar);
   if (plates) {
     [-1, 1].forEach((s) => {
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.075, 16), mats.metal);
+      hub.rotation.z = Math.PI / 2;
+      hub.position.x = s * (len / 2 - 0.15);
+      g.add(hub);
       [0, 1].forEach((i) => {
         const r = 0.20 - i * 0.03;
-        const p = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.034, 24), mats.plate);
+        const p = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.034, 28), mats.plate);
         p.rotation.z = Math.PI / 2;
-        p.position.x = s * (len / 2 - 0.16 + i * 0.04);
+        p.position.x = s * (len / 2 - 0.155 + i * 0.042);
         g.add(p);
       });
     });
@@ -450,7 +526,7 @@ function mkDumbbell(mats) {
   h.rotation.z = Math.PI / 2;
   g.add(h);
   [-0.075, 0.075].forEach((x) => {
-    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.04, 18), mats.plate);
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.042, 20), mats.plate);
     w.rotation.z = Math.PI / 2;
     w.position.x = x;
     g.add(w);
@@ -516,20 +592,6 @@ function mkDipBars(mats) {
   });
   return g;
 }
-function mkSeat(mats, y, z) {
-  const g = new THREE.Group();
-  const top = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.09, 0.42), mats.bench);
-  top.position.set(0, y, z);
-  top.castShadow = true;
-  g.add(top);
-  const post = new THREE.Mesh(new THREE.BoxGeometry(0.10, y - 0.045, 0.10), mats.metal);
-  post.position.set(0, (y - 0.045) / 2, z);
-  g.add(post);
-  const foot = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.03, 0.36), mats.metal);
-  foot.position.set(0, 0.015, z);
-  g.add(foot);
-  return g;
-}
 function mkStepBox(mats) {
   const g = new THREE.Group();
   const b = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.10, 0.55), mats.bench);
@@ -565,106 +627,119 @@ function mkLegPress(mats) {
   g.add(sled);
   return g;
 }
+function mkSeat(mats, y, z) {
+  const g = new THREE.Group();
+  const top = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.09, 0.42), mats.bench);
+  top.position.set(0, y, z);
+  top.castShadow = true;
+  g.add(top);
+  const post = new THREE.Mesh(new THREE.BoxGeometry(0.10, y - 0.045, 0.10), mats.metal);
+  post.position.set(0, (y - 0.045) / 2, z);
+  g.add(post);
+  const foot = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.03, 0.36), mats.metal);
+  foot.position.set(0, 0.015, z);
+  g.add(foot);
+  return g;
+}
 
-/* ---------- 单实例渲染器（挂载到详情页卡片） ---------- */
-const VIEWS = {
-  iso: { az: 32, el: 13 },
-  front: { az: 0, el: 8 },
-  side: { az: 88, el: 7 }
-};
-
-export function mountEx3D(host, ex) {
-  const def = EX3D[ex.id];
-  if (!def) { host.innerHTML = '<div style="padding:18px;color:var(--muted);font-weight:600;font-size:13px">该动作暂无 3D 动图。</div>'; return; }
-
-  host.innerHTML = `
-    <div class="ex3d-head">
-      <span class="ex3d-ico">◈</span>
-      <b>3D 动图</b>
-      <span class="ex3d-tag">标准轨迹</span>
-      <span style="flex:1"></span>
-      <span class="ex3d-phase" data-k="phase">起始</span>
-    </div>
-    <div class="ex3d-stage" data-k="stage">
-      <canvas data-k="cv"></canvas>
-      <div class="ex3d-hint">拖动可旋转视角</div>
-      <div class="ex3d-legend">
-        <span><i style="background:#F26A2E"></i>主练肌群</span>
-        <span><i style="background:#F5B26B"></i>协同肌群</span>
-        <span><i style="background:#C7CBD3"></i>其他</span>
-      </div>
-    </div>
-    <div class="ex3d-ctrl">
-      <button type="button" class="ex3d-btn primary" data-k="play">暂停</button>
-      <div class="ex3d-seg" data-k="speed">
-        <button type="button" data-v="0.5">0.5×</button><button type="button" data-v="1" class="on">1×</button><button type="button" data-v="1.6">1.6×</button>
-      </div>
-      <div class="ex3d-seg" data-k="view">
-        <button type="button" data-v="iso" class="on">斜面</button><button type="button" data-v="front">正面</button><button type="button" data-v="side">侧面</button>
-      </div>
-      <button type="button" class="ex3d-btn" data-k="trail">轨迹</button>
-    </div>
-    <div class="ex3d-note">程序化 3D 骨骼模型实时渲染：橙色为主练肌群、浅橙为协同肌群；虚线为动作轨迹示意，仅供参考，不替代真人示范。</div>`;
-
-  const stage = host.querySelector('[data-k="stage"]');
-  const canvas = host.querySelector('[data-k="cv"]');
-  let renderer;
-  try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
-  } catch (e) {
-    stage.innerHTML = '<div class="ex3d-fallback">当前浏览器不支持 WebGL，无法显示 3D 动图。</div>';
-    return;
-  }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(30, 16 / 10, 0.1, 30);
-
-  const hemi = new THREE.HemisphereLight(0xffffff, 0x2a2c36, 1.25);
-  scene.add(hemi);
-  const key = new THREE.DirectionalLight(0xffffff, 2.1);
-  key.position.set(2.2, 4.2, 3.2);
-  key.castShadow = true;
-  key.shadow.mapSize.set(1024, 1024);
-  key.shadow.camera.left = -1.6; key.shadow.camera.right = 1.6;
-  key.shadow.camera.top = 2.6; key.shadow.camera.bottom = -1.2;
-  key.shadow.camera.near = 0.5; key.shadow.camera.far = 12;
-  key.shadow.bias = -0.0015;
-  scene.add(key);
-  const rim = new THREE.DirectionalLight(0x9fc4ff, 0.9);
-  rim.position.set(-2.6, 2.2, -2.4);
-  scene.add(rim);
-
-  const mats = {
-    body: new THREE.MeshStandardMaterial({ color: 0xd6dae2, roughness: 0.52, metalness: 0.02 }),
-    muscleIdle: new THREE.MeshStandardMaterial({ color: 0xc3c8d1, roughness: 0.55, metalness: 0.02 }),
-    musclePrimary: new THREE.MeshStandardMaterial({ color: 0xf26a2e, roughness: 0.42, metalness: 0.03, emissive: 0x7a2400, emissiveIntensity: 0.35 }),
-    muscleSecondary: new THREE.MeshStandardMaterial({ color: 0xf5b26b, roughness: 0.48, metalness: 0.03, emissive: 0x5a3200, emissiveIntensity: 0.25 }),
-    metal: new THREE.MeshStandardMaterial({ color: 0x9aa1ad, roughness: 0.34, metalness: 0.82 }),
-    plate: new THREE.MeshStandardMaterial({ color: 0x2b2e38, roughness: 0.62, metalness: 0.35 }),
-    bench: new THREE.MeshStandardMaterial({ color: 0x272a34, roughness: 0.82, metalness: 0.08 })
+/* ---------- 材质 / 环境 / 灯光 / 地面（mount 与 renderStatic 共用） ---------- */
+function makeMats() {
+  return {
+    body: new THREE.MeshStandardMaterial({ color: 0xe4d6cb, roughness: 0.52, metalness: 0.0, envMapIntensity: 0.5 }),
+    muscleIdle: new THREE.MeshStandardMaterial({ color: 0xcdc3bc, roughness: 0.5, metalness: 0.0, envMapIntensity: 0.45 }),
+    musclePrimary: new THREE.MeshStandardMaterial({ color: 0xf26a2e, roughness: 0.4, metalness: 0.0, emissive: 0xff5a1f, emissiveIntensity: 0.3, envMapIntensity: 0.6 }),
+    muscleSecondary: new THREE.MeshStandardMaterial({ color: 0xf5b26b, roughness: 0.45, metalness: 0.0, emissive: 0xc87a2a, emissiveIntensity: 0.18, envMapIntensity: 0.6 }),
+    shorts: new THREE.MeshStandardMaterial({ color: 0x1b1d25, roughness: 0.82, metalness: 0.05, envMapIntensity: 0.4 }),
+    hair: new THREE.MeshStandardMaterial({ color: 0x2a221d, roughness: 0.7, metalness: 0.0, envMapIntensity: 0.4 }),
+    dark: new THREE.MeshStandardMaterial({ color: 0x241a15, roughness: 0.35, metalness: 0.0 }),
+    eyeWhite: new THREE.MeshStandardMaterial({ color: 0xf2f0ee, roughness: 0.25, metalness: 0.0, envMapIntensity: 0.4 }),
+    metal: new THREE.MeshStandardMaterial({ color: 0xaab1bd, roughness: 0.28, metalness: 0.88, envMapIntensity: 0.9 }),
+    plate: new THREE.MeshStandardMaterial({ color: 0x23262f, roughness: 0.5, metalness: 0.45, envMapIntensity: 0.7 }),
+    bench: new THREE.MeshStandardMaterial({ color: 0x252832, roughness: 0.8, metalness: 0.08, envMapIntensity: 0.4 })
   };
+}
 
-  /* 地面：网格 + 接影圆盘 */
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(3.2, 48), new THREE.ShadowMaterial({ opacity: 0.42 }));
+/** 程序化影棚环境贴图（PMREM），提供柔和的反射与间接光 */
+function makeEnv(renderer) {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 256;
+  const g = c.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0, '#9aa6bd');
+  grad.addColorStop(0.42, '#414757');
+  grad.addColorStop(0.56, '#23252e');
+  grad.addColorStop(1, '#0b0c11');
+  g.fillStyle = grad; g.fillRect(0, 0, 512, 256);
+  const rg = g.createRadialGradient(150, 66, 4, 150, 66, 135);
+  rg.addColorStop(0, 'rgba(255,240,218,0.98)'); rg.addColorStop(1, 'rgba(255,240,218,0)');
+  g.fillStyle = rg; g.fillRect(0, 0, 512, 256);
+  const rg2 = g.createRadialGradient(404, 92, 4, 404, 92, 120);
+  rg2.addColorStop(0, 'rgba(150,190,255,0.75)'); rg2.addColorStop(1, 'rgba(150,190,255,0)');
+  g.fillStyle = rg2; g.fillRect(0, 0, 512, 256);
+  const tex = new THREE.CanvasTexture(c);
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const env = pmrem.fromEquirectangular(tex).texture;
+  tex.dispose();
+  pmrem.dispose();
+  return env;
+}
+
+function makeFloorTex() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256);
+  const rg = g.createRadialGradient(128, 128, 8, 128, 128, 128);
+  rg.addColorStop(0, '#ffffff'); rg.addColorStop(0.5, '#8a8a8a'); rg.addColorStop(1, '#000000');
+  g.fillStyle = rg; g.beginPath(); g.arc(128, 128, 128, 0, Math.PI * 2); g.fill();
+  return new THREE.CanvasTexture(c);
+}
+
+/** 场景：环境光 + 三点光 + 渐变接影地面 */
+function setupScene(renderer, mats) {
+  const scene = new THREE.Scene();
+  scene.environment = makeEnv(renderer);
+  scene.add(new THREE.HemisphereLight(0xdbe4ff, 0x191b22, 0.5));
+  const key = new THREE.DirectionalLight(0xfff2de, 2.3);
+  key.position.set(2.4, 4.6, 3.6);
+  key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.camera.left = -1.5; key.shadow.camera.right = 1.5;
+  key.shadow.camera.top = 2.8; key.shadow.camera.bottom = -1.2;
+  key.shadow.camera.near = 0.5; key.shadow.camera.far = 14;
+  key.shadow.bias = -0.0008;
+  key.shadow.normalBias = 0.02;
+  scene.add(key);
+  const fill = new THREE.DirectionalLight(0x9fb9ff, 0.5);
+  fill.position.set(-3.2, 2.0, 2.6);
+  scene.add(fill);
+  const rim = new THREE.DirectionalLight(0xc4dcff, 1.4);
+  rim.position.set(-1.8, 3.0, -3.4);
+  scene.add(rim);
+  const floor = new THREE.Mesh(
+    new THREE.CircleGeometry(3.0, 64),
+    new THREE.MeshStandardMaterial({ color: 0x1b1d26, roughness: 0.92, metalness: 0.0, transparent: true, alphaMap: makeFloorTex(), depthWrite: false, envMapIntensity: 0.3 })
+  );
   floor.rotation.x = -Math.PI / 2;
-  floor.position.y = 0;
+  floor.position.y = 0.001;
   floor.receiveShadow = true;
   scene.add(floor);
-  const grid = new THREE.GridHelper(7, 28, 0x3a3a4a, 0x23232e);
-  grid.position.y = 0.001;
-  grid.material.transparent = true;
-  grid.material.opacity = 0.5;
-  scene.add(grid);
+  const shadow = new THREE.Mesh(new THREE.CircleGeometry(3.0, 48), new THREE.ShadowMaterial({ opacity: 0.5 }));
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.002;
+  shadow.receiveShadow = true;
+  scene.add(shadow);
+  return scene;
+}
 
+/* ---------- 世界：人体 + 器械 + 轨迹（mount 与 renderStatic 共用，保证两处一致） ---------- */
+function buildWorld(scene, mats, ex) {
+  const def = EX3D[ex.id];
   const rig = buildMannequin(mats);
   scene.add(rig.root);
 
-  /* 肌群着色 */
   const prim = new Set(), sec = new Set();
   (ex.primary || []).forEach((m) => (MUSCLE_MAP[m] || []).forEach((k) => prim.add(k)));
   (ex.secondary || []).forEach((m) => (MUSCLE_MAP[m] || []).forEach((k) => sec.add(k)));
@@ -673,46 +748,50 @@ export function mountEx3D(host, ex) {
     (rig.muscles[k] || []).forEach((m) => { m.material = mat; });
   });
 
-  /* 器械 */
   const props = {};
   const propList = def.props || [];
-  let dumbbellRig = [];
   if (propList.includes('barbell')) { props.barbell = mkBar(mats, 1.9, true); scene.add(props.barbell); }
   if (propList.includes('latbar')) { props.barbell = mkBar(mats, 1.15, false); scene.add(props.barbell); }
   if (propList.includes('handle')) { props.barbell = mkBar(mats, 0.46, false); scene.add(props.barbell); }
-  if (propList.includes('dumbbell')) { const a = mkDumbbell(mats), b = mkDumbbell(mats); rig.wristL.add(a); rig.wristR.add(b); dumbbellRig = [a, b]; }
-  if (propList.includes('dumbbellL')) { const a = mkDumbbell(mats); rig.wristL.add(a); dumbbellRig = [a]; }
+  if (propList.includes('dumbbell')) {
+    [rig.wristL, rig.wristR].forEach((w) => { const d = mkDumbbell(mats); d.position.set(0, -0.05, 0.01); w.add(d); });
+  }
+  if (propList.includes('dumbbellL')) { const d = mkDumbbell(mats); d.position.set(0, -0.05, 0.01); rig.wristL.add(d); }
   if (propList.includes('goblet')) { props.goblet = mkDumbbell(mats); props.goblet.rotation.x = Math.PI / 2; scene.add(props.goblet); }
   if (propList.includes('bench')) { props.bench = mkBench(mats, def.bench); scene.add(props.bench); }
   if (propList.includes('inclineBench')) { props.incline = mkInclineBench(mats); scene.add(props.incline); }
   if (propList.includes('pullupBar')) { props.barFixed = mkPullupBar(mats, def.barY || 1.95, 0); scene.add(props.barFixed); }
   if (propList.includes('lowBar')) { props.barFixed = mkPullupBar(mats, 1.12, -0.28); scene.add(props.barFixed); }
   if (propList.includes('dipBars')) { props.dip = mkDipBars(mats); scene.add(props.dip); }
-  if (propList.includes('seat')) { const sc = def.seat || { y: 0.42, z: 0 }; scene.add(mkSeat(mats, sc.y, sc.z)); }
   if (propList.includes('stepBox')) { props.step = mkStepBox(mats); scene.add(props.step); }
   if (propList.includes('romanPad')) { props.roman = mkRomanPad(mats); scene.add(props.roman); }
-  if (propList.includes('legPress')) { props.lp = mkLegPress(mats); scene.add(props.lp); props.lpSled = props.lp.children[2]; }
+  if (propList.includes('seat')) { const sc = def.seat || { y: 0.42, z: 0 }; props.seat = mkSeat(mats, sc.y, sc.z); scene.add(props.seat); }
+  let lpSled = null;
+  if (propList.includes('legPress')) { props.lp = mkLegPress(mats); scene.add(props.lp); lpSled = props.lp.children[2]; }
 
-  /* 拉力器：立柱 + 滑轮 + 拉索（每帧更新到把手） */
+  /* 拉力器：立柱 + 滑轮 + 拉索 */
   let cableLine = null, cableAnchor = null;
   if (propList.includes('cable')) {
     const a = def.cable || [0, 2.2, 0.2];
     cableAnchor = new THREE.Vector3(a[0], a[1], a[2]);
     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, a[1], 12), mats.metal);
     post.position.set(a[0], a[1] / 2, a[2]);
+    post.castShadow = true;
     scene.add(post);
     const pulley = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.05, 18), mats.plate);
     pulley.rotation.z = Math.PI / 2;
     pulley.position.copy(cableAnchor);
     scene.add(pulley);
-    const cg = new THREE.BufferGeometry().setFromPoints([cableAnchor, cableAnchor.clone()]);
-    cableLine = new THREE.Line(cg, new THREE.LineBasicMaterial({ color: 0xb9bfca, transparent: true, opacity: 0.9 }));
+    cableLine = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([cableAnchor, cableAnchor.clone()]),
+      new THREE.LineBasicMaterial({ color: 0xc2c8d2, transparent: true, opacity: 0.9 })
+    );
     scene.add(cableLine);
   }
 
   const wristMid = new THREE.Vector3();
-  const chestBack = new THREE.Vector3();
   const tmp = new THREE.Vector3();
+  const mid = new THREE.Vector3();
 
   function trackerPos() {
     if (def.tracker === 'hip') { rig.pelvis.getWorldPosition(tmp); return tmp.clone(); }
@@ -731,17 +810,17 @@ export function mountEx3D(host, ex) {
     rig.root.updateMatrixWorld(true);
     rig.wristL.getWorldPosition(wristMid);
     rig.wristR.getWorldPosition(tmp);
-    const mid = wristMid.clone().add(tmp).multiplyScalar(0.5);
+    mid.copy(wristMid).add(tmp).multiplyScalar(0.5);
     if (props.barbell) {
       if (def.bar === 'back') {
-        rig.chest.getWorldPosition(chestBack);
-        props.barbell.position.copy(chestBack);
+        rig.chest.getWorldPosition(tmp);
+        props.barbell.position.copy(tmp);
         props.barbell.position.y += 0.155;
         props.barbell.position.z -= 0.065;
         props.barbell.quaternion.copy(rig.root.quaternion);
       } else if (def.bar === 'hips') {
-        rig.pelvis.getWorldPosition(chestBack);
-        props.barbell.position.copy(chestBack);
+        rig.pelvis.getWorldPosition(tmp);
+        props.barbell.position.copy(tmp);
         props.barbell.position.y += 0.10;
         props.barbell.quaternion.copy(rig.root.quaternion);
       } else {
@@ -768,28 +847,104 @@ export function mountEx3D(host, ex) {
     }
   }
 
-  /* 轨迹：在 A→B 之间采样跟踪点，画成虚线 */
-  let trailLine = null, trailOn = true;
-  const trailPts = [];
   const gY = def.ground === false ? false : (def.floor || 0);
   const plantZ = gY === false ? null : plantZOf(rig, def.A);
+
+  /* 轨迹：在 A→B 之间采样跟踪点，画成虚线 */
+  const trailPts = [];
   for (let i = 0; i <= 16; i++) {
     const s = 0.5 - 0.5 * Math.cos((i / 16) * Math.PI);
     applyPose(rig, lerpPose(def.A, def.B, s), gY, plantZ);
     rig.root.updateMatrixWorld(true);
     trailPts.push(trackerPos());
   }
-  {
-    const g = new THREE.BufferGeometry().setFromPoints(trailPts);
-    trailLine = new THREE.Line(g, new THREE.LineDashedMaterial({ color: 0xcdff00, dashSize: 0.035, gapSize: 0.025, transparent: true, opacity: 0.85 }));
-    trailLine.computeLineDistances();
-    scene.add(trailLine);
+  const trailLine = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(trailPts),
+    new THREE.LineDashedMaterial({ color: 0xcdff00, dashSize: 0.035, gapSize: 0.025, transparent: true, opacity: 0.85 })
+  );
+  trailLine.computeLineDistances();
+  scene.add(trailLine);
+
+  /** 摆好某一相位的姿势与器械（含呼吸微动） */
+  function pose(s, t) {
+    applyPose(rig, lerpPose(def.A, def.B, s), gY, plantZ);
+    const br = 0.0035 * Math.sin(t * 1.6);
+    rig.shoulderL.position.y += br;
+    rig.shoulderR.position.y += br;
+    placeProps();
   }
+
+  return { def, rig, gY, plantZ, pose, trailLine };
+}
+
+/* ---------- 视角 ---------- */
+const VIEWS = {
+  iso: { az: 32, el: 13 },
+  front: { az: 0, el: 8 },
+  side: { az: 88, el: 7 },
+  back: { az: 180, el: 10 }
+};
+
+/* ---------- 挂载到详情页卡片 ---------- */
+export function mountEx3D(host, ex) {
+  const def = EX3D[ex.id];
+  if (!def) { host.innerHTML = '<div style="padding:18px;color:var(--muted);font-weight:600;font-size:13px">该动作暂无 3D 动图。</div>'; return; }
+
+  host.innerHTML = `
+    <div class="ex3d-head">
+      <span class="ex3d-ico">◈</span>
+      <b>3D 动图</b>
+      <span style="flex:1"></span>
+      <span class="ex3d-phase" data-k="phase">起始</span>
+      <span class="ex3d-tag">标准轨迹</span>
+    </div>
+    <div class="ex3d-stage" data-k="stage">
+      <canvas data-k="cv"></canvas>
+      <div class="ex3d-hint">拖动可旋转视角</div>
+      <div class="ex3d-legend">
+        <span><i style="background:#F26A2E"></i>主练肌群</span>
+        <span><i style="background:#F5B26B"></i>协同肌群</span>
+        <span><i style="background:#C7CBD3"></i>其他</span>
+      </div>
+    </div>
+    <div class="ex3d-ctrl">
+      <button type="button" class="ex3d-btn primary" data-k="play">暂停</button>
+      <div class="ex3d-seg" data-k="speed">
+        <button type="button" data-v="0.5">0.5×</button><button type="button" data-v="1" class="on">1×</button><button type="button" data-v="1.6">1.6×</button>
+      </div>
+      <div class="ex3d-seg" data-k="view">
+        <button type="button" data-v="iso" class="on">斜面</button><button type="button" data-v="front">正面</button><button type="button" data-v="side">侧面</button><button type="button" data-v="back">背面</button>
+      </div>
+      <button type="button" class="ex3d-btn" data-k="trail">轨迹</button>
+    </div>
+    <div class="ex3d-note">解剖泥塑风格 3D 人体实时渲染：橙色为主练肌群、浅橙为协同肌群，向心阶段肌群发光增强；可切换斜面 / 正面 / 侧面 / 背面视角，拖动旋转观察。虚线为动作轨迹示意，仅供参考，不替代真人示范。</div>`;
+
+  const stage = host.querySelector('[data-k="stage"]');
+  const canvas = host.querySelector('[data-k="cv"]');
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
+  } catch (e) {
+    stage.innerHTML = '<div class="ex3d-fallback">当前浏览器不支持 WebGL，无法显示 3D 动图。</div>';
+    return;
+  }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const mats = makeMats();
+  const scene = setupScene(renderer, mats);
+  const camera = new THREE.PerspectiveCamera(30, 16 / 10, 0.1, 30);
+  const world = buildWorld(scene, mats, ex);
+  const rig = world.rig, trailLine = world.trailLine;
 
   /* 视角与交互 */
   const camCfg = def.cam || { y: 0.95, d: 3.4 };
   const target = new THREE.Vector3(0, camCfg.y, 0);
-  let az = VIEWS.iso.az, el = VIEWS.iso.el, dist = camCfg.d;
+  let az = VIEWS.iso.az, el = VIEWS.iso.el;
+  const dist = camCfg.d;
   let wantAz = az, wantEl = el;
   function updateCamera() {
     az += (wantAz - az) * 0.16;
@@ -815,7 +970,7 @@ export function mountEx3D(host, ex) {
   canvas.addEventListener('pointerleave', endDrag);
 
   /* 控件 */
-  let playing = true, speed = 1, phase = 0, lastT = 0, raf = 0, visible = true;
+  let playing = true, speed = 1, phase = 0, lastT = 0, raf = 0, visible = true, clock = 0;
   const phaseEl = host.querySelector('[data-k="phase"]');
   const playBtn = host.querySelector('[data-k="play"]');
   const trailBtn = host.querySelector('[data-k="trail"]');
@@ -834,9 +989,8 @@ export function mountEx3D(host, ex) {
     viewBox.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
   });
   trailBtn.addEventListener('click', () => {
-    trailOn = !trailOn;
-    trailLine.visible = trailOn;
-    trailBtn.classList.toggle('on', trailOn);
+    trailLine.visible = !trailLine.visible;
+    trailBtn.classList.toggle('on', trailLine.visible);
   });
   trailBtn.classList.add('on');
 
@@ -852,10 +1006,12 @@ export function mountEx3D(host, ex) {
     }
   }
 
-  function draw(s) {
-    applyPose(rig, lerpPose(def.A, def.B, s), gY, plantZ);
-    placeProps();
+  function draw(s, ph) {
+    world.pose(s, clock);
     updateCamera();
+    const conc = Math.max(0, Math.sin((ph || 0) * Math.PI * 2));
+    mats.musclePrimary.emissiveIntensity = 0.2 + 0.6 * conc;
+    mats.muscleSecondary.emissiveIntensity = 0.12 + 0.32 * conc;
     renderer.render(scene, camera);
     if (phaseEl) phaseEl.textContent = s < 0.12 ? '起始' : s > 0.88 ? '顶点' : s < 0.5 ? '向心' : '离心';
   }
@@ -866,10 +1022,11 @@ export function mountEx3D(host, ex) {
     if (!lastT) lastT = now;
     const dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;
-    if (playing) phase = (phase + dt * 0.42 * speed) % 1;
+    clock += dt;
+    if (playing) phase = (phase + dt * 0.44 * speed) % 1;
     resize();
     const s = 0.5 - 0.5 * Math.cos(phase * Math.PI * 2);
-    draw(s);
+    draw(s, phase);
   }
 
   if ('IntersectionObserver' in window) {
@@ -880,7 +1037,7 @@ export function mountEx3D(host, ex) {
     io.observe(host);
   }
   raf = requestAnimationFrame(tick);
-  draw(0);
+  draw(0, 0);
 }
 
 /* 供本地测试/审查使用：导出姿势表与骨架构建（不影响页面） */
@@ -894,96 +1051,17 @@ export function renderStatic(canvas, ex, s, view) {
   renderer.setPixelRatio(1);
   renderer.setSize(canvas.width, canvas.height, false);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  const scene = new THREE.Scene();
+  const mats = makeMats();
+  const scene = setupScene(renderer, mats);
   const camera = new THREE.PerspectiveCamera(30, canvas.width / canvas.height, 0.1, 30);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x2a2c36, 1.25));
-  const key = new THREE.DirectionalLight(0xffffff, 2.1);
-  key.position.set(2.2, 4.2, 3.2);
-  key.castShadow = true;
-  key.shadow.mapSize.set(1024, 1024);
-  key.shadow.camera.left = -1.6; key.shadow.camera.right = 1.6; key.shadow.camera.top = 2.6; key.shadow.camera.bottom = -1.2;
-  scene.add(key);
-  const rim = new THREE.DirectionalLight(0x9fc4ff, 0.9);
-  rim.position.set(-2.6, 2.2, -2.4);
-  scene.add(rim);
-  const mats = {
-    body: new THREE.MeshStandardMaterial({ color: 0xd6dae2, roughness: 0.52 }),
-    muscleIdle: new THREE.MeshStandardMaterial({ color: 0xc3c8d1, roughness: 0.55 }),
-    musclePrimary: new THREE.MeshStandardMaterial({ color: 0xf26a2e, roughness: 0.42, emissive: 0x7a2400, emissiveIntensity: 0.35 }),
-    muscleSecondary: new THREE.MeshStandardMaterial({ color: 0xf5b26b, roughness: 0.48, emissive: 0x5a3200, emissiveIntensity: 0.25 }),
-    metal: new THREE.MeshStandardMaterial({ color: 0x9aa1ad, roughness: 0.34, metalness: 0.82 }),
-    plate: new THREE.MeshStandardMaterial({ color: 0x2b2e38, roughness: 0.62, metalness: 0.35 }),
-    bench: new THREE.MeshStandardMaterial({ color: 0x272a34, roughness: 0.82 })
-  };
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(3.2, 48), new THREE.ShadowMaterial({ opacity: 0.42 }));
-  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
-  const grid = new THREE.GridHelper(7, 28, 0x3a3a4a, 0x23232e);
-  grid.material.transparent = true; grid.material.opacity = 0.5; scene.add(grid);
-  const rig = buildMannequin(mats);
-  scene.add(rig.root);
-  const prim = new Set(), sec = new Set();
-  (ex.primary || []).forEach((m) => (MUSCLE_MAP[m] || []).forEach((k) => prim.add(k)));
-  (ex.secondary || []).forEach((m) => (MUSCLE_MAP[m] || []).forEach((k) => sec.add(k)));
-  ALL_MUSCLES.forEach((k) => {
-    const mat = prim.has(k) ? mats.musclePrimary : sec.has(k) ? mats.muscleSecondary : mats.muscleIdle;
-    (rig.muscles[k] || []).forEach((m) => { m.material = mat; });
-  });
-  const propList = def.props || [];
-  const props = {};
-  if (propList.includes('barbell')) { props.barbell = mkBar(mats, 1.9, true); scene.add(props.barbell); }
-  if (propList.includes('latbar')) { props.barbell = mkBar(mats, 1.15, false); scene.add(props.barbell); }
-  if (propList.includes('handle')) { props.barbell = mkBar(mats, 0.46, false); scene.add(props.barbell); }
-  if (propList.includes('dumbbell')) { rig.wristL.add(mkDumbbell(mats)); rig.wristR.add(mkDumbbell(mats)); }
-  if (propList.includes('dumbbellL')) { rig.wristL.add(mkDumbbell(mats)); }
-  if (propList.includes('goblet')) { props.goblet = mkDumbbell(mats); props.goblet.rotation.x = Math.PI / 2; scene.add(props.goblet); }
-  if (propList.includes('bench')) scene.add(mkBench(mats, def.bench));
-  if (propList.includes('inclineBench')) scene.add(mkInclineBench(mats));
-  if (propList.includes('pullupBar')) scene.add(mkPullupBar(mats, def.barY || 1.95, 0));
-  if (propList.includes('lowBar')) scene.add(mkPullupBar(mats, 1.12, -0.28));
-  if (propList.includes('dipBars')) scene.add(mkDipBars(mats));
-  if (propList.includes('seat')) { const sc = def.seat || { y: 0.42, z: 0 }; scene.add(mkSeat(mats, sc.y, sc.z)); }
-  let cableLine = null, cableAnchor = null;
-  if (propList.includes('cable')) {
-    const a = def.cable || [0, 2.2, 0.2];
-    cableAnchor = new THREE.Vector3(a[0], a[1], a[2]);
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, a[1], 12), mats.metal);
-    post.position.set(a[0], a[1] / 2, a[2]);
-    scene.add(post);
-    const pulley = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.05, 18), mats.plate);
-    pulley.rotation.z = Math.PI / 2;
-    pulley.position.copy(cableAnchor);
-    scene.add(pulley);
-    cableLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([cableAnchor, cableAnchor.clone()]), new THREE.LineBasicMaterial({ color: 0xb9bfca, transparent: true, opacity: 0.9 }));
-    scene.add(cableLine);
-  }
-  if (propList.includes('stepBox')) scene.add(mkStepBox(mats));
-  if (propList.includes('romanPad')) scene.add(mkRomanPad(mats));
-  let lpSled = null;
-  if (propList.includes('legPress')) { const lp = mkLegPress(mats); scene.add(lp); lpSled = lp.children[2]; }
-  const gY2 = def.ground === false ? false : (def.floor || 0);
-  const plantZ2 = gY2 === false ? null : plantZOf(rig, def.A);
-  applyPose(rig, lerpPose(def.A, def.B, s), gY2, plantZ2);
-  rig.root.updateMatrixWorld(true);
-  const tmp = new THREE.Vector3(), mid = new THREE.Vector3();
-  rig.wristL.getWorldPosition(mid); rig.wristR.getWorldPosition(tmp);
-  mid.add(tmp).multiplyScalar(0.5);
-  if (props.barbell) {
-    if (def.bar === 'back') { rig.chest.getWorldPosition(tmp); props.barbell.position.copy(tmp); props.barbell.position.y += 0.155; props.barbell.position.z -= 0.065; props.barbell.quaternion.copy(rig.root.quaternion); }
-    else if (def.bar === 'hips') { rig.pelvis.getWorldPosition(tmp); props.barbell.position.copy(tmp); props.barbell.position.y += 0.10; props.barbell.quaternion.copy(rig.root.quaternion); }
-    else { props.barbell.position.copy(mid); props.barbell.quaternion.copy(rig.chest.quaternion); }
-  }
-  if (props.goblet) { props.goblet.position.copy(mid); props.goblet.position.y -= 0.03; props.goblet.position.z += 0.02; }
-  if (cableLine) {
-    const end = props.barbell ? props.barbell.position : mid;
-    const pos = cableLine.geometry.attributes.position;
-    pos.setXYZ(0, cableAnchor.x, cableAnchor.y, cableAnchor.z);
-    pos.setXYZ(1, end.x, end.y, end.z);
-    pos.needsUpdate = true;
-  }
-  if (lpSled) { rig.ankleL.getWorldPosition(mid); rig.ankleR.getWorldPosition(tmp); lpSled.position.set((mid.x + tmp.x) / 2, (mid.y + tmp.y) / 2 + 0.07, (mid.z + tmp.z) / 2 + 0.08); }
+  const world = buildWorld(scene, mats, ex);
+  world.pose(s, 0);
+  const conc = Math.sin(Math.PI * s);
+  mats.musclePrimary.emissiveIntensity = 0.2 + 0.6 * conc;
+  mats.muscleSecondary.emissiveIntensity = 0.12 + 0.32 * conc;
   const camCfg = def.cam || { y: 0.95, d: 3.4 };
   const v = VIEWS[view || 'iso'];
   const a = v.az * D, e = v.el * D;

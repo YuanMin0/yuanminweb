@@ -10,16 +10,16 @@
 <script src="js/auth-guard.js?v=3"></script>
 <style>
   #ex3dCard{padding:0;overflow:hidden}
-  .ex3d-head{display:flex;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid var(--line)}
-  .ex3d-ico{color:var(--fire);font-size:13px;line-height:1}
-  .ex3d-head b{font-size:14px;letter-spacing:.01em}
-  .ex3d-tag{font-size:10px;font-weight:800;letter-spacing:.08em;padding:2px 8px;border-radius:99px;background:rgba(205,255,0,.12);color:var(--fire-2);border:1px solid rgba(205,255,0,.3)}
-  .ex3d-phase{font-size:11.5px;font-weight:800;color:var(--muted);min-width:34px;text-align:right}
-  .ex3d-stage{position:relative;background:radial-gradient(120% 90% at 50% 18%,#1d1e28 0%,#0c0c11 72%)}
+  .ex3d-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+  .ex3d-ico{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(140deg,rgba(205,255,0,.24),rgba(205,255,0,.06));border:1px solid rgba(205,255,0,.32);color:var(--fire);font-size:14px;line-height:1;flex:none}
+  .ex3d-head b{font-size:15px;letter-spacing:.01em}
+  .ex3d-tag{font-size:10.5px;font-weight:800;letter-spacing:.06em;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.06);color:var(--text-2);border:1px solid var(--line-2)}
+  .ex3d-phase{font-size:11px;font-weight:800;color:var(--fire);padding:3px 9px;border-radius:99px;background:rgba(205,255,0,.1);border:1px solid rgba(205,255,0,.25);min-width:44px;text-align:center}
+  .ex3d-stage{position:relative;background:linear-gradient(rgba(255,255,255,.042) 1px,transparent 1px) 0 0/36px 36px,linear-gradient(90deg,rgba(255,255,255,.042) 1px,transparent 1px) 0 0/36px 36px,radial-gradient(120% 90% at 50% 18%,#1d1e28 0%,#0c0c11 72%)}
   .ex3d-stage canvas{display:block;width:100%;height:auto;cursor:grab;touch-action:none}
   .ex3d-stage canvas:active{cursor:grabbing}
-  .ex3d-hint{position:absolute;right:10px;top:10px;font-size:10.5px;color:var(--muted);background:rgba(8,8,11,.6);padding:3px 9px;border-radius:99px;pointer-events:none}
-  .ex3d-legend{position:absolute;left:10px;bottom:10px;display:flex;gap:10px;flex-wrap:wrap;font-size:10.5px;color:var(--text-2);background:rgba(8,8,11,.6);padding:4px 10px;border-radius:99px;pointer-events:none}
+  .ex3d-hint{position:absolute;right:10px;top:10px;font-size:10.5px;color:var(--muted);background:rgba(8,8,11,.66);padding:3px 9px;border-radius:99px;pointer-events:none}
+  .ex3d-legend{position:absolute;left:10px;bottom:10px;display:flex;gap:10px;flex-wrap:wrap;font-size:10.5px;color:var(--text-2);background:rgba(8,8,11,.66);padding:4px 10px;border-radius:99px;pointer-events:none}
   .ex3d-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
   .ex3d-ctrl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border-top:1px solid var(--line)}
   .ex3d-btn{font:inherit;font-size:12px;font-weight:700;color:var(--text-2);background:var(--bg-2);border:1px solid var(--line-2);border-radius:8px;padding:6px 12px;cursor:pointer;min-height:32px;transition:border-color var(--fast),color var(--fast),background var(--fast)}
@@ -34,11 +34,24 @@
   .ex3d-seg button.on{background:var(--fire);color:#0a0a0d;font-weight:800}
   .ex3d-note{padding:0 14px 12px;font-size:11px;color:var(--muted);line-height:1.55}
   .ex3d-loading{padding:30px 16px;text-align:center;color:var(--muted);font-weight:600;font-size:13px}
+  .ex3d-spin{display:inline-block;width:13px;height:13px;margin-right:6px;vertical-align:-2px;border:2px solid rgba(205,255,0,.25);border-top-color:var(--fire);border-radius:50%;animation:ex3dspin .8s linear infinite}
+  @keyframes ex3dspin{to{transform:rotate(360deg)}}
   .ex3d-fallback{padding:24px 16px;text-align:center;color:var(--muted);font-size:13px;font-weight:600;line-height:1.6}
+  .step-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px}
+  .step-list li{display:flex;gap:10px;align-items:flex-start;font-weight:600;color:var(--text-2);line-height:1.8;font-size:14px}
+  .step-list i{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11.5px;font-weight:800;background:rgba(205,255,0,.14);color:var(--fire);border:1px solid rgba(205,255,0,.3);margin-top:3px}
+  .fault-list,.tip-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
+  .fault-list li,.tip-list li{display:flex;gap:9px;align-items:flex-start;font-weight:600;line-height:1.8;font-size:14px}
+  .fault-list li{color:#E8908C}
+  .tip-list li{color:var(--text-2)}
+  .fault-list li::before,.tip-list li::before{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;font-weight:800;margin-top:3px}
+  .fault-list li::before{content:"✕";background:rgba(232,144,140,.14);border:1px solid rgba(232,144,140,.32)}
+  .tip-list li::before{content:"!";background:rgba(245,178,107,.14);color:#F5B26B;border:1px solid rgba(245,178,107,.32)}
   @media (max-width:520px){
     .ex3d-ctrl{gap:6px;padding:9px 10px}
     .ex3d-btn,.ex3d-seg button{padding:6px 9px;font-size:11.5px}
     .ex3d-legend{gap:7px;font-size:10px}
+    .ex3d-head{padding:10px 12px;gap:8px}
   }
   @media print{ #ex3dCard{display:none} }
 </style>
@@ -139,7 +152,7 @@ function render() {
     </p>
 
     <section class="card" id="ex3dCard" style="margin-bottom:16px">
-      <div class="ex3d-loading">◈ 正在加载 3D 动图…</div>
+      <div class="ex3d-loading"><span class="ex3d-spin"></span>正在生成 3D 动图…</div>
     </section>
 
     ${ex.image ? `
@@ -195,24 +208,24 @@ function render() {
 
     <div class="sec-title"><h2>动作规范</h2><span class="line"></span></div>
     <section class="card">
-      <ol style="margin:0;padding-left:20px;font-weight:600;color:var(--text-2);line-height:2">
-        ${(ex.technique || []).map((t) => `<li>${t}</li>`).join('')}
+      <ol class="step-list">
+        ${(ex.technique || []).map((t, i) => `<li><i>${i + 1}</i><span>${t}</span></li>`).join('')}
       </ol>
     </section>
 
     ${(ex.commonFaults || []).length ? `
       <div class="sec-title"><h2>常见错误</h2><span class="line"></span></div>
       <section class="card">
-        <ul style="margin:0;padding-left:20px;font-weight:600;color:#E8908C;line-height:2">
-          ${ex.commonFaults.map((t) => `<li>${t}</li>`).join('')}
+        <ul class="fault-list">
+          ${ex.commonFaults.map((t) => `<li><span>${t}</span></li>`).join('')}
         </ul>
       </section>` : ''}
 
     ${(ex.precautions || []).length ? `
       <div class="sec-title"><h2>注意事项</h2><span class="line"></span></div>
       <section class="card">
-        <ul style="margin:0;padding-left:20px;font-weight:600;color:var(--text-2);line-height:2">
-          ${ex.precautions.map((t) => `<li>${t}</li>`).join('')}
+        <ul class="tip-list">
+          ${ex.precautions.map((t) => `<li><span>${t}</span></li>`).join('')}
         </ul>
       </section>` : ''}
 
@@ -243,7 +256,7 @@ function render() {
 function mountEx3D() {
   const host = $('#ex3dCard');
   if (!host) return;
-  import('./js/ex3d.js?v=1')
+  import('./js/ex3d.js?v=2')
     .then((m) => m.mountEx3D(host, ex))
     .catch(() => {
       host.innerHTML = '<div class="ex3d-fallback">3D 动图加载失败（可能是网络问题），不影响下方图文内容。</div>';

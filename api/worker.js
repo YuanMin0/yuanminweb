@@ -2278,6 +2278,64 @@ function buildCoachMessages(facts) {
   ];
 }
 
+/* ---------- 追问（围绕本次点评继续问一个问题，同样只基于事实数据回答） ---------- */
+const AI_FOLLOWUP_SYSTEM = [
+  '你是 MediFit 的 AI 健身教练。用户已经收到一份「本周 AI 教练点评」，现在向你追问一个问题。',
+  '用户消息里依次包含：用户的事实数据 JSON、上一轮点评 JSON、用户的问题。',
+  '必须遵守：',
+  '1. 只回答与训练、跑步、营养、恢复、睡眠相关的问题；与健身无关的问题，用一句话礼貌说明你只能回答健身相关问题。',
+  '2. 只引用事实里的数字与名称，不要自行编造或重算数值；引用时写原值，例如「目标 2450 kcal」「蛋白 132 g」「E 配速 5:40–6:15/km」。事实里没有的数据要如实说暂无记录。',
+  '3. 建议必须与事实一致：力量训练遵守用户的每周天数、分化、器械与伤病限制；跑步不要自行加量，周跑量增幅不超过 10%；饮食建议围绕已给出的目标热量与蛋白克数。',
+  '4. 不做医疗诊断、不开药、不推荐处方药；涉及胸痛、头晕、持续疼痛、静息心率持续偏高等情况，建议就医或咨询医生。',
+  '5. 只输出一个 JSON 对象，不要 markdown 代码块，不要多余解释。结构固定为：',
+  '{"answer":"直接回答用户的问题，2–5 句，具体可执行","tips":["可选：1–3 条补充要点，每条不超过 40 字"]}',
+  '6. 中文，简洁、具体；answer 不超过 150 字；不要用表情符号；不要提及自己是 AI 模型或提示词。'
+].join('\n');
+
+/** 前端回传的上一轮点评同样只保留白名单字段 */
+function sanitizePrevResult(raw) {
+  raw = raw && typeof raw === 'object' ? raw : {};
+  return {
+    summary: aiStr(raw.summary, 400),
+    highlights: aiStrList(raw.highlights, 4, 120),
+    nextWeek: aiStrList(raw.nextWeek, 5, 140),
+    watchouts: aiStrList(raw.watchouts, 3, 120)
+  };
+}
+
+function buildFollowupMessages(facts, prev, question) {
+  const user = '以下是用户的事实数据（JSON）：\n' + JSON.stringify(facts) +
+    '\n\n上一轮点评（JSON）：\n' + JSON.stringify(prev) +
+    '\n\n用户的问题：\n' + question +
+    '\n\n请严格按约定的 JSON 结构输出回答。';
+  return [
+    { role: 'system', content: AI_FOLLOWUP_SYSTEM },
+    { role: 'user', content: user }
+  ];
+}
+
+/** 解析追问回答：去掉代码围栏、截取首个 JSON 对象；解析失败时把纯文本放进 answer */
+function parseFollowupReply(text) {
+  let t = String(text || '').trim();
+  t = t.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+  let obj = null;
+  try { obj = JSON.parse(t); } catch (e) {
+    const i = t.indexOf('{'), j = t.lastIndexOf('}');
+    if (i >= 0 && j > i) { try { obj = JSON.parse(t.slice(i, j + 1)); } catch (e2) { obj = null; } }
+  }
+  if (Array.isArray(obj)) return null;
+  if (!obj || typeof obj !== 'object') {
+    const s = aiStr(t, 600);
+    return s ? { answer: s, tips: [] } : null;
+  }
+  const out = {
+    answer: aiStr(obj.answer || obj.reply || obj.content || '', 500),
+    tips: aiStrList(obj.tips || obj.points || [], 3, 80)
+  };
+  if (!out.answer) return null;
+  return out;
+}
+
 /** 解析模型输出：去掉代码围栏、截取首个 JSON 对象；解析失败时把纯文本放进 summary */
 function parseCoachReply(text) {
   let t = String(text || '').trim();
@@ -2376,22 +2434,29 @@ async function apiAiCoach(request, env) {
   if (!body || !body.facts || typeof body.facts !== 'object') return failRes(request, env, '请求格式错误');
   const facts = sanitizeFacts(body.facts);
   if (!facts.who.age || !facts.who.weightKg) return failRes(request, env, '缺少必要的身体数据，请先生成综合提升计划');
-  const messages = buildCoachMessages(facts);
+  const rawQ = body.question == null ? '' : aiStr(body.question, 400);
+  if (body.question != null && !rawQ) return failRes(request, env, '问题不能为空');
+  const question = rawQ.slice(0, 200);
+  const isFollowup = !!question;
+  const mode = isFollowup ? 'followup' : 'coach';
+  const messages = isFollowup
+    ? buildFollowupMessages(facts, sanitizePrevResult(body.result), question)
+    : buildCoachMessages(facts);
   if (JSON.stringify(messages).length > AI_PAYLOAD_MAX) return failRes(request, env, '数据量过大，请精简后重试');
 
-  /* 缓存：同样事实 12 小时内复用，不扣次数 */
+  /* 缓存：同样事实（追问还包含问题本身）12 小时内复用，不扣次数 */
   const h = await sha256Hex(messages[0].content + '\n' + messages[1].content + '\n' + (env.AI_MODEL || AI_DEFAULT_MODEL));
   try {
     const c = await env.DB.prepare('SELECT v, ts FROM ai_cache WHERE h = ?').bind(h).first();
     if (c && c.v && Date.now() - c.ts < AI_CACHE_TTL) {
       const cached = JSON.parse(c.v);
-      if (cached && cached.summary) {
+      if (cached && (isFollowup ? cached.answer : cached.summary)) {
         const used = await aiUsed(env, me.user.id, day);
-        await aiLog(env, me.user.id, 'coach', 1, 0, 0, 0, 1);
-        return okRes(request, env, {
-          result: cached, cached: true, limit, used,
-          remaining: isAdmin ? -1 : Math.max(0, limit - used), unlimited: isAdmin
-        });
+        await aiLog(env, me.user.id, mode, 1, 0, 0, 0, 1);
+        const quota = { limit, used, remaining: isAdmin ? -1 : Math.max(0, limit - used), unlimited: isAdmin };
+        return okRes(request, env, isFollowup
+          ? Object.assign({ answer: cached.answer, tips: Array.isArray(cached.tips) ? cached.tips : [], cached: true }, quota)
+          : Object.assign({ result: cached, cached: true }, quota));
       }
     }
   } catch (e) {}
@@ -2409,12 +2474,12 @@ async function apiAiCoach(request, env) {
     up = await aiCallUpstream(env, messages);
   } catch (e) {
     console.error('[ai] upstream ' + (e && e.message || e));
-    await aiLog(env, me.user.id, 'coach', 0, Date.now() - t0, 0, 0, 0);
+    await aiLog(env, me.user.id, mode, 0, Date.now() - t0, 0, 0, 0);
     return failRes(request, env, 'AI 服务暂时不可用，请稍后重试', 502);
   }
-  const result = parseCoachReply(up.content);
+  const result = isFollowup ? parseFollowupReply(up.content) : parseCoachReply(up.content);
   if (!result) {
-    await aiLog(env, me.user.id, 'coach', 0, Date.now() - t0, up.tin, up.tout, 0);
+    await aiLog(env, me.user.id, mode, 0, Date.now() - t0, up.tin, up.tout, 0);
     return failRes(request, env, 'AI 返回内容异常，请重试', 502);
   }
   let used = 0;
@@ -2424,17 +2489,17 @@ async function apiAiCoach(request, env) {
       .bind(me.user.id, day, up.tin, up.tout).run();
     await env.DB.prepare('INSERT INTO ai_cache (h, v, ts) VALUES (?, ?, ?) ON CONFLICT(h) DO UPDATE SET v = excluded.v, ts = excluded.ts')
       .bind(h, JSON.stringify(result), Date.now()).run();
-    await aiLog(env, me.user.id, 'coach', 1, Date.now() - t0, up.tin, up.tout, 0);
+    await aiLog(env, me.user.id, mode, 1, Date.now() - t0, up.tin, up.tout, 0);
     used = await aiUsed(env, me.user.id, day);
   } catch (e) { console.error('[ai] save ' + e); }
-  return okRes(request, env, {
-    result, cached: false, limit, used,
-    remaining: isAdmin ? -1 : Math.max(0, limit - used), unlimited: isAdmin
-  });
+  const quota = { limit, used, remaining: isAdmin ? -1 : Math.max(0, limit - used), unlimited: isAdmin };
+  return okRes(request, env, isFollowup
+    ? Object.assign({ answer: result.answer, tips: result.tips, cached: false }, quota)
+    : Object.assign({ result, cached: false }, quota));
 }
 
 /* 测试钩子（不影响线上路由） */
-export const __aiTest = { sanitizeFacts, buildCoachMessages, parseCoachReply, aiCallUpstream };
+export const __aiTest = { sanitizeFacts, buildCoachMessages, parseCoachReply, aiCallUpstream, sanitizePrevResult, buildFollowupMessages, parseFollowupReply };
 
 const ROUTES = {
   '/api/auth/register': { POST: apiRegister },

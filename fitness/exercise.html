@@ -256,7 +256,7 @@ function render() {
 function mountEx3D() {
   const host = $('#ex3dCard');
   if (!host) return;
-  import('./js/ex3d.js?v=3')
+  import('./js/ex3d.js?v=4')
     .then((m) => m.mountEx3D(host, ex))
     .catch(() => {
       host.innerHTML = '<div class="ex3d-fallback">3D 动图加载失败（可能是网络问题），不影响下方图文内容。</div>';

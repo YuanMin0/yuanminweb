@@ -1,5 +1,5 @@
 /* MediFit · 动作 3D 动图（写实肌肉解剖人体 Z-Anatomy CC BY-SA 4.0 + 关键姿势动画；加载失败退回程序化泥塑人体）
-   - 用法：import { mountEx3D } from './ex3d.js?v=3'; mountEx3D(hostEl, exercise);
+   - 用法：import { mountEx3D } from './ex3d.js?v=4'; mountEx3D(hostEl, exercise);
    - 人体：按关节分组的解剖细节网格（头/五官/头发、胸大肌、腹直肌 8 块、腹外斜肌、前锯肌、背阔肌、
      斜方肌、三角肌三束、肱二/三头肌、前臂肌群、臀大肌、股四头肌三头、腘绳肌、腓肠肌两头 + 比目鱼肌、
      手/脚趾等），深色短裤；主练肌群橙色发光、协同肌群浅橙，向心阶段发光增强。
@@ -28,7 +28,7 @@ const POSE_DEFAULT = {
   rootX: 0, rootY: 0.98, rootZ: 0, rootRX: 0, rootRY: 0, rootRZ: 0,
   pelvisRX: 0, spineX: 0, spineY: 0, spineZ: 0, chestX: 0, neckX: 0,
   shrug: 0,
-  shLx: 0, shLy: 0, shLz: 0, elLx: 0, wrLx: 0, shRx: 0, shRy: 0, shRz: 0, elRx: 0, wrRx: 0,
+  shLx: 0, shLy: 0, shLz: 0, elLx: 0, wrLx: 0, wrLy: 0, wrLz: 0, shRx: 0, shRy: 0, shRz: 0, elRx: 0, wrRx: 0, wrRy: 0, wrRz: 0,
   hipLx: 0, hipLy: 0, hipLz: 0, kneeLx: 0, ankLx: 0, hipRx: 0, hipRy: 0, hipRz: 0, kneeRx: 0, ankRx: 0
 };
 const POSE_KEYS = Object.keys(POSE_DEFAULT);
@@ -83,8 +83,8 @@ function applyPose(rig, p, groundY, plantZ) {
   rig.shoulderR.rotation.set(-v('shRx') * D, -v('shRy') * D, -v('shRz') * D);
   rig.elbowL.rotation.x = -v('elLx') * D;
   rig.elbowR.rotation.x = -v('elRx') * D;
-  rig.wristL.rotation.x = -v('wrLx') * D;
-  rig.wristR.rotation.x = -v('wrRx') * D;
+  rig.wristL.rotation.set(-v('wrLx') * D, v('wrLy') * D, v('wrLz') * D);
+  rig.wristR.rotation.set(-v('wrRx') * D, -v('wrRy') * D, -v('wrRz') * D);
   rig.shoulderL.position.y = 0.115 + v('shrug') * 0.001;
   rig.shoulderR.position.y = 0.115 + v('shrug') * 0.001;
   rig.hipL.rotation.set(-v('hipLx') * D, v('hipLy') * D, v('hipLz') * D);
@@ -108,17 +108,135 @@ function lerpPose(A, B, s) {
   return out;
 }
 
+/* ---------- 手部 IK：把掌心 / 握点锚定到杠或地面（两段解析 IK，保持原姿势的肘部朝向） ---------- */
+const ARM_L1 = 0.28, ARM_L2 = 0.25;
+const _ikT = new THREE.Vector3(), _ikV = new THREE.Vector3(), _ikVN = new THREE.Vector3();
+const _ikP = new THREE.Vector3(), _ikE = new THREE.Vector3(), _ikU1 = new THREE.Vector3(), _ikU2 = new THREE.Vector3();
+const _ikY = new THREE.Vector3(), _ikZ = new THREE.Vector3(), _ikX = new THREE.Vector3();
+const _ikM = new THREE.Matrix4(), _ikQe = new THREE.Quaternion();
+let _floorQ = null;
+/** 撑地手型：掌心朝下（世界 -y）、指尖朝前（世界 +z） */
+function handQuatFloor(side) {
+  if (!_floorQ) {
+    const a = new THREE.Vector3(-1, 0, 0), b = new THREE.Vector3(0, -1, 0), c = new THREE.Vector3().crossVectors(a, b);
+    const A = new THREE.Vector3(0, -1, 0), B = new THREE.Vector3(0, 0, 1), C = new THREE.Vector3().crossVectors(A, B);
+    const m = new THREE.Matrix4().makeBasis(A, B, C).multiply(new THREE.Matrix4().makeBasis(a, b, c).transpose());
+    const qL = new THREE.Quaternion().setFromRotationMatrix(m);
+    const a2 = new THREE.Vector3(1, 0, 0), b2 = new THREE.Vector3(0, -1, 0), c2 = new THREE.Vector3().crossVectors(a2, b2);
+    const m2 = new THREE.Matrix4().makeBasis(A, B, C).multiply(new THREE.Matrix4().makeBasis(a2, b2, c2).transpose());
+    const qR = new THREE.Quaternion().setFromRotationMatrix(m2);
+    _floorQ = { L: qL, R: qR };
+  }
+  return _floorQ[side];
+}
+/** 固定横杠的正握（俯握）手型：hang=悬垂/引体（掌心朝前 +z、指尖朝上 +y）；supine=仰卧低位划船（掌心朝上 +y、指尖朝头 -z） */
+let _gripQ = null;
+function handQuatGrip(side, kind) {
+  if (!_gripQ) {
+    const mk = (ix, iy) => {
+      const iz = new THREE.Vector3().crossVectors(ix, iy);
+      return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(ix, iy, iz));
+    };
+    _gripQ = {
+      hang: { L: mk(new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, -1, 0)), R: mk(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, -1, 0)) },
+      supine: { L: mk(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 0, 1)), R: mk(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)) }
+    };
+  }
+  return _gripQ[kind][side];
+}
+/** 两段 IK：让手腕落在 wristTargetWorld（世界坐标），可选强制手部世界朝向 handQuatWorld */
+function solveArm(rig, side, wristTargetWorld, handQuatWorld) {
+  const sh = rig['shoulder' + side], el = rig['elbow' + side], wr = rig['wrist' + side], chest = rig.chest;
+  rig.root.updateMatrixWorld(true);
+  _ikT.copy(wristTargetWorld);
+  chest.worldToLocal(_ikT);
+  const S = sh.position;
+  const v = _ikV.copy(_ikT).sub(S);
+  let d = v.length();
+  if (d < 1e-4) return;
+  const dMax = ARM_L1 + ARM_L2 - 0.006, dMin = Math.abs(ARM_L1 - ARM_L2) + 0.04;
+  const dn = Math.max(dMin, Math.min(dMax, d));
+  v.multiplyScalar(dn / d);
+  d = dn;
+  const vn = _ikVN.copy(v).normalize();
+  const cosE = (d * d - ARM_L1 * ARM_L1 - ARM_L2 * ARM_L2) / (2 * ARM_L1 * ARM_L2);
+  const e = Math.acos(Math.max(-1, Math.min(1, cosE)));
+  const cosA = (ARM_L1 * ARM_L1 + d * d - ARM_L2 * ARM_L2) / (2 * ARM_L1 * d);
+  const a = Math.acos(Math.max(-1, Math.min(1, cosA)));
+  /* 肘部朝向：沿用基础姿势里肘相对肩→腕连线的偏移方向 */
+  const Ecur = _ikP.set(0, -ARM_L1, 0).applyQuaternion(sh.quaternion).add(S);
+  const p = _ikP.copy(Ecur).sub(S);
+  p.addScaledVector(vn, -p.dot(vn));
+  if (p.lengthSq() < 1e-6) {
+    p.set(side === 'L' ? 0.5 : -0.5, 0, -1);
+    p.addScaledVector(vn, -p.dot(vn));
+    if (p.lengthSq() < 1e-6) p.set(0, 0, -1);
+  }
+  p.normalize();
+  const E = _ikE.copy(S).addScaledVector(vn, ARM_L1 * Math.cos(a)).addScaledVector(p, ARM_L1 * Math.sin(a));
+  const u1 = _ikU1.copy(E).sub(S).normalize();
+  const u2 = _ikU2.copy(S).add(v).sub(E).normalize();
+  const yAxis = _ikY.copy(u1).multiplyScalar(-1);
+  const zAxis = _ikZ.copy(u2).addScaledVector(u1, -u2.dot(u1)).normalize();
+  const xAxis = _ikX.crossVectors(yAxis, zAxis);
+  _ikM.makeBasis(xAxis, yAxis, zAxis);
+  sh.quaternion.setFromRotationMatrix(_ikM);
+  el.rotation.set(-e, 0, 0);
+  if (handQuatWorld) {
+    rig.root.updateMatrixWorld(true);
+    el.getWorldQuaternion(_ikQe);
+    wr.quaternion.copy(_ikQe.invert().multiply(handQuatWorld));
+  }
+  rig.root.updateMatrixWorld(true);
+}
+const _hA = new THREE.Vector3(), _hW = new THREE.Vector3(), _hG = new THREE.Vector3(), _hWp = new THREE.Vector3();
+/** 应用动作的手部锚点：handAnchors 为 [[xL,y,z],[xR,y,z]]（世界坐标，某侧可为 null）或函数 (rig)=>同上 */
+function applyHands(def, rig) {
+  const ha = def.handAnchors;
+  if (!ha) return;
+  const pts = typeof ha === 'function' ? ha(rig) : ha;
+  const floor = def.anchorType === 'floor';
+  ['L', 'R'].forEach((side, i) => {
+    const pt = pts[i];
+    if (!pt) return;
+    _hA.set(pt[0], pt[1], pt[2]);
+    const wr = rig['wrist' + side];
+    if (floor) {
+      const q = handQuatFloor(side);
+      const pLocal = side === 'L' ? PALM_SURF_L : PALM_SURF_R;
+      _hW.copy(_hA).sub(_hG.copy(pLocal).applyQuaternion(q));
+      solveArm(rig, side, _hW, q);
+    } else {
+      const gLocal = side === 'L' ? GRIP_L : GRIP_R;
+      const hq = def.handGrip ? handQuatGrip(side, def.handGrip) : null;
+      _hW.copy(_hA);
+      for (let it = 0; it < 4; it++) {
+        rig.root.updateMatrixWorld(true);
+        wr.getWorldPosition(_hWp);
+        _hG.copy(gLocal).applyMatrix4(wr.matrixWorld).sub(_hWp); // 握点相对手腕的当前世界偏移
+        _hW.copy(_hA).sub(_hG);
+        solveArm(rig, side, _hW, hq);
+      }
+    }
+  });
+}
+
 /* ---------- 动作表：A 起始姿势 / B 结束姿势（度），props 器械，tracker 轨迹跟踪点 ---------- */
+const _ancV = new THREE.Vector3();
 const EX3D = {
   'bb-squat': {
     A: sym({ rootY: 0.98, hipLx: 4, hipLz: 10, kneeLx: 4, shLx: -45, shLy: 132, shLz: -24, elLx: 155 }),
     B: sym({ rootY: 0.67, rootZ: -0.10, rootRX: 20, spineX: 8, hipLx: 95, hipLz: 18, kneeLx: 100, ankLx: 25, shLx: -12, shLy: 148, shLz: -23, elLx: 147 }),
-    props: ['barbell'], bar: 'back', tracker: 'bar', cam: { y: 0.85, d: 3.4 }
+    props: ['barbell'], bar: 'back',
+    handAnchors: (rig) => { rig.chest.getWorldPosition(_ancV); const x = _ancV.x, y = _ancV.y + 0.155, z = _ancV.z - 0.065; return [[x + 0.30, y, z], [x - 0.30, y, z]]; },
+    tracker: 'bar', cam: { y: 0.85, d: 3.4 }
   },
   'goblet-squat': {
     A: sym({ rootY: 0.98, hipLx: 4, hipLz: 10, kneeLx: 4, shLx: 52, shLz: 10, elLx: 112 }),
     B: sym({ rootY: 0.67, rootZ: -0.10, rootRX: 20, spineX: 8, hipLx: 95, hipLz: 18, kneeLx: 100, ankLx: 25, shLx: 52, shLz: 10, elLx: 112 }),
-    props: ['goblet'], tracker: 'bar', cam: { y: 0.85, d: 3.4 }
+    props: ['goblet'],
+    handAnchors: (rig) => { rig.chest.getWorldPosition(_ancV); const x = _ancV.x, y = _ancV.y + 0.125, z = _ancV.z + 0.30; return [[x + 0.071, y, z], [x - 0.071, y, z]]; },
+    tracker: 'bar', cam: { y: 0.85, d: 3.4 }
   },
   'leg-press': {
     A: sym({ rootY: 0.55, rootZ: -0.45, rootRX: -35, hipLx: 82, hipLz: 10, kneeLx: 108, ankLx: 12, shLx: 22, shLz: 22, elLx: 72 }),
@@ -131,12 +249,12 @@ const EX3D = {
     props: [], tracker: 'hip', cam: { y: 0.85, d: 3.4 }
   },
   'deadlift': {
-    A: sym({ rootY: 0.90, rootZ: -0.06, rootRX: 58, spineX: 8, hipLx: 80, hipLz: 10, kneeLx: 50, ankLx: 28, shLx: 66, shLz: 14, elLx: 6 }),
+    A: sym({ rootY: 0.90, rootZ: -0.06, rootRX: 65, spineX: 8, hipLx: 134, hipLz: 10, kneeLx: 80, ankLx: 24, shLx: 66, shLz: 14, elLx: 6 }),
     B: sym({ rootY: 0.98, rootRX: 4, hipLx: 4, hipLz: 8, kneeLx: 4, ankLx: 4, shLx: 6, shLz: 10, elLx: 6 }),
     props: ['barbell'], tracker: 'bar', cam: { y: 0.82, d: 3.5 }
   },
   'rdl': {
-    A: sym({ rootY: 0.94, rootZ: -0.14, rootRX: 72, spineX: 6, hipLx: 78, hipLz: 8, kneeLx: 18, ankLx: 12, shLx: 78, shLz: 12, elLx: 4 }),
+    A: sym({ rootY: 0.94, rootZ: -0.14, rootRX: 78, spineX: 6, hipLx: 118, hipLz: 8, kneeLx: 30, ankLx: 22, shLx: 78, shLz: 12, elLx: 4 }),
     B: sym({ rootY: 0.98, rootRX: 4, hipLx: 4, hipLz: 8, kneeLx: 4, ankLx: 4, shLx: 6, shLz: 10, elLx: 4 }),
     props: ['barbell'], tracker: 'bar', cam: { y: 0.82, d: 3.5 }
   },
@@ -146,19 +264,22 @@ const EX3D = {
     props: ['barbell'], tracker: 'bar', cam: { y: 0.82, d: 3.5 }
   },
   'power-clean': {
-    A: sym({ rootY: 0.88, rootZ: -0.06, rootRX: 55, spineX: 8, hipLx: 78, hipLz: 10, kneeLx: 52, ankLx: 29, shLx: 63, shLz: 14, elLx: 6 }),
-    B: sym({ rootY: 0.92, rootRX: 2, hipLx: 18, hipLz: 12, kneeLx: 22, ankLx: 6, shLx: 25, shLz: 22, elLx: 135 }),
+    A: sym({ rootY: 0.88, rootZ: -0.06, rootRX: 65, spineX: 8, hipLx: 134, hipLz: 10, kneeLx: 80, ankLx: 24, shLx: 66, shLz: 14, elLx: 6 }),
+    B: sym({ rootY: 0.92, rootRX: 2, hipLx: 18, hipLz: 12, kneeLx: 22, ankLx: 6, shLx: 48, shLz: 14, elLx: 150 }),
     props: ['barbell'], tracker: 'bar', cam: { y: 0.9, d: 3.5 }
   },
   'hip-thrust': {
-    A: sym({ rootY: 0.31, rootZ: 0, rootRX: -62, hipLx: 61, hipLz: 14, kneeLx: 126, ankLx: 3, shLx: 18, shLz: 22, elLx: 84 }),
-    B: sym({ rootY: 0.52, rootZ: 0, rootRX: -88, hipLx: 3, hipLz: 14, kneeLx: 104, ankLx: 13, shLx: 18, shLz: 22, elLx: 84 }),
-    props: ['bench', 'barbell'], bar: 'hips', bench: { z: -0.52 }, tracker: 'hip', cam: { y: 0.55, d: 3.5 }
+    A: sym({ rootY: 0.31, rootZ: -0.05, rootRX: -52, hipLx: 72, hipLz: 14, kneeLx: 122, ankLx: -2, shLx: 18, shLz: 22, elLx: 84 }),
+    B: sym({ rootY: 0.52, rootZ: -0.05, rootRX: -86, hipLx: -6, hipLz: 14, kneeLx: 98, ankLx: 18, shLx: 18, shLz: 22, elLx: 84 }),
+    props: ['bench', 'barbell'], bar: 'hips', bench: { z: -0.62 },
+    anchorType: 'floor',
+    handAnchors: (rig) => { rig.pelvis.getWorldPosition(_ancV); const x = _ancV.x, y = _ancV.y + 0.113, z = _ancV.z; return [[x + 0.27, y, z], [x - 0.27, y, z]]; },
+    tracker: 'hip', cam: { y: 0.55, d: 3.5 }
   },
   'glute-bridge': {
     A: sym({ rootY: 0.16, rootZ: -0.05, rootRX: -92, hipLx: 50, hipLz: 14, kneeLx: 140, ankLx: -2, shLx: 15, shLz: 30, elLx: 60 }),
     B: sym({ rootY: 0.42, rootZ: -0.05, rootRX: -120, hipLx: -10, hipLz: 14, kneeLx: 110, ankLx: 0, shLx: 15, shLz: 30, elLx: 60 }),
-    props: [], tracker: 'hip', cam: { y: 0.42, d: 3.3 }
+    props: [], tracker: 'hip', anchorType: 'floor', handAnchors: [[0.38, 0.002, -0.05], [-0.38, 0.002, -0.05]], cam: { y: 0.42, d: 3.3 }
   },
   'leg-curl': {
     A: sym({ rootY: 0.57, rootZ: -0.25, rootRX: 90, hipLx: 0, hipLz: 6, kneeLx: 8, ankLx: 10, shLx: 0, shLz: 14, elLx: 22 }),
@@ -171,48 +292,48 @@ const EX3D = {
     floor: 0.10, props: ['stepBox'], tracker: 'hip', cam: { y: 0.9, d: 3.8 }
   },
   'back-extension': {
-    A: sym({ rootY: 0.90, rootZ: 0.06, rootRX: 85, spineX: 15, hipLx: 90, hipLz: 8, kneeLx: 8, ankLx: 3, shLx: 35, shLz: 8, elLx: 110 }),
-    B: sym({ rootY: 0.93, rootZ: 0.06, rootRX: 15, spineX: 0, hipLx: 20, hipLz: 8, kneeLx: 8, ankLx: 3, shLx: 35, shLz: 8, elLx: 110 }),
+    A: sym({ rootY: 0.86, rootZ: 0.0, rootRX: 112, spineX: 8, hipLx: 84, hipLz: 8, kneeLx: 4, ankLx: 30, shLx: 25, shLz: 10, elLx: 105 }),
+    B: sym({ rootY: 0.86, rootZ: 0.0, rootRX: 28, spineX: 0, hipLx: 0, hipLz: 8, kneeLx: 4, ankLx: 30, shLx: 25, shLz: 10, elLx: 105 }),
     props: ['romanPad'], tracker: 'head', cam: { y: 0.85, d: 3.4 }
   },
   'bb-bench': {
-    A: sym({ rootY: 0.61, rootZ: -0.05, rootRX: -90, hipLx: 5, hipLz: 12, kneeLx: 88, ankLx: -7, shLx: 88, shLz: 28, elLx: 8 }),
-    B: sym({ rootY: 0.61, rootZ: -0.05, rootRX: -90, hipLx: 5, hipLz: 12, kneeLx: 88, ankLx: -7, shLx: 62, shLz: 30, elLx: 92 }),
+    A: sym({ rootY: 0.57, rootZ: -0.05, rootRX: -90, hipLx: -12, hipLz: 12, kneeLx: 78, ankLx: 0, shLx: 88, shLz: 24, elLx: 8 }),
+    B: sym({ rootY: 0.57, rootZ: -0.05, rootRX: -90, hipLx: -12, hipLz: 12, kneeLx: 78, ankLx: 0, shLx: 0, shLy: 45, shLz: 45, elLx: 130 }),
     ground: false, props: ['bench', 'barbell'], bench: { z: -0.35 }, tracker: 'bar', cam: { y: 0.6, d: 3.3 }
   },
   'db-bench': {
-    A: sym({ rootY: 0.61, rootZ: -0.05, rootRX: -90, hipLx: 5, hipLz: 12, kneeLx: 88, ankLx: -7, shLx: 82, shLz: 34, elLx: 15 }),
-    B: sym({ rootY: 0.61, rootZ: -0.05, rootRX: -90, hipLx: 5, hipLz: 12, kneeLx: 88, ankLx: -7, shLx: 58, shLz: 40, elLx: 95 }),
+    A: sym({ rootY: 0.57, rootZ: -0.05, rootRX: -90, hipLx: -12, hipLz: 12, kneeLx: 78, ankLx: 0, shLx: 86, shLz: 26, elLx: 10 }),
+    B: sym({ rootY: 0.57, rootZ: -0.05, rootRX: -90, hipLx: -12, hipLz: 12, kneeLx: 78, ankLx: 0, shLx: 0, shLy: 45, shLz: 45, elLx: 130 }),
     ground: false, props: ['bench', 'dumbbell'], bench: { z: -0.35 }, tracker: 'handL', cam: { y: 0.6, d: 3.3 }
   },
   'incline-db-press': {
-    A: sym({ rootY: 0.58, rootZ: 0.02, rootRX: -60, hipLx: 30, hipLz: 12, kneeLx: 85, ankLx: -5, shLx: 85, shLz: 30, elLx: 12 }),
-    B: sym({ rootY: 0.58, rootZ: 0.02, rootRX: -60, hipLx: 30, hipLz: 12, kneeLx: 85, ankLx: -5, shLx: 55, shLz: 35, elLx: 95 }),
+    A: sym({ rootY: 0.50, rootZ: 0.06, rootRX: -60, hipLx: 30, hipLz: 12, kneeLx: 85, ankLx: -5, shLx: 100, shLy: -10, shLz: 26, elLx: 10 }),
+    B: sym({ rootY: 0.50, rootZ: 0.06, rootRX: -60, hipLx: 30, hipLz: 12, kneeLx: 85, ankLx: -5, shLx: 15, shLy: 28, shLz: 68, elLx: 132 }),
     ground: false, props: ['inclineBench', 'dumbbell'], tracker: 'handL', cam: { y: 0.68, d: 3.3 }
   },
   'pushup': {
-    A: sym({ rootY: 0.42, rootZ: -0.10, rootRX: 70, hipLx: 0, hipLz: 8, kneeLx: 0, ankLx: -30, shLx: 70, shLz: 16, elLx: 5 }),
+    A: sym({ rootY: 0.42, rootZ: -0.10, rootRX: 73, hipLx: 0, hipLz: 8, kneeLx: 0, ankLx: -30, shLx: 70, shLz: 16, elLx: 5 }),
     B: sym({ rootY: 0.30, rootZ: -0.10, rootRX: 74, hipLx: 0, hipLz: 8, kneeLx: 0, ankLx: -30, shLx: 55, shLz: 18, elLx: 95 }),
-    props: [], tracker: 'head', cam: { y: 0.42, d: 3.4 }
+    props: [], tracker: 'head', anchorType: 'floor', handAnchors: [[0.32, 0.002, 0.34], [-0.32, 0.002, 0.34]], cam: { y: 0.42, d: 3.4 }
   },
   'dip': {
     A: sym({ rootY: 1.08, rootRX: 10, hipLx: 15, hipLz: 8, kneeLx: 80, ankLx: -15, shLx: 0, shLz: 14, elLx: 0 }),
     B: sym({ rootY: 0.90, rootRX: 12, hipLx: 15, hipLz: 8, kneeLx: 85, ankLx: -15, shLx: -8, shLz: 16, elLx: 85 }),
-    ground: false, props: ['dipBars'], tracker: 'hip', cam: { y: 1.05, d: 3.5 }
+    ground: false, props: ['dipBars'], tracker: 'hip', anchorType: 'floor', handAnchors: [[0.30, 0.97, 0], [-0.30, 0.97, 0]], cam: { y: 1.05, d: 3.5 }
   },
   'lying-triceps-ext': {
-    A: sym({ rootY: 0.61, rootZ: -0.05, rootRX: -90, hipLx: 5, hipLz: 12, kneeLx: 88, ankLx: -7, shLx: 95, shLz: 20, elLx: 10 }),
-    B: sym({ rootY: 0.61, rootZ: -0.05, rootRX: -90, hipLx: 5, hipLz: 12, kneeLx: 88, ankLx: -7, shLx: 78, shLz: 20, elLx: 100 }),
+    A: sym({ rootY: 0.57, rootZ: -0.05, rootRX: -90, hipLx: -12, hipLz: 12, kneeLx: 78, ankLx: 0, shLx: 95, shLz: 20, elLx: 10 }),
+    B: sym({ rootY: 0.57, rootZ: -0.05, rootRX: -90, hipLx: -12, hipLz: 12, kneeLx: 78, ankLx: 0, shLx: 78, shLz: 20, elLx: 100 }),
     ground: false, props: ['bench', 'barbell'], bench: { z: -0.35 }, tracker: 'bar', cam: { y: 0.6, d: 3.3 }
   },
   'pullup': {
     A: sym({ rootY: 1.28, hipLx: 8, hipLz: 6, kneeLx: 25, ankLx: -20, shLx: 172, shLz: 18, elLx: 6 }),
     B: sym({ rootY: 1.52, hipLx: 8, hipLz: 6, kneeLx: 35, ankLx: -20, shLx: 150, shLz: 18, elLx: 95 }),
-    ground: false, barY: 2.25, props: ['pullupBar'], bar: 'fixed', tracker: 'hip', cam: { y: 1.5, d: 4.0 }
+    ground: false, barY: 2.25, props: ['pullupBar'], bar: 'fixed', handGrip: 'hang', handAnchors: [[0.21, 2.25, 0], [-0.21, 2.25, 0]], tracker: 'hip', cam: { y: 1.5, d: 4.0 }
   },
   'lat-pulldown': {
-    A: sym({ rootY: 0.58, rootZ: 0.02, rootRX: -8, spineX: 4, hipLx: 85, hipLz: 14, kneeLx: 95, ankLx: 2, shLx: 165, shLz: 28, elLx: 12 }),
-    B: sym({ rootY: 0.58, rootZ: 0.02, rootRX: -12, spineX: 6, hipLx: 85, hipLz: 14, kneeLx: 95, ankLx: 2, shLx: 100, shLz: 22, elLx: 105 }),
+    A: sym({ rootY: 0.58, rootZ: 0.02, rootRX: -8, spineX: 4, hipLx: 85, hipLz: 14, kneeLx: 95, ankLx: 2, shLx: 158, shLz: 20, elLx: 12 }),
+    B: sym({ rootY: 0.58, rootZ: 0.02, rootRX: -12, spineX: 6, hipLx: 85, hipLz: 14, kneeLx: 95, ankLx: 2, shLx: 45, shLy: 32, shLz: 55, elLx: 130 }),
     props: ['cable', 'latbar', 'seat'], cable: [0, 2.35, -0.42], seat: { y: 0.44, z: 0.02 }, tracker: 'bar', cam: { y: 0.98, d: 3.9 }
   },
   'bb-row': {
@@ -226,13 +347,13 @@ const EX3D = {
     props: ['dumbbellL', 'bench'], bench: { z: -0.35, x: -0.35 }, tracker: 'handL', cam: { y: 0.82, d: 3.4 }
   },
   'seated-row': {
-    A: sym({ rootY: 0.42, rootZ: 0.05, rootRX: -4, spineX: 3, hipLx: 76, hipLz: 12, kneeLx: 26, ankLx: -54, shLx: 82, shLz: 14, elLx: 8 }),
-    B: sym({ rootY: 0.42, rootZ: 0.05, rootRX: 2, spineX: 2, hipLx: 76, hipLz: 12, kneeLx: 26, ankLx: -52, shLx: 8, shLz: 16, elLx: 95 }),
+    A: sym({ rootY: 0.42, rootZ: 0.05, rootRX: -4, spineX: 3, hipLx: 76, hipLz: 12, kneeLx: 26, ankLx: -54, shLx: 84, shLz: 4, elLx: 10 }),
+    B: sym({ rootY: 0.42, rootZ: 0.05, rootRX: 2, spineX: 2, hipLx: 76, hipLz: 12, kneeLx: 26, ankLx: -52, shLx: -35, shLz: 20, elLx: 125 }),
     props: ['cable', 'handle', 'seat'], cable: [0, 0.85, 1.05], seat: { y: 0.28, z: 0.05 }, tracker: 'bar', cam: { y: 0.72, d: 3.6 }
   },
   'face-pull': {
-    A: sym({ rootY: 0.98, hipLx: 4, kneeLx: 6, shLx: 105, shLz: 28, elLx: 15 }),
-    B: sym({ rootY: 0.98, hipLx: 4, kneeLx: 6, shLx: 72, shLz: 55, elLx: 125 }),
+    A: sym({ rootY: 0.98, hipLx: 4, kneeLx: 6, shLx: 106, shLz: 4, elLx: 16 }),
+    B: sym({ rootY: 0.98, hipLx: 4, kneeLx: 6, shLx: 40, shLy: -15, shLz: 84, elLx: 130 }),
     props: ['cable', 'handle'], cable: [0, 1.55, 0.95], tracker: 'bar', cam: { y: 1.1, d: 3.6 }
   },
   'barbell-shrug': {
@@ -241,56 +362,83 @@ const EX3D = {
     props: ['barbell'], tracker: 'bar', cam: { y: 1.0, d: 3.4 }
   },
   'inverted-row': {
-    A: sym({ rootY: 0.46, rootZ: 0.10, rootRX: -68, hipLx: 0, hipLz: 6, kneeLx: 5, ankLx: -55, shLx: 100, shLz: 16, elLx: 5 }),
-    B: sym({ rootY: 0.60, rootZ: 0.10, rootRX: -68, hipLx: 0, hipLz: 6, kneeLx: 5, ankLx: -55, shLx: 55, shLz: 16, elLx: 95 }),
-    props: ['lowBar'], bar: 'fixed', tracker: 'hip', cam: { y: 0.68, d: 3.4 }
+    A: sym({ rootY: 0.46, rootZ: 0.10, rootRX: -68, hipLx: 0, hipLz: 6, kneeLx: 5, ankLx: -56, shLx: 100, shLz: 16, elLx: 5 }),
+    B: sym({ rootY: 0.60, rootZ: 0.10, rootRX: -58, hipLx: 0, hipLz: 6, kneeLx: 5, ankLx: -55, shLx: 70, shLz: 16, elLx: 95 }),
+    props: ['lowBar'], bar: 'fixed', handGrip: 'supine', handAnchors: [[0.22, 1.12, -0.28], [-0.22, 1.12, -0.28]], tracker: 'hip', cam: { y: 0.68, d: 3.4 }
   },
   'ohp': {
-    A: sym({ rootY: 0.98, hipLx: 3, kneeLx: 4, shLx: 22, shLz: 24, elLx: 122 }),
+    A: sym({ rootY: 0.98, hipLx: 3, kneeLx: 4, shLx: 20, shLy: 20, shLz: 28, elLx: 148 }),
     B: sym({ rootY: 0.98, spineX: -3, hipLx: 2, kneeLx: 2, shLx: 168, shLz: 22, elLx: 8 }),
     props: ['barbell'], tracker: 'bar', cam: { y: 1.25, d: 3.5 }
   },
   'db-shoulder-press': {
-    A: sym({ rootY: 0.98, hipLx: 3, kneeLx: 4, shLx: 25, shLz: 30, elLx: 120 }),
+    A: sym({ rootY: 0.98, hipLx: 3, kneeLx: 4, shLx: 20, shLy: 20, shLz: 28, elLx: 148 }),
     B: sym({ rootY: 0.98, spineX: -3, hipLx: 2, kneeLx: 2, shLx: 165, shLz: 26, elLx: 12 }),
     props: ['dumbbell'], tracker: 'handL', cam: { y: 1.22, d: 3.5 }
   },
   'lateral-raise': {
     A: sym({ rootY: 0.98, hipLx: 3, kneeLx: 3, shLx: 2, shLz: 10, elLx: 10 }),
-    B: sym({ rootY: 0.98, hipLx: 3, kneeLx: 3, shLx: 5, shLz: 82, elLx: 12 }),
+    B: sym({ rootY: 0.98, hipLx: 3, kneeLx: 3, shLx: 5, shLz: 92, elLx: 12 }),
     props: ['dumbbell'], tracker: 'handL', cam: { y: 1.05, d: 3.4 }
   },
   'pike-pushup': {
-    A: sym({ rootY: 0.82, rootRX: 125, hipLx: 135, hipLz: 10, kneeLx: 5, ankLx: -5, shLx: 125, shLz: 16, elLx: 5 }),
-    B: sym({ rootY: 0.74, rootRX: 128, hipLx: 137, hipLz: 10, kneeLx: 5, ankLx: -5, shLx: 112, shLz: 18, elLx: 70 }),
-    props: [], tracker: 'head', cam: { y: 0.68, d: 3.3 }
+    A: sym({ rootY: 0.82, rootRX: 136, hipLx: 150, hipLz: 10, kneeLx: 5, ankLx: -5, shLx: 130, shLz: 16, elLx: 5 }),
+    B: sym({ rootY: 0.74, rootRX: 143, hipLx: 156, hipLz: 10, kneeLx: 5, ankLx: -5, shLx: 120, shLz: 18, elLx: 70 }),
+    props: [], tracker: 'head', anchorType: 'floor', handAnchors: [[0.32, 0.002, 0.40], [-0.32, 0.002, 0.40]], cam: { y: 0.68, d: 3.3 }
   },
   'lunge': {
-    A: { rootY: 0.96, hipLx: 22, hipLz: 6, kneeLx: 18, ankLx: -4, hipRx: -18, hipRz: 6, kneeRx: 10, ankRx: 40, shLx: 4, shLz: 8, elLx: 6, shRx: 4, shRz: 8, elRx: 6 },
-    B: { rootY: 0.78, rootRX: 4, hipLx: 85, hipLz: 8, kneeLx: 95, ankLx: 14, hipRx: -5, hipRz: 6, kneeRx: 75, ankRx: 55, shLx: 4, shLz: 8, elLx: 6, shRx: 4, shRz: 8, elRx: 6 },
+    A: { rootY: 0.96, hipLx: 22, hipLz: 6, kneeLx: 18, ankLx: -4, hipRx: -18, hipRz: 6, kneeRx: 6, ankRx: 40, shLx: 4, shLz: 8, elLx: 6, shRx: 4, shRz: 8, elRx: 6 },
+    B: { rootY: 0.78, rootRX: 4, hipLx: 85, hipLz: 8, kneeLx: 95, ankLx: 14, hipRx: 10, hipRz: 6, kneeRx: 105, ankRx: 40, shLx: 4, shLz: 8, elLx: 6, shRx: 4, shRz: 8, elRx: 6 },
     props: ['dumbbell'], tracker: 'hip', cam: { y: 0.85, d: 3.5 }
   },
   'bw-lunge': {
-    A: { rootY: 0.96, hipLx: 22, hipLz: 6, kneeLx: 18, ankLx: -4, hipRx: -18, hipRz: 6, kneeRx: 10, ankRx: 40, shLx: 5, shLz: 18, elLx: 55, shRx: 5, shRz: 18, elRx: 55 },
-    B: { rootY: 0.78, rootRX: 4, hipLx: 85, hipLz: 8, kneeLx: 95, ankLx: 14, hipRx: -5, hipRz: 6, kneeRx: 75, ankRx: 55, shLx: 5, shLz: 18, elLx: 55, shRx: 5, shRz: 18, elRx: 55 },
+    A: { rootY: 0.96, hipLx: 22, hipLz: 6, kneeLx: 18, ankLx: -4, hipRx: -18, hipRz: 6, kneeRx: 6, ankRx: 40, shLx: 5, shLz: 18, elLx: 55, shRx: 5, shRz: 18, elRx: 55 },
+    B: { rootY: 0.78, rootRX: 4, hipLx: 85, hipLz: 8, kneeLx: 95, ankLx: 14, hipRx: 10, hipRz: 6, kneeRx: 105, ankRx: 40, shLx: 5, shLz: 18, elLx: 55, shRx: 5, shRz: 18, elRx: 55 },
     props: [], tracker: 'hip', cam: { y: 0.85, d: 3.5 }
   },
   'bulgarian-split-squat': {
-    A: { rootY: 0.98, rootZ: 0.18, hipLx: 38, hipLz: 8, kneeLx: 32, ankLx: -6, hipRx: -28, hipRz: 8, kneeRx: 78, ankRx: 106, shLx: 4, shLz: 10, elLx: 6, shRx: 4, shRz: 10, elRx: 6 },
-    B: { rootY: 0.78, rootZ: 0.18, rootRX: 6, hipLx: 88, hipLz: 10, kneeLx: 98, ankLx: 16, hipRx: -42, hipRz: 8, kneeRx: 110, ankRx: 120, shLx: 4, shLz: 10, elLx: 6, shRx: 4, shRz: 10, elRx: 6 },
+    A: { rootY: 0.98, rootZ: 0.18, hipLx: 38, hipLz: 8, kneeLx: 32, ankLx: -6, hipRx: -28, hipRz: 8, kneeRx: 78, ankRx: 98, shLx: 4, shLz: 10, elLx: 6, shRx: 4, shRz: 10, elRx: 6 },
+    B: { rootY: 0.78, rootZ: 0.18, rootRX: 6, hipLx: 88, hipLz: 10, kneeLx: 98, ankLx: 16, hipRx: -42, hipRz: 8, kneeRx: 110, ankRx: 115, shLx: 4, shLz: 10, elLx: 6, shRx: 4, shRz: 10, elRx: 6 },
     props: ['bench', 'dumbbell'], bench: { z: -0.64 }, tracker: 'hip', cam: { y: 0.85, d: 3.5 }
   },
   'plank': {
     A: sym({ rootY: 0.30, rootZ: -0.05, rootRX: 80, hipLx: 0, hipLz: 8, kneeLx: 0, ankLx: -35, shLx: 80, shLz: 10, elLx: 90 }),
     B: sym({ rootY: 0.312, rootZ: -0.05, rootRX: 80, hipLx: 0, hipLz: 8, kneeLx: 0, ankLx: -35, shLx: 80, shLz: 10, elLx: 90 }),
-    props: [], tracker: 'hip', cam: { y: 0.35, d: 3.4 }
+    props: [], tracker: 'hip', anchorType: 'floor', handAnchors: [[0.24, 0.002, 0.62], [-0.24, 0.002, 0.62]], cam: { y: 0.35, d: 3.4 }
   },
   'hanging-leg-raise': {
     A: sym({ rootY: 1.28, hipLx: 0, hipLz: 6, kneeLx: 10, ankLx: -15, shLx: 172, shLz: 16, elLx: 6 }),
     B: sym({ rootY: 1.28, pelvisRX: -10, hipLx: 88, hipLz: 6, kneeLx: 8, ankLx: -15, shLx: 172, shLz: 16, elLx: 6 }),
-    ground: false, barY: 2.25, props: ['pullupBar'], bar: 'fixed', tracker: 'footL', cam: { y: 1.5, d: 4.0 }
+    ground: false, barY: 2.25, props: ['pullupBar'], bar: 'fixed', handGrip: 'hang', handAnchors: [[0.21, 2.25, 0], [-0.21, 2.25, 0]], tracker: 'footL', cam: { y: 1.5, d: 4.0 }
   }
 };
+
+/* ---------- 握持：掌面参考点（手腕局部坐标）+ 手腕翻拧预设 ---------- */
+/* 手掌几何：厚度沿 x、掌宽沿 z、手指朝 -y；L 掌面朝 -x，R 掌面朝 +x */
+const PALM_SURF_L = new THREE.Vector3(-0.022, -0.060, 0);
+const PALM_SURF_R = new THREE.Vector3(0.022, -0.060, 0);
+/* 握点：掌面沿法线外移一个杆半径，杆心落在掌心上 */
+const GRIP_L = new THREE.Vector3(-0.035, -0.060, 0);
+const GRIP_R = new THREE.Vector3(0.035, -0.060, 0);
+const GRIP_PRESET = {
+  /* 握杠：前臂旋前约 90°，掌心朝后、掌宽沿杠方向（腕部 roll = -90°） */
+  bar: { wrLy: -90, wrRy: -90 },
+  /* 撑地/撑双杠：掌心朝下、指尖向前（腕 roll -90° + 背伸 90°） */
+  floor: { wrLx: -90, wrLy: -90, wrRx: 90, wrRy: -90 }
+};
+const GRIP_OF = {
+  'bb-squat': 'bar', 'deadlift': 'bar', 'rdl': 'bar', 'rack-pull': 'bar', 'power-clean': 'bar', 'hip-thrust': 'bar',
+  'bb-row': 'bar', 'ohp': 'bar', 'bb-bench': 'bar', 'lying-triceps-ext': 'bar', 'barbell-shrug': 'bar',
+  'lat-pulldown': 'bar', 'seated-row': 'bar', 'face-pull': 'bar', 'pullup': 'bar', 'hanging-leg-raise': 'bar',
+  'inverted-row': 'bar',
+  'pushup': 'floor', 'pike-pushup': 'floor', 'plank': 'floor', 'glute-bridge': 'floor'
+};
+Object.keys(GRIP_OF).forEach((id) => {
+  const d = EX3D[id];
+  if (!d) return;
+  const g = GRIP_PRESET[GRIP_OF[id]];
+  ['A', 'B'].forEach((k) => { d[k] = Object.assign({}, g, d[k]); });
+});
 
 /* ---------- 网格辅助 ---------- */
 const G_SPHERE = new THREE.SphereGeometry(1, 20, 14);
@@ -666,7 +814,7 @@ function mkInclineBench(mats) {
   const g = new THREE.Group();
   const back = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.07, 0.72), mats.bench);
   back.position.set(0, 0.52, -0.22);
-  back.rotation.x = -30 * D;
+  back.rotation.x = 30 * D;
   back.castShadow = true;
   g.add(back);
   const seat = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.07, 0.38), mats.bench);
@@ -715,13 +863,16 @@ function mkStepBox(mats) {
 }
 function mkRomanPad(mats) {
   const g = new THREE.Group();
-  const pad = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.10, 0.34), mats.bench);
-  pad.position.set(0, 0.86, 0.16);
-  pad.rotation.x = 0.25;
+  const pad = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.10, 0.36), mats.bench);
+  pad.position.set(0, 0.64, 0.0);
+  pad.rotation.x = -0.2;
   g.add(pad);
-  const post = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.86, 0.07), mats.metal);
-  post.position.set(0, 0.43, 0.22);
+  const post = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.64, 0.07), mats.metal);
+  post.position.set(0, 0.32, 0.06);
   g.add(post);
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.04, 0.34), mats.metal);
+  base.position.set(0, 0.02, 0.02);
+  g.add(base);
   return g;
 }
 function mkLegPress(mats) {
@@ -871,10 +1022,17 @@ function buildWorld(scene, mats, ex, body) {
   if (propList.includes('latbar')) { props.barbell = mkBar(mats, 1.15, false); scene.add(props.barbell); }
   if (propList.includes('handle')) { props.barbell = mkBar(mats, 0.46, false); scene.add(props.barbell); }
   if (propList.includes('dumbbell')) {
-    [rig.wristL, rig.wristR].forEach((w) => { const d = mkDumbbell(mats); d.position.set(0, -0.05, 0.01); w.add(d); });
+    [rig.wristL, rig.wristR].forEach((w, i) => {
+      const d = mkDumbbell(mats);
+      d.position.copy(i === 0 ? GRIP_L : GRIP_R);
+      d.rotation.y = Math.PI / 2; // 杆沿掌宽方向（手腕局部 z）
+      w.add(d);
+    });
   }
-  if (propList.includes('dumbbellL')) { const d = mkDumbbell(mats); d.position.set(0, -0.05, 0.01); rig.wristL.add(d); }
-  if (propList.includes('goblet')) { props.goblet = mkDumbbell(mats); props.goblet.rotation.x = Math.PI / 2; scene.add(props.goblet); }
+  if (propList.includes('dumbbellL')) {
+    const d = mkDumbbell(mats); d.position.copy(GRIP_L); d.rotation.y = Math.PI / 2; rig.wristL.add(d);
+  }
+  if (propList.includes('goblet')) { props.goblet = mkDumbbell(mats); props.goblet.rotation.z = Math.PI / 2; scene.add(props.goblet); }
   if (propList.includes('bench')) { props.bench = mkBench(mats, def.bench); scene.add(props.bench); }
   if (propList.includes('inclineBench')) { props.incline = mkInclineBench(mats); scene.add(props.incline); }
   if (propList.includes('pullupBar')) { props.barFixed = mkPullupBar(mats, def.barY || 1.95, 0); scene.add(props.barFixed); }
@@ -906,9 +1064,13 @@ function buildWorld(scene, mats, ex, body) {
     scene.add(cableLine);
   }
 
-  const wristMid = new THREE.Vector3();
+  const gripL = new THREE.Vector3();
+  const gripR = new THREE.Vector3();
   const tmp = new THREE.Vector3();
   const mid = new THREE.Vector3();
+  const barAxis = new THREE.Vector3();
+  const X_AXIS = new THREE.Vector3(1, 0, 0);
+  const gripAt = (side, out) => out.copy(side === 'L' ? GRIP_L : GRIP_R).applyMatrix4(rig[side === 'L' ? 'wristL' : 'wristR'].matrixWorld);
 
   function trackerPos() {
     if (def.tracker === 'hip') { rig.pelvis.getWorldPosition(tmp); return tmp.clone(); }
@@ -917,17 +1079,17 @@ function buildWorld(scene, mats, ex, body) {
     if (def.tracker === 'handL') { rig.wristL.getWorldPosition(tmp); return tmp.clone(); }
     if (def.tracker === 'handR') { rig.wristR.getWorldPosition(tmp); return tmp.clone(); }
     if (def.bar === 'back' || def.bar === 'hips') { rig.chest.getWorldPosition(tmp); return tmp.clone(); }
-    rig.wristL.getWorldPosition(wristMid);
-    rig.wristR.getWorldPosition(tmp);
-    return wristMid.clone().add(tmp).multiplyScalar(0.5);
+    gripAt('L', gripL);
+    gripAt('R', gripR);
+    return gripL.clone().add(gripR).multiplyScalar(0.5);
   }
 
   /* 每帧根据姿势摆放器械 */
   function placeProps() {
     rig.root.updateMatrixWorld(true);
-    rig.wristL.getWorldPosition(wristMid);
-    rig.wristR.getWorldPosition(tmp);
-    mid.copy(wristMid).add(tmp).multiplyScalar(0.5);
+    gripAt('L', gripL);
+    gripAt('R', gripR);
+    mid.copy(gripL).add(gripR).multiplyScalar(0.5);
     if (props.barbell) {
       if (def.bar === 'back') {
         rig.chest.getWorldPosition(tmp);
@@ -941,19 +1103,27 @@ function buildWorld(scene, mats, ex, body) {
         props.barbell.position.y += 0.10;
         props.barbell.quaternion.copy(rig.root.quaternion);
       } else {
+        /* 杠心落在双手握点连线上，杠轴沿左右握点方向 */
         props.barbell.position.copy(mid);
-        props.barbell.quaternion.copy(rig.chest.quaternion);
+        barAxis.copy(gripL).sub(gripR);
+        if (barAxis.lengthSq() > 1e-8) {
+          barAxis.normalize();
+          props.barbell.quaternion.setFromUnitVectors(X_AXIS, barAxis);
+        } else {
+          props.barbell.quaternion.copy(rig.chest.quaternion);
+        }
       }
     }
     if (props.lpSled) {
-      rig.ankleL.getWorldPosition(wristMid);
-      rig.ankleR.getWorldPosition(tmp);
-      props.lpSled.position.set((wristMid.x + tmp.x) / 2, (wristMid.y + tmp.y) / 2 + 0.07, (wristMid.z + tmp.z) / 2 + 0.08);
+      rig.ankleL.getWorldPosition(gripL);
+      rig.ankleR.getWorldPosition(gripR);
+      props.lpSled.position.set((gripL.x + gripR.x) / 2, (gripL.y + gripR.y) / 2 + 0.07, (gripL.z + gripR.z) / 2 + 0.08);
     }
     if (props.goblet) {
+      /* 高脚杯哑铃：杆竖直，顶片夹在双掌之间（握点中点下方 0.075 为哑铃中心） */
       props.goblet.position.copy(mid);
-      props.goblet.position.y -= 0.03;
-      props.goblet.position.z += 0.02;
+      props.goblet.position.y -= 0.075;
+      props.goblet.position.z += 0.01;
     }
     if (cableLine) {
       const end = props.barbell ? props.barbell.position : mid;
@@ -972,6 +1142,7 @@ function buildWorld(scene, mats, ex, body) {
   for (let i = 0; i <= 16; i++) {
     const s = 0.5 - 0.5 * Math.cos((i / 16) * Math.PI);
     applyPose(rig, lerpPose(def.A, def.B, s), gY, plantZ);
+    applyHands(def, rig);
     rig.root.updateMatrixWorld(true);
     trailPts.push(trackerPos());
   }
@@ -988,6 +1159,7 @@ function buildWorld(scene, mats, ex, body) {
     const br = 0.0035 * Math.sin(t * 1.6);
     rig.shoulderL.position.y += br;
     rig.shoulderR.position.y += br;
+    applyHands(def, rig);
     placeProps();
   }
 
@@ -1175,7 +1347,7 @@ export function mountEx3D(host, ex) {
 }
 
 /* 供本地测试/审查使用：导出姿势表与骨架构建（不影响页面） */
-export const __ex3dTest = { EX3D, POSE_DEFAULT, applyPose, lerpPose, buildMannequin, buildBodyRig, loadBody, attachBody, sym, plantZOf };
+export const __ex3dTest = { EX3D, POSE_DEFAULT, applyPose, lerpPose, buildMannequin, buildBodyRig, loadBody, attachBody, sym, plantZOf, applyHands, solveArm, handQuatFloor, GRIP_L, GRIP_R, PALM_SURF_L, PALM_SURF_R };
 
 /* 供本地测试画廊使用：静态渲染某一相位（异步：需等写实人体加载） */
 export async function renderStatic(canvas, ex, s, view) {

@@ -143,7 +143,7 @@ import { summary } from './js/calc.js?v=3';
 import { dayTargets, fuelPlan } from './js/nutrition.js?v=3';
 import { generateWeek } from './js/planner.js?v=4';
 import { getRunDay } from './js/week.js?v=8';
-import { buildPersonalBrief, GOAL_CN } from './js/personal.js?v=3';
+import { buildPersonalBrief, GOAL_CN, LEVEL_CN, INJURY_CN } from './js/personal.js?v=3';
 import { $, toast, mondayOf, weekdayCN } from './js/ui.js';
 import { getProfile, saveProfile, dbAll } from './js/db.js?v=3';
 
@@ -152,6 +152,20 @@ let exercises = [];
 try { exercises = await fetch('./data/exercises.json').then((r) => r.json()); } catch (e) {}
 const runLogs = (await dbAll('runLogs')).filter((r) => r && r.date && !r.deleted && r.distKm && r.timeSec)
   .sort((a, b) => b.date.localeCompare(a.date));
+const allSessions = (await dbAll('sessions')).filter((s) => s && s.done && s.date);
+const dietLogs = await dbAll('nutritionLogs');
+
+/* AI 教练点评状态（外部 API，经 Worker /api/ai/coach 代理，前端不接触密钥） */
+let aiState = { status: 'idle', result: null, error: '', limit: 10, remaining: null, unlimited: false, cached: false, enabled: true, quotaLoaded: false };
+let lastCtx = null;
+const AI_RULES = [
+  '周跑量增幅不超过 10%，每 3–4 周安排 1 周减量；赛前最后两周降量不降强度',
+  '力量训练每周 2–3 次可放在轻松日或跑步后；大重量下肢日前 24 小时不跑长距离',
+  '增肌期蛋白 1.6–2.2 g/kg/天、热量盈余约 10–15%；减脂期缺口约 15–20% 并保持高蛋白',
+  '训练日与跑步日碳水上调、休息日碳水下调，脂肪补足',
+  '睡眠 7–9 小时；练后 30–60 分钟补碳水 + 蛋白',
+  '质量课每周不超过 2 次；出现持续疼痛先减量并咨询医生'
+];
 
 const GOAL_LABEL = { km3: '3 公里', '5k': '5 公里', '10k': '10 公里', half: '半程马拉松', marathon: '全程马拉松' };
 const GOAL_TOTAL = { km3: 20, '5k': 20, '10k': 20, half: 16, marathon: 18 };
@@ -415,6 +429,8 @@ function render(opts = {}) {
     return `${w.days && w.days[1] ? `周二 Q1：${w.days[1].text}<br>` : ''}${w.days && w.days[3] ? `周四 Q2：${w.days[3].text}<br>` : ''}${w.days && w.days[6] ? `周日：${w.days[6].text}` : ''}`;
   };
   const fuel = fuelPlan(profile, { training: true, run: true });
+  /* 供「⑥ AI 教练点评」收集事实数据（全部来自本次渲染已算好的结果，保证与页面一致） */
+  lastCtx = { sex, age, height, weight, goal, km, vdot, paces, maxHr, restHr, app, s, brief, week, curW, total, raceName, raceDate, raceInfo };
 
   const bmiTone = s.bmiLabel.tone;
   const flags = [];
@@ -559,15 +575,248 @@ function render(opts = {}) {
           <span>⚠️</span>
           <span>${flags.join('<br>')}</span>
         </div>` : ''}
+    </section>
+
+    <!-- AI 教练点评（外部大模型经 Worker 代理，仅发送身体 / 训练数据，不含邮箱昵称） -->
+    <div class="sec-title" style="margin-top:22px"><h2>⑥ AI 教练点评</h2><span class="line"></span><span class="badge blue" id="aiQuotaBadge" hidden></span></div>
+    <section class="card" id="aiCoachCard">
+      <div id="aiCoachBody"></div>
     </section>`;
   const pbtn = $('#coachPrintBtn');
   if (pbtn) pbtn.addEventListener('click', () => window.print());
+  /* 新生成的计划与旧点评不再对应：清空旧结果，等用户重新生成 */
+  if (!opts.silent) { aiState.status = 'idle'; aiState.result = null; aiState.error = ''; }
+  paintAi();
   if (!opts.silent) {
     toast(raceDate ? `已生成综合提升计划：${raceTxt}（${raceDate}），已同步到档案 / 跑步计划` : '已生成综合提升计划，并同步更新到档案 / 跑步计划');
     $('#cOut').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   return patch;
 }
+
+/* ============================================================
+   AI 教练点评：收集「事实 JSON」→ POST /api/ai/coach → 渲染
+   ============================================================ */
+function fmtPaceRange(p) { return fmtPace(p.E_fast) + '–' + fmtPace(p.E_slow); }
+
+function buildFacts() {
+  const c = lastCtx;
+  if (!c) return null;
+  const today = localDate(new Date());
+  const esc = (s) => String(s == null ? '' : s);
+
+  /* 力量：近 14 天完成情况 + 各动作最佳重量组 */
+  const d14 = addDays(today, -13);
+  const recent = allSessions.filter((s) => s.date >= d14 && s.date <= today);
+  const volOf = (arr) => (arr || []).reduce((n, it) => n + (it.sets || []).filter((s) => s.done && s.weight > 0 && s.reps > 0).reduce((a, s) => a + s.weight * s.reps, 0), 0);
+  const exMap = new Map();
+  recent.forEach((s) => (s.items || []).forEach((it) => {
+    if (!it || !it.done || !it.name) return;
+    const cur = exMap.get(it.name) || { name: it.name, bestWeightKg: 0, bestReps: 0, lastDate: '' };
+    (it.sets || []).forEach((x) => {
+      if (x.done && x.weight > 0 && (x.weight > cur.bestWeightKg || (x.weight === cur.bestWeightKg && (x.reps || 0) > cur.bestReps))) {
+        cur.bestWeightKg = x.weight; cur.bestReps = x.reps || 0;
+      }
+    });
+    if (s.date > cur.lastDate) cur.lastDate = s.date;
+    exMap.set(it.name, cur);
+  }));
+  const topExercises = [...exMap.values()].filter((x) => x.bestWeightKg > 0).sort((a, b) => b.bestWeightKg - a.bestWeightKg).slice(0, 6);
+  const totalMinutes = Math.round(recent.reduce((n, s) => n + (Number(s.durationSec) > 0 ? Number(s.durationSec) : 0), 0) / 60);
+
+  /* 跑步：近 8 周记录 */
+  const d56 = addDays(today, -55);
+  const rlogs = runLogs.filter((r) => r.date >= d56 && r.date <= today);
+  const km8w = rlogs.reduce((a, r) => a + r.distKm, 0);
+  const bestVdot = rlogs.reduce((m, r) => Math.max(m, Number(r.vdot) || 0), 0);
+  const lr = rlogs[0];
+  const lastRun = lr ? { date: lr.date, distKm: Math.round(lr.distKm * 100) / 100, pace: fmtPace(lr.timeSec / lr.distKm) + '/km', feel: lr.feel || '' } : null;
+
+  /* 饮食：近 7 天记录 */
+  const byDate = new Map((dietLogs || []).filter((x) => x && x.date).map((x) => [x.date, x]));
+  let loggedDays = 0, kSum = 0, kDays = 0, pSum = 0, pDays = 0, wSum = 0, wDays = 0;
+  for (let i = 6; i >= 0; i--) {
+    const l = byDate.get(addDays(today, -i));
+    if (!l) continue;
+    const t = l.totals || {};
+    const k = Number(t.kcal) || 0, p = Number(t.p) || 0, w = Number(l.waterMl) || 0;
+    if (k > 0 || p > 0 || w > 0) loggedDays++;
+    if (k > 0) { kSum += k; kDays++; }
+    if (p > 0) { pSum += p; pDays++; }
+    if (w > 0) { wSum += w; wDays++; }
+  }
+
+  const s = c.s, brief = c.brief, p = profile;
+  const WD = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+  return {
+    date: today,
+    who: {
+      sex: c.sex === 'female' ? '女' : '男', age: c.age, heightCm: c.height, weightKg: c.weight,
+      bmi: s.bmi, bmiLabel: s.bmiLabel.text, goal: GOAL_CN[p.goal] || p.goal,
+      split: brief.training.splitName, daysPerWeek: brief.training.days, equipment: brief.training.equipName,
+      level: LEVEL_CN[brief.level] || brief.level, injuries: (p.injuries || []).map((k) => INJURY_CN[k] || k)
+    },
+    run: {
+      goal: GOAL_LABEL[c.goal], weeklyKm: c.km, vdot: c.vdot,
+      paces: { E: fmtPaceRange(c.paces) + '/km', M: fmtPace(c.paces.M) + '/km', T: fmtPace(c.paces.T) + '/km', I: fmtPace(c.paces.I) + '/km', R: fmtPace(c.paces.R) + '/km' },
+      race: c.raceName || '', raceDate: c.raceDate || '',
+      daysToRace: c.raceInfo ? c.raceInfo.days : null, weekNo: c.curW, totalWeeks: c.total
+    },
+    nutrition: {
+      tdee: s.tdee, targetKcal: s.target, proteinG: s.macros.protein, carbG: s.macros.carb, fatG: s.macros.fat,
+      proteinPerKg: brief.diet.pPerKg
+    },
+    checkin: {
+      restingHr: c.restHr, maxHr: c.maxHr, runAvgHr: c.app.avgHr, cadence: c.app.cad, strideM: c.app.stride,
+      climbM: c.app.climb, load: c.app.load
+    },
+    week: c.week.map((x, i) => ({
+      day: WD[i],
+      strength: x.strength.on ? `${x.strength.name}：${x.strength.items.join('、')}` : '休息',
+      run: x.run && x.run.on ? x.run.text : '无',
+      dietKcal: x.diet.kcal, carbG: x.diet.carb, proteinG: x.diet.protein, fatG: x.diet.fat
+    })),
+    history: {
+      strength: {
+        sessions14d: recent.length, days14d: new Set(recent.map((x) => x.date)).size,
+        totalVolumeKg: Math.round(recent.reduce((n, x) => n + volOf(x.items), 0)), totalMinutes, topExercises
+      },
+      run: { logs8w: rlogs.length, km8w: Math.round(km8w * 10) / 10, bestVdot: Math.round(bestVdot * 10) / 10, lastRun },
+      diet: {
+        loggedDays7d: loggedDays, avgKcal: kDays ? Math.round(kSum / kDays) : null,
+        avgProteinG: pDays ? Math.round(pSum / pDays) : null, avgWaterMl: wDays ? Math.round(wSum / wDays) : null
+      }
+    },
+    rules: AI_RULES
+  };
+}
+
+function paintAi() {
+  const el = $('#aiCoachBody');
+  const badge = $('#aiQuotaBadge');
+  if (!el) return;
+  if (badge) {
+    if (!aiState.enabled) { badge.textContent = '未启用'; badge.className = 'badge'; }
+    else if (aiState.unlimited) { badge.textContent = '不限次数'; badge.className = 'badge green'; }
+    else if (aiState.remaining === null) { badge.textContent = `每日 ${aiState.limit} 次`; badge.className = 'badge blue'; }
+    else { badge.textContent = `今日剩余 ${aiState.remaining} / ${aiState.limit} 次`; badge.className = 'badge ' + (aiState.remaining > 0 ? 'blue' : 'yellow'); }
+    badge.hidden = false;
+  }
+  const disclaimer = '<p style="font-size:11.5px;color:var(--muted);font-weight:600;margin-top:10px;line-height:1.65">🤖 以上内容由外部大模型根据你的身体与训练数据生成，仅供参考，不构成医疗建议；如有伤病或不适请咨询医生。</p>';
+  const btn = (label) => `<button class="btn sm primary" type="button" data-ai-run ${aiState.status === 'loading' ? 'disabled' : ''}>${label}</button>`;
+  const canRun = aiState.enabled && (aiState.unlimited || aiState.remaining === null || aiState.remaining > 0);
+
+  if (aiState.status === 'loading') {
+    el.innerHTML = `
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span class="badge blue">AI 思考中</span>
+        <span style="font-size:12.5px;font-weight:700;color:var(--text-2)">正在阅读你的档案、本周安排与近期记录，约需 10–25 秒…</span>
+      </div>
+      <div class="bar" style="margin-top:10px"><i style="width:60%;animation:aiPulse 1.2s ease-in-out infinite alternate"></i></div>
+      <style>@keyframes aiPulse{from{opacity:.35}to{opacity:1}}</style>`;
+    return;
+  }
+  if (aiState.status === 'done' && aiState.result) {
+    const r = aiState.result;
+    const list = (arr, ordered) => arr && arr.length
+      ? `<${ordered ? 'ol' : 'ul'} style="margin:0;padding-left:18px;font-size:12.5px;font-weight:600;color:var(--text-2);line-height:1.85">${arr.map((x) => `<li>${escH(x)}</li>`).join('')}</${ordered ? 'ol' : 'ul'}>`
+      : '';
+    const block = (title, arr, ordered, color) => arr && arr.length
+      ? `<div style="margin-top:10px"><b style="font-size:12.5px;color:${color}">${title}</b>${list(arr, ordered)}</div>` : '';
+    el.innerHTML = `
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+        <span class="badge green">AI 教练点评</span>
+        <span class="badge">基于 ${localDate(new Date())} 的计划数据</span>
+        ${aiState.cached ? '<span class="badge">数据未变 · 复用上次点评</span>' : ''}
+        <span style="flex:1"></span>
+        <span class="no-print">${canRun ? btn('重新生成') : ''}</span>
+      </div>
+      <div class="note" style="margin-bottom:4px"><span>🧠</span><span style="font-weight:700;color:var(--text)">${escH(r.summary || '')}</span></div>
+      ${block('做得不错', r.highlights, false, '#8FD16A')}
+      ${block('下周建议', r.nextWeek, true, 'var(--ice)')}
+      ${block('需要留意', r.watchouts, false, '#FFC53D')}
+      ${disclaimer}`;
+    return;
+  }
+  if (aiState.status === 'error') {
+    el.innerHTML = `
+      <div class="note" style="border-color:rgba(229,50,45,.45)"><span>⚠️</span><span>${escH(aiState.error || '生成失败')}</span></div>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center">
+        ${canRun ? btn('重试') : '<span class="badge yellow">今日次数已用完</span>'}
+        <span style="font-size:11.5px;color:var(--muted);font-weight:600">${!aiState.enabled ? '管理员配置 AI_API_KEY 后即可使用。' : (canRun ? '如果反复失败，可能是模型服务繁忙，稍后再试。' : '今天的次数用完了，明天再来；已有的训练计划不受影响。')}</span>
+      </div>`;
+    return;
+  }
+  /* idle */
+  el.innerHTML = `
+    <p style="font-size:12.5px;font-weight:600;color:var(--text-2);line-height:1.75">
+      让 AI 教练读一遍上面的综合评估、本周安排与你的近期训练 / 跑步 / 饮食记录，给出<b>本周亮点、下周可执行建议和风险提醒</b>。
+      只发送身体与训练数据（年龄、身高体重、目标、周安排、近 14 天力量 / 近 8 周跑步 / 近 7 天饮食汇总），<b>不发送邮箱与昵称</b>。
+    </p>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center">
+      ${canRun ? btn('✨ 生成 AI 教练点评') : (aiState.enabled ? '<span class="badge yellow">今日次数已用完，明天再来</span>' : '<span class="badge">AI 教练尚未启用</span>')}
+      ${aiState.enabled && !aiState.unlimited && aiState.remaining !== null ? `<span style="font-size:11.5px;color:var(--muted);font-weight:600">每天 ${aiState.limit} 次 · 相同数据 12 小时内重复查看不扣次数</span>` : ''}
+    </div>`;
+}
+
+function escH(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+async function runAiCoach() {
+  if (aiState.status === 'loading') return;
+  const facts = buildFacts();
+  if (!facts) return toast('请先生成综合提升计划');
+  aiState.status = 'loading'; aiState.error = '';
+  paintAi();
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 45000);
+  try {
+    const r = await fetch('/api/ai/coach', {
+      method: 'POST', credentials: 'include', cache: 'no-store',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ facts }), signal: ctrl.signal
+    });
+    let j = null;
+    try { j = await r.json(); } catch (e) {}
+    if (!r.ok || !j || !j.ok) {
+      aiState.status = 'error';
+      aiState.error = (j && j.error) || (r.status === 401 ? '请先登录后使用 AI 教练' : 'AI 服务暂时不可用，请稍后重试');
+      if (r.status === 429 && !aiState.unlimited) aiState.remaining = 0;
+      paintAi();
+      return;
+    }
+    aiState.result = j.result; aiState.cached = !!j.cached; aiState.status = 'done';
+    aiState.limit = j.limit || aiState.limit;
+    if (j.unlimited) { aiState.unlimited = true; aiState.remaining = -1; } else if (typeof j.remaining === 'number') aiState.remaining = j.remaining;
+    paintAi();
+  } catch (e) {
+    aiState.status = 'error';
+    aiState.error = (e && e.name === 'AbortError') ? 'AI 教练响应超时，请稍后重试' : '网络异常，请检查网络后重试';
+    paintAi();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+$('#cOut').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-ai-run]');
+  if (b) { e.preventDefault(); runAiCoach(); }
+});
+
+/* 进入页面查询一次剩余次数（失败静默） */
+(async function loadAiQuota() {
+  try {
+    const r = await fetch('/api/ai/coach', { credentials: 'include', cache: 'no-store' });
+    if (!r.ok) return;
+    const j = await r.json();
+    if (!j || !j.ok) return;
+    aiState.enabled = !!j.enabled; aiState.limit = j.limit || aiState.limit;
+    aiState.unlimited = !!j.unlimited; aiState.remaining = j.unlimited ? -1 : j.remaining;
+    aiState.quotaLoaded = true;
+    paintAi();
+  } catch (e) {}
+})();
 
 $('#cGen').addEventListener('click', async () => {
   const patch = render();

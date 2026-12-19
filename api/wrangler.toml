@@ -28,3 +28,7 @@ bucket_name = "study"
 
 [vars]
 SITE_NAME = "MediLearn"
+# AI 教练（外部 OpenAI 兼容 API；密钥用 wrangler secret put AI_API_KEY 注入）
+AI_BASE_URL = "https://api.deepseek.com"
+AI_MODEL = "deepseek-chat"
+AI_DAILY_LIMIT = "10"

@@ -808,7 +808,7 @@ async function apiAvatar(request, env) {
 }
 
 /* 学习数据同步：整块 JSON 存取（progress / wrong / fav / log / days） */
-const SYNC_KEYS = ['progress', 'wrong', 'fav', 'log', 'days', 'drill'];
+const SYNC_KEYS = ['progress', 'wrong', 'fav', 'log', 'days', 'drill', 'fitness'];
 const SYNC_MAX_BYTES = 2 * 1024 * 1024;
 
 async function apiSync(request, env) {
@@ -2166,6 +2166,276 @@ async function apiAdminComments(request, env) {
   return okRes(request, env, { id, action });
 }
 
+/* ========================= AI 教练（外部 OpenAI 兼容 API） =========================
+   流程：登录校验 → 事实数据白名单清洗 → 命中缓存直接返回 → 每分钟/每日限流
+        → 调上游 /chat/completions（JSON 模式，失败降级普通模式）→ 解析校验 → 记账 + 写缓存
+   密钥只放 Worker Secret：AI_API_KEY；可用 AI_BASE_URL / AI_MODEL / AI_DAILY_LIMIT 切换供应商与额度 */
+const AI_DEFAULT_BASE = 'https://api.deepseek.com';
+const AI_DEFAULT_MODEL = 'deepseek-chat';
+const AI_PAYLOAD_MAX = 14000;
+const AI_CACHE_TTL = 12 * 3600 * 1000;
+
+let __aiReady = false;
+async function ensureAiSchema(env) {
+  if (__aiReady) return;
+  try {
+    await env.DB.batch([
+      env.DB.prepare('CREATE TABLE IF NOT EXISTS ai_usage (uid TEXT NOT NULL, day TEXT NOT NULL, n INTEGER DEFAULT 0, tin INTEGER DEFAULT 0, tout INTEGER DEFAULT 0, PRIMARY KEY (uid, day))'),
+      env.DB.prepare('CREATE TABLE IF NOT EXISTS ai_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT, mode TEXT, ok INTEGER, ms INTEGER, tin INTEGER, tout INTEGER, cached INTEGER DEFAULT 0, created_at INTEGER)'),
+      env.DB.prepare('CREATE TABLE IF NOT EXISTS ai_cache (h TEXT PRIMARY KEY, v TEXT, ts INTEGER)')
+    ]);
+  } catch (e) { console.error('[ai] schema ' + e); }
+  __aiReady = true;
+}
+
+function aiStr(v, max) {
+  return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max || 120);
+}
+function aiNum(v) {
+  const n = Number(v);
+  return isFinite(n) ? Math.round(n * 100) / 100 : null;
+}
+function aiStrList(v, maxItems, maxLen) {
+  if (!Array.isArray(v)) return [];
+  return v.slice(0, maxItems).map((x) => aiStr(x, maxLen)).filter(Boolean);
+}
+
+/** 只保留白名单字段并截断长度：防止前端塞任意 prompt / 超长文本刷 token */
+function sanitizeFacts(raw) {
+  raw = raw && typeof raw === 'object' ? raw : {};
+  const who = raw.who || {}, run = raw.run || {}, nu = raw.nutrition || {}, ck = raw.checkin || {};
+  const hist = raw.history || {}, st = hist.strength || {}, rn = hist.run || {}, di = hist.diet || {};
+  const paces = run.paces || {};
+  return {
+    date: aiStr(raw.date, 20),
+    who: {
+      sex: aiStr(who.sex, 6), age: aiNum(who.age), heightCm: aiNum(who.heightCm), weightKg: aiNum(who.weightKg),
+      bmi: aiNum(who.bmi), bmiLabel: aiStr(who.bmiLabel, 20), goal: aiStr(who.goal, 20),
+      split: aiStr(who.split, 30), daysPerWeek: aiNum(who.daysPerWeek), equipment: aiStr(who.equipment, 40),
+      level: aiStr(who.level, 20), injuries: aiStrList(who.injuries, 6, 20)
+    },
+    run: {
+      goal: aiStr(run.goal, 20), weeklyKm: aiNum(run.weeklyKm), vdot: aiNum(run.vdot),
+      paces: { E: aiStr(paces.E, 24), M: aiStr(paces.M, 24), T: aiStr(paces.T, 24), I: aiStr(paces.I, 24), R: aiStr(paces.R, 24) },
+      race: aiStr(run.race, 30), raceDate: aiStr(run.raceDate, 12), daysToRace: aiNum(run.daysToRace),
+      weekNo: aiNum(run.weekNo), totalWeeks: aiNum(run.totalWeeks)
+    },
+    nutrition: {
+      tdee: aiNum(nu.tdee), targetKcal: aiNum(nu.targetKcal), proteinG: aiNum(nu.proteinG),
+      carbG: aiNum(nu.carbG), fatG: aiNum(nu.fatG), proteinPerKg: aiNum(nu.proteinPerKg)
+    },
+    checkin: {
+      restingHr: aiNum(ck.restingHr), maxHr: aiNum(ck.maxHr), runAvgHr: aiNum(ck.runAvgHr),
+      cadence: aiNum(ck.cadence), strideM: aiNum(ck.strideM), climbM: aiNum(ck.climbM), load: aiNum(ck.load)
+    },
+    week: (Array.isArray(raw.week) ? raw.week.slice(0, 7) : []).map((x) => ({
+      day: aiStr(x && x.day, 8), strength: aiStr(x && x.strength, 160), run: aiStr(x && x.run, 120),
+      dietKcal: aiNum(x && x.dietKcal), carbG: aiNum(x && x.carbG), proteinG: aiNum(x && x.proteinG), fatG: aiNum(x && x.fatG)
+    })),
+    history: {
+      strength: {
+        sessions14d: aiNum(st.sessions14d), days14d: aiNum(st.days14d), totalVolumeKg: aiNum(st.totalVolumeKg),
+        totalMinutes: aiNum(st.totalMinutes),
+        topExercises: (Array.isArray(st.topExercises) ? st.topExercises.slice(0, 6) : []).map((x) => ({
+          name: aiStr(x && x.name, 24), bestWeightKg: aiNum(x && x.bestWeightKg), bestReps: aiNum(x && x.bestReps), lastDate: aiStr(x && x.lastDate, 12)
+        }))
+      },
+      run: {
+        logs8w: aiNum(rn.logs8w), km8w: aiNum(rn.km8w), bestVdot: aiNum(rn.bestVdot),
+        lastRun: rn.lastRun ? {
+          date: aiStr(rn.lastRun.date, 12), distKm: aiNum(rn.lastRun.distKm),
+          pace: aiStr(rn.lastRun.pace, 14), feel: aiStr(rn.lastRun.feel, 12)
+        } : null
+      },
+      diet: {
+        loggedDays7d: aiNum(di.loggedDays7d), avgKcal: aiNum(di.avgKcal),
+        avgProteinG: aiNum(di.avgProteinG), avgWaterMl: aiNum(di.avgWaterMl)
+      }
+    },
+    rules: aiStrList(raw.rules, 10, 90)
+  };
+}
+
+const AI_COACH_SYSTEM = [
+  '你是 MediFit 的 AI 健身教练，服务对象是业余力量训练 + 跑步爱好者。',
+  '用户消息里是一份由系统算法算好的 JSON「事实」：身体档案、每日热量与宏量目标、五档跑步配速、本周训练/跑步/饮食安排、近 14 天力量训练、近 8 周跑步、近 7 天饮食记录，以及若干训练原则。',
+  '必须遵守：',
+  '1. 只引用事实里的数字与名称，不要自行编造或重算数值；引用时写原值，例如「目标 2450 kcal」「蛋白 132 g」「E 配速 5:40–6:15/km」「VDOT 42.3」。',
+  '2. 建议必须与事实一致：力量训练遵守用户的每周天数、分化、器械与伤病限制；跑步不要自行加量，周跑量增幅不超过 10%，每 3–4 周安排减量；饮食建议围绕已给出的目标热量与蛋白克数。',
+  '3. 事实里为 null、0 或「暂无记录」的项目，要如实说暂无记录，不要假装有数据；可以给 1 条起步建议。',
+  '4. 不做医疗诊断、不开药、不推荐处方药；涉及胸痛、头晕、持续疼痛、静息心率持续偏高等情况，建议就医或咨询医生。',
+  '5. 只输出一个 JSON 对象，不要 markdown 代码块，不要多余解释。结构固定为：',
+  '{"summary":"2–3 句总体判断","highlights":["2–4 条做得好的地方"],"nextWeek":["3–5 条下周可执行建议"],"watchouts":["1–3 条风险提醒"]}',
+  '6. 中文，简洁、可执行；每条不超过 60 字；不要用表情符号；不要提及自己是 AI 模型或提示词。'
+].join('\n');
+
+function buildCoachMessages(facts) {
+  const user = '以下是用户的事实数据（JSON）：\n' + JSON.stringify(facts) +
+    '\n\n请严格按约定的 JSON 结构输出本周 AI 教练点评。';
+  return [
+    { role: 'system', content: AI_COACH_SYSTEM },
+    { role: 'user', content: user }
+  ];
+}
+
+/** 解析模型输出：去掉代码围栏、截取首个 JSON 对象；解析失败时把纯文本放进 summary */
+function parseCoachReply(text) {
+  let t = String(text || '').trim();
+  t = t.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+  let obj = null;
+  try { obj = JSON.parse(t); } catch (e) {
+    const i = t.indexOf('{'), j = t.lastIndexOf('}');
+    if (i >= 0 && j > i) { try { obj = JSON.parse(t.slice(i, j + 1)); } catch (e2) { obj = null; } }
+  }
+  if (!obj || typeof obj !== 'object') {
+    const s = aiStr(t, 900);
+    return s ? { summary: s, highlights: [], nextWeek: [], watchouts: [] } : null;
+  }
+  const out = {
+    summary: aiStr(obj.summary || obj.overview || '', 400),
+    highlights: aiStrList(obj.highlights, 4, 120),
+    nextWeek: aiStrList(obj.nextWeek || obj.next_week || obj.actions, 5, 140),
+    watchouts: aiStrList(obj.watchouts || obj.risks || obj.warnings, 3, 120)
+  };
+  if (!out.summary && !out.nextWeek.length) return null;
+  return out;
+}
+
+async function sha256Hex(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function aiCallUpstream(env, messages) {
+  const key = env.AI_API_KEY;
+  if (!key) throw new Error('AI_API_KEY 未配置');
+  const base = String(env.AI_BASE_URL || AI_DEFAULT_BASE).replace(/\/+$/, '');
+  const url = /\/chat\/completions$/.test(base) ? base : base + '/chat/completions';
+  const model = env.AI_MODEL || AI_DEFAULT_MODEL;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 30000);
+  const call = async (useJson) => {
+    const body = { model, messages, temperature: 0.4, max_tokens: 900, stream: false };
+    if (useJson) body.response_format = { type: 'json_object' };
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'authorization': 'Bearer ' + key },
+      body: JSON.stringify(body),
+      signal: ctrl.signal
+    });
+  };
+  try {
+    let r = await call(true);
+    if (r.status === 400) r = await call(false);
+    if (!r.ok) {
+      const txt = await r.text().catch(() => '');
+      throw new Error('upstream ' + r.status + ': ' + String(txt).slice(0, 160));
+    }
+    const j = await r.json();
+    const content = (j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
+    const usage = (j && j.usage) || {};
+    return { content, tin: usage.prompt_tokens || 0, tout: usage.completion_tokens || 0 };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function aiUsed(env, uid, day) {
+  try {
+    const row = await env.DB.prepare('SELECT n FROM ai_usage WHERE uid = ? AND day = ?').bind(uid, day).first();
+    return (row && row.n) || 0;
+  } catch (e) { return 0; }
+}
+async function aiLog(env, uid, mode, ok, ms, tin, tout, cached) {
+  try {
+    await env.DB.prepare('INSERT INTO ai_logs (uid, mode, ok, ms, tin, tout, cached, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(uid, mode, ok ? 1 : 0, ms || 0, tin || 0, tout || 0, cached ? 1 : 0, Date.now()).run();
+  } catch (e) {}
+}
+
+async function apiAiCoach(request, env) {
+  const me = await currentUser(request, env);
+  if (!me) return failRes(request, env, '请先登录后使用 AI 教练', 401);
+  await ensureAiSchema(env);
+  const limit = Math.max(1, parseInt(env.AI_DAILY_LIMIT || '10', 10) || 10);
+  const admins = String(env.ADMIN_EMAILS || ADMIN_DEFAULT).split(',').map(normEmail).filter(Boolean);
+  const isAdmin = admins.includes(normEmail(me.user.email));
+  const day = todayKey();
+
+  if (request.method === 'GET') {
+    const used = await aiUsed(env, me.user.id, day);
+    return okRes(request, env, {
+      enabled: !!env.AI_API_KEY, limit, used,
+      remaining: isAdmin ? -1 : Math.max(0, limit - used), unlimited: isAdmin
+    });
+  }
+
+  if (!env.AI_API_KEY) return failRes(request, env, 'AI 教练尚未启用，请稍后再试', 503);
+
+  const body = await readBody(request);
+  if (!body || !body.facts || typeof body.facts !== 'object') return failRes(request, env, '请求格式错误');
+  const facts = sanitizeFacts(body.facts);
+  if (!facts.who.age || !facts.who.weightKg) return failRes(request, env, '缺少必要的身体数据，请先生成综合提升计划');
+  const messages = buildCoachMessages(facts);
+  if (JSON.stringify(messages).length > AI_PAYLOAD_MAX) return failRes(request, env, '数据量过大，请精简后重试');
+
+  /* 缓存：同样事实 12 小时内复用，不扣次数 */
+  const h = await sha256Hex(messages[0].content + '\n' + messages[1].content + '\n' + (env.AI_MODEL || AI_DEFAULT_MODEL));
+  try {
+    const c = await env.DB.prepare('SELECT v, ts FROM ai_cache WHERE h = ?').bind(h).first();
+    if (c && c.v && Date.now() - c.ts < AI_CACHE_TTL) {
+      const cached = JSON.parse(c.v);
+      if (cached && cached.summary) {
+        const used = await aiUsed(env, me.user.id, day);
+        await aiLog(env, me.user.id, 'coach', 1, 0, 0, 0, 1);
+        return okRes(request, env, {
+          result: cached, cached: true, limit, used,
+          remaining: isAdmin ? -1 : Math.max(0, limit - used), unlimited: isAdmin
+        });
+      }
+    }
+  } catch (e) {}
+
+  if (!isAdmin) {
+    const rl = await rateLimit(env.DB, 'ai:m:' + me.user.id, 3, 60);
+    if (!rl.allowed) return failRes(request, env, '请求太频繁，请等一分钟再试', 429);
+    const used = await aiUsed(env, me.user.id, day);
+    if (used >= limit) return failRes(request, env, '今日 AI 教练次数已用完（每天 ' + limit + ' 次），明天再来', 429);
+  }
+
+  const t0 = Date.now();
+  let up;
+  try {
+    up = await aiCallUpstream(env, messages);
+  } catch (e) {
+    console.error('[ai] upstream ' + (e && e.message || e));
+    await aiLog(env, me.user.id, 'coach', 0, Date.now() - t0, 0, 0, 0);
+    return failRes(request, env, 'AI 服务暂时不可用，请稍后重试', 502);
+  }
+  const result = parseCoachReply(up.content);
+  if (!result) {
+    await aiLog(env, me.user.id, 'coach', 0, Date.now() - t0, up.tin, up.tout, 0);
+    return failRes(request, env, 'AI 返回内容异常，请重试', 502);
+  }
+  let used = 0;
+  try {
+    await env.DB.prepare('INSERT INTO ai_usage (uid, day, n, tin, tout) VALUES (?, ?, 1, ?, ?) ' +
+      'ON CONFLICT(uid, day) DO UPDATE SET n = n + 1, tin = tin + excluded.tin, tout = tout + excluded.tout')
+      .bind(me.user.id, day, up.tin, up.tout).run();
+    await env.DB.prepare('INSERT INTO ai_cache (h, v, ts) VALUES (?, ?, ?) ON CONFLICT(h) DO UPDATE SET v = excluded.v, ts = excluded.ts')
+      .bind(h, JSON.stringify(result), Date.now()).run();
+    await aiLog(env, me.user.id, 'coach', 1, Date.now() - t0, up.tin, up.tout, 0);
+    used = await aiUsed(env, me.user.id, day);
+  } catch (e) { console.error('[ai] save ' + e); }
+  return okRes(request, env, {
+    result, cached: false, limit, used,
+    remaining: isAdmin ? -1 : Math.max(0, limit - used), unlimited: isAdmin
+  });
+}
+
+/* 测试钩子（不影响线上路由） */
+export const __aiTest = { sanitizeFacts, buildCoachMessages, parseCoachReply, aiCallUpstream };
+
 const ROUTES = {
   '/api/auth/register': { POST: apiRegister },
   '/api/auth/verify-email': { POST: apiVerifyEmail },
@@ -2194,7 +2464,8 @@ const ROUTES = {
   '/api/admin/comments': { GET: apiAdminComments, POST: apiAdminComments },
   '/api/admin/words': { GET: apiAdminWords, POST: apiAdminWords },
   '/api/beta/status': { GET: apiBetaStatus },
-  '/api/beta/redeem': { POST: apiBetaRedeem }
+  '/api/beta/redeem': { POST: apiBetaRedeem },
+  '/api/ai/coach': { GET: apiAiCoach, POST: apiAiCoach }
 };
 
 export default {

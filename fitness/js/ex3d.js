@@ -1,5 +1,5 @@
 /* MediFit · 动作 3D 动图（写实肌肉解剖人体 Z-Anatomy CC BY-SA 4.0 + 关键姿势动画；加载失败退回程序化泥塑人体）
-   - 用法：import { mountEx3D } from './ex3d.js?v=4'; mountEx3D(hostEl, exercise);
+   - 用法：import { mountEx3D } from './ex3d.js?v=5'; mountEx3D(hostEl, exercise);
    - 人体：按关节分组的解剖细节网格（头/五官/头发、胸大肌、腹直肌 8 块、腹外斜肌、前锯肌、背阔肌、
      斜方肌、三角肌三束、肱二/三头肌、前臂肌群、臀大肌、股四头肌三头、腘绳肌、腓肠肌两头 + 比目鱼肌、
      手/脚趾等），深色短裤；主练肌群橙色发光、协同肌群浅橙，向心阶段发光增强。
@@ -190,10 +190,32 @@ function solveArm(rig, side, wristTargetWorld, handQuatWorld) {
   rig.root.updateMatrixWorld(true);
 }
 const _hA = new THREE.Vector3(), _hW = new THREE.Vector3(), _hG = new THREE.Vector3(), _hWp = new THREE.Vector3();
+/** 手指握拢：k=1 握杠（三节指骨依次弯向掌心），k=0 摊平（撑地/徒手） */
+function setFingers(rig, k) {
+  ['L', 'R'].forEach((side) => {
+    const f1 = rig['fingers1' + side];
+    if (!f1) return;
+    const sgn = side === 'L' ? -1 : 1;
+    f1.rotation.z = sgn * FINGER_CURL[0] * k * D;
+    rig['fingers2' + side].rotation.z = sgn * FINGER_CURL[1] * k * D;
+    rig['fingers3' + side].rotation.z = sgn * FINGER_CURL[2] * k * D;
+  });
+}
+/* 需要握住器械的动作：有杠铃/哑铃/把手/固定杠/双杠 → 手指握拢；撑地类摊平；其余徒手自然放松 */
+const HOLD_PROPS = ['barbell', 'latbar', 'handle', 'dumbbell', 'dumbbellL', 'goblet', 'pullupBar', 'lowBar', 'dipBars'];
+function gripCurl(def) {
+  if (def.handCurl != null) return def.handCurl;
+  if (def.anchorType === 'floor') return 0;
+  const p = def.props || [];
+  for (let i = 0; i < p.length; i++) if (HOLD_PROPS.indexOf(p[i]) >= 0) return 1;
+  return 0;
+}
 /** 应用动作的手部锚点：handAnchors 为 [[xL,y,z],[xR,y,z]]（世界坐标，某侧可为 null）或函数 (rig)=>同上 */
 function applyHands(def, rig) {
+  const hand = rig.hand || HAND_MAN;
+  const curl = gripCurl(def);
   const ha = def.handAnchors;
-  if (!ha) return;
+  if (!ha) { setFingers(rig, curl); return; }
   const pts = typeof ha === 'function' ? ha(rig) : ha;
   const floor = def.anchorType === 'floor';
   ['L', 'R'].forEach((side, i) => {
@@ -203,14 +225,14 @@ function applyHands(def, rig) {
     const wr = rig['wrist' + side];
     if (floor) {
       const q = handQuatFloor(side);
-      const pLocal = side === 'L' ? PALM_SURF_L : PALM_SURF_R;
+      const pLocal = hand.palm[side];
       _hW.copy(_hA).sub(_hG.copy(pLocal).applyQuaternion(q));
       solveArm(rig, side, _hW, q);
     } else {
-      const gLocal = side === 'L' ? GRIP_L : GRIP_R;
+      const gLocal = hand.grip[side];
       const hq = def.handGrip ? handQuatGrip(side, def.handGrip) : null;
       _hW.copy(_hA);
-      for (let it = 0; it < 4; it++) {
+      for (let it = 0; it < 6; it++) {
         rig.root.updateMatrixWorld(true);
         wr.getWorldPosition(_hWp);
         _hG.copy(gLocal).applyMatrix4(wr.matrixWorld).sub(_hWp); // 握点相对手腕的当前世界偏移
@@ -219,6 +241,7 @@ function applyHands(def, rig) {
       }
     }
   });
+  setFingers(rig, curl);
 }
 
 /* ---------- 动作表：A 起始姿势 / B 结束姿势（度），props 器械，tracker 轨迹跟踪点 ---------- */
@@ -319,7 +342,7 @@ const EX3D = {
   'dip': {
     A: sym({ rootY: 1.08, rootRX: 10, hipLx: 15, hipLz: 8, kneeLx: 80, ankLx: -15, shLx: 0, shLz: 14, elLx: 0 }),
     B: sym({ rootY: 0.90, rootRX: 12, hipLx: 15, hipLz: 8, kneeLx: 85, ankLx: -15, shLx: -8, shLz: 16, elLx: 85 }),
-    ground: false, props: ['dipBars'], tracker: 'hip', anchorType: 'floor', handAnchors: [[0.30, 0.97, 0], [-0.30, 0.97, 0]], cam: { y: 1.05, d: 3.5 }
+    ground: false, props: ['dipBars'], tracker: 'hip', anchorType: 'floor', handCurl: 1, handAnchors: [[0.30, 0.97, 0], [-0.30, 0.97, 0]], cam: { y: 1.05, d: 3.5 }
   },
   'lying-triceps-ext': {
     A: sym({ rootY: 0.57, rootZ: -0.05, rootRX: -90, hipLx: -12, hipLz: 12, kneeLx: 78, ankLx: 0, shLx: 95, shLz: 20, elLx: 10 }),
@@ -414,12 +437,23 @@ const EX3D = {
 };
 
 /* ---------- 握持：掌面参考点（手腕局部坐标）+ 手腕翻拧预设 ---------- */
-/* 手掌几何：厚度沿 x、掌宽沿 z、手指朝 -y；L 掌面朝 -x，R 掌面朝 +x */
-const PALM_SURF_L = new THREE.Vector3(-0.022, -0.060, 0);
-const PALM_SURF_R = new THREE.Vector3(0.022, -0.060, 0);
+/* 手型坐标系（程序化人体与写实肌肉人体一致）：手指朝 -y、掌宽（指根连线）沿 z、L 掌面朝 -x / R 掌面朝 +x */
+const HAND_MAN = {
+  palm: { L: new THREE.Vector3(-0.022, -0.060, 0), R: new THREE.Vector3(0.022, -0.060, 0) },
+  grip: { L: new THREE.Vector3(-0.035, -0.060, 0), R: new THREE.Vector3(0.035, -0.060, 0) }
+};
+/* 写实肌肉人体：手掌网格相对腕骨偏前 3.2cm（掌宽方向）、掌心距腕更近（y -0.055），握点/掌面据此单独标定 */
+const HAND_REAL = {
+  palm: { L: new THREE.Vector3(-0.023, -0.055, 0.032), R: new THREE.Vector3(0.023, -0.055, 0.032) },
+  grip: { L: new THREE.Vector3(-0.036, -0.055, 0.032), R: new THREE.Vector3(0.036, -0.055, 0.032) }
+};
+/* 手指握拢角度（掌指关节 / 近侧指间 / 远侧指间，度）：三节指骨绕指根连成一圈包住杠铃杆 */
+const FINGER_CURL = [79, 48, 71];
+const PALM_SURF_L = HAND_MAN.palm.L;
+const PALM_SURF_R = HAND_MAN.palm.R;
 /* 握点：掌面沿法线外移一个杆半径，杆心落在掌心上 */
-const GRIP_L = new THREE.Vector3(-0.035, -0.060, 0);
-const GRIP_R = new THREE.Vector3(0.035, -0.060, 0);
+const GRIP_L = HAND_MAN.grip.L;
+const GRIP_R = HAND_MAN.grip.R;
 const GRIP_PRESET = {
   /* 握杠：前臂旋前约 90°，掌心朝后、掌宽沿杠方向（腕部 roll = -90°） */
   bar: { wrLy: -90, wrRy: -90 },
@@ -464,7 +498,7 @@ function tube(parent, mat, rTop, rBot, len, y, x, z, sz) {
 
 /* ---------- 程序化解剖人体（关节位置与原版一致，姿势表无需改动） ---------- */
 function buildMannequin(mats) {
-  const rig = { muscles: {} };
+  const rig = { muscles: {}, hand: HAND_MAN };
   const addM = (key, parent, pos, scale, rot) => {
     const m = ellipsoid(parent, mats.muscleIdle, pos, scale, rot, true);
     (rig.muscles[key] = rig.muscles[key] || []).push(m);
@@ -672,7 +706,7 @@ function loadBody() {
 
 /** 只含关节骨架 + 短裤的轻量 rig（关节位置与 buildMannequin 完全一致） */
 function buildBodyRig(mats) {
-  const rig = { muscles: {} };
+  const rig = { muscles: {}, hand: HAND_REAL };
   const root = new THREE.Group();
   rig.root = root;
   const pelvis = new THREE.Group();
@@ -712,6 +746,19 @@ function buildBodyRig(mats) {
     wr.position.set(0, -0.25, 0);
     el.add(wr);
     rig['wrist' + side] = wr;
+    /* 三节指骨（仅写实肌肉人体有对应蒙皮）：指根 / 近侧指间 / 远侧指间，均绕手腕局部 z 轴弯向掌心 */
+    const f1 = new THREE.Group();
+    f1.position.set(-sx * 0.015, -0.080, 0.032);
+    wr.add(f1);
+    rig['fingers1' + side] = f1;
+    const f2 = new THREE.Group();
+    f2.position.set(-sx * 0.0163, -0.0287, 0);
+    f1.add(f2);
+    rig['fingers2' + side] = f2;
+    const f3 = new THREE.Group();
+    f3.position.set(-sx * 0.0141, -0.0169, 0);
+    f2.add(f3);
+    rig['fingers3' + side] = f3;
     const hip = new THREE.Group();
     hip.position.set(sx * 0.095, -0.07, 0);
     pelvis.add(hip);
@@ -1017,6 +1064,7 @@ function buildWorld(scene, mats, ex, body) {
   });
 
   const props = {};
+  const handCfg = rig.hand || HAND_MAN;
   const propList = def.props || [];
   if (propList.includes('barbell')) { props.barbell = mkBar(mats, 1.9, true); scene.add(props.barbell); }
   if (propList.includes('latbar')) { props.barbell = mkBar(mats, 1.15, false); scene.add(props.barbell); }
@@ -1024,13 +1072,13 @@ function buildWorld(scene, mats, ex, body) {
   if (propList.includes('dumbbell')) {
     [rig.wristL, rig.wristR].forEach((w, i) => {
       const d = mkDumbbell(mats);
-      d.position.copy(i === 0 ? GRIP_L : GRIP_R);
+      d.position.copy(i === 0 ? handCfg.grip.L : handCfg.grip.R);
       d.rotation.y = Math.PI / 2; // 杆沿掌宽方向（手腕局部 z）
       w.add(d);
     });
   }
   if (propList.includes('dumbbellL')) {
-    const d = mkDumbbell(mats); d.position.copy(GRIP_L); d.rotation.y = Math.PI / 2; rig.wristL.add(d);
+    const d = mkDumbbell(mats); d.position.copy(handCfg.grip.L); d.rotation.y = Math.PI / 2; rig.wristL.add(d);
   }
   if (propList.includes('goblet')) { props.goblet = mkDumbbell(mats); props.goblet.rotation.z = Math.PI / 2; scene.add(props.goblet); }
   if (propList.includes('bench')) { props.bench = mkBench(mats, def.bench); scene.add(props.bench); }
@@ -1070,7 +1118,7 @@ function buildWorld(scene, mats, ex, body) {
   const mid = new THREE.Vector3();
   const barAxis = new THREE.Vector3();
   const X_AXIS = new THREE.Vector3(1, 0, 0);
-  const gripAt = (side, out) => out.copy(side === 'L' ? GRIP_L : GRIP_R).applyMatrix4(rig[side === 'L' ? 'wristL' : 'wristR'].matrixWorld);
+  const gripAt = (side, out) => out.copy(handCfg.grip[side]).applyMatrix4(rig[side === 'L' ? 'wristL' : 'wristR'].matrixWorld);
 
   function trackerPos() {
     if (def.tracker === 'hip') { rig.pelvis.getWorldPosition(tmp); return tmp.clone(); }
@@ -1347,10 +1395,10 @@ export function mountEx3D(host, ex) {
 }
 
 /* 供本地测试/审查使用：导出姿势表与骨架构建（不影响页面） */
-export const __ex3dTest = { EX3D, POSE_DEFAULT, applyPose, lerpPose, buildMannequin, buildBodyRig, loadBody, attachBody, sym, plantZOf, applyHands, solveArm, handQuatFloor, GRIP_L, GRIP_R, PALM_SURF_L, PALM_SURF_R };
+export const __ex3dTest = { EX3D, POSE_DEFAULT, applyPose, lerpPose, buildMannequin, buildBodyRig, loadBody, attachBody, sym, plantZOf, applyHands, solveArm, handQuatFloor, handQuatGrip, setFingers, GRIP_L, GRIP_R, PALM_SURF_L, PALM_SURF_R, HAND_MAN, HAND_REAL, FINGER_CURL };
 
-/* 供本地测试画廊使用：静态渲染某一相位（异步：需等写实人体加载） */
-export async function renderStatic(canvas, ex, s, view) {
+/* 供本地测试画廊使用：静态渲染某一相位（异步：需等写实人体加载）；opt 可覆盖相机 {az,el,d,x,y,z} */
+export async function renderStatic(canvas, ex, s, view, opt) {
   const def = EX3D[ex.id];
   if (!def) return;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -1372,8 +1420,12 @@ export async function renderStatic(canvas, ex, s, view) {
   mats.muscleSecondary.emissiveIntensity = 0.12 + 0.32 * conc;
   const camCfg = def.cam || { y: 0.95, d: 3.4 };
   const v = VIEWS[view || 'iso'];
-  const a = v.az * D, e = v.el * D;
-  camera.position.set(camCfg.d * Math.cos(e) * Math.sin(a), camCfg.y + camCfg.d * Math.sin(e), camCfg.d * Math.cos(e) * Math.cos(a));
-  camera.lookAt(0, camCfg.y, 0);
+  const o = opt || {};
+  const az = (o.az != null ? o.az : v.az) * D, el = (o.el != null ? o.el : v.el) * D;
+  const d = o.d != null ? o.d : camCfg.d;
+  const cy = o.y != null ? o.y : camCfg.y;
+  const cx = o.x || 0, cz = o.z || 0;
+  camera.position.set(cx + d * Math.cos(el) * Math.sin(az), cy + d * Math.sin(el), cz + d * Math.cos(el) * Math.cos(az));
+  camera.lookAt(cx, cy, cz);
   renderer.render(scene, camera);
 }

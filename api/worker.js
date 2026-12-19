@@ -2305,13 +2305,19 @@ function sanitizePrevResult(raw) {
   };
 }
 
+/* 悬浮球「直接咨询」没有上一轮点评时使用的系统提示：规则同追问，只是开场白不同 */
+const AI_ASK_SYSTEM = AI_FOLLOWUP_SYSTEM
+  .replace('用户已经收到一份「本周 AI 教练点评」，现在向你追问一个问题。', '用户正在使用 MediFit 的 AI 健身助手，直接向你咨询一个健身问题。')
+  .replace('用户消息里依次包含：用户的事实数据 JSON、上一轮点评 JSON、用户的问题。', '用户消息里包含：用户的事实数据 JSON、用户的问题。');
+
 function buildFollowupMessages(facts, prev, question) {
+  const hasPrev = !!(prev && (prev.summary || (prev.nextWeek && prev.nextWeek.length) || (prev.highlights && prev.highlights.length)));
   const user = '以下是用户的事实数据（JSON）：\n' + JSON.stringify(facts) +
-    '\n\n上一轮点评（JSON）：\n' + JSON.stringify(prev) +
+    (hasPrev ? '\n\n上一轮点评（JSON）：\n' + JSON.stringify(prev) : '') +
     '\n\n用户的问题：\n' + question +
     '\n\n请严格按约定的 JSON 结构输出回答。';
   return [
-    { role: 'system', content: AI_FOLLOWUP_SYSTEM },
+    { role: 'system', content: hasPrev ? AI_FOLLOWUP_SYSTEM : AI_ASK_SYSTEM },
     { role: 'user', content: user }
   ];
 }

@@ -156,7 +156,7 @@ const allSessions = (await dbAll('sessions')).filter((s) => s && s.done && s.dat
 const dietLogs = await dbAll('nutritionLogs');
 
 /* AI 教练点评状态（外部 API，经 Worker /api/ai/coach 代理，前端不接触密钥） */
-let aiState = { status: 'idle', result: null, error: '', limit: 10, remaining: null, unlimited: false, cached: false, enabled: true, quotaLoaded: false, followups: [], asking: false };
+let aiState = { status: 'idle', result: null, error: '', limit: 10, remaining: null, unlimited: false, cached: false, enabled: true, quotaLoaded: false, followups: [], asking: false, adjust: { status: 'idle', result: null, error: '' } };
 let lastCtx = null;
 const AI_RULES = [
   '周跑量增幅不超过 10%，每 3–4 周安排 1 周减量；赛前最后两周降量不降强度',
@@ -585,7 +585,7 @@ function render(opts = {}) {
   const pbtn = $('#coachPrintBtn');
   if (pbtn) pbtn.addEventListener('click', () => window.print());
   /* 新生成的计划与旧点评不再对应：清空旧结果，等用户重新生成 */
-  if (!opts.silent) { aiState.status = 'idle'; aiState.result = null; aiState.error = ''; aiState.followups = []; aiState.asking = false; }
+  if (!opts.silent) { aiState.status = 'idle'; aiState.result = null; aiState.error = ''; aiState.followups = []; aiState.asking = false; aiState.adjust = { status: 'idle', result: null, error: '' }; }
   paintAi();
   if (!opts.silent) {
     toast(raceDate ? `已生成综合提升计划：${raceTxt}（${raceDate}），已同步到档案 / 跑步计划` : '已生成综合提升计划，并同步更新到档案 / 跑步计划');
@@ -653,6 +653,7 @@ function buildFacts() {
     who: {
       sex: c.sex === 'female' ? '女' : '男', age: c.age, heightCm: c.height, weightKg: c.weight,
       bmi: s.bmi, bmiLabel: s.bmiLabel.text, goal: GOAL_CN[p.goal] || p.goal,
+      goalCode: p.goal || '', sessionMinutes: Number(p.sessionMinutes) || 60,
       split: brief.training.splitName, daysPerWeek: brief.training.days, equipment: brief.training.equipName,
       level: LEVEL_CN[brief.level] || brief.level, injuries: (p.injuries || []).map((k) => INJURY_CN[k] || k)
     },
@@ -764,6 +765,7 @@ function paintAi() {
       ${block('做得不错', r.highlights, false, '#8FD16A')}
       ${block('下周建议', r.nextWeek, true, 'var(--ice)')}
       ${block('需要留意', r.watchouts, false, '#FFC53D')}
+      ${adjustHtml(canRun)}
       ${followHtml}
       ${disclaimer}`;
     return;
@@ -786,7 +788,78 @@ function paintAi() {
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center">
       ${canRun ? btn('✨ 生成 AI 教练点评') : (aiState.enabled ? '<span class="badge yellow">今日次数已用完，明天再来</span>' : '<span class="badge">AI 教练尚未启用</span>')}
       ${aiState.enabled && !aiState.unlimited && aiState.remaining !== null ? `<span style="font-size:11.5px;color:var(--muted);font-weight:600">每天 ${aiState.limit} 次 · 相同数据 12 小时内重复查看不扣次数</span>` : ''}
+    </div>
+    ${adjustHtml(canRun)}`;
+}
+
+const ADJ_LABEL = { goal: '训练目标', daysPerWeek: '每周力量天数', sessionMinutes: '单次训练时长', weeklyKm: '周跑量' };
+function adjCur(key) {
+  if (key === 'goal') return GOAL_CN[profile.goal] || profile.goal || '—';
+  if (key === 'daysPerWeek') return (profile.daysPerWeek || 3) + ' 天';
+  if (key === 'sessionMinutes') return (profile.sessionMinutes || 60) + ' 分钟';
+  if (key === 'weeklyKm') return ((profile.runPlan && profile.runPlan.weeklyKm) || (lastCtx && lastCtx.km) || 40) + ' km';
+  return '—';
+}
+function adjVal(key, v) {
+  if (key === 'goal') return GOAL_CN[v] || v;
+  if (key === 'daysPerWeek') return v + ' 天';
+  if (key === 'sessionMinutes') return v + ' 分钟';
+  if (key === 'weeklyKm') return v + ' km';
+  return String(v);
+}
+
+/* 智能调整方案：AI 只提出白名单参数（目标 / 每周天数 / 单次时长 / 周跑量），采纳后调 render() 重新生成整套方案 */
+function adjustHtml(canRun) {
+  const st = aiState.adjust || { status: 'idle', result: null, error: '' };
+  const off = !canRun || st.status === 'loading' || aiState.asking;
+  const dis = off ? 'disabled style="opacity:.55"' : '';
+  if (st.status === 'loading') {
+    return `<div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span class="badge blue">AI 评估中</span>
+        <span style="font-size:12.5px;font-weight:700;color:var(--text-2)">正在根据你的执行数据评估是否需要调整方案，约需 10–25 秒…</span>
+      </div>
     </div>`;
+  }
+  if (st.status === 'error') {
+    return `<div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)">
+      <div class="note" style="border-color:rgba(229,50,45,.45)"><span>⚠️</span><span>${escH(st.error || '评估失败')}</span><button class="btn sm no-print" type="button" data-ai-adjust ${dis}>重试</button></div>
+    </div>`;
+  }
+  if (st.status === 'done' && st.result) {
+    const r = st.result;
+    const chs = r.changes || [];
+    const rows = chs.map((c) => `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:baseline;margin-top:8px">
+        <span class="badge blue">${escH(ADJ_LABEL[c.key] || c.key)}</span>
+        <span style="font-size:12.5px;font-weight:700;color:var(--muted);text-decoration:line-through">${escH(adjCur(c.key))}</span>
+        <span style="font-size:12px;color:var(--muted);font-weight:700">→</span>
+        <span style="font-size:12.5px;font-weight:800;color:var(--fire-2)">${escH(adjVal(c.key, c.value))}</span>
+        <span style="font-size:11.5px;font-weight:600;color:var(--text-2);flex-basis:100%;line-height:1.65">${escH(c.why || '')}</span>
+      </div>`).join('');
+    const list = (arr, ordered) => arr && arr.length
+      ? `<${ordered ? 'ol' : 'ul'} style="margin:4px 0 0;padding-left:18px;font-size:12.5px;font-weight:600;color:var(--text-2);line-height:1.85">${arr.map((x) => `<li>${escH(x)}</li>`).join('')}</${ordered ? 'ol' : 'ul'}>`
+      : '';
+    return `<div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+        <b style="font-size:12.5px">🤖 AI 方案调整建议</b>
+        ${chs.length ? `<span class="badge yellow">建议调整 ${chs.length} 项</span>` : '<span class="badge green">当前方案无需调整</span>'}
+        <span style="flex:1"></span>
+        <span class="no-print">${chs.length ? `<button class="btn sm primary" type="button" data-ai-apply ${aiState.asking ? 'disabled style="opacity:.55"' : ''}>✅ 采纳并重新生成方案</button>` : ''}</span>
+      </div>
+      <div class="note" style="margin-bottom:2px"><span>🧠</span><span style="font-weight:700;color:var(--text)">${escH(r.summary || '')}</span></div>
+      ${chs.length ? `<div style="margin-top:6px"><b style="font-size:12.5px;color:var(--ice)">调整项（采纳后会重新生成整套力量 / 跑步 / 饮食方案）</b>${rows}</div>` : ''}
+      ${r.method && r.method.length ? `<div style="margin-top:10px"><b style="font-size:12.5px;color:#8FD16A">科学训练方法</b>${list(r.method, true)}</div>` : ''}
+      ${r.keep && r.keep.length ? `<div style="margin-top:10px"><b style="font-size:12.5px;color:var(--muted)">保持不变</b>${list(r.keep, false)}</div>` : ''}
+      <div class="no-print" style="margin-top:8px"><button class="btn sm" type="button" data-ai-adjust ${dis}>重新评估</button></div>
+    </div>`;
+  }
+  return `<div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <b style="font-size:12.5px">🤖 智能调整方案</b>
+      <span style="font-size:11.5px;color:var(--muted);font-weight:600;flex:1;min-width:180px">AI 根据你的执行数据判断是否调整 训练目标 / 每周天数 / 单次时长 / 周跑量，并给出科学训练方法；采纳后自动重新生成整套方案 · 计 1 次额度</span>
+      <span class="no-print"><button class="btn sm" type="button" data-ai-adjust ${dis}>🤖 让 AI 评估并调整方案</button></span>
+    </div>
+  </div>`;
 }
 
 function escH(s) {
@@ -841,6 +914,10 @@ $('#cOut').addEventListener('click', (e) => {
     if (inp) askAi(inp.value);
     return;
   }
+  const adj = e.target.closest('[data-ai-adjust]');
+  if (adj) { e.preventDefault(); if (!adj.disabled) runAiAdjust(); return; }
+  const ap = e.target.closest('[data-ai-apply]');
+  if (ap) { e.preventDefault(); if (!ap.disabled) applyAiAdjust(); return; }
   const retry = e.target.closest('[data-ai-retry]');
   if (retry) {
     e.preventDefault();
@@ -854,6 +931,69 @@ $('#cOut').addEventListener('keydown', (e) => {
   e.preventDefault();
   askAi(e.target.value);
 });
+
+/* 智能调整方案：POST /api/ai/coach { facts, result?, action: 'adjust' } → 展示建议 → 采纳后重新生成整套方案 */
+async function runAiAdjust() {
+  const st = aiState.adjust || (aiState.adjust = { status: 'idle', result: null, error: '' });
+  if (st.status === 'loading' || aiState.asking) return;
+  if (!aiState.enabled) return toast('AI 教练尚未启用');
+  if (!aiState.unlimited && aiState.remaining !== null && aiState.remaining <= 0) return toast('今日 AI 教练次数已用完，明天再来');
+  const facts = buildFacts();
+  if (!facts) return toast('请先生成综合提升计划');
+  st.status = 'loading'; st.error = '';
+  paintAi();
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 45000);
+  try {
+    const payload = { facts, action: 'adjust' };
+    if (aiState.result) payload.result = aiState.result;
+    const r = await fetch('/api/ai/coach', {
+      method: 'POST', credentials: 'include', cache: 'no-store',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload), signal: ctrl.signal
+    });
+    let j = null;
+    try { j = await r.json(); } catch (e) {}
+    if (!r.ok || !j || !j.ok) {
+      st.status = 'error';
+      st.error = (j && j.error) || (r.status === 401 ? '请先登录后使用 AI 教练' : 'AI 服务暂时不可用，请稍后重试');
+      if (r.status === 429 && !aiState.unlimited) aiState.remaining = 0;
+    } else {
+      st.result = j.result; st.status = 'done';
+      aiState.limit = j.limit || aiState.limit;
+      if (j.unlimited) { aiState.unlimited = true; aiState.remaining = -1; } else if (typeof j.remaining === 'number') aiState.remaining = j.remaining;
+    }
+  } catch (e) {
+    st.status = 'error';
+    st.error = (e && e.name === 'AbortError') ? 'AI 教练响应超时，请稍后重试' : '网络异常，请检查网络后重试';
+  } finally {
+    clearTimeout(timer);
+    paintAi();
+  }
+}
+
+/* 采纳 AI 调整：把白名单参数写回档案 / 表单 → render() 用新参数重新生成整套力量 / 跑步 / 饮食方案 → 保存 */
+async function applyAiAdjust() {
+  const st = aiState.adjust;
+  const adj = st && st.status === 'done' ? st.result : null;
+  const chs = (adj && adj.changes) || [];
+  if (!chs.length) return;
+  const patch = {};
+  for (const c of chs) {
+    if (c.key === 'goal' && GOAL_CN[c.value]) patch.goal = c.value;
+    else if (c.key === 'daysPerWeek') patch.daysPerWeek = c.value;
+    else if (c.key === 'sessionMinutes') patch.sessionMinutes = c.value;
+    else if (c.key === 'weeklyKm') { const el = $('#cKm'); if (el) el.value = c.value; }
+  }
+  profile = Object.assign({}, profile, patch);
+  const p = render();
+  if (!p) { toast('生成失败，请检查表单数据'); return; }
+  try { profile = await saveProfile(Object.assign({}, patch, p)); } catch (e) {}
+  const names = chs.map((c) => `${ADJ_LABEL[c.key] || c.key} → ${adjVal(c.key, c.value)}`).join('，');
+  toast(`已采纳 ${chs.length} 项调整（${names}），方案已重新生成`);
+  const out = $('#cOut');
+  if (out) out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
 
 /* 围绕本次点评继续追问：POST /api/ai/coach { facts, result, question }，每次计 1 次额度（命中缓存不扣） */
 async function askAi(question) {

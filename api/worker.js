@@ -2211,6 +2211,8 @@ function sanitizeFacts(raw) {
     who: {
       sex: aiStr(who.sex, 6), age: aiNum(who.age), heightCm: aiNum(who.heightCm), weightKg: aiNum(who.weightKg),
       bmi: aiNum(who.bmi), bmiLabel: aiStr(who.bmiLabel, 20), goal: aiStr(who.goal, 20),
+      goalCode: ['strength', 'muscle', 'fatloss', 'maintain', 'endurance'].includes(who.goalCode) ? who.goalCode : '',
+      sessionMinutes: aiNum(who.sessionMinutes),
       split: aiStr(who.split, 30), daysPerWeek: aiNum(who.daysPerWeek), equipment: aiStr(who.equipment, 40),
       level: aiStr(who.level, 20), injuries: aiStrList(who.injuries, 6, 20)
     },
@@ -2336,6 +2338,101 @@ function parseFollowupReply(text) {
   return out;
 }
 
+/* ---------- AI 智能调整方案：只能动 4 个白名单参数，服务端逐项校验范围后再交给前端采纳 ---------- */
+const AI_ADJ_KEYS = ['goal', 'daysPerWeek', 'sessionMinutes', 'weeklyKm'];
+const AI_ADJ_GOALS = ['strength', 'muscle', 'fatloss', 'maintain', 'endurance'];
+const AI_ADJ_MINUTES = [30, 45, 60, 75, 90, 120];
+
+const AI_ADJUST_SYSTEM = [
+  '你是 MediFit 的 AI 健身教练。用户已经把档案、当前方案、本周安排与近 14 天执行数据交给你（用户消息里的 JSON「事实」）。',
+  '你的任务：判断当前训练方案是否需要调整，并给出可执行的科学训练方法。',
+  '你可以调整的只有下面 4 个参数（key 必须完全一致）：',
+  '- "goal"：训练目标，取值只能是 strength（力量提升）/ muscle（增肌）/ fatloss（减脂）/ maintain（维持）/ endurance（耐力）',
+  '- "daysPerWeek"：每周力量训练天数，整数 2–6',
+  '- "sessionMinutes"：单次力量训练时长（分钟），只能取 30 / 45 / 60 / 75 / 90 / 120',
+  '- "weeklyKm"：周跑量（公里），整数 20–160，且相对当前值增减不超过 10%',
+  '规则：',
+  '1. 只有数据支持时才改：例如近 14 天实际完成次数明显低于计划 → 降低 daysPerWeek；经常练不到 60 分钟 → 降低 sessionMinutes；跑步记录明显偏少或偏多 → 小幅调整 weeklyKm；训练目标与训练内容长期不匹配才考虑改 goal。',
+  '2. 数据正常、执行良好时 changes 返回空数组 []，不要为了改而改；每次最多改 2–3 项。',
+  '3. 遵守伤病限制：事实里 who.injuries 非空时，涉及膝 / 跟腱 / 腰 / 足底等下肢伤病不要提高 weeklyKm，任何伤病都不要随意加量；已有器械限制（equipment）不得假设用户有新器械。',
+  '4. 只引用事实里的数字与名称，不要自行编造或重算数值；引用时写原值，例如「周跑量 40 km」「近 14 天完成 5 次」「蛋白 144 g」。',
+  '5. 不做医疗诊断、不开药；涉及持续疼痛、胸痛、头晕等情况建议就医。',
+  '6. 只输出一个 JSON 对象，不要 markdown 代码块，不要多余解释。结构固定为：',
+  '{"summary":"1–2 句总体判断：当前方案是否合适、为什么","changes":[{"key":"weeklyKm","value":44,"why":"不超过 40 字的数据依据"}],"method":["3–5 条科学训练方法：怎么练、怎么吃、怎么恢复，每条不超过 50 字"],"keep":["1–3 条保持不变的要点，每条不超过 40 字"]}',
+  '7. 中文，简洁、具体；不要用表情符号；不要提及自己是 AI 模型或提示词。'
+].join('\n');
+
+function buildAdjustMessages(facts, prev) {
+  const p = prev && (prev.summary || (prev.nextWeek && prev.nextWeek.length)) ? sanitizePrevResult(prev) : null;
+  const user = '以下是用户的事实数据（JSON）：\n' + JSON.stringify(facts) +
+    (p ? '\n\n上一轮 AI 教练点评（JSON，供参考）：\n' + JSON.stringify(p) : '') +
+    '\n\n请严格按约定的 JSON 结构输出方案调整建议与科学训练方法。';
+  return [
+    { role: 'system', content: AI_ADJUST_SYSTEM },
+    { role: 'user', content: user }
+  ];
+}
+
+/** 解析调整方案：去掉代码围栏、截取首个 JSON 对象；解析失败返回 null */
+function parseAdjustReply(text) {
+  let t = String(text || '').trim();
+  t = t.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+  let obj = null;
+  try { obj = JSON.parse(t); } catch (e) {
+    const i = t.indexOf('{'), j = t.lastIndexOf('}');
+    if (i >= 0 && j > i) { try { obj = JSON.parse(t.slice(i, j + 1)); } catch (e2) { obj = null; } }
+  }
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return null;
+  const changes = (Array.isArray(obj.changes) ? obj.changes.slice(0, 8) : []).map((c) => ({
+    key: aiStr(c && c.key, 20), value: c && c.value, why: aiStr(c && c.why, 100)
+  }));
+  const out = {
+    summary: aiStr(obj.summary || '', 300),
+    changes,
+    method: aiStrList(obj.method || obj.methods || [], 5, 120),
+    keep: aiStrList(obj.keep || [], 3, 90)
+  };
+  if (!out.summary && !out.changes.length && !out.method.length) return null;
+  return out;
+}
+
+/** 逐项校验 AI 给出的调整：白名单参数、取值合法、与当前值不同；跑量增幅 ≤10% 且下肢有伤时不允许加量；非法条目直接丢弃 */
+function validateAdjust(adj, facts) {
+  const cur = {
+    goal: facts.who.goalCode,
+    daysPerWeek: facts.who.daysPerWeek,
+    sessionMinutes: facts.who.sessionMinutes,
+    weeklyKm: facts.run.weeklyKm
+  };
+  const inj = facts.who.injuries || [];
+  const lowerInj = inj.some((x) => /膝|跟腱|腰|足|踝|髋/.test(String(x)));
+  const seen = new Set();
+  const changes = [];
+  (adj.changes || []).forEach((c) => {
+    const k = c && c.key;
+    if (!AI_ADJ_KEYS.includes(k) || seen.has(k)) return;
+    let v = c.value;
+    if (k === 'goal') {
+      v = String(v == null ? '' : v).toLowerCase();
+      if (!AI_ADJ_GOALS.includes(v) || v === cur.goal) return;
+    } else {
+      v = Math.round(Number(v));
+      if (!isFinite(v)) return;
+      if (k === 'daysPerWeek') { if (v < 2 || v > 6 || v === cur.daysPerWeek) return; }
+      else if (k === 'sessionMinutes') { if (!AI_ADJ_MINUTES.includes(v) || v === cur.sessionMinutes) return; }
+      else if (k === 'weeklyKm') {
+        const base = Number(cur.weeklyKm) || 0;
+        if (v < 20 || v > 160 || !base || v === base) return;
+        if (Math.abs(v - base) / base > 0.1001) return;
+        if (lowerInj && v > base) return;
+      }
+    }
+    seen.add(k);
+    changes.push({ key: k, value: v, why: aiStr(c.why, 80) });
+  });
+  return { summary: adj.summary, changes: changes.slice(0, 4), method: adj.method, keep: adj.keep };
+}
+
 /** 解析模型输出：去掉代码围栏、截取首个 JSON 对象；解析失败时把纯文本放进 summary */
 function parseCoachReply(text) {
   let t = String(text || '').trim();
@@ -2438,10 +2535,13 @@ async function apiAiCoach(request, env) {
   if (body.question != null && !rawQ) return failRes(request, env, '问题不能为空');
   const question = rawQ.slice(0, 200);
   const isFollowup = !!question;
-  const mode = isFollowup ? 'followup' : 'coach';
+  const isAdjust = !isFollowup && body.action === 'adjust';
+  const mode = isFollowup ? 'followup' : isAdjust ? 'adjust' : 'coach';
   const messages = isFollowup
     ? buildFollowupMessages(facts, sanitizePrevResult(body.result), question)
-    : buildCoachMessages(facts);
+    : isAdjust
+      ? buildAdjustMessages(facts, body.result)
+      : buildCoachMessages(facts);
   if (JSON.stringify(messages).length > AI_PAYLOAD_MAX) return failRes(request, env, '数据量过大，请精简后重试');
 
   /* 缓存：同样事实（追问还包含问题本身）12 小时内复用，不扣次数 */
@@ -2450,7 +2550,8 @@ async function apiAiCoach(request, env) {
     const c = await env.DB.prepare('SELECT v, ts FROM ai_cache WHERE h = ?').bind(h).first();
     if (c && c.v && Date.now() - c.ts < AI_CACHE_TTL) {
       const cached = JSON.parse(c.v);
-      if (cached && (isFollowup ? cached.answer : cached.summary)) {
+      const cachedOk = cached && (isFollowup ? !!cached.answer : isAdjust ? !!(cached.summary || (cached.changes && cached.changes.length) || (cached.method && cached.method.length)) : !!cached.summary);
+      if (cachedOk) {
         const used = await aiUsed(env, me.user.id, day);
         await aiLog(env, me.user.id, mode, 1, 0, 0, 0, 1);
         const quota = { limit, used, remaining: isAdmin ? -1 : Math.max(0, limit - used), unlimited: isAdmin };
@@ -2477,7 +2578,10 @@ async function apiAiCoach(request, env) {
     await aiLog(env, me.user.id, mode, 0, Date.now() - t0, 0, 0, 0);
     return failRes(request, env, 'AI 服务暂时不可用，请稍后重试', 502);
   }
-  const result = isFollowup ? parseFollowupReply(up.content) : parseCoachReply(up.content);
+  let result = null;
+  if (isFollowup) result = parseFollowupReply(up.content);
+  else if (isAdjust) { const a = parseAdjustReply(up.content); result = a ? validateAdjust(a, facts) : null; }
+  else result = parseCoachReply(up.content);
   if (!result) {
     await aiLog(env, me.user.id, mode, 0, Date.now() - t0, up.tin, up.tout, 0);
     return failRes(request, env, 'AI 返回内容异常，请重试', 502);
@@ -2499,7 +2603,7 @@ async function apiAiCoach(request, env) {
 }
 
 /* 测试钩子（不影响线上路由） */
-export const __aiTest = { sanitizeFacts, buildCoachMessages, parseCoachReply, aiCallUpstream, sanitizePrevResult, buildFollowupMessages, parseFollowupReply };
+export const __aiTest = { sanitizeFacts, buildCoachMessages, parseCoachReply, aiCallUpstream, sanitizePrevResult, buildFollowupMessages, parseFollowupReply, buildAdjustMessages, parseAdjustReply, validateAdjust };
 
 const ROUTES = {
   '/api/auth/register': { POST: apiRegister },

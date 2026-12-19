@@ -156,7 +156,7 @@ const allSessions = (await dbAll('sessions')).filter((s) => s && s.done && s.dat
 const dietLogs = await dbAll('nutritionLogs');
 
 /* AI 教练点评状态（外部 API，经 Worker /api/ai/coach 代理，前端不接触密钥） */
-let aiState = { status: 'idle', result: null, error: '', limit: 10, remaining: null, unlimited: false, cached: false, enabled: true, quotaLoaded: false, followups: [], asking: false, adjust: { status: 'idle', result: null, error: '' } };
+let aiState = { status: 'idle', result: null, error: '', limit: 10, remaining: null, unlimited: false, cached: false, enabled: true, quotaLoaded: false, followups: [], asking: false, memory: [], refs: [], adjust: { status: 'idle', result: null, error: '' } };
 let lastCtx = null;
 const AI_RULES = [
   '周跑量增幅不超过 10%，每 3–4 周安排 1 周减量；赛前最后两周降量不降强度',
@@ -585,7 +585,7 @@ function render(opts = {}) {
   const pbtn = $('#coachPrintBtn');
   if (pbtn) pbtn.addEventListener('click', () => window.print());
   /* 新生成的计划与旧点评不再对应：清空旧结果，等用户重新生成 */
-  if (!opts.silent) { aiState.status = 'idle'; aiState.result = null; aiState.error = ''; aiState.followups = []; aiState.asking = false; aiState.adjust = { status: 'idle', result: null, error: '' }; }
+  if (!opts.silent) { aiState.status = 'idle'; aiState.result = null; aiState.error = ''; aiState.followups = []; aiState.asking = false; aiState.refs = []; aiState.adjust = { status: 'idle', result: null, error: '' }; }
   paintAi();
   if (!opts.silent) {
     toast(raceDate ? `已生成综合提升计划：${raceTxt}（${raceDate}），已同步到档案 / 跑步计划` : '已生成综合提升计划，并同步更新到档案 / 跑步计划');
@@ -703,7 +703,7 @@ function paintAi() {
     else { badge.textContent = `今日剩余 ${aiState.remaining} / ${aiState.limit} 次`; badge.className = 'badge ' + (aiState.remaining > 0 ? 'blue' : 'yellow'); }
     badge.hidden = false;
   }
-  const disclaimer = '<p style="font-size:11.5px;color:var(--muted);font-weight:600;margin-top:10px;line-height:1.65">🤖 以上内容由外部大模型根据你的身体与训练数据生成，仅供参考，不构成医疗建议；如有伤病或不适请咨询医生。</p>';
+  const disclaimer = '<p style="font-size:11.5px;color:var(--muted);font-weight:600;margin-top:10px;line-height:1.65">🤖 以上内容由外部大模型结合你的身体与训练数据、站内知识库（蒸馏自教材与文献的健身原理）生成，仅供参考，不构成医疗建议；如有伤病或不适请咨询医生。</p>';
   const btn = (label) => `<button class="btn sm primary" type="button" data-ai-run ${aiState.status === 'loading' ? 'disabled' : ''}>${label}</button>`;
   const canRun = aiState.enabled && (aiState.unlimited || aiState.remaining === null || aiState.remaining > 0);
 
@@ -728,11 +728,13 @@ function paintAi() {
     const askOff = !canRun || aiState.asking;
     const chips = ['下周跑量要加吗？', '哪天适合安排长距离？', '蛋白吃不够怎么补？', '出差 3 天怎么练？'];
     const fups = aiState.followups || [];
+    const mem = aiState.memory || [];
     const followHtml = `
       <div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
           <b style="font-size:12.5px">💬 继续追问</b>
-          <span style="font-size:11.5px;color:var(--muted);font-weight:600">AI 会结合上面的点评与你的数据回答 · 每次追问计 1 次额度</span>
+          <span style="font-size:11.5px;color:var(--muted);font-weight:600">AI 会结合点评、站内知识库与你的数据回答 · 每次追问计 1 次额度</span>
+          ${mem.length ? `<span class="no-print" style="font-size:11px;color:var(--muted);font-weight:600" title="${escH(mem.join('；'))}">🧠 已记住 ${mem.length} 条偏好 <button class="btn sm no-print" type="button" data-ai-forget style="padding:1px 8px;font-size:11px;margin-left:2px">忘记</button></span>` : ''}
         </div>
         <div class="no-print" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px">
           ${chips.map((c) => `<button class="btn sm" type="button" data-ai-ask="${escH(c)}" ${askOff ? 'disabled style="opacity:.5"' : ''}>${escH(c)}</button>`).join('')}
@@ -745,7 +747,9 @@ function paintAi() {
               : f.status === 'error'
                 ? `<div class="note" style="border-color:rgba(229,50,45,.45);margin-top:4px"><span>⚠️</span><span>${escH(f.error || '回答失败')}</span><button class="btn sm no-print" type="button" data-ai-retry="${i}" ${askOff ? 'disabled style="opacity:.5"' : ''}>重试</button></div>`
                 : `<div style="font-size:12.5px;font-weight:600;color:var(--text-2);line-height:1.8;margin-top:4px">${escH(f.a)}</div>
-                   ${f.tips && f.tips.length ? `<ul style="margin:4px 0 0;padding-left:18px;font-size:12px;font-weight:600;color:var(--text-2);line-height:1.8">${f.tips.map((t) => `<li>${escH(t)}</li>`).join('')}</ul>` : ''}`}
+                   ${f.tips && f.tips.length ? `<ul style="margin:4px 0 0;padding-left:18px;font-size:12px;font-weight:600;color:var(--text-2);line-height:1.8">${f.tips.map((t) => `<li>${escH(t)}</li>`).join('')}</ul>` : ''}
+                   ${f.refs && f.refs.length ? `<div style="font-size:11px;color:var(--muted);font-weight:600;margin-top:4px;line-height:1.6">📚 参考：${f.refs.map((r) => escH(r.t || '')).filter(Boolean).join('、')}</div>` : ''}
+                   ${f.mem && f.mem.length ? `<div style="font-size:11px;color:#8FD16A;font-weight:600;margin-top:2px;line-height:1.6">📝 已记住：${f.mem.map((x) => escH(x)).join('；')}</div>` : ''}`}
           </div>`).join('')}
         <div class="no-print" style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;align-items:center">
           <input id="aiAskInput" class="input" type="text" maxlength="200" placeholder="输入你的问题，例如：下周膝盖有点不舒服怎么调？" style="flex:1;min-width:180px${askOff ? ';opacity:.55' : ''}" ${askOff ? 'disabled' : ''}>
@@ -765,6 +769,7 @@ function paintAi() {
       ${block('做得不错', r.highlights, false, '#8FD16A')}
       ${block('下周建议', r.nextWeek, true, 'var(--ice)')}
       ${block('需要留意', r.watchouts, false, '#FFC53D')}
+      ${aiState.refs && aiState.refs.length ? `<div style="font-size:11px;color:var(--muted);font-weight:600;margin-top:8px;line-height:1.6">📚 参考知识库：${aiState.refs.map((x) => escH(x.t || '')).filter(Boolean).join('、')}</div>` : ''}
       ${adjustHtml(canRun)}
       ${followHtml}
       ${disclaimer}`;
@@ -890,6 +895,7 @@ async function runAiCoach() {
       return;
     }
     aiState.result = j.result; aiState.cached = !!j.cached; aiState.status = 'done';
+    aiState.refs = Array.isArray(j.refs) ? j.refs.slice(0, 4) : [];
     aiState.limit = j.limit || aiState.limit;
     if (j.unlimited) { aiState.unlimited = true; aiState.remaining = -1; } else if (typeof j.remaining === 'number') aiState.remaining = j.remaining;
     paintAi();
@@ -918,6 +924,16 @@ $('#cOut').addEventListener('click', (e) => {
   if (adj) { e.preventDefault(); if (!adj.disabled) runAiAdjust(); return; }
   const ap = e.target.closest('[data-ai-apply]');
   if (ap) { e.preventDefault(); if (!ap.disabled) applyAiAdjust(); return; }
+  const forget = e.target.closest('[data-ai-forget]');
+  if (forget) {
+    e.preventDefault();
+    fetch('/api/ai/coach', { method: 'POST', credentials: 'include', cache: 'no-store', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'clear' }) })
+      .then((r) => r.json()).then((j) => {
+        if (j && j.ok) { aiState.memory = []; paintAi(); toast('已清除 AI 记忆与历史对话'); }
+        else toast('清除失败，请稍后重试');
+      }).catch(() => toast('网络异常，请稍后重试'));
+    return;
+  }
   const retry = e.target.closest('[data-ai-retry]');
   if (retry) {
     e.preventDefault();
@@ -1010,7 +1026,7 @@ async function askAi(question) {
   (aiState.followups || []).slice(-4).forEach((f) => {
     if (f && f.status === 'done' && f.a) { hist.push({ role: 'user', text: f.q }); hist.push({ role: 'ai', text: f.a }); }
   });
-  const item = { q, a: '', tips: [], status: 'loading', error: '' };
+  const item = { q, a: '', tips: [], refs: [], mem: [], status: 'loading', error: '' };
   aiState.followups.push(item);
   aiState.asking = true;
   paintAi();
@@ -1030,6 +1046,12 @@ async function askAi(question) {
       if (r.status === 429 && !aiState.unlimited) aiState.remaining = 0;
     } else {
       item.a = j.answer || ''; item.tips = Array.isArray(j.tips) ? j.tips : []; item.status = 'done';
+      item.refs = Array.isArray(j.refs) ? j.refs.slice(0, 4) : [];
+      item.mem = Array.isArray(j.remembered) ? j.remembered : [];
+      if (item.mem.length) {
+        aiState.memory = Array.isArray(aiState.memory) ? aiState.memory : [];
+        item.mem.forEach((x) => { if (x && !aiState.memory.includes(x)) aiState.memory.push(x); });
+      }
       aiState.limit = j.limit || aiState.limit;
       if (j.unlimited) { aiState.unlimited = true; aiState.remaining = -1; } else if (typeof j.remaining === 'number') aiState.remaining = j.remaining;
     }
@@ -1052,6 +1074,7 @@ async function askAi(question) {
     if (!j || !j.ok) return;
     aiState.enabled = !!j.enabled; aiState.limit = j.limit || aiState.limit;
     aiState.unlimited = !!j.unlimited; aiState.remaining = j.unlimited ? -1 : j.remaining;
+    aiState.memory = Array.isArray(j.memory) ? j.memory : [];
     aiState.quotaLoaded = true;
     paintAi();
   } catch (e) {}
@@ -1082,6 +1105,6 @@ if (hasCoach) {
 }
 </script>
 <script src="js/lightbox.js?v=1"></script>
-<script type="module" src="js/ai-ball.js?v=2"></script>
+<script type="module" src="js/ai-ball.js?v=3"></script>
 </body>
 </html>

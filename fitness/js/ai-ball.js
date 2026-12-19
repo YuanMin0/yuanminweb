@@ -197,6 +197,8 @@ const CSS = `
 .aib-msg.me{align-self:flex-end;background:linear-gradient(135deg,#CDFF00,#B4E600);color:#0A0A0E;font-weight:800}
 .aib-msg.err{border-color:rgba(229,50,45,.5);color:#FF9A96}
 .aib-tips{margin:6px 0 0;padding-left:17px;font-size:12px;line-height:1.75;color:var(--text-2,#B9BCC8)}
+.aib-meta{font-size:10.5px;color:var(--muted,#7A7E8C);font-weight:600;margin-top:5px;line-height:1.55;word-break:break-word}
+.aib-meta.mem{color:#8FD16A}
 .aib-load{display:inline-flex;align-items:center;gap:6px;color:var(--muted,#7A7E8C)}
 .aib-load i{width:6px;height:6px;border-radius:50%;background:var(--fire,#CDFF00);animation:aibPulse 1s ease-in-out infinite alternate}
 @keyframes aibPulse{from{opacity:.25}to{opacity:1}}
@@ -217,7 +219,7 @@ const CSS = `
 `;
 
 /* ---------- 状态与渲染 ---------- */
-const state = { open: false, asking: false, quota: null, unlimited: false, remaining: null, limit: 10, enabled: true, msgs: [] };
+const state = { open: false, asking: false, quota: null, unlimited: false, remaining: null, limit: 10, enabled: true, msgs: [], memory: [] };
 let root = null, els = {};
 
 function injectUi() {
@@ -241,9 +243,9 @@ function injectUi() {
   panel.innerHTML = `
     <div class="aib-head">
       <span class="aib-ico">🤖</span>
-      <div class="aib-title"><b>AI 健身助手</b><em id="aiBallSub">已读取你的档案与近期训练 / 跑步 / 饮食记录</em></div>
+      <div class="aib-title"><b>AI 健身助手</b><em id="aiBallSub">已读取你的档案与近期记录</em></div>
       <span class="aib-badge" id="aiBallQuota" hidden></span>
-      <button class="aib-clear" id="aiBallClear" type="button" title="清空当前对话">清空</button>
+      <button class="aib-clear" id="aiBallClear" type="button" title="清空对话与 AI 记忆">清空</button>
       <button class="aib-x" id="aiBallClose" type="button" aria-label="关闭">×</button>
     </div>
     <div class="aib-body" id="aiBallBody"></div>
@@ -252,7 +254,7 @@ function injectUi() {
       <input class="aib-input" id="aiBallInput" type="text" maxlength="200" placeholder="问点什么，例如：下周训练怎么安排？" autocomplete="off">
       <button class="aib-send" id="aiBallSend" type="button">发送</button>
     </div>
-    <div class="aib-tip">🤖 内容由外部大模型根据你的数据生成，仅供参考，不构成医疗建议 · 每次提问计 1 次额度 · 支持多轮追问，对话在本标签页保留</div>`;
+    <div class="aib-tip">🤖 内容由外部大模型结合你的数据与站内知识库生成，仅供参考，不构成医疗建议 · 每次提问计 1 次额度 · 会记住你提到的偏好，点「清空」可清除</div>`;
   document.body.appendChild(mask);
   document.body.appendChild(ball);
   document.body.appendChild(panel);
@@ -300,9 +302,11 @@ function paintMsgs() {
     if (m.role === 'user') return `<div class="aib-msg me">${esc(m.text)}</div>`;
     if (m.loading) return `<div class="aib-msg ai"><span class="aib-load"><i></i><i></i><i></i> AI 正在思考…</span></div>`;
     const tips = m.tips && m.tips.length ? `<ul class="aib-tips">${m.tips.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '';
+    const refs = m.refs && m.refs.length ? `<div class="aib-meta">📚 参考：${esc(m.refs.map((r) => r.t || '').filter(Boolean).join('、'))}</div>` : '';
+    const mem = m.mem && m.mem.length ? `<div class="aib-meta mem">📝 已记住：${esc(m.mem.join('；'))}</div>` : '';
     const retry = m.retry ? `<button class="aib-retry" type="button" data-aib-retry="${esc(m.retry)}">重试</button>` : '';
     const link = m.link ? `<a class="aib-link" href="${esc(m.link)}">去登录 →</a>` : '';
-    return `<div class="aib-msg ai${m.err ? ' err' : ''}">${esc(m.text)}${link}${retry}${tips}</div>`;
+    return `<div class="aib-msg ai${m.err ? ' err' : ''}">${esc(m.text)}${link}${retry}${tips}${refs}${mem}</div>`;
   }).join('');
   els.body.innerHTML = html;
   paintChips();
@@ -310,10 +314,11 @@ function paintMsgs() {
   saveMsgs();
 }
 
-/* 会话保持：同一标签页内切换页面 / 关闭面板后再打开，对话仍在（sessionStorage，最多保留最近 14 条） */
+/* 会话保持：同一标签页内切换页面 / 关闭面板后再打开，对话仍在（sessionStorage，最多保留最近 14 条）；
+   服务端另有账号级记忆（最近对话 + 长期偏好），换设备 / 清缓存后打开面板也能续上 */
 function saveMsgs() {
   try {
-    const keep = state.msgs.filter((m) => !m.loading && m.text).map((m) => ({ role: m.role, text: m.text, tips: m.tips || [], err: !!m.err, greet: !!m.greet }));
+    const keep = state.msgs.filter((m) => !m.loading && m.text).map((m) => ({ role: m.role, text: m.text, tips: m.tips || [], refs: m.refs || [], mem: m.mem || [], err: !!m.err, greet: !!m.greet }));
     sessionStorage.setItem(STORE_KEY, JSON.stringify(keep.slice(-14)));
   } catch (e) {}
 }
@@ -321,12 +326,23 @@ function loadSaved() {
   try {
     const arr = JSON.parse(sessionStorage.getItem(STORE_KEY) || 'null');
     if (Array.isArray(arr) && arr.length) {
-      state.msgs = arr.filter((m) => m && (m.role === 'user' || m.role === 'ai') && typeof m.text === 'string').map((m) => ({ role: m.role, text: m.text, tips: Array.isArray(m.tips) ? m.tips : [], err: !!m.err, greet: !!m.greet }));
+      state.msgs = arr.filter((m) => m && (m.role === 'user' || m.role === 'ai') && typeof m.text === 'string').map((m) => ({
+        role: m.role, text: m.text, tips: Array.isArray(m.tips) ? m.tips : [], refs: Array.isArray(m.refs) ? m.refs : [], mem: Array.isArray(m.mem) ? m.mem : [], err: !!m.err, greet: !!m.greet
+      }));
     }
   } catch (e) {}
 }
+function paintSub() {
+  if (!els.sub) return;
+  const n = (state.memory || []).length;
+  els.sub.textContent = n ? `已记住 ${n} 条偏好` : '已读取你的档案与近期记录';
+}
 function clearChat() {
   try { sessionStorage.removeItem(STORE_KEY); } catch (e) {}
+  state.memory = [];
+  paintSub();
+  /* 同步清除服务端保存的对话记录与长期记忆（失败不影响本地清空） */
+  fetch('/api/ai/coach', { method: 'POST', credentials: 'include', cache: 'no-store', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'clear' }) }).catch(() => {});
   welcome();
   try { els.input.focus(); } catch (e) {}
 }
@@ -360,6 +376,16 @@ async function loadQuota() {
     state.enabled = !!j.enabled; state.limit = j.limit || state.limit;
     state.unlimited = !!j.unlimited; state.remaining = j.unlimited ? -1 : j.remaining;
     state.quota = true;
+    state.memory = Array.isArray(j.memory) ? j.memory : [];
+    paintSub();
+    /* 账号级记忆：本页还没开始对话时，恢复服务端保存的最近对话（跨设备 / 刷新 / 新标签页） */
+    const onlyGreet = !state.msgs.length || (state.msgs.length === 1 && state.msgs[0].greet);
+    if (Array.isArray(j.history) && j.history.length && onlyGreet && !state.asking) {
+      state.msgs = j.history.filter((m) => m && (m.role === 'user' || m.role === 'ai') && m.text).map((m) => ({
+        role: m.role === 'user' ? 'user' : 'ai', text: String(m.text || ''), tips: Array.isArray(m.tips) ? m.tips : []
+      }));
+      if (state.msgs.length) { paintMsgs(); paintSub(); }
+    }
     paintQuota();
     paintChips();
   } catch (e) {}
@@ -413,6 +439,13 @@ async function submit(raw) {
       pending.loading = false;
       pending.text = j.answer || '';
       pending.tips = Array.isArray(j.tips) ? j.tips : [];
+      pending.refs = Array.isArray(j.refs) ? j.refs.slice(0, 4) : [];
+      pending.mem = Array.isArray(j.remembered) ? j.remembered : [];
+      if (pending.mem.length) {
+        state.memory = Array.isArray(state.memory) ? state.memory : [];
+        pending.mem.forEach((x) => { if (x && !state.memory.includes(x)) state.memory.push(x); });
+        paintSub();
+      }
       state.limit = j.limit || state.limit;
       if (j.unlimited) { state.unlimited = true; state.remaining = -1; } else if (typeof j.remaining === 'number') state.remaining = j.remaining;
       paintQuota();

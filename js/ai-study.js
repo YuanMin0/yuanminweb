@@ -166,6 +166,18 @@
     '#aistPanel .aist-pq-det[open] summary::before{transform:rotate(90deg)}',
     '#aistPanel .aist-pq-ans{margin-top:5px;font-size:12.5px;font-weight:800;color:var(--aist-ok)}',
     '#aistPanel .aist-pq-exp{margin-top:3px;font-size:12.5px;color:var(--aist-mut);line-height:1.65}',
+    /* 出题自测：选项可点击作答，立即反馈对错并展开解析 */
+    '#aistPanel .aist-pq-opts li[data-aist-pick]{cursor:pointer;border-radius:8px;padding:2px 5px;margin:0 -5px;transition:background .15s}',
+    '#aistPanel .aist-pq-opts li[data-aist-pick]:hover,#aistPanel .aist-pq-opts li[data-aist-pick]:focus-visible{background:var(--aist-bg3);outline:none}',
+    '#aistPanel .aist-pq-opts li.ok{color:var(--aist-ok);font-weight:700}',
+    '#aistPanel .aist-pq-opts li.ok b{border-color:var(--aist-ok);background:var(--aist-ok);color:#fff}',
+    '#aistPanel .aist-pq-opts li.bad{color:var(--aist-bad);font-weight:700}',
+    '#aistPanel .aist-pq-opts li.bad b{border-color:var(--aist-bad);background:var(--aist-bad);color:#fff}',
+    '#aistPanel .aist-pq-opts li.dim{opacity:.55}',
+    '#aistPanel .aist-pq-res{margin-top:6px;font-size:12.5px;font-weight:800}',
+    '#aistPanel .aist-pq-res.ok{color:var(--aist-ok)}',
+    '#aistPanel .aist-pq-res.bad{color:var(--aist-bad)}',
+    '#aistPanel .aist-pq-score{margin-top:9px;padding-top:7px;border-top:1px dashed var(--aist-bd);font-size:11.5px;font-weight:700;color:var(--aist-mut)}',
     '#aistPanel .aist-sugs{display:flex;gap:6px;padding:0 14px 8px;flex-wrap:wrap}',
     '#aistPanel .aist-sugs:empty{display:none}',
     '#aistPanel .aist-sug{border:1px dashed var(--aist-bd2);background:transparent;color:var(--aist-mut);font:600 12px/1.3 inherit;padding:5px 9px;border-radius:999px;cursor:pointer}',
@@ -331,26 +343,52 @@
       return '<span data-aist-refitem="' + (i + 1) + '" title="点击复制这条出处 · ' + esc((r.src || '') + ' · ' + (r.t || '')) + '">' + (i + 1) + '. ' + esc(lab[r.kind] || '要点') + '：' + esc(cut(t, 26)) + '</span>';
     }).join('') + '</div>';
   }
-  function practiceHtml(items) {
-    return items.map(function (it, i) {
-      if (it.type === 'short') {
-        return '<div class="aist-pq"><div class="aist-pq-h">第 ' + (i + 1) + ' 题 · 简答 / 名词解释</div>' +
-          '<div class="aist-pq-stem">' + esc(it.stem) + '</div>' +
-          '<details class="aist-pq-det"><summary>查看参考答案与评分要点</summary>' +
-          '<div class="aist-pq-ans">参考答案</div><div class="aist-pq-exp">' + mdLite(it.answer) + '</div>' +
-          (it.explain ? '<div class="aist-pq-exp">评分要点：' + esc(it.explain) + '</div>' : '') +
-          '</details></div>';
-      }
-      return '<div class="aist-pq"><div class="aist-pq-h">第 ' + (i + 1) + ' 题 · 单选</div>' +
+  function practiceScoreText(items) {
+    var n = 0, done = 0, right = 0;
+    (items || []).forEach(function (it) {
+      if (!it || it.type === 'short') return;
+      n++;
+      if (typeof it.pick === 'number') { done++; if (it.pick === it.answer) right++; }
+    });
+    if (!n) return '';
+    return '本组单选：已答 ' + done + '/' + n + ' · 答对 ' + right;
+  }
+  function practiceItemHtml(it, i, rid) {
+    if (it.type === 'short') {
+      return '<div class="aist-pq" data-aist-qmsg="' + esc(rid || '') + '" data-aist-qi="' + i + '"><div class="aist-pq-h">第 ' + (i + 1) + ' 题 · 简答 / 名词解释</div>' +
         '<div class="aist-pq-stem">' + esc(it.stem) + '</div>' +
-        '<ol class="aist-pq-opts">' + (it.options || []).map(function (o, k) {
-          return '<li><b>' + 'ABCDEF'[k] + '</b><span>' + esc(o) + '</span></li>';
-        }).join('') + '</ol>' +
-        '<details class="aist-pq-det"><summary>查看答案与解析</summary>' +
-        '<div class="aist-pq-ans">答案：' + 'ABCDEF'[it.answer] + '</div>' +
-        (it.explain ? '<div class="aist-pq-exp">' + esc(it.explain) + '</div>' : '') +
+        '<details class="aist-pq-det"><summary>查看参考答案与评分要点</summary>' +
+        '<div class="aist-pq-ans">参考答案</div><div class="aist-pq-exp">' + mdLite(it.answer) + '</div>' +
+        (it.explain ? '<div class="aist-pq-exp">评分要点：' + esc(it.explain) + '</div>' : '') +
         '</details></div>';
-    }).join('');
+    }
+    var picked = typeof it.pick === 'number' ? it.pick : -1;
+    var done = picked >= 0;
+    var correct = done && picked === it.answer;
+    var opts = it.options || [];
+    var ansTxt = 'ABCDEF'[it.answer] + (opts[it.answer] ? '. ' + cut(plain(opts[it.answer]), 36) : '');
+    return '<div class="aist-pq" data-aist-qmsg="' + esc(rid || '') + '" data-aist-qi="' + i + '"><div class="aist-pq-h">第 ' + (i + 1) + ' 题 · 单选' + (done ? '' : ' · 点击选项作答') + '</div>' +
+      '<div class="aist-pq-stem">' + esc(it.stem) + '</div>' +
+      '<ol class="aist-pq-opts">' + opts.map(function (o, k) {
+        var cls = '';
+        if (done) cls = k === it.answer ? 'ok' : (k === picked ? 'bad' : 'dim');
+        var attr = done ? '' : ' class="pickable" data-aist-pick="' + i + ':' + k + '" role="button" tabindex="0" aria-label="选项 ' + 'ABCDEF'[k] + '：' + esc(plain(o)) + '，按回车作答"';
+        return '<li' + (attr || (cls ? ' class="' + cls + '"' : '')) + '><b>' + 'ABCDEF'[k] + '</b><span>' + esc(o) + '</span></li>';
+      }).join('') + '</ol>' +
+      (done
+        ? '<div class="aist-pq-res ' + (correct ? 'ok' : 'bad') + '" role="status">' + (correct ? '✓ 回答正确' : '✗ 回答错误，正确答案：' + esc(ansTxt)) + '</div>' +
+          (it.explain ? '<div class="aist-pq-exp">' + esc(it.explain) + '</div>' : '')
+        : '<details class="aist-pq-det"><summary>不会？查看答案与解析</summary>' +
+          '<div class="aist-pq-ans">答案：' + 'ABCDEF'[it.answer] + '</div>' +
+          (it.explain ? '<div class="aist-pq-exp">' + esc(it.explain) + '</div>' : '') +
+          '</details>') +
+      '</div>';
+  }
+  function practiceHtml(items, rid) {
+    var html = items.map(function (it, i) { return practiceItemHtml(it, i, rid); }).join('');
+    var sc = practiceScoreText(items);
+    if (sc) html += '<div class="aist-pq-score" data-aist-score="' + esc(rid || '') + '" aria-live="polite">' + esc(sc) + '</div>';
+    return html;
   }
   function msgHtml(m) {
     if (m.role === 'user') {
@@ -364,7 +402,7 @@
         (m.retry && m.retry.req ? ' <button class="aist-retry" type="button" data-aist-retry="' + m.rid + '">重试</button>' : '') + '</div></div>';
     }
     var inner = '';
-    if (m.items && m.items.length) inner += practiceHtml(m.items);
+    if (m.items && m.items.length) inner += practiceHtml(m.items, m.rid);
     else inner += mdLite(m.text || '');
     if (m.tips && m.tips.length) inner += '<ul class="aist-tips">' + m.tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
     if (m.refs && m.refs.length) inner += refsHtml(m.refs, m.rid);
@@ -628,7 +666,7 @@
         out.push('第 ' + (i + 1) + ' 题（' + (it.type === 'short' ? '简答' : '单选') + '）' + it.stem);
         if (it.options && it.options.length) out.push(it.options.map(function (o, k) { return 'ABCDEF'[k] + '. ' + o; }).join('\n'));
         if (it.type === 'short') out.push('参考答案：' + it.answer);
-        else out.push('答案：' + ('ABCDEF'[it.answer] || ''));
+        else out.push('答案：' + ('ABCDEF'[it.answer] || '') + (typeof it.pick === 'number' ? '（你的答案：' + ('ABCDEF'[it.pick] || '') + '，' + (it.pick === it.answer ? '正确' : '错误') + '）' : ''));
         if (it.explain) out.push('解析：' + it.explain);
         out.push('');
       });
@@ -690,8 +728,27 @@
   function bind() {
     if (ball) ball.addEventListener('click', function () { openPanel(); });
     panel.addEventListener('click', function (e) {
-      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem]') : null;
+      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick]') : null;
       if (!t || !panel.contains(t)) return;
+      /* 出题自测：点击选项立即判对错并展开解析（只记第一次选择） */
+      if (t.hasAttribute('data-aist-pick')) {
+        var pk = String(t.getAttribute('data-aist-pick')).split(':');
+        var pqi = Number(pk[0]), pkk = Number(pk[1]);
+        var pqEl = t.closest ? t.closest('.aist-pq') : null;
+        var prid = pqEl ? pqEl.getAttribute('data-aist-qmsg') : '';
+        var pmsg = null;
+        for (var pi = 0; pi < state.msgs.length; pi++) if (pmsg === null && state.msgs[pi] && String(state.msgs[pi].rid) === String(prid)) pmsg = state.msgs[pi];
+        var pit = pmsg && pmsg.items ? pmsg.items[pqi] : null;
+        if (!pit || pit.type === 'short' || typeof pit.pick === 'number' || !pqEl || !pqEl.parentNode) return;
+        var pbub = pqEl.closest ? pqEl.closest('.aist-bub') : null;
+        pit.pick = pkk;
+        var tmp = document.createElement('div');
+        tmp.innerHTML = practiceItemHtml(pit, pqi, prid);
+        if (tmp.firstChild) pqEl.parentNode.replaceChild(tmp.firstChild, pqEl);
+        var scEl = pbub ? pbub.querySelector('[data-aist-score="' + prid + '"]') : null;
+        if (scEl) scEl.textContent = practiceScoreText(pmsg.items);
+        return;
+      }
       /* 〔参考 N〕↔ 参考条目：点编号高亮对应条目，点条目复制出处 */
       if (t.hasAttribute('data-aist-refn')) {
         var bub = t.closest ? t.closest('.aist-bub') : null;
@@ -762,6 +819,14 @@
       e.preventDefault();
       if (state.busy) { stopCurrent(); return; }
       submitInput();
+    });
+    /* 键盘作答：选项可聚焦，Enter / 空格等同于点击 */
+    panel.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      var t = e.target && e.target.closest ? e.target.closest('[data-aist-pick]') : null;
+      if (!t || !panel.contains(t)) return;
+      e.preventDefault();
+      t.click();
     });
     inputEl.addEventListener('input', function () { autoGrow(); lsSet(LS_DRAFT, inputEl.value); });
     inputEl.addEventListener('keydown', function (e) {

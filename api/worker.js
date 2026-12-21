@@ -3314,7 +3314,7 @@ function buildStudyKbBlock(entries) {
     const app = e.a ? '（应用：' + aiStr(e.a, 70) + '）' : '';
     return (i + 1) + '. [' + sn + tag + '] ' + aiStr(e.t, 60) + '：' + aiStr(e.s, 160) + (pts ? '（要点：' + pts + '）' : '') + app + (e.src ? '〔' + aiStr(e.src, 50) + '〕' : '');
   });
-  return '【站内知识库·蒸馏要点】以下要点蒸馏自本站知识点讲义、题库解析与健身原理，回答时可引用其结论、分点与数字（不必写出处全名，可用〔参考 N〕标注用到的条目编号）；与题目标准答案冲突时，以题目答案为准：\n' + lines.join('\n');
+  return '【站内知识库·蒸馏要点】以下要点蒸馏自本站知识点讲义、题库解析与健身原理，回答时可引用其结论、分点与数字（不必写出处全名，可用〔参考 N〕标注用到的条目编号，编号范围 1–' + entries.length + '，不要编造范围外的编号）；与题目标准答案冲突时，以题目答案为准：\n' + lines.join('\n');
 }
 
 function sanitizeStudyCtx(raw) {
@@ -3447,6 +3447,36 @@ function parseStudyJson(text) {
   return { obj: obj && typeof obj === 'object' ? obj : null, raw: t };
 }
 
+/* 引用编号一致性：把模型输出的各种写法（[参考1] / （参考1） / 〔参考 1、2〕 / 全角数字 / 范围 1-3）
+   统一成前端可点击的〔参考 N〕，并丢弃超出本次检索条目数（1..refCount）的越界编号；refCount=0 时全部剔除 */
+function normalizeStudyCitations(text, refCount) {
+  const s = String(text == null ? '' : text);
+  const max = Math.max(0, Math.floor(Number(refCount) || 0));
+  const toAscii = (x) => String(x).replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
+  return s.replace(/[〔\[【（(]\s*参考\s*([0-9０-９]+(?:\s*[、,，/和及\-–—~～]\s*[0-9０-９]+)*)\s*[〕\]】）)]/g, (all, body) => {
+    const nums = [];
+    String(body).split(/\s*[、,，/和及]\s*/).forEach((part) => {
+      const range = part.split(/\s*[\-–—~～]\s*/);
+      if (range.length === 2) {
+        const a = Number(toAscii(range[0])), b = Number(toAscii(range[1]));
+        if (Number.isInteger(a) && Number.isInteger(b) && a >= 1 && b >= a && b - a <= 10) {
+          for (let n = a; n <= b; n++) nums.push(n);
+          return;
+        }
+      }
+      const n = Number(toAscii(part));
+      if (Number.isInteger(n)) nums.push(n);
+    });
+    const seen = new Set(), out = [];
+    nums.forEach((n) => {
+      if (n < 1 || n > max || seen.has(n)) return;
+      seen.add(n);
+      out.push('〔参考 ' + n + '〕');
+    });
+    return out.join('');
+  });
+}
+
 /** 解析答疑 / 讲题 / 口诀回答：解析失败时把纯文本放进 answer */
 function parseStudyReply(text) {
   const p = parseStudyJson(text);
@@ -3573,6 +3603,8 @@ async function apiAiStudy(request, env) {
       const cached = JSON.parse(c.v);
       const cachedOk = cached && (mode === 'practice' ? (Array.isArray(cached.items) && cached.items.length) : !!cached.answer);
       if (cachedOk) {
+        if (cached.answer) cached.answer = normalizeStudyCitations(cached.answer, refs.length);
+        if (Array.isArray(cached.tips)) cached.tips = cached.tips.map((t) => normalizeStudyCitations(t, refs.length));
         const used = await aiUsed(env, me.user.id, day, T.u);
         await aiLog(env, me.user.id, 'study:' + mode, 1, 0, 0, 0, 1, T.l);
         const quota = { limit, used, remaining: isAdmin ? -1 : Math.max(0, limit - used), unlimited: isAdmin };
@@ -3615,6 +3647,10 @@ async function apiAiStudy(request, env) {
     await aiLog(env, me.user.id, 'study:' + mode, 0, Date.now() - t0, up.tin, up.tout, 0, T.l);
     return failRes(request, env, 'AI 返回内容异常，请重试', 502);
   }
+  if (typeof result.answer === 'string') {
+    result.answer = normalizeStudyCitations(result.answer, refs.length);
+    if (Array.isArray(result.tips)) result.tips = result.tips.map((t) => normalizeStudyCitations(t, refs.length));
+  }
   let used = 0;
   let remembered = [];
   try {
@@ -3633,7 +3669,7 @@ async function apiAiStudy(request, env) {
 }
 
 /* 测试钩子（不影响线上路由） */
-export const __aiTest = { sanitizeFacts, buildCoachMessages, parseCoachReply, aiCallUpstream, sanitizePrevResult, buildFollowupMessages, parseFollowupReply, buildAdjustMessages, parseAdjustReply, validateAdjust, sanitizeHistory, retrieveKb, buildKbBlock, buildMemoryBlock, cleanNote, kbTokens, withExtras, AI_KB, sanitizeImage, buildAnalyzeMessages, parseAnalyzeReply, aiCallVision, AI_ANALYZE_KINDS, retrieveStudyKb, buildStudyKbBlock, parseStudyReply, parseStudyPractice, buildStudyMessages, sanitizeStudyCtx, studyTokens, studyTokWeight, STUDY_STOP, aiText, STUDY_KB, STUDY_KB_SUBJECTS, SAI_MODES, signToken };
+export const __aiTest = { sanitizeFacts, buildCoachMessages, parseCoachReply, aiCallUpstream, sanitizePrevResult, buildFollowupMessages, parseFollowupReply, buildAdjustMessages, parseAdjustReply, validateAdjust, sanitizeHistory, retrieveKb, buildKbBlock, buildMemoryBlock, cleanNote, kbTokens, withExtras, AI_KB, sanitizeImage, buildAnalyzeMessages, parseAnalyzeReply, aiCallVision, AI_ANALYZE_KINDS, retrieveStudyKb, buildStudyKbBlock, parseStudyReply, parseStudyPractice, buildStudyMessages, sanitizeStudyCtx, studyTokens, studyTokWeight, STUDY_STOP, aiText, STUDY_KB, STUDY_KB_SUBJECTS, SAI_MODES, normalizeStudyCitations, signToken };
 
 const ROUTES = {
   '/api/auth/register': { POST: apiRegister },

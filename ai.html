@@ -117,6 +117,8 @@
 <script>
   window.AI_STUDY_PICKER = true;
   WB.mountChrome('ai');
+  /* 启动滚动揭示，否则带 .rv 的首屏区块会停在 opacity:0（上方出现大片空白） */
+  if (WB.fx && WB.fx.init) WB.fx.init();
 </script>
 <script src="js/ai-study.js?v=2"></script>
 <script src="js/changelog.js"></script>

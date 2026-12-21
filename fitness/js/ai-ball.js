@@ -669,7 +669,7 @@ async function submit(raw) {
   state.msgs.push(pending);
   paintMsgs();
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), att ? 60000 : 45000);
+  const timer = setTimeout(() => ctrl.abort(), att ? 90000 : 45000);
   try {
     let facts = null;
     try { facts = await buildFacts(); } catch (e) { facts = null; }

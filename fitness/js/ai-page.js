@@ -11,7 +11,7 @@ import { summary } from './calc.js?v=4';
 import { fmtTime } from './running.js?v=9';
 import { $, toast } from './ui.js';
 import { KINDS, ADJ_LABEL, esc, compressImage, analyzeRequest, renderAnalysis, buildChangePatch, adjCurText, adjValText, runFieldsOf } from './ai-analyze.js?v=2';
-import { buildFacts } from './ai-ball.js?v=6';
+import { buildFacts } from './ai-ball.js?v=7';
 
 let profile = await getProfile();
 const dietLogs = await dbAll('nutritionLogs');
@@ -456,7 +456,7 @@ function paintVision() {
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="badge blue">AI 分析中</span>
       <span style="font-size:12.5px;font-weight:700;color:var(--text-2)">正在识别图片 / 数据并生成训练与饮食建议，约需 10–30 秒…</span></div></div>`;
   } else if (st.status === 'error') {
-    resultHtml = `<div class="note" style="border-color:rgba(229,50,45,.45);margin-top:12px"><span>⚠️</span><span>${esc(st.error || '分析失败')}</span></div>`;
+    resultHtml = `<div class="note" style="border-color:rgba(229,50,45,.45);margin-top:12px;align-items:flex-start"><span>⚠️</span><span style="flex:1;min-width:0">${esc(st.error || '分析失败')}<span style="display:block;font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.6">可以点「重试」；若仍失败，请换一张更清晰的图片，或在下方补充文字说明（例如「今天午餐」「8 公里节奏跑」）再分析。</span></span><button class="btn sm no-print" type="button" data-vi-act="go" ${canRun && !busy ? '' : 'disabled'} style="flex:none">重试</button></div>`;
   } else if (st.status === 'done' && st.result) {
     resultHtml = `<div style="margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)">${visionResultHtml()}
       ${st.remembered && st.remembered.length ? `<div style="font-size:11px;color:#8FD16A;font-weight:600;margin-top:6px;line-height:1.6">📝 已记住：${st.remembered.map((x) => esc(x)).join('；')}</div>` : ''}
@@ -511,7 +511,7 @@ async function runVisionAnalyze() {
   visionState.status = 'loading'; visionState.error = ''; visionState.applied = false; visionState.savedRun = false; visionState.savedBody = false; visionState.usedRun = false; visionState.cur = curVals();
   paintVision();
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 60000);
+  const timer = setTimeout(() => ctrl.abort(), 90000);
   try {
     const payload = { facts, kind: visionState.kind, note, text };
     if (visionState.att) payload.image = visionState.att.dataUrl;

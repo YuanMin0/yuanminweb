@@ -58,7 +58,7 @@ foreach ($f in $Files) {
     $b64 = [Convert]::ToBase64String($bytes)
     $blob = Post-Json "$Api/git/blobs" @{ content = $b64; encoding = 'base64' }
     Write-Host ("blob {0} -> {1} ({2} bytes)" -f $f, $blob.sha.Substring(0, 8), $bytes.Length)
-    $tree += @{ path = $f; mode = '100644'; type = 'blob'; sha = $blob.sha }
+    $tree += @{ path = ($f -replace '\\', '/'); mode = '100644'; type = 'blob'; sha = $blob.sha }
 }
 
 $newTree = Post-Json "$Api/git/trees" @{ base_tree = $baseTree; tree = $tree }

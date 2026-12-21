@@ -1832,6 +1832,14 @@ WB.register({
               ]
             },
             {
+              "type": "img",
+              "src": "img/pharmacology/sglt2_renoprotection.webp",
+              "w": 1000,
+              "h": 633,
+              "caption": "SGLT-2 抑制剂「排糖 + 心肾保护」机制：抑制近端小管 SGLT2 减少葡萄糖与钠重吸收 → 尿糖排泄增加、血糖下降 → 致密斑钠负荷升高、管球反馈恢复 → 入球小动脉收缩、肾小球内压降低 → 蛋白尿减少、eGFR 下降减缓（机制示意图）。",
+              "alt": "SGLT2 抑制剂肾保护机制示意图"
+            },
+            {
               "type": "h",
               "level": 3,
               "text": "三、胰岛素"

@@ -1547,6 +1547,14 @@ WB.register({
               ]
             },
             {
+              "type": "img",
+              "src": "img/pathophys/shock_microcirculation.webp",
+              "w": 1000,
+              "h": 683,
+              "caption": "休克微循环三期演变：缺血性缺氧期（少灌少流 · 代偿）→ 淤血性缺氧期（灌大于流 · 失代偿）→ 微循环衰竭期（不灌不流 · DIC），每期列出发生机制、临床表现与治疗要点（机制示意图）。",
+              "alt": "休克时微循环三期变化机制示意图"
+            },
+            {
               "type": "note",
               "variant": "warn",
               "title": "关键判断",

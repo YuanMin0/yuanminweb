@@ -3880,6 +3880,14 @@ WB.register({
               ]
             },
             {
+              "type": "img",
+              "src": "img/pharmacology/sglt2_renoprotection.webp",
+              "w": 1000,
+              "h": 633,
+              "caption": "SGLT2 抑制剂肾保护机制：抑制近端小管 SGLT2 → 尿糖排泄↑、血糖↓ → 致密斑钠负荷↑、管球反馈恢复 → 入球小动脉收缩、肾小球内压↓ → 蛋白尿↓、eGFR 下降减缓（机制示意图）。",
+              "alt": "SGLT2 抑制剂肾保护机制示意图"
+            },
+            {
               "type": "note",
               "variant": "tip",
               "title": "记忆分组",

@@ -66,7 +66,7 @@ for (const s of subs) {
       const summary = plain(k.summary || '');
       let body = (k.content || []).map(blockText).filter(Boolean).join(' ');
       /* 正文太长时截断；摘要与正文去重拼接 */
-      body = cut(body, 340);
+      body = cut(body, 480);
       const p = body && body !== summary ? body : '';
       rows.push({
         id: 'k:' + s.id + ':' + (k.id || kt),

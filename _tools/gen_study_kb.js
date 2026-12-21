@@ -40,6 +40,7 @@ function blockText(b) {
     return title + plain(b.text || '');
   }
   if (t === 'list' || t === 'ul') return (b.items || []).map((x) => plain(x)).filter(Boolean).join('；');
+  if (t === 'img' || t === 'figure') return b.caption ? '【配图】' + plain(b.caption) : '';
   if (t === 'kv') return (b.items || []).map((x) => plain(x.k) + '：' + plain(x.v)).filter(Boolean).join('；');
   if (t === 'terms') return (b.items || []).map((x) => plain(x.cn || x.en) + '：' + plain(x.note || '')).filter(Boolean).join('；');
   if (t === 'table') {

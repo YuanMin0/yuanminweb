@@ -644,6 +644,11 @@
           }).join('') + '</div>';
         case 'svg':
           return '<figure class="fig">' + b.svg + (b.caption ? '<figcaption>' + WB.esc(b.caption) + '</figcaption>' : '') + '</figure>';
+        case 'img':
+        case 'figure':
+          return '<figure class="fig fig-img"><img loading="lazy" decoding="async" src="' + WB.esc(b.src) + '" alt="' + WB.esc(b.alt || b.caption || '') + '"' +
+            (b.w && b.h ? ' width="' + b.w + '" height="' + b.h + '"' : '') + '>' +
+            (b.caption ? '<figcaption>' + WB.rich(b.caption) + '</figcaption>' : '') + '</figure>';
         case 'code':
           return '<div class="blk-table"><pre style="margin:0;padding:14px 16px;font-family:var(--font-mono);font-size:13px;overflow:auto"><code>' + WB.esc(b.text) + '</code></pre></div>';
         case 'quote':
@@ -690,6 +695,7 @@
           (b.items || []).forEach(function (i) { L.push('- **' + plain(i.k) + '**：' + plain(i.v)); });
           L.push(''); break;
         case 'svg': L.push('> [图示] ' + (b.caption || ''), ''); break;
+        case 'img': case 'figure': L.push('> [图片] ' + (b.caption || b.alt || b.src || ''), ''); break;
         case 'code': L.push('```', b.text, '```', ''); break;
         case 'quote': L.push('> ' + plain(b.text), ''); break;
         case 'viz': L.push('> [交互图示] 见网页版', ''); break;

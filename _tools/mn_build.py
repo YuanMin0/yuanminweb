@@ -31,6 +31,10 @@ EXTRA_CSS = '''
     h4.kc-h { font-size:1.05em; }
     h5.kc-h { font-size:1em; }
     @media print { .kc-h { break-after:avoid; page-break-after:avoid; } }
+    /* 课件原页配图（type=img） */
+    .fig { margin:0 0 20px; border:1px solid rgba(0,0,0,.12); border-radius:12px; overflow:hidden; background:#fff; }
+    .fig img { display:block; width:100%; height:auto; background:#fff; }
+    .fig figcaption { padding:9px 14px; font-size:12.5px; line-height:1.6; color:#5a5a52; border-top:1px solid rgba(0,0,0,.08); text-align:center; }
 '''
 CSS = CSS + EXTRA_CSS
 
@@ -62,6 +66,19 @@ def render_content(items):
             out.append('<blockquote>%s</blockquote>' % md(it.get('text', '')))
         elif ty == 'code':
             out.append('<pre><code>%s</code></pre>' % it.get('text', ''))
+        elif ty in ('img', 'figure'):
+            alt = it.get('alt') or it.get('caption') or ''
+            dim = ''
+            if it.get('w') and it.get('h'):
+                dim = ' width="%s" height="%s"' % (int(it['w']), int(it['h']))
+            cap = it.get('caption') or ''
+            src = it.get('src', '')
+            # 速记页在 mn/ 子目录，站内相对图片路径要补 ../
+            if src and not re.match(r'^(?:https?:|data:|/|\.\./)', src):
+                src = '../' + src
+            out.append('<figure class="fig fig-img"><img loading="lazy" decoding="async" src="%s" alt="%s"%s>%s</figure>' % (
+                src, alt.replace('"', '&quot;'), dim,
+                ('<figcaption>%s</figcaption>' % md(cap)) if cap else ''))
         elif it.get('text'):
             out.append('<p>%s</p>' % md(it['text']))
     return ''.join(out)

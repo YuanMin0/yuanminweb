@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="MediFit AI 智能模块：AI 助手对话、AI 教练点评、智能调整方案、AI 识图与跑步数据分析，所有 AI 能力集中在一处。">
+<title>AI 智能模块 · MediFit</title>
+<link rel="stylesheet" href="css/fitness2.css?v=32">
+<script src="../js/auth.js"></script>
+<script src="js/auth-guard.js?v=3"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="index.html"><span class="dot"></span>MediFit</a>
+  <nav>
+    <a href="ai.html" class="ai on">✦ AI</a>
+    <a href="index.html">今日</a>
+    <a href="plan.html">计划</a>
+    <a href="run.html">跑步</a>
+    <a href="metrics.html">指标</a>
+    <a href="progress.html">进度</a>
+    <a href="profile.html">档案</a>
+    <a href="settings.html">设置</a>
+  </nav>
+  <a class="back" href="../subjects.html">← 学习站</a>
+</header>
+
+<main class="shell">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px;flex-wrap:wrap">
+    <h1>AI 智能模块</h1>
+    <span class="badge green">AI 教练 · 识图分析 · 智能调整</span>
+    <span style="flex:1"></span>
+    <a class="btn sm" href="coach.html">🧭 综合提升计划</a>
+  </div>
+  <p style="color:var(--muted);font-weight:600;font-size:13.5px;margin-bottom:16px;line-height:1.75">
+    所有 AI 能力集中在这里：直接和 <b>AI 助手</b> 对话（可上传饮食照片 / 体脂秤 / 跑步或训练截图），让 <b>AI 教练</b> 点评本周计划并智能调整方案，
+    或者用 <b>AI 识图 / 数据解读</b> 把图片与跑步数据变成可执行的训练、饮食与 7 天安排。AI 只读取你的身体与训练数据，<b>不发送邮箱与昵称</b>，密钥只在服务端。
+  </p>
+
+  <!-- ① AI 助手对话（js/ai-ball.js 嵌入模式） -->
+  <div class="sec-title"><h2>① AI 助手对话</h2><span class="line"></span><span class="badge blue">问答 · 上传图片识图 · 7 天跑步安排</span></div>
+  <section class="card" style="padding:0;overflow:hidden">
+    <div id="aiChatMount"></div>
+  </section>
+
+  <!-- ② AI 教练点评 + 智能调整方案 -->
+  <div class="sec-title" style="margin-top:22px"><h2>② AI 教练点评</h2><span class="line"></span><span class="badge blue" id="aiQuotaBadge" hidden></span></div>
+  <section class="card" id="aiCoachCard">
+    <div id="aiCoachBody"></div>
+  </section>
+
+  <!-- ③ AI 识图 / 数据解读 -->
+  <div class="sec-title" style="margin-top:22px"><h2>③ AI 识图 / 数据解读</h2><span class="line"></span><span class="badge blue" id="aiVisionBadge" hidden></span></div>
+  <section class="card" id="aiVisionCard">
+    <div id="aiVisionBody"></div>
+  </section>
+
+  <p class="note" style="margin-top:18px">
+    <span>🤖</span>
+    <span>以上内容由外部大模型结合你的身体与训练数据、站内知识库（蒸馏自教材与文献的健身原理）生成，仅供参考，不构成医疗建议；如有伤病或不适请咨询医生。AI 会记住你提到的偏好，点对话区「清空」或点评区「忘记」可清除记忆与历史对话。</span>
+  </p>
+</main>
+
+<footer class="foot">
+  <div class="warn">
+    ⚠️ 本计划由算法生成，不构成医疗建议。有伤病史、心血管或代谢疾病请先咨询医生。
+  </div>
+</footer>
+
+<nav class="tabbar">
+  <a href="index.html" data-t="index"><span class="ico">⚡</span>今日</a>
+  <a href="plan.html" data-t="plan"><span class="ico">📋</span>计划</a>
+  <a href="progress.html" data-t="progress"><span class="ico">📈</span>进度</a>
+  <a href="profile.html" data-t="profile"><span class="ico">👤</span>我的</a>
+</nav>
+<script>
+(function(){
+  var here = (location.pathname.split('/').pop() || 'index.html');
+  document.querySelectorAll('.tabbar a').forEach(function(a){
+    var href = a.getAttribute('href');
+    if (href === here || (here === '' && href === 'index.html')) a.classList.add('on');
+  });
+})();
+</script>
+<script src="js/lightbox.js?v=1"></script>
+<script type="module" src="js/ai-page.js?v=1"></script>
+</body>
+</html>

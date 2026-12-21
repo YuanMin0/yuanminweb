@@ -24,6 +24,9 @@ const RUN_GOAL_LABEL = { km3: '3 公里', '5k': '5 公里', '10k': '10 公里', 
 const RUN_GOAL_TOTAL = { km3: 20, '5k': 20, '10k': 20, half: 16, marathon: 18 };
 const CHIPS = ['根据我的情况给点建议', '下周训练怎么安排？', '蛋白吃不够怎么补？', '膝盖不舒服怎么调？'];
 const STORE_KEY = 'medifit.aiBall.v1';
+/* 嵌入模式：AI 模块页（ai.html）有 #aiChatMount 容器，面板直接铺在页面里，不显示悬浮球 */
+const mountEl = document.getElementById('aiChatMount');
+const EMBED = !!mountEl;
 
 function p2(n) { return String(n).padStart(2, '0'); }
 function localDate(d) { return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); }
@@ -38,8 +41,8 @@ async function loadExercises() {
   return _exercises;
 }
 
-/* ---------- 事实数据（与综合提升计划页 buildFacts 同口径，全部来自已算好的算法结果） ---------- */
-async function buildFacts() {
+/* ---------- 事实数据（全部来自已算好的算法结果；供本悬浮球与 AI 模块页 ai-page.js 共用） ---------- */
+export async function buildFacts() {
   const profile = await getProfile();
   const sessions = (await dbAll('sessions')).filter((s) => s && s.done && s.date);
   const runLogs = (await dbAll('runLogs')).filter((r) => r && r.date && !r.deleted && r.distKm && r.timeSec).sort((a, b) => b.date.localeCompare(a.date));
@@ -49,18 +52,22 @@ async function buildFacts() {
   const s = summary(profile);
   const brief = buildPersonalBrief(profile);
   const rp = profile.runPlan || null;
-  const vdot = (rp && Number(rp.vdot)) || (profile.runCalc && Number(profile.runCalc.vdot)) || null;
+  const coach = profile.coach || {};
+  const vdot = (rp && Number(rp.vdot)) || Number(coach.vdot) || (profile.runCalc && Number(profile.runCalc.vdot)) || null;
   const paces = vdot ? pacesForVdot(vdot) : null;
+  const runGoal = (rp && rp.goal) || coach.goal || '';
+  const weeklyKm = (rp && Number(rp.weeklyKm)) || Number(coach.km) || null;
+  const raceDate = (rp && rp.raceDate) || '';
 
   let daysToRace = null, weekNo = null, totalWeeks = null;
   if (rp && rp.startMonday) {
     totalWeeks = RUN_GOAL_TOTAL[rp.goal] || 20;
     weekNo = Math.floor(Math.round((mondayOf() - new Date(rp.startMonday + 'T12:00:00')) / 86400000) / 7) + 1;
-    if (rp.raceDate) {
-      const rd = new Date(rp.raceDate + 'T12:00:00');
-      const t0 = new Date(today + 'T12:00:00');
-      if (!isNaN(rd.getTime())) daysToRace = Math.round((rd - t0) / 86400000);
-    }
+  }
+  if (raceDate && /^\d{4}-\d{2}-\d{2}$/.test(raceDate)) {
+    const rd = new Date(raceDate + 'T12:00:00');
+    const t0 = new Date(today + 'T12:00:00');
+    if (!isNaN(rd.getTime())) daysToRace = Math.round((rd - t0) / 86400000);
   }
 
   /* 本周 7 天安排：力量（generateWeek）+ 跑步课（getRunDay）+ 当日饮食目标（dayTargets） */
@@ -133,12 +140,12 @@ async function buildFacts() {
       level: LEVEL_CN[brief.level] || brief.level, injuries: (p.injuries || []).map((k) => INJURY_CN[k] || k)
     },
     run: {
-      goal: rp ? (RUN_GOAL_LABEL[rp.goal] || '') : '', weeklyKm: rp ? Number(rp.weeklyKm) || null : null, vdot: vdot || null,
+      goal: runGoal ? (RUN_GOAL_LABEL[runGoal] || '') : '', weeklyKm: weeklyKm || null, vdot: vdot || null,
       paces: paces ? {
         E: fmtPace(paces.E_fast) + '–' + fmtPace(paces.E_slow) + '/km', M: fmtPace(paces.M) + '/km', T: fmtPace(paces.T) + '/km',
         I: fmtPace(paces.I) + '/km', R: fmtPace(paces.R) + '/km'
       } : null,
-      race: (rp && rp.raceName) || '', raceDate: (rp && rp.raceDate) || '',
+      race: (rp && rp.raceName) || '', raceDate: raceDate || '',
       daysToRace, weekNo, totalWeeks
     },
     nutrition: {
@@ -146,8 +153,10 @@ async function buildFacts() {
       proteinPerKg: brief.diet.pPerKg
     },
     checkin: {
-      restingHr: Number(p.restingHr) || null, maxHr: Number(p.maxHr) || null,
-      runAvgHr: null, cadence: null, strideM: null, climbM: null, load: null
+      restingHr: Number(p.restingHr) || Number(coach.restHr) || null, maxHr: Number(p.maxHr) || Number(coach.maxHr) || null,
+      runAvgHr: Number(coach.avgHr) || null, cadence: Number(coach.cad) || null, strideM: Number(coach.stride) || null,
+      climbM: (coach.climb != null && coach.climb !== '' && isFinite(Number(coach.climb))) ? Number(coach.climb) : null,
+      load: (coach.load != null && coach.load !== '' && isFinite(Number(coach.load))) ? Number(coach.load) : null
     },
     week: weekArr,
     history: {
@@ -181,6 +190,15 @@ const CSS = `
   #aiPanel{left:auto;right:24px;bottom:92px;width:392px;height:620px;max-height:calc(100vh - 120px)}
 }
 @media print{#aiBall,#aiPanel,#aiBallMask{display:none !important}}
+/* 嵌入模式（AI 模块页 ai.html）：不显示悬浮球，面板直接铺在页面卡片里 */
+#aiPanel.embed{position:static;left:auto;right:auto;bottom:auto;width:100%;height:clamp(420px,64vh,620px);max-height:none;border:0;border-radius:0;box-shadow:none;display:flex;background:var(--surface,#141419)}
+#aiPanel.embed .aib-head{padding:12px 14px}
+#aiPanel.embed .aib-body{padding:14px}
+#aiPanel.embed .aib-chips{padding:8px 14px 0}
+#aiPanel.embed .aib-attbar{padding:7px 14px 0}
+#aiPanel.embed .aib-foot{padding:10px 14px 4px}
+#aiPanel.embed .aib-tip{padding:0 14px 12px}
+#aiPanel.embed .aib-x{display:none}
 .aib-head{display:flex;align-items:center;gap:8px;padding:11px 12px;border-bottom:1px solid var(--line,#32323F);background:var(--surface-2,#1A1A21);flex-shrink:0}
 .aib-ico{width:30px;height:30px;border-radius:9px;background:rgba(205,255,0,.14);display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
 .aib-title{display:flex;flex-direction:column;min-width:0;flex:1}
@@ -255,14 +273,6 @@ function injectUi() {
   st.textContent = CSS;
   document.head.appendChild(st);
 
-  const mask = document.createElement('div');
-  mask.id = 'aiBallMask';
-  const ball = document.createElement('button');
-  ball.id = 'aiBall';
-  ball.type = 'button';
-  ball.title = 'AI 健身助手 · 点击直接咨询';
-  ball.setAttribute('aria-label', '打开 AI 健身助手');
-  ball.textContent = '🤖';
   const panel = document.createElement('div');
   panel.id = 'aiPanel';
   panel.setAttribute('role', 'dialog');
@@ -285,19 +295,12 @@ function injectUi() {
       <button class="aib-send" id="aiBallSend" type="button">发送</button>
     </div>
     <div class="aib-tip">🤖 内容由外部大模型结合你的数据与站内知识库生成，仅供参考，不构成医疗建议 · 每次提问计 1 次额度 · 会记住你提到的偏好，点「清空」可清除</div>`;
-  document.body.appendChild(mask);
-  document.body.appendChild(ball);
-  document.body.appendChild(panel);
-  root = { mask, ball, panel };
   els = {
     body: panel.querySelector('#aiBallBody'), chips: panel.querySelector('#aiBallChips'), input: panel.querySelector('#aiBallInput'),
     send: panel.querySelector('#aiBallSend'), quota: panel.querySelector('#aiBallQuota'), close: panel.querySelector('#aiBallClose'), sub: panel.querySelector('#aiBallSub'),
     clear: panel.querySelector('#aiBallClear'), attBtn: panel.querySelector('#aiBallAtt'), file: panel.querySelector('#aiBallFile'), attBar: panel.querySelector('#aiBallAttBar')
   };
 
-  ball.addEventListener('click', () => (state.open ? closePanel() : openPanel()));
-  mask.addEventListener('click', closePanel);
-  els.close.addEventListener('click', closePanel);
   els.clear.addEventListener('click', clearChat);
   els.send.addEventListener('click', () => { submit(els.input.value); });
   els.input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(els.input.value); } });
@@ -324,6 +327,31 @@ function injectUi() {
     const act = e.target.closest && e.target.closest('[data-aib-act]');
     if (act) { e.preventDefault(); doAct(act.getAttribute('data-aib-act') || '', act.getAttribute('data-aib-mid') || ''); return; }
   });
+
+  /* 嵌入模式（AI 模块页）：面板直接放进页面容器，不创建悬浮球与遮罩 */
+  if (EMBED) {
+    panel.classList.add('embed');
+    mountEl.appendChild(panel);
+    root = { mask: null, ball: null, panel };
+    state.open = true;
+    return;
+  }
+
+  const mask = document.createElement('div');
+  mask.id = 'aiBallMask';
+  const ball = document.createElement('button');
+  ball.id = 'aiBall';
+  ball.type = 'button';
+  ball.title = 'AI 健身助手 · 点击直接咨询';
+  ball.setAttribute('aria-label', '打开 AI 健身助手');
+  ball.textContent = '🤖';
+  document.body.appendChild(mask);
+  document.body.appendChild(ball);
+  document.body.appendChild(panel);
+  root = { mask, ball, panel };
+  ball.addEventListener('click', () => (state.open ? closePanel() : openPanel()));
+  mask.addEventListener('click', closePanel);
+  els.close.addEventListener('click', closePanel);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.open) closePanel(); });
 }
 
@@ -403,9 +431,14 @@ async function doAct(act, mid) {
     if (act === 'apply') {
       const patch = buildChangePatch(m.result.changes || [], profile);
       if (!Object.keys(patch).length) return;
+      if (patch.runPlan) {
+        const c0 = profile.coach || {};
+        if (patch.runPlan.weeklyKm != null) patch.coach = Object.assign({}, c0, { km: patch.runPlan.weeklyKm });
+        if (!(profile.runPlan && profile.runPlan.vdot)) delete patch.runPlan;
+      }
       await saveProfile(patch);
       m.applied = true;
-      state.msgs.push({ role: 'ai', text: '已按 AI 建议更新档案：' + Object.keys(patch).filter((k) => k !== 'dietAdjust').map((k) => ({ goal: '训练目标', daysPerWeek: '每周力量天数', sessionMinutes: '单次训练时长', runPlan: '周跑量', dietAdjust: '热量 / 蛋白' }[k] || k)).join('、') + '。回到综合计划页会按新参数重新生成训练与饮食方案。' });
+      state.msgs.push({ role: 'ai', text: '已按 AI 建议更新档案：' + Object.keys(patch).filter((k) => k !== 'dietAdjust' && k !== 'coach').map((k) => ({ goal: '训练目标', daysPerWeek: '每周力量天数', sessionMinutes: '单次训练时长', runPlan: '周跑量', dietAdjust: '热量 / 蛋白' }[k] || k)).join('、') + '。回到综合计划页会按新参数重新生成训练与饮食方案。' });
     } else if (act === 'runlog') {
       const rf = runFieldsOf(m.result.extracted);
       if (!rf) return;
@@ -527,6 +560,32 @@ function paintSub() {
   const n = (state.memory || []).length;
   els.sub.textContent = n ? `已记住 ${n} 条偏好` : '已读取你的档案与近期记录';
 }
+/* 额度 / 记忆与同页的 AI 模块（ai-page.js）保持同步 */
+function broadcastQuota() {
+  try {
+    window.dispatchEvent(new CustomEvent('mf-ai-quota', { detail: { src: 'ball', enabled: state.enabled, limit: state.limit, unlimited: state.unlimited, remaining: state.remaining, memory: state.memory } }));
+  } catch (e) {}
+}
+function syncQuota(j) {
+  if (!j) return;
+  if (j.enabled != null) state.enabled = !!j.enabled;
+  if (j.limit) state.limit = j.limit;
+  if (j.unlimited != null) state.unlimited = !!j.unlimited;
+  if (typeof j.remaining === 'number') state.remaining = j.unlimited ? -1 : j.remaining;
+  if (Array.isArray(j.memory)) state.memory = j.memory;
+  paintQuota(); paintSub(); paintChips();
+}
+window.addEventListener('mf-ai-quota', (e) => {
+  const d = (e && e.detail) || {};
+  if (d.src === 'ball') return;
+  syncQuota(d);
+});
+window.addEventListener('mf-ai-cleared', (e) => {
+  const d = (e && e.detail) || {};
+  if (d.src === 'ball') return;
+  state.memory = [];
+  paintSub();
+});
 function clearChat() {
   try { sessionStorage.removeItem(STORE_KEY); } catch (e) {}
   state.memory = [];
@@ -535,6 +594,8 @@ function clearChat() {
   paintSub();
   /* 同步清除服务端保存的对话记录与长期记忆（失败不影响本地清空） */
   fetch('/api/ai/coach', { method: 'POST', credentials: 'include', cache: 'no-store', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'clear' }) }).catch(() => {});
+  try { window.dispatchEvent(new CustomEvent('mf-ai-cleared', { detail: { src: 'ball' } })); } catch (e) {}
+  broadcastQuota();
   welcome();
   try { els.input.focus(); } catch (e) {}
 }
@@ -580,6 +641,7 @@ async function loadQuota() {
     }
     paintQuota();
     paintChips();
+    broadcastQuota();
   } catch (e) {}
 }
 
@@ -690,6 +752,7 @@ async function submit(raw) {
     clearTimeout(timer);
     state.asking = false;
     paintMsgs();
+    broadcastQuota();
   }
 }
 
@@ -716,3 +779,8 @@ function bindDelegates() {
 loadSaved();
 injectUi();
 bindDelegates();
+if (EMBED) {
+  if (!state.msgs.length) welcome();
+  loadQuota();
+  paintMsgs();
+}

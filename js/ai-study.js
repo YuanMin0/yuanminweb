@@ -20,7 +20,7 @@
     open: false, mode: 'qa', busy: false, loaded: false, loading: false,
     msgs: [], memory: [], subjects: [], selSubject: '', ctrl: null, lastPractice: '',
     quota: { enabled: true, limit: 20, used: 0, remaining: 20, unlimited: false },
-    lastRetry: null, clearArm: 0, clearTimer: null, wbClearArm: 0, wbClearTimer: null
+    lastRetry: null, clearArm: 0, clearTimer: null, wbClearArm: 0, wbClearTimer: null, fbClearArm: 0, fbClearTimer: null
   };
 
   function esc(s) {
@@ -244,6 +244,11 @@
     '#aistPanel .aist-wb-acts button{border:1px solid color-mix(in srgb,var(--aist-brand) 30%,var(--aist-bd));background:var(--aist-bg);color:var(--aist-brand-ink);font:600 11.5px/1.3 inherit;padding:5px 10px;border-radius:999px;cursor:pointer}',
     '#aistPanel .aist-wb-acts button:hover{background:var(--aist-soft)}',
     '#aistPanel .aist-wb-empty{font-size:12px;color:var(--aist-mut);line-height:1.6}',
+    '#aistPanel .aist-fb-tag{display:inline-block;margin-right:5px;padding:1px 6px;border-radius:999px;font-size:10.5px;font-weight:700;background:var(--aist-soft);color:var(--aist-mut)}',
+    '#aistPanel .aist-fb-tag.up{color:var(--aist-ok);background:color-mix(in srgb,var(--aist-ok) 10%,transparent)}',
+    '#aistPanel .aist-fb-tag.down{color:var(--aist-bad);background:color-mix(in srgb,var(--aist-bad) 9%,transparent)}',
+    '#aistPanel .aist-sug-fb{border-color:color-mix(in srgb,var(--aist-brand) 38%,var(--aist-bd));color:var(--aist-brand-ink)}',
+    '#aistPanel .aist-sug-fb:hover{border-color:var(--aist-brand)}',
     '#aistPanel .aist-sug{border:1px dashed var(--aist-bd2);background:transparent;color:var(--aist-mut);font:600 12px/1.3 inherit;padding:5px 9px;border-radius:999px;cursor:pointer}',
     '#aistPanel .aist-sug:hover{border-style:solid;border-color:var(--aist-brand);color:var(--aist-brand-ink);background:var(--aist-soft)}',
     '#aistPanel .aist-in{display:flex;gap:8px;align-items:flex-end;padding:9px 12px 10px;border-top:1px solid var(--aist-bd);background:var(--aist-bg)}',
@@ -496,6 +501,53 @@
       return lines.join('\n');
     }).join('\n\n');
   }
+  /* 我的反馈（localStorage ml_aist_fb）：答疑 / 讲题回答下的 👍 有用 / 👎 没讲清 记录，
+     可查看、单条移除、复制全部、清空（全部本地，不发请求） */
+  function fbList() {
+    var map = fbMap(), out = [];
+    Object.keys(map).forEach(function (k) {
+      var e = map[k];
+      if (e && (e.v === 'up' || e.v === 'down')) out.push({ rid: k, v: e.v, ts: e.ts || 0, mode: e.mode || 'qa', q: e.q || '', a: e.a || '', sub: e.sub || '' });
+    });
+    out.sort(function (x, y) { return y.ts - x.ts; });
+    return out;
+  }
+  function fbCount() { return fbList().length; }
+  function fbPlain(s) { return plain(s).replace(/\*\*/g, '').replace(/`/g, '').replace(/^#+\s*/gm, ''); }
+  function fbTime(ts) {
+    if (!ts) return '';
+    var d = new Date(ts);
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  function feedbackbookHtml() {
+    var list = fbList();
+    if (!list.length) {
+      return '<div class="aist-wb" data-aist-fbwrap="1"><div class="aist-wb-h">💬 我的反馈</div>' +
+        '<div class="aist-wb-empty">还没有反馈记录。在答疑 / 讲题回答下方点「👍 有用」或「👎 没讲清」后，会记录在这里方便回看。</div></div>';
+    }
+    var up = 0; list.forEach(function (x) { if (x.v === 'up') up++; });
+    return '<div class="aist-wb" data-aist-fbwrap="1"><div class="aist-wb-h">💬 我的反馈（共 ' + list.length + ' 条 · 👍 有用 ' + up + ' · 👎 没讲清 ' + (list.length - up) + '）</div>' +
+      '<ol class="aist-wb-list">' + list.map(function (x, i) {
+        var meta = [x.sub ? fbPlain(x.sub) : '', fbTime(x.ts)].filter(Boolean).join(' · ');
+        return '<li class="aist-wb-item"><div class="aist-wb-q"><span class="aist-fb-tag ' + x.v + '">' + (x.v === 'up' ? '👍 有用' : '👎 没讲清') + '</span>' +
+          esc(cut(fbPlain(x.q), 48) || '（未记录问题）') +
+          '<div class="aist-wb-a">' + (x.a ? '回答：' + esc(cut(fbPlain(x.a), 46)) : '') + (meta ? (x.a ? ' · ' : '') + esc(meta) : '') + '</div></div>' +
+          '<button type="button" class="aist-wb-del" data-aist-fbdel="' + esc(x.rid) + '" aria-label="删除第 ' + (i + 1) + ' 条反馈">移除</button></li>';
+      }).join('') + '</ol>' +
+      '<div class="aist-wb-acts"><button type="button" data-aist-fbexport="1">复制全部反馈</button>' +
+      '<button type="button" data-aist-fbclear="1">清空反馈记录</button></div></div>';
+  }
+  function feedbackText(list) {
+    var up = 0; list.forEach(function (x) { if (x.v === 'up') up++; });
+    return '【我的反馈】共 ' + list.length + ' 条（👍 有用 ' + up + ' · 👎 没讲清 ' + (list.length - up) + '）\n\n' + list.map(function (x, i) {
+      var lines = [];
+      lines.push((i + 1) + '. ' + (x.v === 'up' ? '👍 有用' : '👎 没讲清') + (x.sub ? ' · ' + fbPlain(x.sub) : '') + (x.ts ? ' · ' + fbTime(x.ts) : ''));
+      lines.push('问：' + (fbPlain(x.q) || '（未记录问题）'));
+      if (x.a) lines.push('答：' + fbPlain(x.a));
+      return lines.join('\n');
+    }).join('\n\n');
+  }
   function practiceScoreText(items) {
     var n = 0, done = 0, right = 0, sn = 0, sdone = 0, sok = 0;
     (items || []).forEach(function (it) {
@@ -592,6 +644,9 @@
     if (m.wbview) {
       return '<div class="aist-row a"><div class="aist-ava">✦</div><div class="aist-bub a">' + wrongbookHtml() + '</div></div>';
     }
+    if (m.fbview) {
+      return '<div class="aist-row a"><div class="aist-ava">✦</div><div class="aist-bub a">' + feedbackbookHtml() + '</div></div>';
+    }
     var inner = '';
     if (m.items && m.items.length) {
       if (m.wrongbook) inner += '<div class="aist-rem">📕 错题重练：答对或自评「掌握了」后自动移出错题本</div>';
@@ -646,8 +701,10 @@
       list = [];
     }
     var wc = state.mode === 'practice' ? wrongCount() : 0;
+    var fc = fbCount();
     sugsEl.innerHTML = (wc ? '<button type="button" class="aist-sug aist-sug-wrong" data-aist-wrongretry="1" title="从错题本取最近答错或没掌握的题重练，不消耗每日额度">✗ 错题重练（' + wc + '）</button>' +
       '<button type="button" class="aist-sug" data-aist-wrongbook="1" title="查看 / 移除 / 复制 / 清空错题本">📕 错题本</button>' : '') +
+      (fc ? '<button type="button" class="aist-sug aist-sug-fb" data-aist-fbview="1" title="查看我对 AI 回答的反馈（👍 有用 / 👎 没讲清），可移除、复制或清空">💬 我的反馈（' + fc + '）</button>' : '') +
       list.map(function (t) {
         return '<button type="button" class="aist-sug" data-aist-sug="' + esc(t) + '">' + esc(t) + '</button>';
       }).join('');
@@ -931,7 +988,7 @@
   function bind() {
     if (ball) ball.addEventListener('click', function () { openPanel(); });
     panel.addEventListener('click', function (e) {
-      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex],[data-aist-self],[data-aist-shortask],[data-aist-wrongretry],[data-aist-wrongbook],[data-aist-wbdel],[data-aist-wbexport],[data-aist-wbclear],[data-aist-wbretry]') : null;
+      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex],[data-aist-self],[data-aist-shortask],[data-aist-wrongretry],[data-aist-wrongbook],[data-aist-wbdel],[data-aist-wbexport],[data-aist-wbclear],[data-aist-wbretry],[data-aist-fbview],[data-aist-fbdel],[data-aist-fbexport],[data-aist-fbclear]') : null;
       if (!t || !panel.contains(t)) return;
       /* 错题重练 / 错题本：查看管理、单条移除、复制全部、清空、开始重练（全部本地，不发请求） */
       if (t.hasAttribute('data-aist-wrongretry') || t.hasAttribute('data-aist-wbretry')) {
@@ -975,6 +1032,46 @@
         renderMsgs(); renderSugs();
         return;
       }
+      /* 我的反馈：查看 / 单条移除 / 复制全部 / 清空（全部本地，不发请求） */
+      if (t.hasAttribute('data-aist-fbview')) {
+        if (!state.open) openPanel();
+        state.msgs.push({ role: 'ai', rid: 'fb' + Date.now(), fbview: true, text: '' });
+        renderMsgs(); renderSugs();
+        var fbv = msgsEl ? msgsEl.lastElementChild : null;
+        if (fbv && fbv.scrollIntoView) { try { fbv.scrollIntoView({ block: 'start' }); } catch (e) {} }
+        return;
+      }
+      if (t.hasAttribute('data-aist-fbdel')) {
+        var fdrid = t.getAttribute('data-aist-fbdel');
+        var fmap0 = fbMap();
+        if (!fmap0[fdrid]) return;
+        delete fmap0[fdrid];
+        fbSave(fmap0);
+        state.msgs.forEach(function (m) { if (m && String(m.rid) === String(fdrid)) m.fb = ''; });
+        renderMsgs(); renderSugs();
+        return;
+      }
+      if (t.hasAttribute('data-aist-fbexport')) {
+        var fexp = fbList();
+        if (!fexp.length) return;
+        copyText(feedbackText(fexp), t);
+        return;
+      }
+      if (t.hasAttribute('data-aist-fbclear')) {
+        var fnow = Date.now();
+        if (fnow - state.fbClearArm > 4000) {
+          state.fbClearArm = fnow;
+          t.textContent = '再点一次确认清空';
+          clearTimeout(state.fbClearTimer);
+          state.fbClearTimer = setTimeout(function () { if (t && t.parentNode) t.textContent = '清空反馈记录'; }, 4000);
+          return;
+        }
+        state.fbClearArm = 0;
+        lsSet(LS_FB, '');
+        state.msgs.forEach(function (m) { if (m) m.fb = ''; });
+        renderMsgs(); renderSugs();
+        return;
+      }
       /* 回答反馈：👍 有用 / 👎 没讲清（本地记录，可取消或切换；点 👎 展开「换个方式再讲」） */
       if (t.hasAttribute('data-aist-fb')) {
         var frid = t.getAttribute('data-aist-fbrid'), fv = t.getAttribute('data-aist-fb'), fmsg = null;
@@ -983,6 +1080,8 @@
         var fcur = fmsg.fb != null ? fmsg.fb : fbOf(frid);
         var fnv = fcur === fv ? '' : fv;
         setFb(fmsg, fnv);
+        renderSugs();
+        if (state.msgs.some(function (m) { return m && m.fbview; })) { renderMsgs(); return; }
         var fbub = t.closest ? t.closest('.aist-bub') : null;
         if (fbub) {
           Array.prototype.forEach.call(fbub.querySelectorAll('.aist-fb'), function (b) {

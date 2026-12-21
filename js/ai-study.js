@@ -30,11 +30,15 @@
     return String(s == null ? '' : s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   }
   function cut(s, n) { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
+  /* 本地记忆（模式 / 输入草稿）：隐私模式下可能抛错，统一吞掉 */
+  function lsGet(k) { try { return window.localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function lsSet(k, v) { try { if (v) window.localStorage.setItem(k, v); else window.localStorage.removeItem(k); } catch (e) {} }
+  var LS_MODE = 'ml_aist_mode', LS_DRAFT = 'ml_aist_draft';
   function inlineMd(s) {
     var t = esc(s);
     t = t.replace(/`([^`\n]+)`/g, '<code>$1</code>');
     t = t.replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>');
-    t = t.replace(/〔参考\s*(\d+)〕/g, '<span class="aist-refmark">〔参考 $1〕</span>');
+    t = t.replace(/〔参考\s*(\d+)〕/g, '<span class="aist-refmark" data-aist-refn="$1" title="点击定位到参考来源">〔参考 $1〕</span>');
     return t;
   }
   /* 轻量 Markdown：**粗体**、`行内代码`、〔参考 N〕、- 列表、1. 编号列表、### 小标题 / 【小标题】 */
@@ -127,13 +131,16 @@
     '#aistPanel .aist-act:hover{border-color:var(--aist-bd2);color:var(--aist-ink)}',
     '#aistPanel .aist-act.ok{color:var(--aist-ok);border-color:color-mix(in srgb,var(--aist-ok) 35%,var(--aist-bd))}',
     '#aistPanel .aist-send.stop{background:linear-gradient(135deg,#64748b,#475569)}',
-    '#aistPanel .aist-refmark{color:var(--aist-brand-ink);font-weight:700;font-size:12px}',
+    '#aistPanel .aist-refmark{color:var(--aist-brand-ink);font-weight:700;font-size:12px;cursor:pointer;border-bottom:1px dotted currentColor;border-radius:3px;padding:0 1px}',
+    '#aistPanel .aist-refmark:hover{background:var(--aist-soft)}',
     '#aistPanel .aist-tips{margin:7px 0 0;padding:0 0 0 2px;list-style:none;display:flex;flex-direction:column;gap:4px}',
     '#aistPanel .aist-tips li{position:relative;padding-left:16px;font-size:12.5px;color:var(--aist-mut);line-height:1.6}',
     '#aistPanel .aist-tips li::before{content:"✦";position:absolute;left:0;top:0;color:var(--aist-brand);font-size:11px}',
     '#aistPanel .aist-refs{margin-top:8px;padding-top:7px;border-top:1px dashed var(--aist-bd);font-size:11.5px;color:var(--aist-dim);line-height:1.7}',
     '#aistPanel .aist-refs b{color:var(--aist-mut);font-weight:700}',
-    '#aistPanel .aist-refs span{display:inline-block;margin-right:6px;background:var(--aist-bg3);border-radius:6px;padding:1px 6px;color:var(--aist-mut);max-width:100%}',
+    '#aistPanel .aist-refs span{display:inline-block;margin-right:6px;background:var(--aist-bg3);border-radius:6px;padding:1px 6px;color:var(--aist-mut);max-width:100%;cursor:pointer;transition:background .15s,color .15s}',
+    '#aistPanel .aist-refs span:hover{color:var(--aist-ink)}',
+    '#aistPanel .aist-refs span.hit{background:var(--aist-soft);color:var(--aist-brand-ink);box-shadow:0 0 0 1px color-mix(in srgb,var(--aist-brand) 55%,transparent) inset}',
     '#aistPanel .aist-rem{margin-top:6px;font-size:11.5px;font-weight:700;color:var(--aist-ok)}',
     '#aistPanel .aist-tag{display:inline-block;margin-left:6px;font-size:10.5px;font-weight:700;color:var(--aist-dim);border:1px solid var(--aist-bd);border-radius:5px;padding:0 4px;vertical-align:1px}',
     '#aistPanel .aist-fu{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}',
@@ -228,7 +235,7 @@
       '<div class="aist-msgs" id="aistMsgs"></div>' +
       '<div class="aist-sugs" id="aistSugs"></div>' +
       '<form class="aist-in" id="aistForm" autocomplete="off">' +
-        '<textarea id="aistInput" rows="1" placeholder="问一个知识点，例如：心衰怎么分度？" aria-label="输入问题"></textarea>' +
+        '<textarea id="aistInput" rows="1" placeholder="问一个知识点，例如：心衰怎么分度？" aria-label="输入问题" title="Enter 发送 · Shift+Enter 换行 · Ctrl/⌘+Enter 发送"></textarea>' +
         '<button class="aist-send" id="aistSend" type="submit">发送</button>' +
       '</form>' +
       '<div class="aist-foot"><span class="aist-foot-note">回答由大模型结合站内知识库生成，仅供学习参考</span><span class="aist-foot-btns"><button type="button" data-aist="new" id="aistNew" title="清空当前对话，保留长期记忆">＋ 新对话</button><button type="button" data-aist="clear" id="aistClear">清空对话与记忆</button></span></div>';
@@ -316,12 +323,12 @@
     s += '\n试试上方「讲题 / 口诀 / 出题」模式，或在刷题页直接点「✦ AI 讲解这道题」。';
     return '<div class="aist-row a"><div class="aist-ava">✦</div><div class="aist-bub a welcome">' + mdLite(s) + '</div></div>';
   }
-  function refsHtml(refs) {
+  function refsHtml(refs, rid) {
     if (!refs || !refs.length) return '';
     var lab = { k: '知识点', q: '题目解析', fit: '健身原理' };
-    return '<div class="aist-refs"><b>📚 参考</b>' + refs.map(function (r) {
+    return '<div class="aist-refs" data-aist-refs="' + esc(rid || '') + '"><b>📚 参考</b>' + refs.map(function (r, i) {
       var t = (r.kind === 'fit' ? '' : (r.sn ? r.sn + '·' : '')) + (r.t || '');
-      return '<span title="' + esc((r.src || '') + ' · ' + (r.t || '')) + '">' + esc(lab[r.kind] || '要点') + '：' + esc(cut(t, 26)) + '</span>';
+      return '<span data-aist-refitem="' + (i + 1) + '" title="点击复制这条出处 · ' + esc((r.src || '') + ' · ' + (r.t || '')) + '">' + (i + 1) + '. ' + esc(lab[r.kind] || '要点') + '：' + esc(cut(t, 26)) + '</span>';
     }).join('') + '</div>';
   }
   function practiceHtml(items) {
@@ -360,7 +367,7 @@
     if (m.items && m.items.length) inner += practiceHtml(m.items);
     else inner += mdLite(m.text || '');
     if (m.tips && m.tips.length) inner += '<ul class="aist-tips">' + m.tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
-    if (m.refs && m.refs.length) inner += refsHtml(m.refs);
+    if (m.refs && m.refs.length) inner += refsHtml(m.refs, m.rid);
     if (m.remembered && m.remembered.length) inner += '<div class="aist-rem">📝 已记住：' + esc(m.remembered.join('；')) + '</div>';
     if (m.cached) inner += '<span class="aist-tag">缓存</span>';
     if (m.rid && (m.text || (m.items && m.items.length))) {
@@ -522,6 +529,7 @@
     var mode = (opts && opts.mode) || state.mode || 'qa';
     if (mode === 'explain') return explain({ stem: text, options: [] });
     state.mode = mode;
+    lsSet(LS_MODE, mode);
     if (mode === 'practice') state.lastPractice = text;
     var ctx = detectCtx();
     var req = { action: 'ask', mode: mode, question: text, ctx: ctx };
@@ -668,12 +676,48 @@
     inputEl.style.height = 'auto';
     inputEl.style.height = Math.min(120, Math.max(40, inputEl.scrollHeight)) + 'px';
   }
+  /* 提交输入框内容：清空 + 清草稿 + 按当前模式发送 */
+  function submitInput() {
+    if (!inputEl) return;
+    var v = inputEl.value.trim();
+    if (!v || state.busy) return;
+    inputEl.value = '';
+    lsSet(LS_DRAFT, '');
+    autoGrow();
+    ask(v, { mode: state.mode === 'explain' ? 'qa' : state.mode });
+  }
 
   function bind() {
     if (ball) ball.addEventListener('click', function () { openPanel(); });
     panel.addEventListener('click', function (e) {
-      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again]') : null;
+      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem]') : null;
       if (!t || !panel.contains(t)) return;
+      /* 〔参考 N〕↔ 参考条目：点编号高亮对应条目，点条目复制出处 */
+      if (t.hasAttribute('data-aist-refn')) {
+        var bub = t.closest ? t.closest('.aist-bub') : null;
+        var n = t.getAttribute('data-aist-refn');
+        var chip = bub ? bub.querySelector('[data-aist-refitem="' + n + '"]') : null;
+        if (chip) {
+          Array.prototype.forEach.call(bub.querySelectorAll('.aist-refs span.hit'), function (x) { if (x !== chip) x.classList.remove('hit'); });
+          chip.classList.add('hit');
+          try { chip.scrollIntoView({ block: 'nearest' }); } catch (err) {}
+          clearTimeout(chip.__ht);
+          chip.__ht = setTimeout(function () { chip.classList.remove('hit'); }, 2200);
+        }
+        return;
+      }
+      if (t.hasAttribute('data-aist-refitem')) {
+        var rwrap = t.closest ? t.closest('.aist-refs') : null;
+        var rrid = rwrap ? rwrap.getAttribute('data-aist-refs') : '';
+        var mm = null;
+        for (var q = 0; q < state.msgs.length; q++) if (mm === null && state.msgs[q] && String(state.msgs[q].rid) === String(rrid)) mm = state.msgs[q];
+        var mref = mm && mm.refs ? mm.refs[Number(t.getAttribute('data-aist-refitem')) - 1] : null;
+        if (mref) {
+          var rl = { k: '知识点', q: '题目解析', fit: '健身原理' }[mref.kind] || '要点';
+          copyText(rl + '：' + (mref.sn ? mref.sn + '·' : '') + (mref.t || '') + (mref.src ? '（' + mref.src + '）' : ''), t);
+        }
+        return;
+      }
       if (t.hasAttribute('data-aist-again')) {
         if (state.busy || !state.lastPractice) return;
         finishSend({ action: 'ask', mode: 'practice', question: state.lastPractice, ctx: detectCtx() }, 'practice');
@@ -687,6 +731,7 @@
       }
       if (t.hasAttribute('data-aist-mode')) {
         state.mode = t.getAttribute('data-aist-mode');
+        if (state.mode !== 'explain') lsSet(LS_MODE, state.mode);
         renderModes(); renderSugs();
         if (inputEl) inputEl.focus();
         return;
@@ -716,18 +761,15 @@
     panel.querySelector('#aistForm').addEventListener('submit', function (e) {
       e.preventDefault();
       if (state.busy) { stopCurrent(); return; }
-      var v = inputEl.value.trim();
-      if (!v) return;
-      inputEl.value = ''; autoGrow();
-      ask(v, { mode: state.mode === 'explain' ? 'qa' : state.mode });
+      submitInput();
     });
-    inputEl.addEventListener('input', autoGrow);
+    inputEl.addEventListener('input', function () { autoGrow(); lsSet(LS_DRAFT, inputEl.value); });
     inputEl.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
-        e.preventDefault();
-        var v = inputEl.value.trim();
-        if (v && !state.busy) { inputEl.value = ''; autoGrow(); ask(v, { mode: state.mode === 'explain' ? 'qa' : state.mode }); }
-      }
+      if (e.key !== 'Enter' || e.isComposing) return;
+      if (e.ctrlKey || e.metaKey) { e.preventDefault(); submitInput(); return; }
+      if (e.shiftKey) return;
+      e.preventDefault();
+      submitInput();
     });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && state.open && !EMBED) closePanel();
@@ -778,6 +820,11 @@
     }
     buildUi();
     bind();
+    /* 恢复上次使用的模式（讲题模式依赖具体题目，不恢复）与未发送的草稿 */
+    var savedMode = lsGet(LS_MODE);
+    if (savedMode && savedMode !== 'explain' && MODE_LABEL[savedMode]) state.mode = savedMode;
+    var savedDraft = lsGet(LS_DRAFT);
+    if (savedDraft && inputEl) { inputEl.value = savedDraft.slice(0, 800); autoGrow(); }
     renderAll();
     if (EMBED && PICKER) loadInfo();
     /* 若页面后续才写入 __AISTUDY_CTX（如刷题页 render），打开时重新读取即可 */

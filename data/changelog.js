@@ -10,7 +10,8 @@ window.CHANGELOG = [
       { t: 'new', text: '题库 377 → 412 题：为多元线性回归、logistic 回归、生存分析、量表研制、SPSS 实习 5 个原 0 题章节补 23 题（含 6 道简答），并补方差分析、χ² 检验、秩和检验、线性回归、统计表、绪论课堂测验与思考题 12 题。' },
       { t: 'new', text: '新增 4 张课件原图（img/stat/hist_rbc、normal_area、km_curve_groups、eating_scale_radar.webp，宽 1000）：红细胞频数分布直方图、正态曲线下面积、两组 K-M 生存曲线、饮食行为量表 7 因子雷达图。' },
       { t: 'opt', text: 'mn/health-stats.html 按 17 章重建（保留 docnav/hero/题库/脚本），题库同步为 412 题；data/_meta.js 计数更新为 17 章 58 知识点 412 题。' },
-      { t: 'opt', text: 'api/kb_study.js 重建：4375 条（知识 550 + 题目 3825），AI 学习助手可检索到新增的卫生统计学内容与解析。' }
+      { t: 'opt', text: 'api/kb_study.js 重建：4375 条（知识 550 + 题目 3825），AI 学习助手可检索到新增的卫生统计学内容与解析。' },
+      { t: 'fix', text: '修复速记页配图在窄屏溢出：mn/health-stats、endocrinology、pathophys、pharmacology 四个含图速记页缺少 .fig 自适应样式（1000px 原图直接撑宽页面），补 .fig/.fig img 样式并统一 img max-width:100%，速记页英雄区计数同步为「共 17 讲 · 58 个知识点」。' }
     ]
   },
   {

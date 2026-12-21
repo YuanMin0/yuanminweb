@@ -1425,6 +1425,12 @@ main p, main li, main td, main th, main dd, main dt,
     @media (max-width:640px){.hero-cta{padding:9px 16px;font-size:14px}.hero-cta em{font-size:12px}
       .hero-cta-tip{font-size:13px}}
     @media print{.hero-ctas{display:none!important}}
+
+    /* 课件配图（type=img）：自适应容器宽度，避免 1000px 原图撑破窄屏 */
+    .fig { margin:0 0 20px; border:1px solid rgba(0,0,0,.12); border-radius:12px; overflow:hidden; background:#fff; }
+    .fig img { display:block; width:100%; height:auto; background:#fff; cursor:zoom-in; }
+    .fig figcaption { padding:9px 14px; font-size:12.5px; line-height:1.6; color:#5a5a52; border-top:1px solid rgba(0,0,0,.08); text-align:center; }
+    .knowledge-content img { max-width:100%; height:auto; }
 </style><style id="mind-cta-css">
 /* 加了「思维导图」按钮后按钮变四个，收紧间距保证桌面端一行放下 */
 .hero-ctas:has(.hero-cta-mind) .hero-cta{padding:10px 17px;font-size:14.5px}

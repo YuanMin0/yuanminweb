@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI 学习助手 · MediLearn</title>
+<meta name="description" content="MediLearn AI 学习助手：答疑、讲题、编记忆口诀、出题自测，回答参考站内知识点讲义与题库解析。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M14 7h4v7h7v4h-7v7h-4v-7H7v-4h7z' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2563eb">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="MediLearn">
+<link rel="stylesheet" href="css/changelog.css">
+<style>
+  .ai-hero{display:flex;align-items:center;gap:18px;padding:24px 26px;border-radius:22px;border:1px solid var(--border);
+    background:linear-gradient(135deg,color-mix(in srgb,var(--brand) 10%,var(--surface)),var(--surface) 58%,color-mix(in srgb,var(--teal) 8%,var(--surface)));
+    box-shadow:var(--shadow-sm)}
+  .ai-hero-l{flex:1;min-width:0}
+  .ai-hero h1{font-size:26px;letter-spacing:-.01em;margin:10px 0 8px;line-height:1.25}
+  .ai-hero p{color:var(--text-2);font-size:14.5px;line-height:1.8;margin:0;max-width:640px}
+  .ai-hero-tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .ai-hero-ico{flex:none;width:78px;height:78px;border-radius:24px;display:grid;place-items:center;font-size:36px;color:#fff;
+    background:linear-gradient(135deg,#2563eb,#0d9488);box-shadow:0 14px 30px -10px rgba(37,99,235,.55)}
+  .ai-feats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .ai-feat{padding:18px 18px 16px;border-radius:16px;border:1px solid var(--border);background:var(--surface);box-shadow:var(--shadow-xs)}
+  .ai-feat-i{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-size:19px;margin-bottom:10px;
+    background:var(--brand-soft);color:var(--brand-ink)}
+  .ai-feat:nth-child(2) .ai-feat-i{background:var(--teal-soft);color:var(--teal)}
+  .ai-feat:nth-child(3) .ai-feat-i{background:var(--violet-soft);color:var(--violet)}
+  .ai-feat h3{font-size:15.5px;margin:0 0 6px}
+  .ai-feat p{margin:0;font-size:13px;color:var(--text-2);line-height:1.75}
+  .ai-feat code{font-family:var(--font-mono);font-size:12px;background:var(--surface-3);border-radius:5px;padding:1px 5px;color:var(--text)}
+  .ai-note{margin-top:16px;font-size:12.5px;color:var(--text-3);line-height:1.85}
+  .ai-note b{color:var(--text-2)}
+  @media(max-width:760px){
+    .ai-hero{padding:18px 16px;gap:12px}
+    .ai-hero h1{font-size:21px}
+    .ai-hero-ico{width:54px;height:54px;border-radius:17px;font-size:26px}
+    .ai-feats{grid-template-columns:1fr}
+  }
+</style>
+<!-- 访问门禁：未登录直接跳转登录页（置于 head 内，避免内容闪现） -->
+<script src="js/auth.js"></script>
+<script>if(window.WB&&WB.auth)WB.auth.guard();</script>
+</head>
+<body>
+<noscript>
+<div style="max-width:600px;margin:64px auto;padding:24px 26px;border:1px solid #e3e8f0;border-radius:16px;background:#fff;color:#0f172a;font:15px/1.85 -apple-system,'PingFang SC','Microsoft YaHei',sans-serif">
+  <b style="font-size:17px">需要启用 JavaScript</b>
+  <p style="margin:8px 0 0;color:#475569">本站是纯前端站点，内容与练习均由浏览器脚本渲染。请在浏览器设置中开启 JavaScript 后刷新页面。</p>
+</div>
+</noscript>
+
+<header class="hdr" data-hdr></header>
+
+<main class="page">
+  <div class="wrap" style="max-width:980px">
+
+    <section class="ai-hero rv">
+      <div class="ai-hero-l">
+        <span class="chip chip-brand">✦ AI 学习助手</span>
+        <h1>问一问，讲一讲，记得更牢</h1>
+        <p>学习站自己的 AI 助手：可以问任何医学知识点，也可以把刷题遇到的题目交给它讲清楚，还能帮你编记忆口诀、按主题出 3 道自测题。回答会优先参考<b>站内知识库（蒸馏要点）</b>——知识点讲义、题库解析，以及之前蒸馏的健身 / 营养 / 跑步原理。</p>
+        <div class="ai-hero-tags">
+          <span class="chip chip-line">💬 答疑</span>
+          <span class="chip chip-line">📖 讲题</span>
+          <span class="chip chip-line">🧠 口诀</span>
+          <span class="chip chip-line">✎ 出题</span>
+          <span class="chip chip-line">🧠 跨设备记忆</span>
+        </div>
+      </div>
+      <div class="ai-hero-ico" aria-hidden="true">✦</div>
+    </section>
+
+    <section class="card mt-3" style="padding:0;overflow:hidden" aria-label="AI 学习助手对话">
+      <div id="aiStudyMount"></div>
+    </section>
+
+    <div class="sec-head mt-4 rv">
+      <div>
+        <h2>它能帮你做什么</h2>
+        <div class="sub">四种模式，按需切换；也可以在任意页面点右下角「✦ AI 助手」</div>
+      </div>
+    </div>
+    <div class="ai-feats rv">
+      <div class="ai-feat">
+        <div class="ai-feat-i">📖</div>
+        <h3>讲题 · 为什么选这个</h3>
+        <p>在<a href="drill.html">刷题页</a>答完题后点「✦ AI 讲解这道题」：正确答案为什么对、其他选项错在哪、一句话记忆点，全部结合本站解析来讲。</p>
+      </div>
+      <div class="ai-feat">
+        <div class="ai-feat-i">🧠</div>
+        <h3>口诀 · 把要点编成顺口溜</h3>
+        <p>把名解、简答要点或一段难记的内容粘贴进来，AI 会编 1–3 组押韵口诀，并逐条解释口诀对应哪个要点，背得快也不容易记混。</p>
+      </div>
+      <div class="ai-feat">
+        <div class="ai-feat-i">✎</div>
+        <h3>出题 · 3 道自测题</h3>
+        <p>输入主题（如「心力衰竭的分级」），AI 出 2 道单选 + 1 道简答，先自己做再看答案解析；也可以选「答疑」直接问概念、机制与易错点。</p>
+      </div>
+    </div>
+
+    <div class="card card-pad ai-note mt-3">
+      <b>说明</b>：AI 回答由外部大模型结合站内蒸馏知识库生成，仅供学习参考，临床诊疗请以教材与指南为准。每位同学每天有免费次数（管理员不限），顶部会显示今日剩余次数；AI 会记住你主动提到的学习偏好（如「大三上，重点复习心血管系统」），在对话区点「清空对话与记忆」可一键清除。使用前需要登录账号（仅输入访问密钥的访客无法使用 AI）。
+    </div>
+
+  </div>
+</main>
+
+<script src="js/core.js"></script>
+<script src="data/_meta.js"></script>
+<script src="data/changelog.js"></script>
+<script src="js/fx.js"></script>
+<script>
+  window.AI_STUDY_PICKER = true;
+  WB.mountChrome('ai');
+</script>
+<script src="js/ai-study.js?v=1"></script>
+<script src="js/changelog.js"></script>
+<script src="js/pwa.js"></script>
+</body>
+</html>

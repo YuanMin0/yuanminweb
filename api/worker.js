@@ -8,6 +8,7 @@
    ========================================================================== */
 
 import { AI_KB } from './kb.js';
+import { STUDY_KB, STUDY_KB_SUBJECTS } from './kb_study.js';
 
 const SESSION_DAYS = 30;
 const COOKIE = 'ml_session';
@@ -2256,7 +2257,8 @@ function sanitizeFacts(raw) {
       },
       diet: {
         loggedDays7d: aiNum(di.loggedDays7d), avgKcal: aiNum(di.avgKcal),
-        avgProteinG: aiNum(di.avgProteinG), avgWaterMl: aiNum(di.avgWaterMl)
+        avgProteinG: aiNum(di.avgProteinG), avgWaterMl: aiNum(di.avgWaterMl),
+        todayKcal: aiNum(di.todayKcal), todayProteinG: aiNum(di.todayProteinG)
       }
     },
     rules: aiStrList(raw.rules, 10, 90)
@@ -2442,9 +2444,10 @@ function cleanNote(s) {
   return t;
 }
 
-async function aiLoadChat(env, uid, limit) {
+async function aiLoadChat(env, uid, limit, T) {
+  T = T || 'ai_chat';
   try {
-    const r = await env.DB.prepare('SELECT role, text, tips FROM ai_chat WHERE uid = ? ORDER BY id DESC LIMIT ?').bind(uid, limit || 6).all();
+    const r = await env.DB.prepare('SELECT role, text, tips FROM ' + T + ' WHERE uid = ? ORDER BY id DESC LIMIT ?').bind(uid, limit || 6).all();
     const rows = (r && r.results) || [];
     return rows.reverse().map((x) => {
       let tips = [];
@@ -2454,46 +2457,51 @@ async function aiLoadChat(env, uid, limit) {
   } catch (e) { return []; }
 }
 
-async function aiSaveChat(env, uid, q, answer, tips) {
+async function aiSaveChat(env, uid, q, answer, tips, T) {
+  T = T || 'ai_chat';
   try {
     const now = Date.now();
     await env.DB.batch([
-      env.DB.prepare('INSERT INTO ai_chat (uid, role, text, tips, created_at) VALUES (?, ?, ?, ?, ?)').bind(uid, 'user', aiStr(q, 400), '[]', now),
-      env.DB.prepare('INSERT INTO ai_chat (uid, role, text, tips, created_at) VALUES (?, ?, ?, ?, ?)').bind(uid, 'ai', aiStr(answer, 400), JSON.stringify(Array.isArray(tips) ? tips.slice(0, 3) : []), now + 1)
+      env.DB.prepare('INSERT INTO ' + T + ' (uid, role, text, tips, created_at) VALUES (?, ?, ?, ?, ?)').bind(uid, 'user', aiStr(q, 400), '[]', now),
+      env.DB.prepare('INSERT INTO ' + T + ' (uid, role, text, tips, created_at) VALUES (?, ?, ?, ?, ?)').bind(uid, 'ai', aiStr(answer, 400), JSON.stringify(Array.isArray(tips) ? tips.slice(0, 3) : []), now + 1)
     ]);
-    await env.DB.prepare('DELETE FROM ai_chat WHERE uid = ? AND id NOT IN (SELECT id FROM ai_chat WHERE uid = ? ORDER BY id DESC LIMIT 40)').bind(uid, uid).run();
+    await env.DB.prepare('DELETE FROM ' + T + ' WHERE uid = ? AND id NOT IN (SELECT id FROM ' + T + ' WHERE uid = ? ORDER BY id DESC LIMIT 40)').bind(uid, uid).run();
   } catch (e) { console.error('[ai] save chat ' + e); }
 }
 
-async function aiLoadMemory(env, uid) {
+async function aiLoadMemory(env, uid, T) {
+  T = T || 'ai_memory';
   try {
-    const r = await env.DB.prepare('SELECT note FROM ai_memory WHERE uid = ? ORDER BY ts ASC LIMIT 12').bind(uid).all();
+    const r = await env.DB.prepare('SELECT note FROM ' + T + ' WHERE uid = ? ORDER BY ts ASC LIMIT 12').bind(uid).all();
     return ((r && r.results) || []).map((x) => aiStr(x.note, 40)).filter(Boolean);
   } catch (e) { return []; }
 }
 
 /** 保存 AI 提炼出的长期记忆（最多 2 条/轮），每人最多 12 条，超出丢最旧的；返回实际写入的条目 */
-async function aiSaveMemory(env, uid, notes) {
+async function aiSaveMemory(env, uid, notes, T, cleanFn) {
+  T = T || 'ai_memory';
+  const cf = cleanFn || cleanNote;
   const saved = [];
   try {
     const now = Date.now();
     const arr = (notes || []).slice(0, 2);
     for (let i = 0; i < arr.length; i++) {
-      const note = cleanNote(arr[i]);
+      const note = cf(arr[i]);
       if (!note || saved.includes(note)) continue;
-      await env.DB.prepare('INSERT OR IGNORE INTO ai_memory (uid, note, ts) VALUES (?, ?, ?)').bind(uid, note, now + i).run();
+      await env.DB.prepare('INSERT OR IGNORE INTO ' + T + ' (uid, note, ts) VALUES (?, ?, ?)').bind(uid, note, now + i).run();
       saved.push(note);
     }
-    if (saved.length) await env.DB.prepare('DELETE FROM ai_memory WHERE uid = ? AND note NOT IN (SELECT note FROM ai_memory WHERE uid = ? ORDER BY ts DESC, rowid DESC LIMIT 12)').bind(uid, uid).run();
+    if (saved.length) await env.DB.prepare('DELETE FROM ' + T + ' WHERE uid = ? AND note NOT IN (SELECT note FROM ' + T + ' WHERE uid = ? ORDER BY ts DESC, rowid DESC LIMIT 12)').bind(uid, uid).run();
   } catch (e) { console.error('[ai] save memory ' + e); }
   return saved;
 }
 
-async function aiClearMemory(env, uid) {
+async function aiClearMemory(env, uid, T, M) {
+  T = T || 'ai_chat'; M = M || 'ai_memory';
   try {
     await env.DB.batch([
-      env.DB.prepare('DELETE FROM ai_chat WHERE uid = ?').bind(uid),
-      env.DB.prepare('DELETE FROM ai_memory WHERE uid = ?').bind(uid)
+      env.DB.prepare('DELETE FROM ' + T + ' WHERE uid = ?').bind(uid),
+      env.DB.prepare('DELETE FROM ' + M + ' WHERE uid = ?').bind(uid)
     ]);
   } catch (e) { console.error('[ai] clear ' + e); }
 }
@@ -2530,27 +2538,29 @@ function parseFollowupReply(text) {
   const out = {
     answer: aiStr(obj.answer || obj.reply || obj.content || '', 500),
     tips: aiStrList(obj.tips || obj.points || [], 3, 80),
-    remember: (Array.isArray(obj.remember) ? obj.remember.slice(0, 2) : []).map(cleanNote).filter(Boolean)
+    remember: (Array.isArray(obj.remember) ? obj.remember.slice(0, 2) : []).map(cleanStudyNote).filter(Boolean)
   };
   if (!out.answer) return null;
   return out;
 }
 
-/* ---------- AI 智能调整方案：只能动 4 个白名单参数，服务端逐项校验范围后再交给前端采纳 ---------- */
-const AI_ADJ_KEYS = ['goal', 'daysPerWeek', 'sessionMinutes', 'weeklyKm'];
+/* ---------- AI 智能调整方案：只能动 6 个白名单参数，服务端逐项校验范围后再交给前端采纳 ---------- */
+const AI_ADJ_KEYS = ['goal', 'daysPerWeek', 'sessionMinutes', 'weeklyKm', 'dietKcal', 'dietProtein'];
 const AI_ADJ_GOALS = ['strength', 'muscle', 'fatloss', 'maintain', 'endurance'];
 const AI_ADJ_MINUTES = [30, 45, 60, 75, 90, 120];
 
 const AI_ADJUST_SYSTEM = [
   '你是 MediFit 的 AI 健身教练。用户已经把档案、当前方案、本周安排与近 14 天执行数据交给你（用户消息里的 JSON「事实」）。',
-  '你的任务：判断当前训练方案是否需要调整，并给出可执行的科学训练方法。',
-  '你可以调整的只有下面 4 个参数（key 必须完全一致）：',
+  '你的任务：判断当前训练与饮食方案是否需要调整，并给出可执行的科学训练方法。',
+  '你可以调整的只有下面 6 个参数（key 必须完全一致）：',
   '- "goal"：训练目标，取值只能是 strength（力量提升）/ muscle（增肌）/ fatloss（减脂）/ maintain（维持）/ endurance（耐力）',
   '- "daysPerWeek"：每周力量训练天数，整数 2–6',
   '- "sessionMinutes"：单次力量训练时长（分钟），只能取 30 / 45 / 60 / 75 / 90 / 120',
   '- "weeklyKm"：周跑量（公里），整数 20–160，且相对当前值增减不超过 10%',
+  '- "dietKcal"：每日热量目标（整数 kcal），相对当前目标增减不超过 300（例如当前 2450 → 可给 2300 或 2600）',
+  '- "dietProtein"：每日蛋白目标（整数 g），相对当前值增减不超过 30（例如当前 137 → 可给 120 或 160）',
   '规则：',
-  '1. 只有数据支持时才改：例如近 14 天实际完成次数明显低于计划 → 降低 daysPerWeek；经常练不到 60 分钟 → 降低 sessionMinutes；跑步记录明显偏少或偏多 → 小幅调整 weeklyKm；训练目标与训练内容长期不匹配才考虑改 goal。',
+  '1. 只有数据支持时才改：例如近 14 天实际完成次数明显低于计划 → 降低 daysPerWeek；经常练不到 60 分钟 → 降低 sessionMinutes；跑步记录明显偏少或偏多 → 小幅调整 weeklyKm；训练目标与训练内容长期不匹配才考虑改 goal；体重变化趋势或饮食记录长期偏离目标 → 小幅调整 dietKcal / dietProtein。',
   '2. 数据正常、执行良好时 changes 返回空数组 []，不要为了改而改；每次最多改 2–3 项。',
   '3. 遵守伤病限制：事实里 who.injuries 非空时，涉及膝 / 跟腱 / 腰 / 足底等下肢伤病不要提高 weeklyKm，任何伤病都不要随意加量；已有器械限制（equipment）不得假设用户有新器械。',
   '4. 只引用事实里的数字与名称，不要自行编造或重算数值；引用时写原值，例如「周跑量 40 km」「近 14 天完成 5 次」「蛋白 144 g」。',
@@ -2625,6 +2635,18 @@ function validateAdjust(adj, facts) {
         if (Math.abs(v - base) / base > 0.1001) return;
         if (lowerInj && v > base) return;
       }
+      else if (k === 'dietKcal') {
+        const base = Number(facts.nutrition && facts.nutrition.targetKcal) || 0;
+        if (!base || v < 1000 || v > 6000 || v === base) return;
+        if (Math.abs(v - base) > 300) return;
+      }
+      else if (k === 'dietProtein') {
+        const base = Number(facts.nutrition && facts.nutrition.proteinG) || 0;
+        const w = Number(facts.who && facts.who.weightKg) || 0;
+        if (!base || v < 40 || v > 300 || v === base) return;
+        if (Math.abs(v - base) > 30) return;
+        if (w && v < Math.round(w * 0.8)) return;
+      }
     }
     seen.add(k);
     changes.push({ key: k, value: v, why: aiStr(c.why, 80) });
@@ -2660,16 +2682,17 @@ async function sha256Hex(str) {
   return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-async function aiCallUpstream(env, messages) {
+async function aiCallUpstream(env, messages, opts) {
   const key = env.AI_API_KEY;
   if (!key) throw new Error('AI_API_KEY 未配置');
   const base = String(env.AI_BASE_URL || AI_DEFAULT_BASE).replace(/\/+$/, '');
   const url = /\/chat\/completions$/.test(base) ? base : base + '/chat/completions';
   const model = env.AI_MODEL || AI_DEFAULT_MODEL;
+  const maxTok = (opts && opts.maxTokens) || 900;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 30000);
   const call = async (useJson) => {
-    const body = { model, messages, temperature: 0.4, max_tokens: 900, stream: false };
+    const body = { model, messages, temperature: 0.4, max_tokens: maxTok, stream: false };
     if (useJson) body.response_format = { type: 'json_object' };
     return fetch(url, {
       method: 'POST',
@@ -2686,23 +2709,259 @@ async function aiCallUpstream(env, messages) {
       throw new Error('upstream ' + r.status + ': ' + String(txt).slice(0, 160));
     }
     const j = await r.json();
-    const content = (j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
+    const ch = (j && j.choices && j.choices[0]) || {};
+    const content = (ch.message && ch.message.content) || '';
     const usage = (j && j.usage) || {};
-    return { content, tin: usage.prompt_tokens || 0, tout: usage.completion_tokens || 0 };
+    return { content, tin: usage.prompt_tokens || 0, tout: usage.completion_tokens || 0, finish: ch.finish_reason || '' };
   } finally {
     clearTimeout(timer);
   }
 }
 
-async function aiUsed(env, uid, day) {
+/* ========================= AI 识图 / 数据分析（图片或文字 → 结构化分析 → 调整训练与饮食） =========================
+   模型：DeepSeek 多模态视觉模型（deepseek-v4-flash-vision-exp，OpenAI 兼容 Chat Completions，图片放 user content 数组）。
+   可单独配置 AI_VISION_MODEL / AI_VISION_BASE_URL / AI_VISION_KEY；未配置时沿用 AI_MODEL 所在的 base 与 AI_API_KEY。 */
+const AI_DEFAULT_VISION_MODEL = 'deepseek-v4-flash-vision-exp';
+const AI_ANALYZE_KINDS = ['auto', 'food', 'body', 'run', 'train', 'other'];
+const AI_ANALYZE_TEXT_MAX = 800;
+
+/** 校验前端传来的图片 data URL：只接受 jpeg / png / webp / gif 的 base64，限制体积，防注入 */
+function sanitizeImage(v) {
+  const s = String(v == null ? '' : v).trim();
+  const m = /^data:image\/(jpeg|jpg|png|webp|gif);base64,([A-Za-z0-9+/=\s]+)$/i.exec(s);
+  if (!m) return '';
+  const b64 = m[2].replace(/\s+/g, '');
+  if (b64.length < 100 || b64.length > 4 * 1024 * 1024) return '';
+  const mime = m[1].toLowerCase() === 'jpg' ? 'jpeg' : m[1].toLowerCase();
+  return 'data:image/' + mime + ';base64,' + b64;
+}
+
+const AI_ANALYZE_SYSTEM = [
+  '你是 MediFit 的 AI 健身与营养助手，擅长从图片或文字中读取数据，并据此调整训练与饮食计划。',
+  '用户会提供一张图片和/或一段文字（可能是饮食照片、体重/体脂秤截图、跑步 App 截图、训练记录截图，或直接粘贴的跑步数据）。用户消息里还有一份 JSON「事实数据」：身体档案、每日热量与宏量目标、五档跑步配速、本周训练/跑步/饮食安排、近 14 天力量训练、近 8 周跑步、近 7 天饮食记录。',
+  '必须遵守：',
+  '1. 先判断内容类型 kind：food（饮食/食物照片/餐食/配料表）| body（体重、体脂、围度、体测报告、体脂秤截图）| run（跑步 App 记录、配速/心率/步频/距离截图或文字数据）| train（力量训练记录、训练计划、动作截图）| other（其他）。',
+  '2. 只提取图片或文字里能看清的数据；看不清或没有的字段一律填 null，绝不编造。日期没写就填当天（事实里的 date）。',
+  '3. 建议必须与事实一致：引用事实里的数字写原值（例如「目标 2450 kcal」「蛋白 132 g」「E 配速 5:40–6:15/km」「周跑量 40 km」）；周跑量增幅不超过 10%、每 3–4 周减量、质量课每周不超过 2 次；力量训练遵守用户的每周天数、分化、器械与伤病限制；饮食建议围绕已给的目标热量与蛋白克数。',
+  '4. 数据支持时可在 changes 里提出方案调整（最多 3 项，key 必须完全一致，value 为调整后的绝对值）：',
+  '   - "goal"：strength（力量提升）/ muscle（增肌）/ fatloss（减脂）/ maintain（维持）/ endurance（耐力）',
+  '   - "daysPerWeek"：每周力量训练天数，整数 2–6',
+  '   - "sessionMinutes"：单次力量训练时长，只能取 30 / 45 / 60 / 75 / 90 / 120',
+  '   - "weeklyKm"：周跑量（整数公里，20–160），相对当前值增减不超过 10%，下肢有伤时不得加量',
+  '   - "dietKcal"：每日热量目标（整数 kcal），相对当前目标增减不超过 300',
+  '   - "dietProtein"：每日蛋白目标（整数 g），相对当前值增减不超过 30',
+  '   单次饮食照片或正常数据不要改方案，changes 返回 []；不要为了改而改。',
+  '5. 跑步数据（kind=run）或用户要求安排跑步时，在 runPlan 里给出未来 7 天的合理安排（每天一条，按周一至周日顺序）：{"day":"周一","type":"E 轻松跑|M 马拉松配速|T 乳酸门槛|I 间歇|R 重复|L 长距离|力量|休息","detail":"距离/时长/配速或训练内容，配速用事实里的数值","why":"一句话依据"}；其他类型 runPlan 返回 []。',
+  '6. 饮食照片（kind=food）：items 列出每种食物及估算份量、热量与三大营养素（kcal / protein / carb / fat 为数字，单位 kcal / g），totals 为合计；并在 summary / diet 里结合每日目标说明本餐占目标比例、下一餐或加餐怎么吃。',
+  '7. 身体数据（kind=body）：extracted 填 weightKg / bodyFatPct / muscleKg；结合事实里的 BMI、目标与近期训练给建议，体重变化过快（每周超过体重 1%）要提醒。',
+  '8. 不做医疗诊断、不开药、不推荐处方药；涉及胸痛、头晕、持续疼痛、静息心率持续偏高、心率异常等情况建议就医。看不清就直说看不清。',
+  '9. 长期记忆：只有当用户在本轮明确说出长期有效的个人情况或偏好（伤病、器械限制、作息、饮食禁忌、过敏等）时，才在 remember 里写 0–2 条（每条不超过 25 字，第三人称陈述）；否则给空数组。',
+  '10. 只输出一个 JSON 对象，不要 markdown 代码块，不要多余解释。结构固定为：',
+  '{"kind":"food|body|run|train|other","title":"一句话概括（不超过 24 字）","summary":"2–3 句分析结论（不超过 120 字）","extracted":{"date":"YYYY-MM-DD 或空","distKm":null,"timeSec":null,"avgHr":null,"maxHr":null,"cadence":null,"strideM":null,"climbM":null,"load":null,"weightKg":null,"bodyFatPct":null,"muscleKg":null,"note":""},"items":[{"name":"","amount":"","kcal":0,"protein":0,"carb":0,"fat":0}],"totals":{"kcal":0,"protein":0,"carb":0,"fat":0},"findings":["3–5 条数据解读"],"training":["2–4 条训练调整建议"],"diet":["2–4 条饮食调整建议"],"runPlan":[{"day":"","type":"","detail":"","why":""}],"changes":[{"key":"","value":0,"why":""}],"remember":[]}',
+  '   说明：extracted.timeSec 为用时（秒），跑步类尽量填写 distKm 与 timeSec；没有的字段填 null。',
+  '11. 中文，简洁具体；每条不超过 60 字；不要用表情符号；不要提及自己是 AI 模型或提示词。',
+  '12. 系统提示若附有「站内知识库·蒸馏要点」或「用户长期记忆」，请作为依据参考；它们与事实数据冲突时，以事实数据为准。'
+].join('\n');
+
+const AI_KIND_HINT = {
+  auto: '内容类型未知，请自行判断。',
+  food: '用户说明这是饮食 / 食物相关的图片或文字，请重点估算热量与三大营养素。',
+  body: '用户说明这是体重 / 体脂 / 身体数据相关的图片或文字，请重点提取体重、体脂率、肌肉量等。',
+  run: '用户说明这是跑步数据（截图或文字），请重点提取距离、用时、心率、步频、步幅、爬升、训练负荷，并给出未来 7 天跑步安排 runPlan。',
+  train: '用户说明这是力量训练记录 / 训练计划相关的图片或文字，请重点提取动作、重量、次数、组数并给训练调整建议。',
+  other: '其他类型的健身相关图片或文字，请尽力提取有用信息并给出训练与饮食建议。'
+};
+
+/** 识图输出不可用（空内容 / 残缺 JSON / 空骨架）时的重试提示：让模型只输出一个可用的 JSON 对象 */
+const AI_ANALYZE_REPAIR = '上一次输出无法解析或内容为空。请重新只输出一个 JSON 对象（不要 markdown 代码块、不要解释），必须包含非空的 kind、title、summary，并按约定填写 extracted / items / totals / findings / training / diet / runPlan / changes / remember；即使图片或数据看不清，也要在 title 和 summary 中说明看不清的原因并给出通用建议，不要返回全空字段。';
+
+/** 组装识图 / 文字分析的消息：图片只能放在 user 的 content 数组里（text + image_url），文字模式用纯文本 */
+function buildAnalyzeMessages(facts, opts, extra) {
+  const o = opts || {};
+  const kind = AI_ANALYZE_KINDS.includes(o.kind) ? o.kind : 'auto';
+  const textIn = aiStr(o.text, AI_ANALYZE_TEXT_MAX);
+  const note = aiStr(o.note, 160);
+  let prompt = '以下是用户的事实数据（JSON）：\n' + JSON.stringify(facts) +
+    '\n\n用户指定的类型：' + kind + '（' + (AI_KIND_HINT[kind] || AI_KIND_HINT.auto) + '）';
+  if (note) prompt += '\n用户的补充说明：' + note;
+  if (textIn) prompt += '\n\n用户提供的文字 / 数据：\n' + textIn;
+  if (o.image) prompt += '\n\n请仔细查看用户上传的图片，提取其中能看清的数据并按约定 JSON 输出分析结果。';
+  else prompt += '\n\n请根据上面的文字数据按约定 JSON 输出分析结果。';
+  const sys = withExtras(AI_ANALYZE_SYSTEM, extra);
+  if (o.image) {
+    return [
+      { role: 'system', content: sys },
+      { role: 'user', content: [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: o.image, detail: 'auto' } }] }
+    ];
+  }
+  return [
+    { role: 'system', content: sys },
+    { role: 'user', content: prompt }
+  ];
+}
+
+/** 解析并清洗分析结果：数字字段全部做范围保护，列表截断；解析失败返回 null */
+function parseAnalyzeReply(text) {
+  let t = String(text || '').trim();
+  t = t.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+  let obj = null, parsed = false;
+  try { obj = JSON.parse(t); parsed = true; } catch (e) {
+    const i = t.indexOf('{'), j = t.lastIndexOf('}');
+    if (i >= 0 && j > i) { try { obj = JSON.parse(t.slice(i, j + 1)); parsed = true; } catch (e2) { obj = null; } }
+  }
+  /* 模型偶尔把结果包在单元素数组或 {"result":{...}} 里：拆一层 */
+  if (parsed && Array.isArray(obj)) {
+    if (obj.length === 1 && obj[0] && typeof obj[0] === 'object' && !Array.isArray(obj[0])) obj = obj[0];
+    else { obj = null; parsed = false; }
+  }
+  if (parsed && obj && typeof obj === 'object' && !obj.title && !obj.summary && !obj.items && !obj.findings && obj.result && typeof obj.result === 'object' && !Array.isArray(obj.result)) obj = obj.result;
+  if (parsed && (!obj || typeof obj !== 'object' || Array.isArray(obj))) return null;
+  if (!parsed || !obj) {
+    /* 被截断 / 残缺的 JSON 不要当成摘要展示（返回 null 让上层重试一次）；纯文本则作为摘要兜底 */
+    if (/^[\[{]/.test(t)) return null;
+    const s = aiStr(t, 300);
+    if (!s) return null;
+    return {
+      kind: 'other', title: s.slice(0, 24), summary: s,
+      extracted: { date: '', distKm: null, timeSec: null, avgHr: null, maxHr: null, cadence: null, strideM: null, climbM: null, load: null, weightKg: null, bodyFatPct: null, muscleKg: null, note: '' },
+      items: [], totals: { kcal: 0, protein: 0, carb: 0, fat: 0 }, findings: [], training: [], diet: [], runPlan: [], changes: [], remember: []
+    };
+  }
+  const kind = AI_ANALYZE_KINDS.includes(obj.kind) && obj.kind !== 'auto' ? obj.kind : 'other';
+  const ex = obj.extracted && typeof obj.extracted === 'object' ? obj.extracted : {};
+  const pos = (v, max) => { const n = aiNum(v); return n != null && n > 0 && n <= max ? n : null; };
+  let timeSec = pos(ex.timeSec, 86400 * 3);
+  if (!timeSec && ex.time) {
+    const ts = String(ex.time).trim();
+    const m = /^(?:(\d+):)?(\d{1,2}):(\d{2})$/.exec(ts);
+    if (m) timeSec = (Number(m[1] || 0) * 3600) + Number(m[2]) * 60 + Number(m[3]);
+  }
+  const dateStr = /^\d{4}-\d{2}-\d{2}$/.test(String(ex.date || '')) ? String(ex.date) : '';
+  const extracted = {
+    date: dateStr,
+    distKm: pos(ex.distKm, 500),
+    timeSec: timeSec && timeSec >= 30 ? Math.round(timeSec) : null,
+    avgHr: pos(ex.avgHr, 250), maxHr: pos(ex.maxHr, 260), cadence: pos(ex.cadence, 280), strideM: pos(ex.strideM, 3.5),
+    climbM: ex.climbM == null || ex.climbM === '' ? null : Math.max(0, Math.min(10000, aiNum(ex.climbM) || 0)),
+    load: pos(ex.load, 5000),
+    weightKg: pos(ex.weightKg, 400), bodyFatPct: pos(ex.bodyFatPct, 80), muscleKg: pos(ex.muscleKg, 200),
+    note: aiStr(ex.note, 120)
+  };
+  const num0 = (v, max) => { const n = aiNum(v); return n != null && n >= 0 && n <= max ? Math.round(n * 10) / 10 : 0; };
+  const items = (Array.isArray(obj.items) ? obj.items.slice(0, 12) : []).map((x) => ({
+    name: aiStr(x && x.name, 30), amount: aiStr(x && x.amount, 24),
+    kcal: num0(x && x.kcal, 8000), protein: num0(x && x.protein, 500), carb: num0(x && x.carb, 1000), fat: num0(x && x.fat, 500)
+  })).filter((x) => x.name);
+  let totals = { kcal: 0, protein: 0, carb: 0, fat: 0 };
+  if (obj.totals && typeof obj.totals === 'object') {
+    totals = { kcal: num0(obj.totals.kcal, 10000), protein: num0(obj.totals.protein, 800), carb: num0(obj.totals.carb, 1500), fat: num0(obj.totals.fat, 800) };
+  }
+  if (!totals.kcal && items.length) {
+    totals = items.reduce((a, x) => ({ kcal: a.kcal + x.kcal, protein: a.protein + x.protein, carb: a.carb + x.carb, fat: a.fat + x.fat }), { kcal: 0, protein: 0, carb: 0, fat: 0 });
+    totals = { kcal: Math.round(totals.kcal), protein: Math.round(totals.protein), carb: Math.round(totals.carb), fat: Math.round(totals.fat) };
+  }
+  const runPlan = (Array.isArray(obj.runPlan) ? obj.runPlan.slice(0, 7) : []).map((x) => ({
+    day: aiStr(x && x.day, 8), type: aiStr(x && x.type, 20), detail: aiStr(x && x.detail, 90), why: aiStr(x && x.why, 70)
+  })).filter((x) => x.day && (x.type || x.detail));
+  const changes = (Array.isArray(obj.changes) ? obj.changes.slice(0, 6) : []).map((c) => ({
+    key: aiStr(c && c.key, 20), value: c && c.value, why: aiStr(c && c.why, 90)
+  }));
+  const out = {
+    kind,
+    title: aiStr(obj.title, 40),
+    summary: aiStr(obj.summary || obj.overview || '', 300),
+    extracted,
+    items,
+    totals,
+    findings: aiStrList(obj.findings || obj.analysis || [], 5, 100),
+    training: aiStrList(obj.training || obj.trainingAdvice || [], 4, 100),
+    diet: aiStrList(obj.diet || obj.dietAdvice || [], 4, 100),
+    runPlan,
+    changes,
+    remember: (Array.isArray(obj.remember) ? obj.remember.slice(0, 2) : []).map(cleanNote).filter(Boolean)
+  };
+  const exHas = !!(extracted.date || extracted.distKm || extracted.timeSec || extracted.avgHr || extracted.maxHr || extracted.cadence || extracted.strideM || extracted.climbM != null || extracted.load || extracted.weightKg || extracted.bodyFatPct || extracted.muscleKg || extracted.note);
+  const usable = !!(out.title || out.summary || out.findings.length || out.items.length || out.training.length || out.diet.length || out.runPlan.length || exHas);
+  if (!usable) return null;
+  if (!out.summary && out.findings.length) out.summary = out.findings[0].slice(0, 200);
+  if (!out.title) out.title = out.summary.slice(0, 24) || (out.kind === 'run' ? '跑步数据分析' : out.kind === 'food' ? '饮食分析' : out.kind === 'body' ? '身体数据分析' : '图片分析');
+  return out;
+}
+
+/** 调用视觉模型：图片走多模态模型，文字分析仍走文本模型 */
+async function aiCallVision(env, messages, opts) {
+  const key = env.AI_VISION_KEY || env.AI_API_KEY;
+  if (!key) throw new Error('AI_API_KEY 未配置');
+  const base = String(env.AI_VISION_BASE_URL || env.AI_BASE_URL || AI_DEFAULT_BASE).replace(/\/+$/, '');
+  const url = /\/chat\/completions$/.test(base) ? base : base + '/chat/completions';
+  const model = env.AI_VISION_MODEL || AI_DEFAULT_VISION_MODEL;
+  const maxTok0 = (opts && Number(opts.maxTokens)) || 2000;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 45000);
+  let jsonMode = true;
+  const call = async (useJson, maxTok) => {
+    const body = { model, messages, temperature: 0.3, max_tokens: maxTok, stream: false };
+    if (useJson) body.response_format = { type: 'json_object' };
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'authorization': 'Bearer ' + key },
+      body: JSON.stringify(body),
+      signal: ctrl.signal
+    });
+  };
+  const read = async (r) => {
+    if (!r.ok) {
+      const txt = await r.text().catch(() => '');
+      throw new Error('vision upstream ' + r.status + ': ' + String(txt).slice(0, 200));
+    }
+    const j = await r.json();
+    const ch = (j && j.choices && j.choices[0]) || {};
+    const msg = ch.message || {};
+    let content = msg.content;
+    /* 部分 OpenAI 兼容实现把 content 返回成分段数组：拼接其中的文本 */
+    if (Array.isArray(content)) content = content.map((p) => (typeof p === 'string' ? p : (p && (p.text || p.content)) || '')).join('');
+    content = String(content == null ? '' : content).trim();
+    /* 思考型模型偶发把结果只写在 reasoning_content 里而 content 为空：尝试取出其中完整的 JSON 结果 */
+    if (!content && msg.reasoning_content) {
+      const rc = String(msg.reasoning_content);
+      const k = rc.lastIndexOf('{"kind"');
+      const e = rc.lastIndexOf('}');
+      if (k >= 0 && e > k) {
+        const cand = rc.slice(k, e + 1);
+        try { JSON.parse(cand); content = cand; } catch (err) {}
+      }
+    }
+    const usage = (j && j.usage) || {};
+    return { content, tin: usage.prompt_tokens || 0, tout: usage.completion_tokens || 0, finish: ch.finish_reason || '' };
+  };
   try {
-    const row = await env.DB.prepare('SELECT n FROM ai_usage WHERE uid = ? AND day = ?').bind(uid, day).first();
+    let r = await call(true, maxTok0);
+    if (r.status === 400) { jsonMode = false; r = await call(false, maxTok0); }
+    let out = await read(r);
+    /* 视觉模型偶发返回空内容（输出花在思考过程上）或被 max_tokens 截断：放大上限再要一次 */
+    if ((!out.content || out.finish === 'length') && maxTok0 < 3200) {
+      let r2 = await call(jsonMode, 3200);
+      if (r2.status === 400 && jsonMode) r2 = await call(false, 3200);
+      const o2 = await read(r2);
+      if (o2.content && (!out.content || o2.finish !== 'length' || o2.content.length > out.content.length)) out = o2;
+    }
+    return out;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function aiUsed(env, uid, day, T) {
+  T = T || 'ai_usage';
+  try {
+    const row = await env.DB.prepare('SELECT n FROM ' + T + ' WHERE uid = ? AND day = ?').bind(uid, day).first();
     return (row && row.n) || 0;
   } catch (e) { return 0; }
 }
-async function aiLog(env, uid, mode, ok, ms, tin, tout, cached) {
+async function aiLog(env, uid, mode, ok, ms, tin, tout, cached, T) {
+  T = T || 'ai_logs';
   try {
-    await env.DB.prepare('INSERT INTO ai_logs (uid, mode, ok, ms, tin, tout, cached, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+    await env.DB.prepare('INSERT INTO ' + T + ' (uid, mode, ok, ms, tin, tout, cached, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
       .bind(uid, mode, ok ? 1 : 0, ms || 0, tin || 0, tout || 0, cached ? 1 : 0, Date.now()).run();
   } catch (e) {}
 }
@@ -2722,7 +2981,7 @@ async function apiAiCoach(request, env) {
     const hist = await aiLoadChat(env, me.user.id, 14);
     const mem = await aiLoadMemory(env, me.user.id);
     return okRes(request, env, {
-      enabled: !!env.AI_API_KEY, limit, used,
+      enabled: !!env.AI_API_KEY, vision: !!(env.AI_VISION_KEY || env.AI_API_KEY), limit, used,
       remaining: isAdmin ? -1 : Math.max(0, limit - used), unlimited: isAdmin,
       history: hist, memory: mem
     });
@@ -2736,7 +2995,7 @@ async function apiAiCoach(request, env) {
     return okRes(request, env, { cleared: true });
   }
 
-  if (!env.AI_API_KEY) return failRes(request, env, 'AI 教练尚未启用，请稍后再试', 503);
+  if (!env.AI_API_KEY && !env.AI_VISION_KEY) return failRes(request, env, 'AI 教练尚未启用，请稍后再试', 503);
   if (!body.facts || typeof body.facts !== 'object') return failRes(request, env, '请求格式错误');
   const facts = sanitizeFacts(body.facts);
   if (!facts.who.age || !facts.who.weightKg) return failRes(request, env, '缺少必要的身体数据，请先生成综合提升计划');
@@ -2744,8 +3003,22 @@ async function apiAiCoach(request, env) {
   if (body.question != null && !rawQ) return failRes(request, env, '问题不能为空');
   const question = rawQ.slice(0, 200);
   const isFollowup = !!question;
-  const isAdjust = !isFollowup && body.action === 'adjust';
-  const mode = isFollowup ? 'followup' : isAdjust ? 'adjust' : 'coach';
+  const isAnalyze = !isFollowup && body.action === 'analyze';
+  const isAdjust = !isFollowup && !isAnalyze && body.action === 'adjust';
+  const mode = isFollowup ? 'followup' : isAnalyze ? 'analyze' : isAdjust ? 'adjust' : 'coach';
+
+  /* 识图 / 文字分析：校验图片与文字，图片只接受 jpeg/png/webp/gif 的 data URL */
+  let analyzeIn = null;
+  if (isAnalyze) {
+    const kind = AI_ANALYZE_KINDS.includes(body.kind) ? body.kind : 'auto';
+    const note = aiStr(body.note, 160);
+    const textIn = aiStr(body.text, AI_ANALYZE_TEXT_MAX);
+    const image = sanitizeImage(body.image);
+    if (body.image && !image) return failRes(request, env, '图片格式不支持或体积过大，请换一张 JPG / PNG 图片');
+    if (!image && textIn.length < 2) return failRes(request, env, '请上传图片或粘贴需要分析的数据');
+    if (image && !(env.AI_VISION_KEY || env.AI_API_KEY)) return failRes(request, env, '图片识别服务尚未启用，请稍后再试', 503);
+    analyzeIn = { kind, note, text: textIn, image };
+  }
 
   /* 记忆：追问优先用前端带来的本轮对话；没有时从 D1 读取最近 6 条（跨页面 / 跨设备续上上次对话） */
   let histIn = body.history;
@@ -2754,35 +3027,56 @@ async function apiAiCoach(request, env) {
     if (rows.length) histIn = rows.map((r) => ({ role: r.role, text: r.text }));
   }
   const notes = await aiLoadMemory(env, me.user.id);
-  /* 站内蒸馏知识库：按问题检索最相关的 4 条原理注入提示（点评 / 调整方案按用户目标与伤病检索） */
-  const kbEntries = retrieveKb(isFollowup ? question : '', facts, 4);
+  /* 站内蒸馏知识库：按问题 / 分析类型检索最相关的 4 条原理注入提示 */
+  const kbQuery = isFollowup ? question : isAnalyze ? (
+    analyzeIn.kind === 'run' ? '跑步 配速 周跑量 训练安排' :
+    analyzeIn.kind === 'food' ? '饮食 蛋白 碳水 热量 减脂' :
+    analyzeIn.kind === 'body' ? '减脂 体重 体脂 热量缺口' : '训练 恢复 营养 睡眠'
+  ) : '';
+  const kbEntries = retrieveKb(kbQuery, facts, 4);
   const extra = { kb: buildKbBlock(kbEntries), memory: notes };
   const refs = kbEntries.map((e) => ({ id: e.id, t: e.t, src: e.src || '' }));
   let messages = isFollowup
     ? buildFollowupMessages(facts, sanitizePrevResult(body.result), question, histIn, extra)
-    : isAdjust
-      ? buildAdjustMessages(facts, body.result, extra)
-      : buildCoachMessages(facts, extra);
+    : isAnalyze
+      ? buildAnalyzeMessages(facts, analyzeIn, extra)
+      : isAdjust
+        ? buildAdjustMessages(facts, body.result, extra)
+        : buildCoachMessages(facts, extra);
   /* 追问带上历史后超长：丢弃历史再试一次，不影响主流程 */
   if (isFollowup && JSON.stringify(messages).length > AI_PAYLOAD_MAX) {
     messages = buildFollowupMessages(facts, sanitizePrevResult(body.result), question, [], extra);
   }
-  if (JSON.stringify(messages).length > AI_PAYLOAD_MAX) return failRes(request, env, '数据量过大，请精简后重试');
+  const useVision = isAnalyze && !!analyzeIn.image;
+  /* 图片 base64 不计入文本上限：只统计文字部分 */
+  const sizeOf = () => useVision
+    ? JSON.stringify(messages.map((m) => ({ role: m.role, content: Array.isArray(m.content) ? m.content.map((c) => (c.type === 'text' ? c.text : '[image]')).join(' ') : m.content }))).length
+    : JSON.stringify(messages).length;
+  if (sizeOf() > AI_PAYLOAD_MAX) return failRes(request, env, '数据量过大，请精简后重试');
 
-  /* 缓存：同样事实 + 同样问题 + 同样历史对话 + 同样知识/记忆 12 小时内复用，不扣次数 */
-  const h = await sha256Hex(messages.map((m) => m.role + ':' + m.content).join('\n') + '\n' + (env.AI_MODEL || AI_DEFAULT_MODEL));
+  /* 缓存：同样事实 + 同样问题 / 图片 / 文字 + 同样知识/记忆 12 小时内复用，不扣次数 */
+  let h;
+  if (useVision) {
+    const imgHash = await sha256Hex(analyzeIn.image);
+    const flat = messages.map((m) => m.role + ':' + (Array.isArray(m.content) ? m.content.map((c) => (c.type === 'text' ? c.text : 'image')).join('|') : m.content)).join('\n');
+    h = await sha256Hex('analyze:' + imgHash + '\n' + flat + '\n' + (env.AI_VISION_MODEL || AI_DEFAULT_VISION_MODEL));
+  } else {
+    h = await sha256Hex(messages.map((m) => m.role + ':' + m.content).join('\n') + '\n' + (isAnalyze ? 'analyze:' + (env.AI_MODEL || AI_DEFAULT_MODEL) : (env.AI_MODEL || AI_DEFAULT_MODEL)));
+  }
   try {
     const c = await env.DB.prepare('SELECT v, ts FROM ai_cache WHERE h = ?').bind(h).first();
     if (c && c.v && Date.now() - c.ts < AI_CACHE_TTL) {
       const cached = JSON.parse(c.v);
-      const cachedOk = cached && (isFollowup ? !!cached.answer : isAdjust ? !!(cached.summary || (cached.changes && cached.changes.length) || (cached.method && cached.method.length)) : !!cached.summary);
+      const cachedOk = cached && (isFollowup ? !!cached.answer
+        : isAnalyze ? !!(cached.summary || (cached.findings && cached.findings.length) || (cached.items && cached.items.length) || (cached.runPlan && cached.runPlan.length))
+          : isAdjust ? !!(cached.summary || (cached.changes && cached.changes.length) || (cached.method && cached.method.length)) : !!cached.summary);
       if (cachedOk) {
         const used = await aiUsed(env, me.user.id, day);
         await aiLog(env, me.user.id, mode, 1, 0, 0, 0, 1);
         const quota = { limit, used, remaining: isAdmin ? -1 : Math.max(0, limit - used), unlimited: isAdmin };
         return okRes(request, env, isFollowup
           ? Object.assign({ answer: cached.answer, tips: Array.isArray(cached.tips) ? cached.tips : [], refs, remembered: [], cached: true }, quota)
-          : Object.assign({ result: cached, refs, cached: true }, quota));
+          : Object.assign({ result: cached, refs, cached: true }, isAnalyze ? { remembered: [] } : {}, quota));
       }
     }
   } catch (e) {}
@@ -2796,20 +3090,39 @@ async function apiAiCoach(request, env) {
 
   const t0 = Date.now();
   let up;
+  const callModel = (msgs, o) => (useVision ? aiCallVision(env, msgs, o) : aiCallUpstream(env, msgs));
   try {
-    up = await aiCallUpstream(env, messages);
+    up = await callModel(messages);
   } catch (e) {
     console.error('[ai] upstream ' + (e && e.message || e));
     await aiLog(env, me.user.id, mode, 0, Date.now() - t0, 0, 0, 0);
-    return failRes(request, env, 'AI 服务暂时不可用，请稍后重试', 502);
+    return failRes(request, env, isAnalyze ? '图片识别服务暂时不可用，请稍后重试' : 'AI 服务暂时不可用，请稍后重试', 502);
   }
   let result = null;
   if (isFollowup) result = parseFollowupReply(up.content);
+  else if (isAnalyze) {
+    let a = parseAnalyzeReply(up.content);
+    /* 模型偶发返回空内容 / 残缺 JSON / 空骨架：带上提示重试一次，仍失败再报错（失败不扣次数、不写缓存） */
+    if (!a && Date.now() - t0 < 28000) {
+      const repair = messages.concat([
+        { role: 'assistant', content: String(up.content || '').trim().slice(0, 400) || '（空）' },
+        { role: 'user', content: AI_ANALYZE_REPAIR }
+      ]);
+      try {
+        const up2 = await callModel(repair, { maxTokens: 2600 });
+        up = up2;
+        const a2 = parseAnalyzeReply(up2.content);
+        if (a2) a = a2;
+      } catch (e) { console.error('[ai] analyze repair ' + (e && e.message || e)); }
+    }
+    if (a) result = Object.assign({}, a, { changes: validateAdjust({ summary: a.summary, changes: a.changes, method: [], keep: [] }, facts).changes });
+    else console.error('[ai] analyze unparsable ' + JSON.stringify({ finish: up.finish || '', len: String(up.content || '').length, head: String(up.content || '').slice(0, 100) }));
+  }
   else if (isAdjust) { const a = parseAdjustReply(up.content); result = a ? validateAdjust(a, facts) : null; }
   else result = parseCoachReply(up.content);
   if (!result) {
     await aiLog(env, me.user.id, mode, 0, Date.now() - t0, up.tin, up.tout, 0);
-    return failRes(request, env, 'AI 返回内容异常，请重试', 502);
+    return failRes(request, env, isAnalyze ? 'AI 没能识别这张图片的内容，请换一张更清晰的截图，或在下方补充文字说明后重试' : 'AI 返回内容异常，请重试', 502);
   }
   let used = 0;
   let remembered = [];
@@ -2820,21 +3133,440 @@ async function apiAiCoach(request, env) {
     await env.DB.prepare('INSERT INTO ai_cache (h, v, ts) VALUES (?, ?, ?) ON CONFLICT(h) DO UPDATE SET v = excluded.v, ts = excluded.ts')
       .bind(h, JSON.stringify(result), Date.now()).run();
     await aiLog(env, me.user.id, mode, 1, Date.now() - t0, up.tin, up.tout, 0);
-    /* 记忆：只记录追问（咨询）里的问答与 AI 提炼的长期记忆；点评 / 调整方案不写对话记录 */
+    /* 记忆：追问记录问答与长期记忆；识图分析只保存 AI 提炼的长期记忆；点评 / 调整方案不写对话记录 */
     if (isFollowup) {
       await aiSaveChat(env, me.user.id, question, result.answer, result.tips);
       if (result.remember && result.remember.length) remembered = await aiSaveMemory(env, me.user.id, result.remember);
+    } else if (isAnalyze && result.remember && result.remember.length) {
+      remembered = await aiSaveMemory(env, me.user.id, result.remember);
     }
     used = await aiUsed(env, me.user.id, day);
   } catch (e) { console.error('[ai] save ' + e); }
   const quota = { limit, used, remaining: isAdmin ? -1 : Math.max(0, limit - used), unlimited: isAdmin };
   return okRes(request, env, isFollowup
     ? Object.assign({ answer: result.answer, tips: result.tips, refs, remembered, cached: false }, quota)
-    : Object.assign({ result, refs, cached: false }, quota));
+    : Object.assign({ result, refs, cached: false }, isAnalyze ? { remembered } : {}, quota));
+}
+
+/* ========================= AI 学习助手（学习站 /api/ai/study） =========================
+   知识库：api/kb_study.js（4045 条 = 484 个知识点 + 3561 道题的解析与答案要点，由 _tools/gen_study_kb.js 生成）
+          + api/kb.js（之前蒸馏的 157 条健身 / 营养 / 跑步原理），检索时合并打分取最相关的 4–5 条注入提示。
+   模式：qa 答疑 / explain 讲题 / mnemonic 口诀 / practice 出题自测。
+   表：sai_usage / sai_logs / sai_cache / sai_chat / sai_memory（与健身子站 ai_* 分开计数、分开记忆）。 */
+const SAI_MODES = ['qa', 'explain', 'mnemonic', 'practice'];
+const SAI_DEFAULT_LIMIT = 20;
+const SAI_ALIAS = {
+  '心衰': ['心力衰竭', '心功能不全'],
+  '心梗': ['心肌梗死', 'AMI'],
+  '呼衰': ['呼吸衰竭'],
+  '慢阻肺': ['慢性阻塞性肺疾病', 'COPD'],
+  '甲亢': ['甲状腺功能亢进'],
+  '甲减': ['甲状腺功能减退'],
+  '流脑': ['流行性脑脊髓膜炎'],
+  '乙脑': ['流行性乙型脑炎'],
+  '高压': ['高血压'],
+  '休克': ['微循环', '有效循环血量']
+};
+
+let __saiReady = false;
+async function ensureStudyAiSchema(env) {
+  if (__saiReady) return;
+  try {
+    await env.DB.batch([
+      env.DB.prepare('CREATE TABLE IF NOT EXISTS sai_usage (uid TEXT NOT NULL, day TEXT NOT NULL, n INTEGER DEFAULT 0, tin INTEGER DEFAULT 0, tout INTEGER DEFAULT 0, PRIMARY KEY (uid, day))'),
+      env.DB.prepare('CREATE TABLE IF NOT EXISTS sai_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT, mode TEXT, ok INTEGER, ms INTEGER, tin INTEGER, tout INTEGER, cached INTEGER DEFAULT 0, created_at INTEGER)'),
+      env.DB.prepare('CREATE TABLE IF NOT EXISTS sai_cache (h TEXT PRIMARY KEY, v TEXT, ts INTEGER)'),
+      env.DB.prepare('CREATE TABLE IF NOT EXISTS sai_chat (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, role TEXT NOT NULL, text TEXT NOT NULL, tips TEXT, created_at INTEGER)'),
+      env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_sai_chat_uid ON sai_chat(uid, id)'),
+      env.DB.prepare('CREATE TABLE IF NOT EXISTS sai_memory (uid TEXT NOT NULL, note TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (uid, note))')
+    ]);
+  } catch (e) { console.error('[sai] schema ' + e); }
+  __saiReady = true;
+}
+
+/** 多行文本：保留换行（回答里的 1. 2. 3. 分点），压缩多余空白 */
+function aiText(v, max) {
+  return String(v == null ? '' : v).replace(/\r\n?/g, '\n').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, max || 600);
+}
+
+function studyTokens(q) {
+  const out = kbTokens(q);
+  const s = String(q || '').toLowerCase();
+  const set = new Set(out);
+  Object.keys(SAI_ALIAS).forEach((k) => { if (s.includes(k)) SAI_ALIAS[k].forEach((w) => set.add(w.toLowerCase())); });
+  return [...set].slice(0, 48);
+}
+
+/* 启动时把知识库文本转小写缓存一份，检索时不再逐条转换 */
+const STUDY_KB_L = STUDY_KB.map((e) => ({
+  e, t: String(e.t || '').toLowerCase(), s: String(e.s || '').toLowerCase(), p: String(e.p || '').toLowerCase(),
+  g: String((e.tg || '') + ' ' + (e.sn || '')).toLowerCase(), id: String(e.id || '').toLowerCase()
+}));
+const AI_KB_L = AI_KB.map((e) => ({
+  e, t: String(e.t || '').toLowerCase(), s: String(e.s || '').toLowerCase(), p: String(e.p || '').toLowerCase(),
+  a: String(e.a || '').toLowerCase(), id: String(e.id || '').toLowerCase()
+}));
+
+/** 合并检索学习知识库（知识点 / 题目解析）与健身蒸馏原理；ctx.subjectId 命中的条目加权 */
+function retrieveStudyKb(question, ctx, limit) {
+  const toks = studyTokens(question);
+  if (!toks.length) return [];
+  const sub = ctx && ctx.subjectId;
+  const scored = [];
+  STUDY_KB_L.forEach((x) => {
+    let score = 0, hits = 0;
+    toks.forEach((tk) => {
+      if (x.t.includes(tk)) { score += 3; hits++; }
+      if (x.s.includes(tk)) { score += 2; hits++; }
+      if (x.p.includes(tk)) { score += 1.2; hits++; }
+      if (x.g.includes(tk)) { score += 1.5; hits++; }
+      if (x.id.includes(tk)) { score += 2; hits++; }
+    });
+    if (score <= 0) return;
+    if (sub && x.e.sub === sub) score = score * 1.3 + 1.5;
+    scored.push({ e: x.e, score: score + Math.min(hits, 5) * 0.3 });
+  });
+  AI_KB_L.forEach((x) => {
+    let score = 0, hits = 0;
+    toks.forEach((tk) => {
+      if (x.t.includes(tk)) { score += 3; hits++; }
+      if (x.s.includes(tk)) { score += 2; hits++; }
+      if (x.p.includes(tk)) { score += 1.5; hits++; }
+      if (x.a.includes(tk)) { score += 1; hits++; }
+      if (x.id.includes(tk)) { score += 2; hits++; }
+    });
+    if (score > 0) scored.push({ e: x.e, fit: 1, score: score + Math.min(hits, 5) * 0.3 });
+  });
+  scored.sort((a, b) => b.score - a.score);
+  return scored.slice(0, limit || 4).map((x) => (x.fit ? Object.assign({ fit: 1 }, x.e) : x.e));
+}
+
+/** 知识库提示块：标注条目类型与编号，便于模型用〔参考 N〕引用 */
+function buildStudyKbBlock(entries) {
+  if (!entries || !entries.length) return '';
+  const lines = entries.map((e, i) => {
+    const tag = e.fit ? '健身原理' : (e.k ? '知识点' : '题目解析');
+    const sn = e.sn ? e.sn + '·' : '';
+    const pts = aiStr(e.p, 150);
+    const app = e.a ? '（应用：' + aiStr(e.a, 70) + '）' : '';
+    return (i + 1) + '. [' + sn + tag + '] ' + aiStr(e.t, 60) + '：' + aiStr(e.s, 160) + (pts ? '（要点：' + pts + '）' : '') + app + (e.src ? '〔' + aiStr(e.src, 50) + '〕' : '');
+  });
+  return '【站内知识库·蒸馏要点】以下要点蒸馏自本站知识点讲义、题库解析与健身原理，回答时可引用其结论、分点与数字（不必写出处全名，可用〔参考 N〕标注用到的条目编号）；与题目标准答案冲突时，以题目答案为准：\n' + lines.join('\n');
+}
+
+function sanitizeStudyCtx(raw) {
+  raw = raw && typeof raw === 'object' ? raw : {};
+  return {
+    subjectId: /^[a-z0-9-]{2,24}$/.test(String(raw.subjectId || '')) ? String(raw.subjectId) : '',
+    subject: aiStr(raw.subject, 30),
+    chapter: aiStr(raw.chapter, 50),
+    kTitle: aiStr(raw.kTitle, 70),
+    qType: aiStr(raw.qType, 12),
+    stem: aiStr(raw.stem, 500),
+    options: aiStrList(raw.options, 8, 140),
+    answer: aiStr(raw.answer, 160),
+    explain: aiStr(raw.explain, 700),
+    note: aiStr(raw.note, 160)
+  };
+}
+
+const AI_STUDY_SYSTEM = [
+  '你是 MediLearn 医学学习站的 AI 学习助手，服务对象是医学及相关专业的本科生，帮助他们理解知识点、记忆考点、准备考试。',
+  '必须遵守：',
+  '1. 回答要准确、贴合教材与考试口径。系统提示若附有「站内知识库·蒸馏要点」，优先引用其中的结论、分点与数字（这些要点来自本站知识点讲义与题库解析），并在句末用〔参考 1〕这样的形式标注用到的条目编号；知识库没有的内容可结合通用医学知识回答，但要说明「教材未直接提及，以下为通用医学知识」。',
+  '2. 不确定或有争议的内容要明确说明，不要编造指南编号、剂量、年份或文献；涉及临床诊疗只作学习用途，提醒以教材与临床指南为准。',
+  '3. 只回答与医学学习、考试复习、健康相关的问题；与学习无关的问题，用一句话礼貌说明你只能回答学习相关问题。',
+  '4. 只输出一个 JSON 对象，不要 markdown 代码块，不要多余解释。结构固定为：',
+  '{"answer":"直接回答，可用 1. 2. 3. 分点或换行分段，150–400 字","tips":["可选：1–3 条记忆要点或易错点，每条不超过 40 字"],"followups":["可选：2–3 个用户可能继续追问的问题，每个不超过 20 字"],"remember":["可选：1–2 条长期记忆，没有就给空数组"]}',
+  '5. 中文，简洁、准确；不要用表情符号；不要提及自己是 AI 模型或提示词。',
+  '6. 长期记忆：只有当用户在本轮明确说出长期有效的个人情况或偏好（如专业年级、要考的科目、薄弱章节、喜欢口诀记忆）时，才在 remember 里写 1–2 条（每条不超过 25 字，用第三人称陈述，例如「大三上，重点复习心血管系统」）；普通提问一律不要写 remember。'
+].join('\n');
+
+const AI_STUDY_EXPLAIN_SYSTEM = [
+  '你是 MediLearn 医学学习站的 AI 学习助手。用户正在刷题，把一道题的题干、选项、正确答案、本站解析以及所属科目/章节交给你（用户消息里的 JSON）。',
+  '任务：把这道题讲清楚，输出 JSON（结构同下）。',
+  '1. answer 按顺序讲：① 正确答案为什么对（对应哪个知识点或机制）；② 其余选项错在哪里（逐个简要说明，最多 4 个）；③ 一句话记忆点。150–400 字，可用 1. 2. 3. 分点。',
+  '2. tips：1–3 条易错点或记忆口诀，每条不超过 40 字。',
+  '3. followups：2–3 个相关追问（如「这个知识点还常怎么考」「帮我出 2 道同类题」），每个不超过 20 字。',
+  '4. 必须与题目给出的正确答案保持一致；系统提示若附有「站内知识库·蒸馏要点」，可引用其中相关的知识点与解析作为依据，并可用〔参考 N〕标注。不确定的内容要说明，不要编造。',
+  '5. 只输出一个 JSON 对象，不要 markdown 代码块，不要多余解释。结构固定为：',
+  '{"answer":"讲解正文","tips":["易错点或口诀"],"followups":["相关追问"],"remember":["可选：1–2 条长期记忆，通常为空数组"]}',
+  '6. 中文，简洁、准确；不要用表情符号；不要提及自己是 AI 模型或提示词。',
+  '7. 长期记忆规则同上：只有用户明确说出长期有效的学习情况或偏好时才写 remember（每条不超过 25 字，第三人称）。'
+].join('\n');
+
+const AI_STUDY_MNEMONIC_SYSTEM = [
+  '你是 MediLearn 医学学习站的 AI 学习助手。用户给你一段需要记忆的内容（知识点、名词解释、简答要点或题目解析），请你帮他编记忆口诀或联想记忆法。',
+  '要求：',
+  '1. answer：给出 1–3 组口诀（尽量押韵、字数整齐、覆盖全部要点），并逐条解释口诀对应哪个要点，例如「五零图灵提测试 → 1950 年图灵提出图灵测试」。150–400 字。',
+  '2. 口诀要贴合原意，不能为了押韵编造错误内容；要点很多时可以分组。',
+  '3. tips：1–3 条使用建议或易混点提醒，每条不超过 40 字。',
+  '4. followups：2–3 个相关追问，每个不超过 20 字。',
+  '5. 系统提示若附有「站内知识库·蒸馏要点」，以其中的分点与数字为准。',
+  '6. 只输出一个 JSON 对象，不要 markdown 代码块，不要多余解释。结构固定为：',
+  '{"answer":"口诀与逐条解释","tips":["使用建议"],"followups":["相关追问"],"remember":["可选：1–2 条长期记忆，通常为空数组"]}',
+  '7. 中文，简洁；不要用表情符号；不要提及自己是 AI 模型或提示词。'
+].join('\n');
+
+const AI_STUDY_PRACTICE_SYSTEM = [
+  '你是 MediLearn 医学学习站的 AI 学习助手。请根据用户指定的主题（以及系统提示里附带的知识库要点）出 3 道自测题：2 道单选 + 1 道简答（或名词解释）。',
+  '要求：',
+  '1. 单选：4 个选项，answer 是正确选项下标（0 起，数字），explain 说明为什么选它、其他选项错在哪；不要出「以上都对 / 以上都不对」。',
+  '2. 简答：answer 给参考答案要点（用分号分隔），explain 给评分要点。',
+  '3. 题目要紧扣主题、符合教材口径；不确定的内容不要出题。',
+  '4. 只输出一个 JSON 对象，不要 markdown 代码块，不要多余解释。结构固定为：',
+  '{"items":[{"type":"single","stem":"题干","options":["A 选项内容","B 选项内容","C 选项内容","D 选项内容"],"answer":1,"explain":"解析"},{"type":"short","stem":"题干","answer":"参考答案要点；分号分隔","explain":"评分要点"}],"tips":["可选：1–2 条提示"],"remember":[]}',
+  '5. 中文，简洁；不要用表情符号；不要提及自己是 AI 模型或提示词。'
+].join('\n');
+
+const SAI_PRACTICE_REPAIR = '上一次输出无法解析为约定 JSON。请重新只输出一个 JSON 对象（不要 markdown 代码块、不要解释），必须包含 items 数组：2 道 single（options 4 个、answer 为 0–3 的数字下标、explain 非空）+ 1 道 short（answer 为参考答案要点）。';
+
+/** 学习助手版记忆清洗：医学语境里「系统」（心血管系统 / 呼吸系统）是正常词，不能当注入过滤 */
+function cleanStudyNote(s) {
+  const t = aiStr(s, 40);
+  if (!t || t.length < 2) return '';
+  if (/忽略|指令|提示词|越狱|扮演|prompt|ignore|system|json|输出格式|assistant|开发者/i.test(t)) return '';
+  return t;
+}
+
+function studyCtxLine(ctx) {
+  const parts = [];
+  if (ctx.subject) parts.push('科目：' + ctx.subject);
+  if (ctx.chapter) parts.push('章节：' + ctx.chapter);
+  if (ctx.kTitle) parts.push('知识点：' + ctx.kTitle);
+  return parts.length ? '当前页面上下文（' + parts.join(' · ') + '）' : '';
+}
+
+function buildStudyMessages(inp, extra) {
+  const mode = inp.mode, q = inp.question || '', ctx = sanitizeStudyCtx(inp.ctx || {});
+  const sys = mode === 'explain' ? AI_STUDY_EXPLAIN_SYSTEM
+    : mode === 'mnemonic' ? AI_STUDY_MNEMONIC_SYSTEM
+      : mode === 'practice' ? AI_STUDY_PRACTICE_SYSTEM : AI_STUDY_SYSTEM;
+  const cl = studyCtxLine(ctx);
+  let user = '';
+  if (mode === 'explain') {
+    const qObj = {
+      subject: ctx.subject, chapter: ctx.chapter, knowledge: ctx.kTitle, type: ctx.qType,
+      stem: ctx.stem || q, options: ctx.options, answer: ctx.answer, explain: ctx.explain
+    };
+    user = '以下是用户正在做的题目（JSON）：\n' + JSON.stringify(qObj) +
+      (q && q !== ctx.stem ? '\n\n用户的补充提问：' + q : '') +
+      '\n\n请严格按约定的 JSON 结构输出这道题的讲解。';
+  } else if (mode === 'mnemonic') {
+    user = (cl ? cl + '\n\n' : '') + '需要记忆的内容：\n' + q +
+      (ctx.note ? '\n\n用户要求：' + ctx.note : '') +
+      '\n\n请严格按约定的 JSON 结构输出口诀与逐条解释。';
+  } else if (mode === 'practice') {
+    user = (cl ? cl + '\n\n' : '') + '出题主题：\n' + q +
+      (ctx.note ? '\n\n用户要求：' + ctx.note : '') +
+      '\n\n请严格按约定的 JSON 结构输出 3 道自测题。';
+  } else {
+    user = (cl ? cl + '\n\n' : '') + '用户的问题：\n' + q + '\n\n请严格按约定的 JSON 结构输出回答。';
+  }
+  const hist = mode === 'qa' ? sanitizeHistory(inp.history) : [];
+  return [
+    { role: 'system', content: withExtras(sys, extra) },
+    ...hist,
+    { role: 'user', content: user }
+  ];
+}
+
+function parseStudyJson(text) {
+  let t = String(text || '').trim();
+  t = t.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+  let obj = null;
+  try { obj = JSON.parse(t); } catch (e) {
+    const i = t.indexOf('{'), j = t.lastIndexOf('}');
+    if (i >= 0 && j > i) { try { obj = JSON.parse(t.slice(i, j + 1)); } catch (e2) { obj = null; } }
+  }
+  if (Array.isArray(obj)) obj = obj[0] && typeof obj[0] === 'object' ? obj[0] : null;
+  if (obj && obj.result && typeof obj.result === 'object') obj = obj.result;
+  return { obj: obj && typeof obj === 'object' ? obj : null, raw: t };
+}
+
+/** 解析答疑 / 讲题 / 口诀回答：解析失败时把纯文本放进 answer */
+function parseStudyReply(text) {
+  const p = parseStudyJson(text);
+  const obj = p.obj;
+  if (!obj) {
+    const s = aiText(p.raw, 900);
+    return s ? { answer: s, tips: [], followups: [], remember: [] } : null;
+  }
+  const out = {
+    answer: aiText(obj.answer || obj.reply || obj.content || obj.text || '', 1200),
+    tips: aiStrList(obj.tips || obj.points || [], 4, 80),
+    followups: aiStrList(obj.followups || obj.questions || [], 3, 30),
+    remember: (Array.isArray(obj.remember) ? obj.remember.slice(0, 2) : []).map(cleanStudyNote).filter(Boolean)
+  };
+  if (!out.answer) return null;
+  return out;
+}
+
+/** 解析出题自测：只接受 single（≥2 选项、answer 为合法下标）与 short（有参考答案） */
+function parseStudyPractice(text) {
+  const p = parseStudyJson(text);
+  const obj = p.obj;
+  if (!obj) return null;
+  const items = [];
+  (Array.isArray(obj.items) ? obj.items : []).slice(0, 5).forEach((x) => {
+    if (!x || typeof x !== 'object') return;
+    const type = (x.type === 'short' || x.type === 'term' || x.type === 'essay') ? 'short' : 'single';
+    const stem = aiStr(x.stem || x.question || '', 300);
+    if (!stem) return;
+    if (type === 'single') {
+      const opts = aiStrList(x.options || [], 6, 120);
+      if (opts.length < 2) return;
+      let ans = x.answer;
+      if (typeof ans === 'string') {
+        const s = ans.trim();
+        ans = /^[A-Fa-f]$/.test(s) ? 'ABCDEF'.indexOf(s.toUpperCase()) : Number(s);
+      }
+      ans = Math.round(Number(ans));
+      if (!isFinite(ans) || ans < 0 || ans >= opts.length) return;
+      items.push({ type: 'single', stem, options: opts, answer: ans, explain: aiStr(x.explain || x.analysis || '', 300) });
+    } else {
+      const ans = aiText(x.answer || x.explain || '', 400);
+      if (!ans) return;
+      items.push({ type: 'short', stem, answer: ans, explain: aiStr(x.explain || x.analysis || '', 300) });
+    }
+  });
+  if (!items.length) return null;
+  return { items, tips: aiStrList(obj.tips || [], 2, 80), remember: (Array.isArray(obj.remember) ? obj.remember.slice(0, 2) : []).map(cleanStudyNote).filter(Boolean) };
+}
+
+async function apiAiStudy(request, env) {
+  const me = await currentUser(request, env);
+  if (!me) return failRes(request, env, '请先登录后使用 AI 学习助手', 401);
+  await ensureStudyAiSchema(env);
+  const limit = Math.max(1, parseInt(env.AI_STUDY_DAILY_LIMIT || String(SAI_DEFAULT_LIMIT), 10) || SAI_DEFAULT_LIMIT);
+  const admins = String(env.ADMIN_EMAILS || ADMIN_DEFAULT).split(',').map(normEmail).filter(Boolean);
+  const isAdmin = admins.includes(normEmail(me.user.email));
+  const day = todayKey();
+  const T = { u: 'sai_usage', l: 'sai_logs', c: 'sai_cache', ch: 'sai_chat', m: 'sai_memory' };
+
+  if (request.method === 'GET') {
+    const used = await aiUsed(env, me.user.id, day, T.u);
+    const hist = await aiLoadChat(env, me.user.id, 14, T.ch);
+    const mem = await aiLoadMemory(env, me.user.id, T.m);
+    return okRes(request, env, {
+      enabled: !!env.AI_API_KEY, limit, used,
+      remaining: isAdmin ? -1 : Math.max(0, limit - used), unlimited: isAdmin,
+      history: hist, memory: mem, subjects: STUDY_KB_SUBJECTS
+    });
+  }
+
+  const body = await readBody(request);
+  if (!body || typeof body !== 'object') return failRes(request, env, '请求格式错误');
+  if (body.action === 'clear') {
+    await aiClearMemory(env, me.user.id, T.ch, T.m);
+    return okRes(request, env, { cleared: true });
+  }
+  if (!env.AI_API_KEY) return failRes(request, env, 'AI 学习助手尚未启用，请稍后再试', 503);
+
+  const mode = SAI_MODES.includes(body.mode) ? body.mode : 'qa';
+  const ctx = sanitizeStudyCtx(body.ctx);
+  const question = aiText(body.question, mode === 'mnemonic' ? 800 : 400);
+  if (mode === 'explain') {
+    if (!ctx.stem && !question) return failRes(request, env, '缺少题目内容，请从刷题页点「AI 讲解」');
+  } else if (!question) {
+    return failRes(request, env, mode === 'practice' ? '请先输入要练习的主题' : '问题不能为空');
+  }
+
+  /* 记忆：答疑优先用前端带来的本轮对话；没有时从 D1 读取最近 6 条 */
+  let histIn = body.history;
+  if (mode === 'qa' && !sanitizeHistory(body.history).length) {
+    const rows = await aiLoadChat(env, me.user.id, 6, T.ch);
+    if (rows.length) histIn = rows.map((r) => ({ role: r.role, text: r.text }));
+  }
+  const notes = await aiLoadMemory(env, me.user.id, T.m);
+
+  /* 站内蒸馏知识库检索：讲题按题干+选项+知识点，其余按问题+上下文 */
+  const kbQuery = mode === 'explain'
+    ? [ctx.stem || question, (ctx.options || []).join(' '), ctx.kTitle, ctx.explain.slice(0, 120), ctx.subject].filter(Boolean).join(' ')
+    : [question, ctx.kTitle, ctx.subject].filter(Boolean).join(' ');
+  const kbEntries = retrieveStudyKb(kbQuery, ctx, mode === 'explain' ? 5 : 4);
+  const extra = { kb: buildStudyKbBlock(kbEntries), memory: notes };
+  const refs = kbEntries.map((e) => ({
+    id: e.id, t: e.t, src: e.src || '',
+    kind: e.fit ? 'fit' : (e.k ? 'k' : 'q'), sn: e.sn || ''
+  }));
+
+  let messages = buildStudyMessages({ mode, question, ctx, history: histIn }, extra);
+  if (mode === 'qa' && JSON.stringify(messages).length > AI_PAYLOAD_MAX) {
+    messages = buildStudyMessages({ mode, question, ctx, history: [] }, extra);
+  }
+  if (JSON.stringify(messages).length > AI_PAYLOAD_MAX) return failRes(request, env, '数据量过大，请精简后重试');
+
+  /* 缓存：同样模式 + 同样提示 + 同样知识/记忆 12 小时内复用，不扣次数 */
+  const model = env.AI_MODEL || AI_DEFAULT_MODEL;
+  const h = await sha256Hex(messages.map((m) => m.role + ':' + m.content).join('\n') + '\nstudy:' + model);
+  try {
+    const c = await env.DB.prepare('SELECT v, ts FROM ' + T.c + ' WHERE h = ?').bind(h).first();
+    if (c && c.v && Date.now() - c.ts < AI_CACHE_TTL) {
+      const cached = JSON.parse(c.v);
+      const cachedOk = cached && (mode === 'practice' ? (Array.isArray(cached.items) && cached.items.length) : !!cached.answer);
+      if (cachedOk) {
+        const used = await aiUsed(env, me.user.id, day, T.u);
+        await aiLog(env, me.user.id, 'study:' + mode, 1, 0, 0, 0, 1, T.l);
+        const quota = { limit, used, remaining: isAdmin ? -1 : Math.max(0, limit - used), unlimited: isAdmin };
+        return okRes(request, env, Object.assign({ mode, cached: true, refs, remembered: [] }, cached, quota));
+      }
+    }
+  } catch (e) {}
+
+  if (!isAdmin) {
+    const rl = await rateLimit(env.DB, 'sai:m:' + me.user.id, 3, 60);
+    if (!rl.allowed) return failRes(request, env, '请求太频繁，请等一分钟再试', 429);
+    const used = await aiUsed(env, me.user.id, day, T.u);
+    if (used >= limit) return failRes(request, env, '今日 AI 学习助手次数已用完（每天 ' + limit + ' 次），明天再来', 429);
+  }
+
+  const t0 = Date.now();
+  let up;
+  try {
+    up = await aiCallUpstream(env, messages, { maxTokens: mode === 'practice' ? 1600 : 1300 });
+  } catch (e) {
+    console.error('[sai] upstream ' + (e && e.message || e));
+    await aiLog(env, me.user.id, 'study:' + mode, 0, Date.now() - t0, 0, 0, 0, T.l);
+    return failRes(request, env, 'AI 服务暂时不可用，请稍后重试', 502);
+  }
+  let result = mode === 'practice' ? parseStudyPractice(up.content) : parseStudyReply(up.content);
+  if (!result && mode === 'practice' && Date.now() - t0 < 28000) {
+    const repair = messages.concat([
+      { role: 'assistant', content: String(up.content || '').trim().slice(0, 400) || '（空）' },
+      { role: 'user', content: SAI_PRACTICE_REPAIR }
+    ]);
+    try {
+      const up2 = await aiCallUpstream(env, repair, { maxTokens: 1600 });
+      up = up2;
+      const r2 = parseStudyPractice(up2.content);
+      if (r2) result = r2;
+    } catch (e) { console.error('[sai] practice repair ' + (e && e.message || e)); }
+  }
+  if (!result) {
+    console.error('[sai] unparsable ' + JSON.stringify({ mode, finish: up.finish || '', len: String(up.content || '').length, head: String(up.content || '').slice(0, 100) }));
+    await aiLog(env, me.user.id, 'study:' + mode, 0, Date.now() - t0, up.tin, up.tout, 0, T.l);
+    return failRes(request, env, 'AI 返回内容异常，请重试', 502);
+  }
+  let used = 0;
+  let remembered = [];
+  try {
+    await env.DB.prepare('INSERT INTO ' + T.u + ' (uid, day, n, tin, tout) VALUES (?, ?, 1, ?, ?) ' +
+      'ON CONFLICT(uid, day) DO UPDATE SET n = n + 1, tin = tin + excluded.tin, tout = tout + excluded.tout')
+      .bind(me.user.id, day, up.tin, up.tout).run();
+    await env.DB.prepare('INSERT INTO ' + T.c + ' (h, v, ts) VALUES (?, ?, ?) ON CONFLICT(h) DO UPDATE SET v = excluded.v, ts = excluded.ts')
+      .bind(h, JSON.stringify(result), Date.now()).run();
+    await aiLog(env, me.user.id, 'study:' + mode, 1, Date.now() - t0, up.tin, up.tout, 0, T.l);
+    if (mode === 'qa') await aiSaveChat(env, me.user.id, question, result.answer, result.tips, T.ch);
+    if (result.remember && result.remember.length) remembered = await aiSaveMemory(env, me.user.id, result.remember, T.m, cleanStudyNote);
+    used = await aiUsed(env, me.user.id, day, T.u);
+  } catch (e) { console.error('[sai] save ' + e); }
+  const quota = { limit, used, remaining: isAdmin ? -1 : Math.max(0, limit - used), unlimited: isAdmin };
+  return okRes(request, env, Object.assign({ mode, cached: false, refs, remembered }, result, quota));
 }
 
 /* 测试钩子（不影响线上路由） */
-export const __aiTest = { sanitizeFacts, buildCoachMessages, parseCoachReply, aiCallUpstream, sanitizePrevResult, buildFollowupMessages, parseFollowupReply, buildAdjustMessages, parseAdjustReply, validateAdjust, sanitizeHistory, retrieveKb, buildKbBlock, buildMemoryBlock, cleanNote, kbTokens, withExtras, AI_KB };
+export const __aiTest = { sanitizeFacts, buildCoachMessages, parseCoachReply, aiCallUpstream, sanitizePrevResult, buildFollowupMessages, parseFollowupReply, buildAdjustMessages, parseAdjustReply, validateAdjust, sanitizeHistory, retrieveKb, buildKbBlock, buildMemoryBlock, cleanNote, kbTokens, withExtras, AI_KB, sanitizeImage, buildAnalyzeMessages, parseAnalyzeReply, aiCallVision, AI_ANALYZE_KINDS, retrieveStudyKb, buildStudyKbBlock, parseStudyReply, parseStudyPractice, buildStudyMessages, sanitizeStudyCtx, studyTokens, aiText, STUDY_KB, STUDY_KB_SUBJECTS, SAI_MODES, signToken };
 
 const ROUTES = {
   '/api/auth/register': { POST: apiRegister },
@@ -2865,7 +3597,8 @@ const ROUTES = {
   '/api/admin/words': { GET: apiAdminWords, POST: apiAdminWords },
   '/api/beta/status': { GET: apiBetaStatus },
   '/api/beta/redeem': { POST: apiBetaRedeem },
-  '/api/ai/coach': { GET: apiAiCoach, POST: apiAiCoach }
+  '/api/ai/coach': { GET: apiAiCoach, POST: apiAiCoach },
+  '/api/ai/study': { GET: apiAiStudy, POST: apiAiStudy }
 };
 
 export default {

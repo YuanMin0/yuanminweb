@@ -114,6 +114,7 @@
           (k.tags || []).map(function (t) { return '<span class="chip chip-line">' + WB.esc(t) + '</span>'; }).join('') +
         '</div>' +
       '</div>' +
+      '<button class="gbtn gbtn-sm" id="aiKnBtn" title="让 AI 讲解这个知识点（含常考方式与易错点）"><span class="gbtn-ico">✦</span> AI 讲解</button>' +
       '<button class="gbtn gbtn-sm" id="learnBtn"></button>' +
       '<button class="gbtn gbtn-sm" id="dlBtn"><span class="gbtn-ico">⇩</span> 下载</button>' +
       '<button class="gbtn gbtn-sm" id="htmlBtn" title="导出为单个 HTML 文件，双击即可离线阅读"><span class="gbtn-ico">⤓</span> 导出 HTML</button>' +
@@ -249,6 +250,14 @@
   /* 记录「上次学习」 */
   try { localStorage.setItem('medilearn.last.v1', JSON.stringify({ s: s.id, k: k.id, name: s.name, kTitle: k.title })); } catch (e) {}
 
+  /* ---------- AI 学习助手：当前知识点上下文 + 「AI 讲解」按钮 ---------- */
+  window.__AISTUDY_CTX = { subjectId: s.id, subject: s.name, chapter: k.chapterTitle, kTitle: k.title };
+  var aiKnBtn = document.getElementById('aiKnBtn');
+  if (aiKnBtn) aiKnBtn.addEventListener('click', function () {
+    if (!window.AIStudy) { WB.toast('AI 学习助手加载中，请稍后再试'); return; }
+    window.AIStudy.ask('请讲解知识点「' + k.title + '」的核心内容、常考方式和易错点', { mode: 'qa' });
+  });
+
   /* ---------- 已学按钮 ---------- */
   var lb = document.getElementById('learnBtn');
   function paintLearn() {
@@ -319,5 +328,6 @@
 </script>
 <script src="js/changelog.js"></script>
 <script src="js/pwa.js"></script>
+<script src="js/ai-study.js?v=1"></script>
 </body>
 </html>

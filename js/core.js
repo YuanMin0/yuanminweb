@@ -399,6 +399,7 @@
   /* 主导航：学习 → 刷题 → 资料 → 考前速记 → 我的。
      题库/关于等次级入口分别收进「刷题」与页脚，避免首屏选择过载。 */
   var NAV = [
+    { href: 'ai.html', label: '✦ AI', key: 'ai' },
     { href: 'subjects.html', label: '学习', key: 'subjects' },
     { href: 'drill.html', label: '刷题', key: 'drill' },
     { href: 'materials.html', label: '资料库', key: 'materials' },
@@ -417,6 +418,7 @@
         var cls = [];
         if (n.key === active) cls.push('on');
         if (n.key === 'drill') cls.push('nav-drill');
+        if (n.key === 'ai') cls.push('ai');
         return '<a href="' + B + n.href + '"' + (cls.length ? ' class="' + cls.join(' ') + '"' : '') + '>' + n.label + '</a>';
       }).join('');
       hdr.innerHTML =

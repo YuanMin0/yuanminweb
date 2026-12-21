@@ -1,0 +1,619 @@
+/* ==========================================================================
+   MediLearn · AI 学习助手（悬浮球 + 面板 / AI 模块页嵌入）
+   --------------------------------------------------------------------------
+   - 接口：GET/POST /api/ai/study（Worker 结合站内蒸馏知识库：知识点讲义 + 题库解析 + 健身原理）
+   - 模式：qa 答疑 / explain 讲题 / mnemonic 口诀 / practice 出题自测
+   - 嵌入模式：页面存在 #aiStudyMount 时不建悬浮球，面板直接铺进容器（ai.html）
+   - 独立脚本：不依赖 WB / core.js，速记页（mn/）等也能直接引入
+   ========================================================================== */
+(function () {
+  'use strict';
+  if (window.AIStudy) return;
+
+  var API = '/api/ai/study';
+  var mountEl = document.getElementById('aiStudyMount');
+  var EMBED = !!mountEl;
+  var PICKER = !!window.AI_STUDY_PICKER;
+  var MODE_LABEL = { qa: '答疑', explain: '讲题', mnemonic: '口诀', practice: '出题' };
+
+  var state = {
+    open: false, mode: 'qa', busy: false, loaded: false, loading: false,
+    msgs: [], memory: [], subjects: [], selSubject: '',
+    quota: { enabled: true, limit: 20, used: 0, remaining: 20, unlimited: false },
+    lastRetry: null, clearArm: 0, clearTimer: null
+  };
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function plain(s) {
+    return String(s == null ? '' : s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function cut(s, n) { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
+  function mdLite(s) {
+    var t = esc(s);
+    t = t.replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>');
+    t = t.replace(/〔参考\s*(\d+)〕/g, '<span class="aist-refmark">〔参考 $1〕</span>');
+    return t.replace(/\n/g, '<br>');
+  }
+
+  /* ---------------- 样式（自包含，适配学习站浅色 / 深色主题与速记页配色） ---------------- */
+  var CSS = [
+    '#aistBall{position:fixed;right:20px;bottom:24px;z-index:1200;display:inline-flex;align-items:center;gap:8px;height:50px;padding:0 18px 0 14px;border:0;border-radius:999px;cursor:pointer;font:700 14.5px/1 var(--font,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif);color:#fff;background:linear-gradient(135deg,#2563eb,#0d9488);box-shadow:0 10px 26px -6px rgba(37,99,235,.55),0 3px 10px rgba(15,23,42,.18);transition:transform .2s ease,box-shadow .2s ease;letter-spacing:.02em}',
+    '#aistBall:hover{transform:translateY(-2px);box-shadow:0 14px 32px -6px rgba(37,99,235,.6),0 4px 12px rgba(15,23,42,.2)}',
+    '#aistBall .aist-ball-ico{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.22);font-size:15px}',
+    '#aistBall.on{opacity:0;pointer-events:none;transform:scale(.8)}',
+    '@media(max-width:760px){#aistBall{right:14px;bottom:80px;height:46px;padding:0 14px 0 11px;font-size:13.5px}}',
+    'body:not(.has-tabbar) #aistBall{bottom:24px}',
+    '@media(max-width:760px){body:not(.has-tabbar) #aistBall{bottom:24px}}',
+    /* 速记页右下角有「回到顶部」圆钮：悬浮球与面板整体上移，避免重叠 */
+    'body.has-totop #aistBall{bottom:90px}',
+    'body.has-totop #aistPanel:not(.embed){bottom:152px;height:min(620px,calc(100vh - 184px))}',
+    '@media(max-width:640px){body.has-totop #aistBall{bottom:86px}body.has-totop #aistPanel:not(.embed){bottom:144px;height:min(72vh,580px)}}',
+    '#aistPanel{--aist-bg:var(--surface,#ffffff);--aist-bg2:var(--surface-2,#f7f9fc);--aist-bg3:var(--surface-3,#f1f4f9);--aist-ink:var(--text,#0f172a);--aist-mut:var(--text-2,#475569);--aist-dim:var(--text-3,#7c8aa0);--aist-bd:var(--border,#e3e8f0);--aist-bd2:var(--border-2,#d3dbe8);--aist-brand:var(--brand,#2563eb);--aist-brand-ink:var(--brand-ink,#1d4ed8);--aist-soft:var(--brand-soft,#e8f0ff);--aist-ok:var(--ok,#0f7350);--aist-bad:var(--bad,#c01f31);--aist-amber:#b45309;position:fixed;right:20px;bottom:88px;z-index:1210;width:404px;max-width:calc(100vw - 24px);height:min(640px,calc(100vh - 116px));display:flex;flex-direction:column;background:var(--aist-bg);color:var(--aist-ink);border:1px solid var(--aist-bd);border-radius:20px;box-shadow:0 24px 64px -16px rgba(15,23,42,.32),0 6px 18px rgba(15,23,42,.1);overflow:hidden;font-family:var(--font,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif);font-size:14px;line-height:1.6;opacity:0;visibility:hidden;transform:translateY(14px) scale(.98);transition:opacity .2s ease,transform .22s cubic-bezier(.16,1,.3,1),visibility .2s}',
+    '#aistPanel.open{opacity:1;visibility:visible;transform:none}',
+    '#aistPanel *{box-sizing:border-box}',
+    '#aistPanel.embed{position:static;width:100%;max-width:none;height:clamp(460px,68vh,660px);opacity:1;visibility:visible;transform:none;border-radius:16px;box-shadow:none;border:1px solid var(--aist-bd)}',
+    '#aistPanel .aist-head{display:flex;align-items:center;gap:10px;padding:13px 14px 11px;border-bottom:1px solid var(--aist-bd);background:linear-gradient(135deg,color-mix(in srgb,var(--aist-brand) 9%,var(--aist-bg)),var(--aist-bg) 62%)}',
+    '#aistPanel .aist-logo{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:11px;background:linear-gradient(135deg,#2563eb,#0d9488);color:#fff;font-size:17px;flex:none;box-shadow:0 4px 12px -3px rgba(37,99,235,.5)}',
+    '#aistPanel .aist-tt{flex:1;min-width:0}',
+    '#aistPanel .aist-tt b{display:block;font-size:15px;font-weight:800;letter-spacing:.01em}',
+    '#aistPanel .aist-tt small{display:block;color:var(--aist-dim);font-size:11.5px;font-weight:600;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '#aistPanel .aist-quota{flex:none;font-size:11.5px;font-weight:700;color:var(--aist-brand-ink);background:var(--aist-soft);border:1px solid color-mix(in srgb,var(--aist-brand) 22%,transparent);padding:3px 9px;border-radius:999px;white-space:nowrap}',
+    '#aistPanel .aist-quota.warn{color:var(--aist-bad);background:var(--bad-soft,#ffeaed);border-color:color-mix(in srgb,var(--aist-bad) 25%,transparent)}',
+    '#aistPanel .aist-x{flex:none;width:30px;height:30px;border:0;border-radius:9px;background:transparent;color:var(--aist-mut);font-size:16px;cursor:pointer;line-height:1}',
+    '#aistPanel .aist-x:hover{background:var(--aist-bg3);color:var(--aist-ink)}',
+    '#aistPanel.embed .aist-x{display:none}',
+    '#aistPanel .aist-modes{display:flex;gap:6px;padding:9px 14px 0;flex-wrap:wrap}',
+    '#aistPanel .aist-mode{border:1px solid var(--aist-bd);background:var(--aist-bg2);color:var(--aist-mut);font:700 12.5px/1 inherit;padding:6px 11px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:4px}',
+    '#aistPanel .aist-mode:hover{border-color:var(--aist-bd2);color:var(--aist-ink)}',
+    '#aistPanel .aist-mode.on{background:var(--aist-brand);border-color:var(--aist-brand);color:#fff}',
+    '#aistPanel .aist-mode[hidden]{display:none}',
+    '#aistPanel .aist-bar{display:flex;align-items:center;gap:8px;padding:8px 14px 9px;border-bottom:1px solid var(--aist-bd);flex-wrap:wrap}',
+    '#aistPanel .aist-bar:empty{display:none}',
+    '#aistPanel .aist-ctxchip{display:inline-flex;align-items:center;gap:5px;max-width:100%;font-size:11.5px;font-weight:700;color:var(--aist-mut);background:var(--aist-bg2);border:1px solid var(--aist-bd);padding:3px 9px;border-radius:999px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '#aistPanel .aist-bar select{font:600 12px/1.2 inherit;color:var(--aist-ink);background:var(--aist-bg2);border:1px solid var(--aist-bd);border-radius:8px;padding:4px 6px;max-width:170px}',
+    '#aistPanel .aist-mem{font-size:11.5px;font-weight:700;color:var(--aist-ok);background:color-mix(in srgb,var(--aist-ok) 10%,transparent);border:1px solid color-mix(in srgb,var(--aist-ok) 22%,transparent);padding:3px 9px;border-radius:999px;cursor:pointer;white-space:nowrap}',
+    '#aistPanel .aist-bar-sp{flex:1}',
+    '#aistPanel .aist-msgs{flex:1;min-height:0;overflow-y:auto;padding:14px 14px 8px;display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain;background:var(--aist-bg)}',
+    '#aistPanel .aist-row{display:flex;gap:8px;align-items:flex-start}',
+    '#aistPanel .aist-row.u{justify-content:flex-end}',
+    '#aistPanel .aist-ava{flex:none;width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,#2563eb,#0d9488);color:#fff;font-size:13px;display:inline-flex;align-items:center;justify-content:center;margin-top:2px}',
+    '#aistPanel .aist-bub{padding:9px 12px;border-radius:14px;max-width:calc(100% - 36px);word-break:break-word;font-size:13.5px;line-height:1.7}',
+    '#aistPanel .aist-bub.u{background:var(--aist-brand);color:#fff;border-bottom-right-radius:5px;max-width:86%}',
+    '#aistPanel .aist-bub.a{background:var(--aist-bg2);border:1px solid var(--aist-bd);border-bottom-left-radius:5px;color:var(--aist-ink)}',
+    '#aistPanel .aist-bub.a.err{background:var(--bad-soft,#ffeaed);border-color:color-mix(in srgb,var(--aist-bad) 25%,transparent);color:var(--aist-bad)}',
+    '#aistPanel .aist-bub.a.welcome{background:var(--aist-bg2);border-style:dashed}',
+    '#aistPanel .aist-bub b{font-weight:800}',
+    '#aistPanel .aist-refmark{color:var(--aist-brand-ink);font-weight:700;font-size:12px}',
+    '#aistPanel .aist-tips{margin:7px 0 0;padding:0 0 0 2px;list-style:none;display:flex;flex-direction:column;gap:4px}',
+    '#aistPanel .aist-tips li{position:relative;padding-left:16px;font-size:12.5px;color:var(--aist-mut);line-height:1.6}',
+    '#aistPanel .aist-tips li::before{content:"✦";position:absolute;left:0;top:0;color:var(--aist-brand);font-size:11px}',
+    '#aistPanel .aist-refs{margin-top:8px;padding-top:7px;border-top:1px dashed var(--aist-bd);font-size:11.5px;color:var(--aist-dim);line-height:1.7}',
+    '#aistPanel .aist-refs b{color:var(--aist-mut);font-weight:700}',
+    '#aistPanel .aist-refs span{display:inline-block;margin-right:6px;background:var(--aist-bg3);border-radius:6px;padding:1px 6px;color:var(--aist-mut);max-width:100%}',
+    '#aistPanel .aist-rem{margin-top:6px;font-size:11.5px;font-weight:700;color:var(--aist-ok)}',
+    '#aistPanel .aist-tag{display:inline-block;margin-left:6px;font-size:10.5px;font-weight:700;color:var(--aist-dim);border:1px solid var(--aist-bd);border-radius:5px;padding:0 4px;vertical-align:1px}',
+    '#aistPanel .aist-fu{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}',
+    '#aistPanel .aist-fu button{border:1px solid color-mix(in srgb,var(--aist-brand) 30%,var(--aist-bd));background:var(--aist-bg);color:var(--aist-brand-ink);font:600 12px/1.3 inherit;padding:5px 9px;border-radius:999px;cursor:pointer;text-align:left}',
+    '#aistPanel .aist-fu button:hover{background:var(--aist-soft)}',
+    '#aistPanel .aist-retry{margin-left:6px;border:1px solid currentColor;background:transparent;color:inherit;font:700 12px/1 inherit;padding:4px 9px;border-radius:999px;cursor:pointer}',
+    '#aistPanel .aist-dots{display:inline-flex;gap:3px;vertical-align:middle;margin-right:4px}',
+    '#aistPanel .aist-dots i{width:5px;height:5px;border-radius:50%;background:var(--aist-brand);display:inline-block;animation:aistDot 1s infinite ease-in-out}',
+    '#aistPanel .aist-dots i:nth-child(2){animation-delay:.15s}',
+    '#aistPanel .aist-dots i:nth-child(3){animation-delay:.3s}',
+    '@keyframes aistDot{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}',
+    '#aistPanel .aist-pq{border:1px solid var(--aist-bd);border-radius:12px;padding:9px 10px;margin-top:8px;background:var(--aist-bg)}',
+    '#aistPanel .aist-pq:first-child{margin-top:0}',
+    '#aistPanel .aist-pq-h{font-size:11px;font-weight:800;color:var(--aist-brand-ink);letter-spacing:.04em;margin-bottom:3px}',
+    '#aistPanel .aist-pq-stem{font-weight:700;font-size:13.5px;line-height:1.65}',
+    '#aistPanel .aist-pq-opts{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:3px}',
+    '#aistPanel .aist-pq-opts li{font-size:13px;color:var(--aist-mut);display:flex;gap:6px;line-height:1.6}',
+    '#aistPanel .aist-pq-opts li b{flex:none;width:18px;height:18px;border-radius:50%;border:1px solid var(--aist-bd2);font-size:11px;display:inline-flex;align-items:center;justify-content:center;color:var(--aist-mut);margin-top:2px}',
+    '#aistPanel .aist-pq-det{margin-top:7px;border-top:1px dashed var(--aist-bd);padding-top:6px}',
+    '#aistPanel .aist-pq-det summary{cursor:pointer;font-size:12.5px;font-weight:700;color:var(--aist-brand-ink);list-style:none}',
+    '#aistPanel .aist-pq-det summary::-webkit-details-marker{display:none}',
+    '#aistPanel .aist-pq-det summary::before{content:"▸ ";display:inline-block;transition:transform .15s}',
+    '#aistPanel .aist-pq-det[open] summary::before{transform:rotate(90deg)}',
+    '#aistPanel .aist-pq-ans{margin-top:5px;font-size:12.5px;font-weight:800;color:var(--aist-ok)}',
+    '#aistPanel .aist-pq-exp{margin-top:3px;font-size:12.5px;color:var(--aist-mut);line-height:1.65}',
+    '#aistPanel .aist-sugs{display:flex;gap:6px;padding:0 14px 8px;flex-wrap:wrap}',
+    '#aistPanel .aist-sugs:empty{display:none}',
+    '#aistPanel .aist-sug{border:1px dashed var(--aist-bd2);background:transparent;color:var(--aist-mut);font:600 12px/1.3 inherit;padding:5px 9px;border-radius:999px;cursor:pointer}',
+    '#aistPanel .aist-sug:hover{border-style:solid;border-color:var(--aist-brand);color:var(--aist-brand-ink);background:var(--aist-soft)}',
+    '#aistPanel .aist-in{display:flex;gap:8px;align-items:flex-end;padding:9px 12px 10px;border-top:1px solid var(--aist-bd);background:var(--aist-bg)}',
+    '#aistPanel .aist-in textarea{flex:1;min-height:40px;max-height:120px;resize:none;border:1px solid var(--aist-bd2);border-radius:12px;background:var(--aist-bg2);color:var(--aist-ink);font:500 13.5px/1.5 inherit;padding:9px 11px;outline:none}',
+    '#aistPanel .aist-in textarea:focus{border-color:var(--aist-brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--aist-brand) 16%,transparent);background:var(--aist-bg)}',
+    '#aistPanel .aist-in textarea::placeholder{color:var(--aist-dim)}',
+    '#aistPanel .aist-send{flex:none;height:40px;padding:0 15px;border:0;border-radius:12px;background:linear-gradient(135deg,#2563eb,#0d9488);color:#fff;font:800 13.5px/1 inherit;cursor:pointer}',
+    '#aistPanel .aist-send:disabled{opacity:.5;cursor:not-allowed}',
+    '#aistPanel .aist-foot{display:flex;align-items:center;gap:8px;padding:6px 14px 8px;font-size:11px;color:var(--aist-dim);line-height:1.5;border-top:1px solid var(--aist-bd);background:var(--aist-bg2);flex-wrap:wrap}',
+    '#aistPanel .aist-foot button{border:0;background:transparent;color:var(--aist-dim);font:600 11px/1.4 inherit;cursor:pointer;text-decoration:underline;text-underline-offset:2px;padding:0}',
+    '#aistPanel .aist-foot button:hover{color:var(--aist-bad)}',
+    '@media(max-width:640px){#aistPanel:not(.embed){left:8px;right:8px;bottom:72px;width:auto;max-width:none;height:min(78vh,640px);border-radius:18px}body:not(.has-tabbar) #aistPanel:not(.embed){bottom:12px}}'
+  ].join('\n');
+
+  function injectCss() {
+    if (document.getElementById('aistStyle')) return;
+    var st = document.createElement('style');
+    st.id = 'aistStyle';
+    st.textContent = CSS;
+    document.head.appendChild(st);
+  }
+
+  /* ---------------- DOM 构建 ---------------- */
+  var ball, panel, msgsEl, barEl, sugsEl, inputEl, sendBtn, quotaEl, subEl, modeEls = {};
+
+  function buildUi() {
+    if (EMBED) {
+      panel = document.createElement('div');
+      panel.id = 'aistPanel';
+      panel.className = 'embed open';
+      panel.setAttribute('role', 'region');
+      panel.setAttribute('aria-label', 'AI 学习助手');
+      mountEl.appendChild(panel);
+      state.open = true;
+    } else {
+      ball = document.createElement('button');
+      ball.id = 'aistBall';
+      ball.type = 'button';
+      ball.setAttribute('aria-label', '打开 AI 学习助手');
+      ball.innerHTML = '<span class="aist-ball-ico">✦</span><span>AI 助手</span>';
+      document.body.appendChild(ball);
+      panel = document.createElement('div');
+      panel.id = 'aistPanel';
+      panel.setAttribute('role', 'dialog');
+      panel.setAttribute('aria-label', 'AI 学习助手');
+      panel.setAttribute('aria-modal', 'false');
+      document.body.appendChild(panel);
+    }
+    panel.innerHTML =
+      '<div class="aist-head">' +
+        '<span class="aist-logo">✦</span>' +
+        '<div class="aist-tt"><b>AI 学习助手</b><small id="aistSub">答疑 · 讲题 · 口诀 · 出题，参考站内知识点与题库解析</small></div>' +
+        '<span class="aist-quota" id="aistQuota" hidden></span>' +
+        '<button class="aist-x" type="button" data-aist="close" aria-label="关闭">✕</button>' +
+      '</div>' +
+      '<div class="aist-modes" role="tablist">' +
+        '<button class="aist-mode on" type="button" role="tab" data-aist-mode="qa">💬 答疑</button>' +
+        '<button class="aist-mode" type="button" role="tab" data-aist-mode="explain">📖 讲题</button>' +
+        '<button class="aist-mode" type="button" role="tab" data-aist-mode="mnemonic">🧠 口诀</button>' +
+        '<button class="aist-mode" type="button" role="tab" data-aist-mode="practice">✎ 出题</button>' +
+      '</div>' +
+      '<div class="aist-bar" id="aistBar"></div>' +
+      '<div class="aist-msgs" id="aistMsgs"></div>' +
+      '<div class="aist-sugs" id="aistSugs"></div>' +
+      '<form class="aist-in" id="aistForm" autocomplete="off">' +
+        '<textarea id="aistInput" rows="1" placeholder="问一个知识点，例如：心衰怎么分度？" aria-label="输入问题"></textarea>' +
+        '<button class="aist-send" id="aistSend" type="submit">发送</button>' +
+      '</form>' +
+      '<div class="aist-foot"><span>AI 回答由大模型结合站内知识库生成，仅供学习参考</span><span style="flex:1"></span><button type="button" data-aist="clear" id="aistClear">清空对话与记忆</button></div>';
+    msgsEl = panel.querySelector('#aistMsgs');
+    barEl = panel.querySelector('#aistBar');
+    sugsEl = panel.querySelector('#aistSugs');
+    inputEl = panel.querySelector('#aistInput');
+    sendBtn = panel.querySelector('#aistSend');
+    quotaEl = panel.querySelector('#aistQuota');
+    subEl = panel.querySelector('#aistSub');
+    Array.prototype.forEach.call(panel.querySelectorAll('[data-aist-mode]'), function (b) {
+      modeEls[b.getAttribute('data-aist-mode')] = b;
+    });
+  }
+
+  /* ---------------- 上下文 ---------------- */
+  function pageCtx() {
+    var c = window.__AISTUDY_CTX || null;
+    if ((!c || !c.subjectId) && window.DOCNAV) {
+      c = { subject: window.DOCNAV.subject || '', subjectId: window.DOCNAV.subjectId || '' };
+    }
+    c = c || {};
+    return { subjectId: c.subjectId || '', subject: c.subject || '', chapter: c.chapter || '', kTitle: c.kTitle || '' };
+  }
+  function detectCtx() {
+    var c = pageCtx();
+    if (state.selSubject) {
+      var found = null;
+      for (var i = 0; i < state.subjects.length; i++) if (state.subjects[i].id === state.selSubject) found = state.subjects[i];
+      c = { subjectId: state.selSubject, subject: found ? found.name : '', chapter: '', kTitle: '' };
+    }
+    return c;
+  }
+  function setCtx(c) {
+    if (c && typeof c === 'object') window.__AISTUDY_CTX = Object.assign({}, pageCtx(), c);
+    renderBar();
+  }
+
+  /* ---------------- 渲染 ---------------- */
+  function quotaText() {
+    var q = state.quota;
+    if (!q.enabled) return '未启用';
+    if (q.unlimited) return '不限次数';
+    return '今日剩余 ' + Math.max(0, q.remaining) + '/' + q.limit;
+  }
+  function updateQuota() {
+    if (!quotaEl) return;
+    quotaEl.hidden = false;
+    quotaEl.textContent = quotaText();
+    quotaEl.classList.toggle('warn', !state.quota.unlimited && state.quota.remaining <= 0);
+  }
+  function renderBar() {
+    var ctx = detectCtx();
+    var html = '';
+    if (PICKER) {
+      html += '<select id="aistSubSel" aria-label="选择科目"><option value="">通用（不限科目）</option>' +
+        state.subjects.map(function (s) {
+          return '<option value="' + esc(s.id) + '"' + (state.selSubject === s.id ? ' selected' : '') + '>' + esc(s.name) + '</option>';
+        }).join('') + '</select>';
+    }
+    if (ctx.subject || ctx.kTitle) {
+      html += '<span class="aist-ctxchip" title="AI 会优先参考当前科目 / 知识点的内容">📍 ' + esc(ctx.kTitle ? ctx.subject + ' · ' + ctx.kTitle : ctx.subject) + '</span>';
+    }
+    if (state.memory.length) {
+      html += '<button type="button" class="aist-mem" data-aist="mem" title="' + esc(state.memory.join('；')) + '">🧠 已记住 ' + state.memory.length + ' 条</button>';
+    }
+    barEl.innerHTML = html;
+    var sel = barEl.querySelector('#aistSubSel');
+    if (sel) sel.addEventListener('change', function () {
+      state.selSubject = sel.value;
+      renderBar(); renderSugs();
+    });
+  }
+  function renderModes() {
+    Object.keys(modeEls).forEach(function (k) { modeEls[k].classList.toggle('on', state.mode === k); });
+    inputEl.placeholder = state.mode === 'practice' ? '输入练习主题，如：心衰的分级'
+      : state.mode === 'mnemonic' ? '粘贴要背诵的内容，AI 帮你编口诀'
+        : state.mode === 'explain' ? '在刷题页点「AI 讲解」，或输入题目'
+          : '问一个知识点，如：心衰怎么分度？';
+  }
+  function welcomeHtml() {
+    var ctx = detectCtx();
+    var s = '你好，我是 AI 学习助手 ✦ 可以问我医学知识点、考试重点与易错点，回答会参考站内知识点讲义与题库解析。';
+    if (ctx.subject) s += '\n当前页面：' + ctx.subject + (ctx.kTitle ? ' · ' + ctx.kTitle : '') + '，我会优先参考这一科的内容。';
+    s += '\n试试上方「讲题 / 口诀 / 出题」模式，或在刷题页直接点「✦ AI 讲解这道题」。';
+    return '<div class="aist-row a"><div class="aist-ava">✦</div><div class="aist-bub a welcome">' + mdLite(s) + '</div></div>';
+  }
+  function refsHtml(refs) {
+    if (!refs || !refs.length) return '';
+    var lab = { k: '知识点', q: '题目解析', fit: '健身原理' };
+    return '<div class="aist-refs"><b>📚 参考</b>' + refs.map(function (r) {
+      var t = (r.kind === 'fit' ? '' : (r.sn ? r.sn + '·' : '')) + (r.t || '');
+      return '<span title="' + esc((r.src || '') + ' · ' + (r.t || '')) + '">' + esc(lab[r.kind] || '要点') + '：' + esc(cut(t, 26)) + '</span>';
+    }).join('') + '</div>';
+  }
+  function practiceHtml(items) {
+    return items.map(function (it, i) {
+      if (it.type === 'short') {
+        return '<div class="aist-pq"><div class="aist-pq-h">第 ' + (i + 1) + ' 题 · 简答 / 名词解释</div>' +
+          '<div class="aist-pq-stem">' + esc(it.stem) + '</div>' +
+          '<details class="aist-pq-det"><summary>查看参考答案与评分要点</summary>' +
+          '<div class="aist-pq-ans">参考答案</div><div class="aist-pq-exp">' + mdLite(it.answer) + '</div>' +
+          (it.explain ? '<div class="aist-pq-exp">评分要点：' + esc(it.explain) + '</div>' : '') +
+          '</details></div>';
+      }
+      return '<div class="aist-pq"><div class="aist-pq-h">第 ' + (i + 1) + ' 题 · 单选</div>' +
+        '<div class="aist-pq-stem">' + esc(it.stem) + '</div>' +
+        '<ol class="aist-pq-opts">' + (it.options || []).map(function (o, k) {
+          return '<li><b>' + 'ABCDEF'[k] + '</b><span>' + esc(o) + '</span></li>';
+        }).join('') + '</ol>' +
+        '<details class="aist-pq-det"><summary>查看答案与解析</summary>' +
+        '<div class="aist-pq-ans">答案：' + 'ABCDEF'[it.answer] + '</div>' +
+        (it.explain ? '<div class="aist-pq-exp">' + esc(it.explain) + '</div>' : '') +
+        '</details></div>';
+    }).join('');
+  }
+  function msgHtml(m) {
+    if (m.role === 'user') {
+      return '<div class="aist-row u"><div class="aist-bub u">' + mdLite(m.text) + '</div></div>';
+    }
+    if (m.loading) {
+      return '<div class="aist-row a"><div class="aist-ava">✦</div><div class="aist-bub a"><span class="aist-dots"><i></i><i></i><i></i></span>正在思考…</div></div>';
+    }
+    if (m.err) {
+      return '<div class="aist-row a"><div class="aist-ava">✦</div><div class="aist-bub a err">⚠️ ' + esc(m.error) +
+        (m.retry && m.retry.req ? ' <button class="aist-retry" type="button" data-aist-retry="' + m.rid + '">重试</button>' : '') + '</div></div>';
+    }
+    var inner = '';
+    if (m.items && m.items.length) inner += practiceHtml(m.items);
+    else inner += mdLite(m.text || '');
+    if (m.tips && m.tips.length) inner += '<ul class="aist-tips">' + m.tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
+    if (m.refs && m.refs.length) inner += refsHtml(m.refs);
+    if (m.remembered && m.remembered.length) inner += '<div class="aist-rem">📝 已记住：' + esc(m.remembered.join('；')) + '</div>';
+    if (m.cached) inner += '<span class="aist-tag">缓存</span>';
+    if (m.followups && m.followups.length) inner += '<div class="aist-fu">' + m.followups.map(function (f) {
+      return '<button type="button" data-aist-fu="' + esc(f) + '">' + esc(f) + '</button>';
+    }).join('') + '</div>';
+    return '<div class="aist-row a"><div class="aist-ava">✦</div><div class="aist-bub a">' + inner + '</div></div>';
+  }
+  function renderMsgs() {
+    if (!msgsEl) return;
+    var html = '';
+    if (!state.msgs.length) html = welcomeHtml();
+    else html = state.msgs.map(msgHtml).join('');
+    if (state.busy && !state.msgs.some(function (m) { return m.loading; })) {
+      html += msgHtml({ role: 'ai', loading: true });
+    }
+    msgsEl.innerHTML = html;
+    msgsEl.scrollTop = msgsEl.scrollHeight;
+  }
+  function renderSugs() {
+    if (!sugsEl) return;
+    var ctx = detectCtx();
+    var list;
+    if (state.mode === 'qa') {
+      list = ctx.kTitle
+        ? ['「' + cut(ctx.kTitle, 14) + '」怎么考？', '这个知识点有哪些易错点？', '帮我编口诀记住它']
+        : ['心衰怎么分度？', '什么是休克？', '高血压用药怎么记？'];
+    } else if (state.mode === 'mnemonic') {
+      list = ctx.kTitle ? ['帮我编口诀记住「' + cut(ctx.kTitle, 12) + '」'] : ['帮我编口诀记住心衰的分型'];
+    } else if (state.mode === 'practice') {
+      list = ctx.subject ? ['出 3 道' + ctx.subject + '自测题'] : ['心力衰竭的分级', '急性左心衰的抢救'];
+    } else {
+      list = [];
+    }
+    sugsEl.innerHTML = list.map(function (t) {
+      return '<button type="button" class="aist-sug" data-aist-sug="' + esc(t) + '">' + esc(t) + '</button>';
+    }).join('');
+  }
+  function renderAll() { renderModes(); renderBar(); renderSugs(); renderMsgs(); updateQuota(); }
+
+  /* ---------------- 接口 ---------------- */
+  function apiErr(status, msg) { var e = new Error(msg || '请求失败'); e.status = status || 0; return e; }
+  function request(method, body, timeoutMs) {
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, timeoutMs || 60000);
+    var opt = { method: method, credentials: 'include', cache: 'no-store', signal: ctrl.signal, headers: {} };
+    if (body) { opt.headers['content-type'] = 'application/json'; opt.body = JSON.stringify(body); }
+    return fetch(API, opt).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok || !j.ok) throw apiErr(r.status, j.error || ('请求失败（' + r.status + '）'));
+        return j;
+      });
+    }).finally(function () { clearTimeout(timer); });
+  }
+  function loadInfo() {
+    if (state.loading) return Promise.resolve();
+    state.loading = true;
+    return request('GET', null, 20000).then(function (j) {
+      state.loaded = true;
+      state.quota = { enabled: !!j.enabled, limit: j.limit || 20, used: j.used || 0, remaining: j.remaining == null ? 20 : j.remaining, unlimited: !!j.unlimited };
+      state.memory = (j.memory || []).slice(0, 12);
+      state.subjects = j.subjects || [];
+      if (!state.msgs.length && j.history && j.history.length) {
+        state.msgs = j.history.map(function (h) {
+          return { role: h.role === 'user' ? 'user' : 'ai', text: h.text, tips: h.tips || [] };
+        });
+      }
+      renderAll();
+    }).catch(function (e) {
+      state.loading = false;
+      if (e && e.status === 401) {
+        state.quota = { enabled: false, limit: 0, used: 0, remaining: 0, unlimited: false };
+        updateQuota();
+        if (!state.msgs.length) {
+          state.msgs.push({ role: 'ai', err: true, rid: 0, error: '请先登录账号后再使用 AI 学习助手（当前仅输入了访问密钥）', retry: { req: null } });
+          renderMsgs();
+        }
+      }
+      throw e;
+    }).catch(function () {}).then(function () { state.loading = false; });
+  }
+
+  /* ---------------- 发送 ---------------- */
+  function historyForReq() {
+    var out = [];
+    state.msgs.forEach(function (m) {
+      if (m.err || m.loading || !m.text) return;
+      if (m.role === 'user') out.push({ role: 'user', text: m.text });
+      else if (m.role === 'ai' && !m.items) out.push({ role: 'ai', text: m.text });
+    });
+    return out.slice(-6);
+  }
+  function addMemory(list) {
+    (list || []).forEach(function (n) {
+      if (n && state.memory.indexOf(n) < 0) state.memory.push(n);
+    });
+    if (state.memory.length > 12) state.memory = state.memory.slice(-12);
+  }
+  function finishSend(req, mode, displayText) {
+    state.busy = true;
+    var rid = Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+    var aiMsg = { role: 'ai', loading: true, rid: rid };
+    state.msgs.push(aiMsg);
+    renderMsgs();
+    sendBtn.disabled = true;
+    return request('POST', req, 60000).then(function (j) {
+      state.quota = { enabled: true, limit: j.limit || state.quota.limit, used: j.used || 0, remaining: j.remaining == null ? 0 : j.remaining, unlimited: !!j.unlimited };
+      addMemory(j.remembered);
+      var i = state.msgs.indexOf(aiMsg);
+      var msg = {
+        role: 'ai', rid: rid, mode: mode,
+        text: j.answer || '', tips: j.tips || [], followups: j.followups || [],
+        refs: j.refs || [], remembered: j.remembered || [], cached: !!j.cached,
+        items: j.items || null
+      };
+      if (i > -1) state.msgs[i] = msg; else state.msgs.push(msg);
+    }).catch(function (e) {
+      var text;
+      if (e && e.status === 401) text = '请先登录账号后再使用 AI 学习助手';
+      else if (e && e.status) text = e.message || '请求失败，请重试';
+      else if (e && e.name === 'AbortError') text = '请求超时，请稍后重试';
+      else text = '网络异常，请检查网络后重试';
+      var i = state.msgs.indexOf(aiMsg);
+      var em = { role: 'ai', err: true, rid: rid, error: text, retry: { req: req, mode: mode } };
+      if (i > -1) state.msgs[i] = em; else state.msgs.push(em);
+    }).then(function () {
+      state.busy = false;
+      sendBtn.disabled = false;
+      renderAll();
+      if (!EMBED && state.open) setTimeout(function () { if (inputEl) inputEl.focus(); }, 30);
+    });
+  }
+  function ask(text, opts) {
+    text = String(text == null ? '' : text).trim();
+    if (!text || state.busy) return Promise.resolve();
+    var mode = (opts && opts.mode) || state.mode || 'qa';
+    if (mode === 'explain') return explain({ stem: text, options: [] });
+    state.mode = mode;
+    var ctx = detectCtx();
+    var req = { action: 'ask', mode: mode, question: text, ctx: ctx };
+    var display = text;
+    if (mode === 'mnemonic') display = '帮我编口诀：' + cut(text, 120);
+    else if (mode === 'practice') display = '出 3 道自测题：' + text;
+    else if (mode === 'qa') req.history = historyForReq();
+    if (!state.open) openPanel();
+    state.msgs.push({ role: 'user', text: display });
+    renderModes(); renderSugs();
+    return finishSend(req, mode, display);
+  }
+
+  /* ---------------- 讲题 ---------------- */
+  function qTypeLabel(t) {
+    return ({ single: '单选', multiple: '多选', judge: '判断', fill: '填空', term: '名词解释', short: '简答', essay: '论述' })[t] || (t || '题目');
+  }
+  function answerTextOf(q) {
+    if (q.type === 'single') return 'ABCDEFGH'[q.answer] ? 'ABCDEFGH'[q.answer] + '. ' + plain((q.options || [])[q.answer] || '') : String(q.answer);
+    if (q.type === 'multiple') return (q.answer || []).map(function (i) { return 'ABCDEFGH'[i] + '. ' + plain((q.options || [])[i] || ''); }).join('；');
+    if (q.type === 'judge') return q.answer ? '正确' : '错误';
+    if (q.type === 'fill') return (q.answer || []).map(plain).join(' / ');
+    return '';
+  }
+  function explain(q) {
+    if (!q || !q.stem || state.busy) return Promise.resolve();
+    var ctx = {
+      subjectId: q.subjectId || '', subject: q.subjectName || '', chapter: q.chapterTitle || '', kTitle: q.kTitle || '',
+      qType: qTypeLabel(q.type), stem: plain(q.stem).slice(0, 400),
+      options: (q.options || []).map(function (o) { return plain(o).slice(0, 120); }),
+      answer: answerTextOf(q), explain: plain(q.explain || '').slice(0, 600)
+    };
+    state.mode = 'explain';
+    state.msgs.push({ role: 'user', text: '请讲解这道题：' + cut(ctx.stem, 60) });
+    openPanel();
+    renderModes(); renderSugs();
+    return finishSend({ action: 'ask', mode: 'explain', ctx: ctx }, 'explain');
+  }
+
+  /* ---------------- 面板开关 / 事件 ---------------- */
+  function openPanel() {
+    state.open = true;
+    if (panel) panel.classList.add('open');
+    if (ball) { ball.classList.add('on'); ball.setAttribute('aria-expanded', 'true'); }
+    if (!state.loaded && !state.loading) loadInfo();
+    renderAll();
+  }
+  function closePanel() {
+    if (EMBED) return;
+    state.open = false;
+    if (panel) panel.classList.remove('open');
+    if (ball) { ball.classList.remove('on'); ball.setAttribute('aria-expanded', 'false'); }
+  }
+  function toggle() { if (state.open) closePanel(); else openPanel(); }
+
+  function doClear() {
+    var btn = panel.querySelector('#aistClear');
+    var now = Date.now();
+    if (now - state.clearArm > 4000) {
+      state.clearArm = now;
+      if (btn) btn.textContent = '再点一次确认清空';
+      clearTimeout(state.clearTimer);
+      state.clearTimer = setTimeout(function () { if (btn) btn.textContent = '清空对话与记忆'; }, 4000);
+      return;
+    }
+    state.clearArm = 0;
+    if (btn) btn.textContent = '清空对话与记忆';
+    request('POST', { action: 'clear' }, 20000).then(function () {
+      state.msgs = []; state.memory = [];
+      renderAll();
+      if (state.subjects.length === 0) loadInfo();
+    }).catch(function (e) {
+      state.msgs.push({ role: 'ai', err: true, rid: 'c' + Date.now(), error: '清空失败：' + (e && e.message || '请稍后重试'), retry: { req: null } });
+      renderMsgs();
+    });
+  }
+
+  function autoGrow() {
+    if (!inputEl) return;
+    inputEl.style.height = 'auto';
+    inputEl.style.height = Math.min(120, Math.max(40, inputEl.scrollHeight)) + 'px';
+  }
+
+  function bind() {
+    if (ball) ball.addEventListener('click', function () { openPanel(); });
+    panel.addEventListener('click', function (e) {
+      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug]') : null;
+      if (!t || !panel.contains(t)) return;
+      if (t.hasAttribute('data-aist-mode')) {
+        state.mode = t.getAttribute('data-aist-mode');
+        renderModes(); renderSugs();
+        if (inputEl) inputEl.focus();
+        return;
+      }
+      if (t.hasAttribute('data-aist-fu')) { ask(t.getAttribute('data-aist-fu'), { mode: 'qa' }); return; }
+      if (t.hasAttribute('data-aist-sug')) { ask(t.getAttribute('data-aist-sug'), { mode: state.mode === 'explain' ? 'qa' : state.mode }); return; }
+      if (t.hasAttribute('data-aist-retry')) {
+        var rid = t.getAttribute('data-aist-retry');
+        var idx = -1;
+        for (var i = 0; i < state.msgs.length; i++) if (String(state.msgs[i].rid) === String(rid)) { idx = i; break; }
+        if (idx > -1 && state.msgs[idx].retry && state.msgs[idx].retry.req && !state.busy) {
+          var rt = state.msgs[idx].retry;
+          state.msgs.splice(idx, 1);
+          finishSend(rt.req, rt.mode);
+        }
+        return;
+      }
+      var act = t.getAttribute('data-aist');
+      if (act === 'close') closePanel();
+      else if (act === 'clear') doClear();
+      else if (act === 'mem' && state.memory.length) {
+        state.msgs.push({ role: 'ai', rid: 'm' + Date.now(), text: '我记住的偏好：\n' + state.memory.map(function (x) { return '· ' + x; }).join('\n') });
+        renderMsgs();
+      }
+    });
+    panel.querySelector('#aistForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var v = inputEl.value.trim();
+      if (!v) return;
+      inputEl.value = ''; autoGrow();
+      ask(v, { mode: state.mode === 'explain' ? 'qa' : state.mode });
+    });
+    inputEl.addEventListener('input', autoGrow);
+    inputEl.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        var v = inputEl.value.trim();
+        if (v && !state.busy) { inputEl.value = ''; autoGrow(); ask(v, { mode: state.mode === 'explain' ? 'qa' : state.mode }); }
+      }
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && state.open && !EMBED) closePanel();
+    });
+    /* 刷题页「✦ AI 讲解这道题」按钮（事件委托，题目切换后无需重新绑定） */
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-ai-explain]') : null;
+      if (!b) return;
+      e.preventDefault();
+      if (window.__AISTUDY_Q) explain(window.__AISTUDY_Q);
+      else openPanel();
+    });
+  }
+
+  /* ---------------- 启动 ---------------- */
+  function init() {
+    injectCss();
+    if (!EMBED && document.querySelector('.to-top')) document.body.classList.add('has-totop');
+    buildUi();
+    bind();
+    renderAll();
+    if (EMBED && PICKER) loadInfo();
+    /* 若页面后续才写入 __AISTUDY_CTX（如刷题页 render），打开时重新读取即可 */
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+
+  window.AIStudy = {
+    open: openPanel, close: closePanel, toggle: toggle,
+    ask: ask, explain: explain,
+    mnemonic: function (text) { state.mode = 'mnemonic'; return ask(text, { mode: 'mnemonic' }); },
+    practice: function (topic) { state.mode = 'practice'; return ask(topic, { mode: 'practice' }); },
+    setCtx: setCtx, refresh: loadInfo, state: state
+  };
+})();

@@ -319,6 +319,16 @@ body.mode-pick .wrap{padding-bottom:40px}
   border-top:1px dashed rgba(11,18,32,.18); word-break:break-word;
 }
 .src-line a{color:var(--ocean); text-decoration:underline}
+/* AI 讲解按钮：解析 / 参考答案底部 */
+.ai-explain-row{margin-top:12px; display:flex; flex-wrap:wrap; gap:8px}
+.ai-explain-btn{
+  display:inline-flex; align-items:center; gap:6px; padding:8px 15px; border-radius:999px;
+  border:2px solid var(--ink); background:var(--lemon); color:var(--ink); cursor:pointer;
+  font:900 13px/1 var(--font); box-shadow:3px 3px 0 rgba(11,18,32,.9);
+  transition:transform .16s ease, box-shadow .16s ease;
+}
+.ai-explain-btn:hover{transform:translate(-2px,-2px); box-shadow:5px 5px 0 rgba(11,18,32,.9)}
+.ai-explain-btn:active{transform:translate(0,0); box-shadow:2px 2px 0 rgba(11,18,32,.9)}
 
 @media (max-width:560px){
   .dock .hint{display:none}
@@ -971,6 +981,9 @@ body.mode-pick .wrap{padding-bottom:40px}
     }
 
     var q = pool[st.i];
+    /* AI 学习助手：当前题目与上下文（「✦ AI 讲解这道题」按钮读取） */
+    window.__AISTUDY_Q = q;
+    window.__AISTUDY_CTX = { subjectId: q.subjectId || '', subject: q.subjectName || '', chapter: q.chapterTitle || '', kTitle: q.kTitle || '' };
     var my = st.ans[q.uid];
     var checked = !!st.checked[q.uid];
     var right = checked && isRight(q, my);
@@ -1045,6 +1058,7 @@ body.mode-pick .wrap{padding-bottom:40px}
         expHtml = '<div class="exp">' +
           '<h4>参考答案</h4>' +
           subjBody(q) + srcLine(q) +
+          '<div class="ai-explain-row"><button class="ai-explain-btn" type="button" data-ai-explain="1">✦ AI 讲解这道题</button></div>' +
           '</div>';
       }
     } else if (checked) {
@@ -1054,6 +1068,7 @@ body.mode-pick .wrap{padding-bottom:40px}
         '<p class="ansline">正确答案：' + esc4(answerText(q)) + '</p>' +
         (q.explain ? '<div>' + q.explain + '</div>' : '<div style="color:#5B6B80">这道题暂无解析。</div>') +
         srcLine(q) +
+        '<div class="ai-explain-row"><button class="ai-explain-btn" type="button" data-ai-explain="1">✦ AI 讲解这道题</button></div>' +
         '</div>';
     }
 
@@ -1690,5 +1705,6 @@ body.mode-pick .wrap{padding-bottom:40px}
   }
 })();
 </script>
+<script src="js/ai-study.js?v=1"></script>
 </body>
 </html>

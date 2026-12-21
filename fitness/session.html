@@ -70,8 +70,8 @@
 import { cloudReady, flushPush } from './js/cloud.js?v=3';
 await cloudReady;
 import { getProfile, dbGet, dbPut, dbAll } from './js/db.js?v=3';
-import { estimateMinutes } from './js/planner.js?v=4';
-import { getDay, setSkipped } from './js/week.js?v=8';
+import { estimateMinutes } from './js/planner.js?v=5';
+import { getDay, setSkipped } from './js/week.js?v=9';
 import { suggestWeight } from './js/progression.js?v=1';
 import { $, $$, todayStr, mondayOf, weekdayCN, toast } from './js/ui.js';
 
@@ -927,6 +927,6 @@ if (day && day.status !== 'skipped' && day.status !== 'rest' && day.items && day
 }
 </script>
 <script src="js/lightbox.js?v=1"></script>
-<script type="module" src="js/ai-ball.js?v=3"></script>
+<script type="module" src="js/ai-ball.js?v=4"></script>
 </body>
 </html>

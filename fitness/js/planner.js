@@ -1,7 +1,7 @@
 /* MediFit · 计划生成（规则引擎）
    约束：不使用随机数；同输入必同输出；加入「周变体」与「经验水平匹配」，
    让不同周/不同天有变化，同时保持动作选择的科学性。 */
-import { levelOf } from './calc.js?v=3';
+import { levelOf } from './calc.js?v=4';
 
 /** 按每周天数选分化 */
 export function pickSplit(days) {

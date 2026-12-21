@@ -36,6 +36,17 @@ export function tdee(profile) {
   return Math.round(bmr(profile) * (profile.activityFactor || 1.55));
 }
 
+/** 方案微调（来自 AI 分析 / 方案调整的采纳结果）：每日热量与蛋白的绝对增量，限幅防异常 */
+export function dietAdjustOf(profile) {
+  const a = (profile && profile.dietAdjust) || {};
+  const kcal = Math.round(Number(a.kcal) || 0);
+  const protein = Math.round(Number(a.protein) || 0);
+  return {
+    kcal: Math.max(-300, Math.min(300, isFinite(kcal) ? kcal : 0)),
+    protein: Math.max(-30, Math.min(30, isFinite(protein) ? protein : 0))
+  };
+}
+
 /** 目标热量：带下限保护（不低于 BMR×1.1） */
 export function targetKcal(profile) {
   const t = tdee(profile);
@@ -44,6 +55,7 @@ export function targetKcal(profile) {
   if (profile.goal === 'fatloss') target = t - clamp(t * 0.18, 250, 500);
   else if (profile.goal === 'muscle') target = t + clamp(t * 0.10, 150, 300);
   else if (profile.goal === 'strength') target = t + 100;
+  target += dietAdjustOf(profile).kcal;
   return Math.round(Math.max(target, b * 1.1));
 }
 
@@ -76,7 +88,8 @@ export function macros(profile) {
   const target = targetKcal(profile);
   const w = profile.weight;
   const pPerKg = pPerKgFor(profile);
-  let protein = Math.round(w * pPerKg);
+  let protein = Math.round(w * pPerKg) + dietAdjustOf(profile).protein;
+  protein = Math.max(Math.round(w * 0.8), Math.min(Math.round(w * 3), protein));
   let fat = Math.round(w * 0.9);
   let carb = Math.round((target - protein * 4 - fat * 9) / 4);
   // 碳水为负时先降脂肪到 0.7 g/kg

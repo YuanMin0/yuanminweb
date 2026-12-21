@@ -172,7 +172,7 @@ await cloudReady;
 import { dbAll, dbPut, dbGet, getProfile } from './js/db.js?v=3';
 import { $, todayStr, weekdayCN, toast, mondayOf, esc } from './js/ui.js';
 import { fmtPace, fmtTime } from './js/running.js?v=9';
-import { summary, epley1RM } from './js/calc.js?v=3';
+import { summary, epley1RM } from './js/calc.js?v=4';
 
 const profile = await getProfile();
 const sm = summary(profile);
@@ -1373,6 +1373,6 @@ async function drawFat() {
 })();
 </script>
 <script src="js/lightbox.js?v=1"></script>
-<script type="module" src="js/ai-ball.js?v=3"></script>
+<script type="module" src="js/ai-ball.js?v=4"></script>
 </body>
 </html>

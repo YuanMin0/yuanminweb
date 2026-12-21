@@ -78,10 +78,10 @@
 import { cloudReady, flushPush } from './js/cloud.js?v=3';
 await cloudReady;
 import { getProfile, dbGet, dbPut } from './js/db.js?v=3';
-import { summary } from './js/calc.js?v=3';
+import { summary } from './js/calc.js?v=4';
 import { $, $$, todayStr, toast, mondayOf } from './js/ui.js';
-import { buildDayMeals, fuelPlan } from './js/nutrition.js?v=3';
-import { getWeek, getRunDay } from './js/week.js?v=8';
+import { buildDayMeals, fuelPlan } from './js/nutrition.js?v=4';
+import { getWeek, getRunDay } from './js/week.js?v=9';
 
 const profile = await getProfile();
 const s = summary(profile);
@@ -459,6 +459,6 @@ $('#copyYest').addEventListener('click', async () => {
 })();
 </script>
 <script src="js/lightbox.js?v=1"></script>
-<script type="module" src="js/ai-ball.js?v=3"></script>
+<script type="module" src="js/ai-ball.js?v=4"></script>
 </body>
 </html>

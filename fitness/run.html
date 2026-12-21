@@ -320,7 +320,7 @@ await cloudReady;
 import { DISTS, vdotFromRace, pacesForVdot, raceTimesForVdot, fmtPace, fmtTime, parseTime, volumeCaps, pacesFromMarathon, detrain, buildPlan, applyRace, startMondayForRace } from './js/running.js?v=9';
 import { $, toast, mondayOf } from './js/ui.js';
 import { getProfile, saveProfile, dbAll, dbPut } from './js/db.js?v=3';
-import { getRunDay, runPlanInfo } from './js/week.js?v=8';
+import { getRunDay, runPlanInfo } from './js/week.js?v=9';
 
 let currentVdot = 51;
 let profile = await getProfile();
@@ -1191,6 +1191,6 @@ renderDetrain();
 renderToolCards();
 </script>
 <script src="js/lightbox.js?v=1"></script>
-<script type="module" src="js/ai-ball.js?v=3"></script>
+<script type="module" src="js/ai-ball.js?v=4"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@
    - 提供：setSkipped / setWeekVariant / saveDayPlan / resetDayPlan
 */
 import { dbAll, dbPut } from './db.js?v=3';
-import { generateWeek, applySkips } from './planner.js?v=4';
+import { generateWeek, applySkips } from './planner.js?v=5';
 import { buildPlan, startMondayForRace } from './running.js?v=9';
 
 function localDate(d) {

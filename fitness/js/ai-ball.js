@@ -3,13 +3,14 @@
    - 自动读取本机档案与近期训练 / 跑步 / 饮食记录，组装为事实 JSON 发给 /api/ai/coach（question 模式）
    - 不接触密钥；未登录 / 额度用尽 / 失败均有提示
 */
-import { getProfile, dbAll } from './db.js?v=3';
-import { summary } from './calc.js?v=3';
-import { buildPersonalBrief, GOAL_CN, LEVEL_CN, INJURY_CN } from './personal.js?v=3';
-import { generateWeek } from './planner.js?v=4';
+import { getProfile, saveProfile, dbAll, dbPut } from './db.js?v=3';
+import { summary } from './calc.js?v=4';
+import { buildPersonalBrief, GOAL_CN, LEVEL_CN, INJURY_CN } from './personal.js?v=4';
+import { generateWeek } from './planner.js?v=5';
 import { pacesForVdot, fmtPace } from './running.js?v=9';
-import { getRunDay } from './week.js?v=8';
-import { dayTargets } from './nutrition.js?v=3';
+import { getRunDay } from './week.js?v=9';
+import { dayTargets } from './nutrition.js?v=4';
+import { KINDS, compressImage, analyzeRequest, renderAnalysis, buildChangePatch, runFieldsOf } from './ai-analyze.js?v=1';
 
 const AI_RULES = [
   '周跑量增幅不超过 10%，每 3–4 周安排 1 周减量；赛前最后两周降量不降强度',
@@ -121,6 +122,7 @@ async function buildFacts() {
   }
 
   const p = profile;
+  const tToday = (byDate.get(today) || {}).totals || {};
   return {
     date: today,
     who: {
@@ -156,7 +158,8 @@ async function buildFacts() {
       run: { logs8w: rlogs.length, km8w: Math.round(km8w * 10) / 10, bestVdot: Math.round(bestVdot * 10) / 10, lastRun },
       diet: {
         loggedDays7d: loggedDays, avgKcal: kDays ? Math.round(kSum / kDays) : null,
-        avgProteinG: pDays ? Math.round(pSum / pDays) : null, avgWaterMl: wDays ? Math.round(wSum / wDays) : null
+        avgProteinG: pDays ? Math.round(pSum / pDays) : null, avgWaterMl: wDays ? Math.round(wSum / wDays) : null,
+        todayKcal: Number(tToday.kcal) || 0, todayProteinG: Number(tToday.p) || 0
       }
     },
     rules: AI_RULES
@@ -170,12 +173,12 @@ const CSS = `
 #aiBall:active{transform:scale(.96)}
 #aiBall::after{content:'AI';position:absolute;bottom:-4px;right:-3px;background:#101017;color:#CDFF00;border:1px solid #3A3A4A;font-size:9px;font-weight:800;padding:1px 4px;border-radius:6px;letter-spacing:.04em;line-height:1.4}
 #aiBallMask{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9501;display:none}
-#aiPanel{position:fixed;z-index:9502;left:10px;right:10px;bottom:calc(74px + env(safe-area-inset-bottom));height:min(72vh,560px);display:none;flex-direction:column;background:var(--surface,#141419);border:1px solid var(--line-2,#3A3A4A);border-radius:16px;box-shadow:0 18px 48px rgba(0,0,0,.6);overflow:hidden;color:var(--text,#F2F3F7);font-family:inherit}
+#aiPanel{position:fixed;z-index:9502;left:10px;right:10px;bottom:calc(74px + env(safe-area-inset-bottom));height:min(78vh,620px);display:none;flex-direction:column;background:var(--surface,#141419);border:1px solid var(--line-2,#3A3A4A);border-radius:16px;box-shadow:0 18px 48px rgba(0,0,0,.6);overflow:hidden;color:var(--text,#F2F3F7);font-family:inherit}
 #aiPanel.open,#aiBallMask.open{display:flex}
 #aiBallMask.open{display:block}
 @media (min-width:900px){
   #aiBall{right:24px;bottom:24px;width:58px;height:58px;font-size:26px}
-  #aiPanel{left:auto;right:24px;bottom:92px;width:392px;height:560px;max-height:calc(100vh - 120px)}
+  #aiPanel{left:auto;right:24px;bottom:92px;width:392px;height:620px;max-height:calc(100vh - 120px)}
 }
 @media print{#aiBall,#aiPanel,#aiBallMask{display:none !important}}
 .aib-head{display:flex;align-items:center;gap:8px;padding:11px 12px;border-bottom:1px solid var(--line,#32323F);background:var(--surface-2,#1A1A21);flex-shrink:0}
@@ -216,10 +219,34 @@ const CSS = `
 .aib-send{background:linear-gradient(135deg,#CDFF00,#B4E600);color:#0A0A0E;border:0;border-radius:10px;font-family:inherit;font-size:13px;font-weight:800;padding:0 14px;cursor:pointer;white-space:nowrap}
 .aib-send:disabled{opacity:.5;cursor:not-allowed}
 .aib-tip{font-size:10.5px;color:var(--muted,#7A7E8C);font-weight:600;padding:0 12px 9px;line-height:1.5;flex-shrink:0}
+.aib-att{flex:none;width:38px;background:var(--surface-2,#1A1A21);border:1px solid var(--line-2,#3A3A4A);border-radius:10px;color:var(--text,#F2F3F7);font-size:17px;line-height:1;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}
+.aib-att:hover{border-color:var(--fire,#CDFF00)}
+.aib-att.on{border-color:var(--fire,#CDFF00);background:rgba(205,255,0,.12)}
+.aib-att:disabled{opacity:.45;cursor:not-allowed}
+.aib-attbar{display:flex;align-items:center;gap:8px;padding:7px 10px 0;flex-shrink:0;flex-wrap:wrap}
+.aib-attbar[hidden]{display:none}
+.aib-attbar img{width:46px;height:46px;object-fit:cover;border-radius:8px;border:1px solid var(--line-2,#3A3A4A);flex:none}
+.aib-kinds{display:flex;gap:4px;flex-wrap:wrap;flex:1;min-width:0}
+.aib-kind{background:var(--surface-2,#1A1A21);border:1px solid var(--line-2,#3A3A4A);color:var(--text-2,#B9BCC8);font-size:10.5px;font-weight:700;padding:3px 7px;border-radius:99px;cursor:pointer;font-family:inherit;white-space:nowrap}
+.aib-kind.on{border-color:var(--fire,#CDFF00);color:var(--fire,#CDFF00);background:rgba(205,255,0,.1)}
+.aib-rmimg{background:none;border:0;color:var(--muted,#7A7E8C);font-size:16px;line-height:1;cursor:pointer;padding:2px 5px;border-radius:6px;flex:none}
+.aib-rmimg:hover{color:#FF9A96}
+.aib-msg.me .aib-thumb{display:block;max-width:100%;max-height:140px;border-radius:8px;margin-bottom:4px}
+.aib-msg.wide{max-width:100%;width:100%;align-self:stretch;font-weight:600}
+.aib-msg .badge{display:inline-block;font-size:10.5px;font-weight:800;padding:1px 7px;border-radius:99px;border:1px solid var(--line-2,#3A3A4A);color:var(--muted,#7A7E8C);white-space:nowrap}
+.aib-msg .badge.green{color:#8FD16A;border-color:rgba(143,209,106,.5)}
+.aib-msg .badge.blue{color:var(--ice,#4DA3FF);border-color:rgba(77,163,255,.5)}
+.aib-msg .note{display:flex;gap:7px;align-items:flex-start;background:var(--bg-2,#101017);border:1px solid var(--line,#32323F);border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.7}
+.aib-msg .tbl{border-collapse:collapse}
+.aib-msg .tbl th,.aib-msg .tbl td{padding:4px 6px;border-bottom:1px solid var(--line,#32323F);white-space:nowrap}
+.aib-btn{background:var(--surface-2,#1A1A21);border:1px solid var(--line-2,#3A3A4A);color:var(--text,#F2F3F7);font-size:11.5px;font-weight:800;padding:5px 10px;border-radius:99px;cursor:pointer;font-family:inherit;text-decoration:none;line-height:1.5}
+.aib-btn:hover{border-color:var(--fire,#CDFF00);color:var(--fire,#CDFF00)}
+.aib-btn.done{border-color:rgba(143,209,106,.5);color:#8FD16A;cursor:default}
+.aib-btn.done:hover{color:#8FD16A}
 `;
 
 /* ---------- 状态与渲染 ---------- */
-const state = { open: false, asking: false, quota: null, unlimited: false, remaining: null, limit: 10, enabled: true, msgs: [], memory: [] };
+const state = { open: false, asking: false, quota: null, unlimited: false, remaining: null, limit: 10, enabled: true, msgs: [], memory: [], att: null, kind: 'auto' };
 let root = null, els = {};
 
 function injectUi() {
@@ -250,7 +277,10 @@ function injectUi() {
     </div>
     <div class="aib-body" id="aiBallBody"></div>
     <div class="aib-chips" id="aiBallChips"></div>
+    <div class="aib-attbar" id="aiBallAttBar" hidden></div>
     <div class="aib-foot">
+      <button class="aib-att" id="aiBallAtt" type="button" title="上传图片：饮食照片 / 体脂秤 / 跑步或训练截图（也可直接粘贴图片）" aria-label="上传图片">📷</button>
+      <input id="aiBallFile" type="file" accept="image/*" hidden>
       <input class="aib-input" id="aiBallInput" type="text" maxlength="200" placeholder="问点什么，例如：下周训练怎么安排？" autocomplete="off">
       <button class="aib-send" id="aiBallSend" type="button">发送</button>
     </div>
@@ -262,7 +292,7 @@ function injectUi() {
   els = {
     body: panel.querySelector('#aiBallBody'), chips: panel.querySelector('#aiBallChips'), input: panel.querySelector('#aiBallInput'),
     send: panel.querySelector('#aiBallSend'), quota: panel.querySelector('#aiBallQuota'), close: panel.querySelector('#aiBallClose'), sub: panel.querySelector('#aiBallSub'),
-    clear: panel.querySelector('#aiBallClear')
+    clear: panel.querySelector('#aiBallClear'), attBtn: panel.querySelector('#aiBallAtt'), file: panel.querySelector('#aiBallFile'), attBar: panel.querySelector('#aiBallAttBar')
   };
 
   ball.addEventListener('click', () => (state.open ? closePanel() : openPanel()));
@@ -271,7 +301,141 @@ function injectUi() {
   els.clear.addEventListener('click', clearChat);
   els.send.addEventListener('click', () => { submit(els.input.value); });
   els.input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(els.input.value); } });
+  els.attBtn.addEventListener('click', () => { try { els.file.click(); } catch (e) {} });
+  els.file.addEventListener('change', () => {
+    const f = els.file.files && els.file.files[0];
+    els.file.value = '';
+    if (f) setAttFile(f);
+  });
+  panel.addEventListener('paste', (e) => {
+    const items = (e.clipboardData && e.clipboardData.items) || [];
+    for (const it of items) {
+      if (it && it.kind === 'file' && /^image\//.test(it.type || '')) {
+        const f = it.getAsFile();
+        if (f) { e.preventDefault(); setAttFile(f); return; }
+      }
+    }
+  });
+  panel.addEventListener('click', (e) => {
+    const k = e.target.closest && e.target.closest('[data-aib-kind]');
+    if (k) { state.kind = k.getAttribute('data-aib-kind') || 'auto'; paintAtt(); return; }
+    const rm = e.target.closest && e.target.closest('[data-aib-rmimg]');
+    if (rm) { state.att = null; paintAtt(); return; }
+    const act = e.target.closest && e.target.closest('[data-aib-act]');
+    if (act) { e.preventDefault(); doAct(act.getAttribute('data-aib-act') || '', act.getAttribute('data-aib-mid') || ''); return; }
+  });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.open) closePanel(); });
+}
+
+/* ---------- 图片附件（压缩后随问题一起发，走 action:'analyze'） ---------- */
+async function setAttFile(file) {
+  if (state.asking) return;
+  try {
+    const att = await compressImage(file);
+    state.att = att;
+    if (state.kind === 'auto' && att.w && att.h) { /* 保持自动识别 */ }
+    paintAtt();
+    try { els.input.focus(); } catch (e) {}
+  } catch (e) {
+    state.msgs.push({ role: 'ai', text: (e && e.message) || '图片读取失败，请换一张 JPG / PNG 图片', err: true });
+    paintMsgs();
+  }
+}
+
+function paintAtt() {
+  if (!els.attBar) return;
+  const att = state.att;
+  if (!att) {
+    els.attBar.hidden = true;
+    els.attBar.innerHTML = '';
+    els.attBtn.classList.remove('on');
+    if (els.input) els.input.placeholder = '问点什么，例如：下周训练怎么安排？';
+    return;
+  }
+  els.attBtn.classList.add('on');
+  els.attBar.hidden = false;
+  els.attBar.innerHTML = `<img src="${att.thumb || att.dataUrl}" alt="待分析图片">
+    <div class="aib-kinds">${KINDS.map((k) => `<button class="aib-kind${state.kind === k.k ? ' on' : ''}" type="button" data-aib-kind="${esc(k.k)}">${esc(k.ico)} ${esc(k.label)}</button>`).join('')}</div>
+    <button class="aib-rmimg" type="button" data-aib-rmimg="1" title="移除图片" aria-label="移除图片">×</button>`;
+  if (els.input) els.input.placeholder = '可补充说明：这是今天午餐 / 这次跑步的截图…（直接发送也行）';
+}
+
+function curOf(facts) {
+  const f = facts || {};
+  return {
+    goal: (f.who && f.who.goalCode) || '',
+    daysPerWeek: f.who && f.who.daysPerWeek,
+    sessionMinutes: f.who && f.who.sessionMinutes,
+    weeklyKm: f.run && f.run.weeklyKm,
+    targetKcal: f.nutrition && f.nutrition.targetKcal,
+    proteinG: f.nutrition && f.nutrition.proteinG
+  };
+}
+let msgSeq = 0;
+function nextId() { msgSeq += 1; return 'm' + Date.now().toString(36) + msgSeq; }
+
+function actionsFor(m) {
+  const r = m && m.result;
+  if (!r) return '';
+  const out = [];
+  const chs = r.changes || [];
+  if (chs.length) {
+    if (m.applied) out.push(`<a class="aib-btn done" href="coach.html">✅ 已更新档案 · 去综合计划页查看 →</a>`);
+    else out.push(`<button class="aib-btn" type="button" data-aib-act="apply" data-aib-mid="${esc(m.id)}">✅ 采纳调整并重新生成方案</button>`);
+  }
+  const rf = runFieldsOf(r.extracted);
+  if (rf) {
+    if (m.savedRun) out.push(`<span class="aib-btn done">🏃 已保存跑步记录（${rf.distKm} km）</span>`);
+    else out.push(`<button class="aib-btn" type="button" data-aib-act="runlog" data-aib-mid="${esc(m.id)}">🏃 保存为跑步记录（${rf.distKm} km）</button>`);
+  }
+  if (r.extracted && r.extracted.weightKg) {
+    if (m.savedBody) out.push(`<span class="aib-btn done">⚖️ 已更新体重 / 体脂</span>`);
+    else out.push(`<button class="aib-btn" type="button" data-aib-act="body" data-aib-mid="${esc(m.id)}">⚖️ 更新体重 / 体脂</button>`);
+  }
+  return out.join('');
+}
+
+async function doAct(act, mid) {
+  const m = state.msgs.find((x) => x && x.id === mid && x.result);
+  if (!m) return;
+  try {
+    const profile = await getProfile();
+    if (act === 'apply') {
+      const patch = buildChangePatch(m.result.changes || [], profile);
+      if (!Object.keys(patch).length) return;
+      await saveProfile(patch);
+      m.applied = true;
+      state.msgs.push({ role: 'ai', text: '已按 AI 建议更新档案：' + Object.keys(patch).filter((k) => k !== 'dietAdjust').map((k) => ({ goal: '训练目标', daysPerWeek: '每周力量天数', sessionMinutes: '单次训练时长', runPlan: '周跑量', dietAdjust: '热量 / 蛋白' }[k] || k)).join('、') + '。回到综合计划页会按新参数重新生成训练与饮食方案。' });
+    } else if (act === 'runlog') {
+      const rf = runFieldsOf(m.result.extracted);
+      if (!rf) return;
+      const ex = m.result.extracted || {};
+      const date = (ex.date && /^\d{4}-\d{2}-\d{2}$/.test(ex.date)) ? ex.date : localDate(new Date());
+      await dbPut('runLogs', { date, distKey: 'custom', distKm: rf.distKm, timeSec: rf.timeSec, paceSec: rf.paceSec, vdot: rf.vdot, feel: '', note: 'AI 识图导入', updatedAt: Date.now() });
+      m.savedRun = true;
+      state.msgs.push({ role: 'ai', text: `已保存到跑步记录：${date} · ${rf.distKm} km · VDOT ${rf.vdot}。` });
+    } else if (act === 'body') {
+      const ex = m.result.extracted || {};
+      const patch = {};
+      if (ex.weightKg) patch.weight = ex.weightKg;
+      if (ex.bodyFatPct) patch.bodyFat = ex.bodyFatPct;
+      if (!Object.keys(patch).length) return;
+      await saveProfile(patch);
+      try {
+        const old = (await dbAll('bodyMetrics')).find((x) => x && x.date === localDate(new Date())) || {};
+        const row = Object.assign({}, old, { date: localDate(new Date()), updatedAt: Date.now() });
+        if (ex.weightKg) row.weight = ex.weightKg;
+        if (ex.bodyFatPct) row.bodyFat = ex.bodyFatPct;
+        if (ex.muscleKg) row.muscle = ex.muscleKg;
+        await dbPut('bodyMetrics', row);
+      } catch (e) {}
+      m.savedBody = true;
+      state.msgs.push({ role: 'ai', text: '已更新体重 / 体脂到档案与身体指标，热量与营养目标会按新体重重新计算。' });
+    }
+  } catch (e) {
+    state.msgs.push({ role: 'ai', text: '操作失败，请稍后重试', err: true });
+  }
+  paintMsgs();
 }
 
 function quotaText() {
@@ -299,11 +463,20 @@ function scrollBottom() { if (els.body) els.body.scrollTop = els.body.scrollHeig
 function paintMsgs() {
   if (!els.body) return;
   const html = state.msgs.map((m) => {
-    if (m.role === 'user') return `<div class="aib-msg me">${esc(m.text)}</div>`;
-    if (m.loading) return `<div class="aib-msg ai"><span class="aib-load"><i></i><i></i><i></i> AI 正在思考…</span></div>`;
+    if (m.role === 'user') {
+      const th = m.thumb ? `<img class="aib-thumb" src="${esc(m.thumb)}" alt="上传的图片">` : '';
+      return `<div class="aib-msg me">${th}<div>${esc(m.text)}</div></div>`;
+    }
+    if (m.loading) return `<div class="aib-msg ai"><span class="aib-load"><i></i><i></i><i></i> ${esc(m.loadText || 'AI 正在思考…')}</span></div>`;
+    const mem = m.mem && m.mem.length ? `<div class="aib-meta mem">📝 已记住：${esc(m.mem.join('；'))}</div>` : '';
+    if (m.result) {
+      const rich = renderAnalysis(m.result, {
+        cur: m.cur || {}, today: m.today || {}, refs: m.refs || [], cached: !!m.cached, applied: !!m.applied, actionsHtml: actionsFor(m)
+      });
+      return `<div class="aib-msg ai wide">${rich}${mem}</div>`;
+    }
     const tips = m.tips && m.tips.length ? `<ul class="aib-tips">${m.tips.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '';
     const refs = m.refs && m.refs.length ? `<div class="aib-meta">📚 参考：${esc(m.refs.map((r) => r.t || '').filter(Boolean).join('、'))}</div>` : '';
-    const mem = m.mem && m.mem.length ? `<div class="aib-meta mem">📝 已记住：${esc(m.mem.join('；'))}</div>` : '';
     const retry = m.retry ? `<button class="aib-retry" type="button" data-aib-retry="${esc(m.retry)}">重试</button>` : '';
     const link = m.link ? `<a class="aib-link" href="${esc(m.link)}">去登录 →</a>` : '';
     return `<div class="aib-msg ai${m.err ? ' err' : ''}">${esc(m.text)}${link}${retry}${tips}${refs}${mem}</div>`;
@@ -318,7 +491,15 @@ function paintMsgs() {
    服务端另有账号级记忆（最近对话 + 长期偏好），换设备 / 清缓存后打开面板也能续上 */
 function saveMsgs() {
   try {
-    const keep = state.msgs.filter((m) => !m.loading && m.text).map((m) => ({ role: m.role, text: m.text, tips: m.tips || [], refs: m.refs || [], mem: m.mem || [], err: !!m.err, greet: !!m.greet }));
+    const keep = state.msgs.filter((m) => !m.loading && (m.text || m.result)).map((m) => {
+      const o = { role: m.role, text: m.text || '', tips: m.tips || [], refs: m.refs || [], mem: m.mem || [], err: !!m.err, greet: !!m.greet };
+      if (m.result) {
+        o.id = m.id; o.result = m.result; o.cur = m.cur || null; o.today = m.today || null;
+        o.cached = !!m.cached; o.applied = !!m.applied; o.savedRun = !!m.savedRun; o.savedBody = !!m.savedBody;
+      }
+      if (m.thumb) o.thumb = m.thumb;
+      return o;
+    });
     sessionStorage.setItem(STORE_KEY, JSON.stringify(keep.slice(-14)));
   } catch (e) {}
 }
@@ -326,9 +507,18 @@ function loadSaved() {
   try {
     const arr = JSON.parse(sessionStorage.getItem(STORE_KEY) || 'null');
     if (Array.isArray(arr) && arr.length) {
-      state.msgs = arr.filter((m) => m && (m.role === 'user' || m.role === 'ai') && typeof m.text === 'string').map((m) => ({
-        role: m.role, text: m.text, tips: Array.isArray(m.tips) ? m.tips : [], refs: Array.isArray(m.refs) ? m.refs : [], mem: Array.isArray(m.mem) ? m.mem : [], err: !!m.err, greet: !!m.greet
-      }));
+      state.msgs = arr.filter((m) => m && (m.role === 'user' || m.role === 'ai') && (typeof m.text === 'string' || m.result)).map((m) => {
+        const o = {
+          role: m.role, text: typeof m.text === 'string' ? m.text : '', tips: Array.isArray(m.tips) ? m.tips : [], refs: Array.isArray(m.refs) ? m.refs : [],
+          mem: Array.isArray(m.mem) ? m.mem : [], err: !!m.err, greet: !!m.greet
+        };
+        if (m.role === 'ai' && m.result && typeof m.result === 'object') {
+          o.id = m.id || nextId(); o.result = m.result; o.cur = m.cur || null; o.today = m.today || null;
+          o.cached = !!m.cached; o.applied = !!m.applied; o.savedRun = !!m.savedRun; o.savedBody = !!m.savedBody;
+        }
+        if (m.thumb && typeof m.thumb === 'string') o.thumb = m.thumb;
+        return o;
+      });
     }
   } catch (e) {}
 }
@@ -340,6 +530,8 @@ function paintSub() {
 function clearChat() {
   try { sessionStorage.removeItem(STORE_KEY); } catch (e) {}
   state.memory = [];
+  state.att = null; state.kind = 'auto';
+  paintAtt();
   paintSub();
   /* 同步清除服务端保存的对话记录与长期记忆（失败不影响本地清空） */
   fetch('/api/ai/coach', { method: 'POST', credentials: 'include', cache: 'no-store', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'clear' }) }).catch(() => {});
@@ -348,7 +540,7 @@ function clearChat() {
 }
 
 function welcome() {
-  state.msgs = [{ role: 'ai', text: '我是你的 AI 健身助手，已读取你的档案、本周训练 / 跑步 / 饮食安排与近期记录。可以直接问我训练安排、动作选择、饮食配比、跑步配速或恢复问题。', greet: true }];
+  state.msgs = [{ role: 'ai', text: '我是你的 AI 健身助手，已读取你的档案、本周训练 / 跑步 / 饮食安排与近期记录。可以直接问我训练安排、动作选择、饮食配比、跑步配速或恢复问题；也可以点 📷 上传图片（饮食照片 / 体脂秤 / 跑步 App 截图），我会识别数据并给出训练与饮食调整建议、7 天跑步安排。', greet: true }];
   paintMsgs();
 }
 
@@ -392,8 +584,10 @@ async function loadQuota() {
 }
 
 async function submit(raw) {
+  const att = state.att;
+  const kindSel = state.kind || 'auto';
   const q = String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim().slice(0, 200);
-  if (!q) { try { els.input.focus(); } catch (e) {} return; }
+  if (!q && !att) { try { els.input.focus(); } catch (e) {} return; }
   if (state.asking) return;
   if (!state.enabled) { state.msgs.push({ role: 'ai', text: 'AI 助手尚未启用，请稍后再试。', err: true }); paintMsgs(); return; }
   if (!state.unlimited && state.remaining !== null && state.remaining <= 0) {
@@ -402,23 +596,62 @@ async function submit(raw) {
   }
   els.input.value = '';
   state.asking = true;
-  /* 多轮上下文：把最近 4 条有效对话（不含欢迎语 / 失败消息）一起发给服务端，追问「那这个呢」也能接上 */
+  /* 多轮上下文：把最近 4 条有效对话（不含欢迎语 / 失败消息 / 识图结果）一起发给服务端，追问「那这个呢」也能接上 */
   const history = state.msgs
-    .filter((m) => !m.loading && !m.err && !m.greet && m.text)
+    .filter((m) => !m.loading && !m.err && !m.greet && !m.result && m.text)
     .slice(-4)
     .map((m) => ({ role: m.role === 'user' ? 'user' : 'ai', text: m.text }));
-  state.msgs.push({ role: 'user', text: q });
-  const pending = { role: 'ai', loading: true };
+  const userText = att ? (q ? `[图片] ${q}` : '[图片] 请分析这张图片') : q;
+  state.msgs.push({ role: 'user', text: userText, thumb: att ? (att.thumb || '') : '' });
+  const pending = { role: 'ai', loading: true, loadText: att ? 'AI 正在识别图片并分析数据…' : 'AI 正在思考…' };
   state.msgs.push(pending);
   paintMsgs();
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 45000);
+  const timer = setTimeout(() => ctrl.abort(), att ? 60000 : 45000);
   try {
     let facts = null;
     try { facts = await buildFacts(); } catch (e) { facts = null; }
     if (!facts) {
-      pending.loading = false; pending.err = true; pending.text = '读取本机档案失败，请刷新页面后重试。'; pending.retry = q;
-      paintMsgs(); return;
+      pending.loading = false; pending.err = true; pending.text = '读取本机档案失败，请刷新页面后重试。'; pending.retry = att ? '' : q;
+      if (att) { state.att = att; state.kind = kindSel; paintAtt(); }
+      return;
+    }
+    if (att) {
+      /* 识图 / 数据分析：POST { action:'analyze', facts, kind, text, image } */
+      state.att = null; state.kind = 'auto';
+      paintAtt();
+      let j = null;
+      try {
+        j = await analyzeRequest({ facts, kind: kindSel, note: '', text: q, image: att.dataUrl }, ctrl.signal);
+      } catch (e) {
+        pending.loading = false; pending.err = true;
+        pending.text = (e && e.message) || 'AI 分析服务暂时不可用，请稍后重试';
+        if (e && e.status === 401) pending.link = '../account.html?next=' + encodeURIComponent('fitness/' + (location.pathname.split('/').pop() || 'index.html'));
+        if (e && e.status === 429 && !state.unlimited) { state.remaining = 0; paintQuota(); }
+        /* 保留图片附件，方便直接再点一次发送重试 */
+        state.att = att; state.kind = kindSel;
+        paintAtt();
+        return;
+      }
+      pending.loading = false;
+      pending.id = nextId();
+      pending.result = j.result;
+      pending.cur = curOf(facts);
+      const td = (facts.history && facts.history.diet) || {};
+      pending.today = { kcal: Number(td.todayKcal) || 0, protein: Number(td.todayProteinG) || 0 };
+      pending.cached = !!j.cached;
+      pending.refs = Array.isArray(j.refs) ? j.refs.slice(0, 4) : [];
+      pending.mem = Array.isArray(j.remembered) ? j.remembered : [];
+      pending.text = (j.result.title || '分析结果') + (j.result.summary ? '：' + j.result.summary : '');
+      if (pending.mem.length) {
+        state.memory = Array.isArray(state.memory) ? state.memory : [];
+        pending.mem.forEach((x) => { if (x && !state.memory.includes(x)) state.memory.push(x); });
+        paintSub();
+      }
+      state.limit = j.limit || state.limit;
+      if (j.unlimited) { state.unlimited = true; state.remaining = -1; } else if (typeof j.remaining === 'number') state.remaining = j.remaining;
+      paintQuota();
+      return;
     }
     const payload = { facts, question: q };
     if (history.length) payload.history = history;
@@ -451,7 +684,7 @@ async function submit(raw) {
       paintQuota();
     }
   } catch (e) {
-    pending.loading = false; pending.err = true; pending.retry = q;
+    pending.loading = false; pending.err = true; pending.retry = att ? '' : q;
     pending.text = (e && e.name === 'AbortError') ? 'AI 助手响应超时，请稍后重试' : '网络异常，请检查网络后重试';
   } finally {
     clearTimeout(timer);

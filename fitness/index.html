@@ -90,10 +90,10 @@
 import { cloudReady, flushPush } from './js/cloud.js?v=3';
 await cloudReady;
 import { getProfile, dbAll, dbGet, dbPut } from './js/db.js?v=3';
-import { summary } from './js/calc.js?v=3';
-import { estimateMinutes } from './js/planner.js?v=4';
-import { getWeek, setSkipped, getRunDay, runPlanInfo } from './js/week.js?v=8';
-import { buildDayMeals } from './js/nutrition.js?v=3';
+import { summary } from './js/calc.js?v=4';
+import { estimateMinutes } from './js/planner.js?v=5';
+import { getWeek, setSkipped, getRunDay, runPlanInfo } from './js/week.js?v=9';
+import { buildDayMeals } from './js/nutrition.js?v=4';
 import { $, $$, todayStr, mondayOf, weekdayCN, toast, countUp } from './js/ui.js';
 
 const date = todayStr();
@@ -762,6 +762,6 @@ if (ringFill) {
 })();
 </script>
 <script src="js/lightbox.js?v=1"></script>
-<script type="module" src="js/ai-ball.js?v=3"></script>
+<script type="module" src="js/ai-ball.js?v=4"></script>
 </body>
 </html>

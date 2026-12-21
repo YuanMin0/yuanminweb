@@ -1,8 +1,8 @@
 /* MediFit · 专属方案（把蒸馏原则按个人档案组合成 训练 / 饮食 / 跑步 / 注意事项）
    纯函数：同输入必同输出。 */
-import { summary, levelOf, pPerKgFor } from './calc.js?v=3';
-import { dayTargets } from './nutrition.js?v=3';
-import { pickSplit, prescription, maxItemsFor } from './planner.js?v=4';
+import { summary, levelOf, pPerKgFor } from './calc.js?v=4';
+import { dayTargets } from './nutrition.js?v=4';
+import { pickSplit, prescription, maxItemsFor } from './planner.js?v=5';
 
 export const GOAL_CN = { strength: '力量提升', muscle: '增肌', fatloss: '减脂', maintain: '维持', endurance: '耐力' };
 export const SPLIT_CN = { 'full-body': '全身训练', 'upper-lower': '上下肢分化', ppl: '推拉腿分化' };
@@ -24,7 +24,8 @@ export function buildPersonalBrief(profile) {
   const maxItems = maxItemsFor(p);
   const trainT = dayTargets(p, { training: true, run: false });
   const restT = dayTargets(p, { training: false, run: false });
-  const pPerKg = pPerKgFor(p);
+  /* 实际蛋白系数：考虑 AI 方案微调后的蛋白目标 */
+  const pPerKg = Math.round((s.macros.protein / (Number(p.weight) || 1)) * 10) / 10;
   const days = Math.min(7, Math.max(1, Number(p.daysPerWeek) || 3));
   const mins = Number(p.sessionMinutes) || 60;
   const injuries = (p.injuries || []).map((k) => INJURY_CN[k] || k);

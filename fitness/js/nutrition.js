@@ -5,7 +5,7 @@
    - 从食物库按模板选食物：先定蛋白食物份数，再按剩余热量缩放主食
    纯函数：同输入必同输出；variant 用于「换一套」。 */
 
-import { macros, pPerKgFor } from './calc.js?v=3';
+import { macros, pPerKgFor } from './calc.js?v=4';
 
 const SLOT_TPL = [
   {
@@ -58,8 +58,9 @@ function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
 export function dayTargets(profile, opts = {}) {
   const w = Number(profile.weight) || 70;
   const m = macros(profile);
-  const pPerKg = pPerKgFor(profile);
   const protein = m.protein;
+  /* 实际蛋白系数：考虑 AI 方案微调后的蛋白目标 */
+  const pPerKg = Math.round((protein / w) * 10) / 10;
   let fat = m.fat;
   let carb = m.carb;
   const isRest = !opts.training && !opts.run;

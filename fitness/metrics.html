@@ -90,7 +90,7 @@
 import { cloudReady, flushPush } from './js/cloud.js?v=3';
 await cloudReady;
 import { getProfile } from './js/db.js?v=3';
-import { summary, ACTIVITY } from './js/calc.js?v=3';
+import { summary, ACTIVITY } from './js/calc.js?v=4';
 import { $ } from './js/ui.js';
 
 const p = await getProfile();
@@ -207,6 +207,6 @@ $('#f5').textContent = `${(m.protein / p.weight).toFixed(1)} g/kg`;
 })();
 </script>
 <script src="js/lightbox.js?v=1"></script>
-<script type="module" src="js/ai-ball.js?v=3"></script>
+<script type="module" src="js/ai-ball.js?v=4"></script>
 </body>
 </html>

@@ -8,7 +8,7 @@
    缓存版本号跟随发布版本，升级后旧缓存自动清理。
    ========================================================================== */
 
-const VERSION = 'v1.5.188';
+const VERSION = 'v1.5.189';
 const CACHE = 'medilearn-' + VERSION;
 const OFFLINE = '/offline';   // 线上无扩展名地址
 
@@ -103,6 +103,25 @@ self.addEventListener('fetch', (e) => {
   const isStatic = ['style', 'script', 'image', 'font', 'manifest'].includes(dest) ||
                    /\.(css|js|json|png|jpg|jpeg|svg|webp|woff2?|webmanifest)$/.test(url.pathname);
   if (!isStatic) return;
+
+  /* 2a) 科目数据 / 元数据（/data/*.js）：网络优先。
+     这些文件直接决定科目页显示哪些章节与题目；旧策略 stale-while-revalidate 会在
+     发布后第一次打开时先返回旧缓存（例如卫生统计学仍显示 8 章），新版要刷新两次才出现。
+     改为网络优先：在线时始终拿最新数据并回写缓存，离线/超时才回退缓存。 */
+  if (url.pathname.startsWith('/data/')) {
+    e.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      try {
+        const fresh = await fetch(req);
+        if (fresh && fresh.ok) cache.put(req, fresh.clone());
+        return fresh;
+      } catch (err) {
+        const hit = await cache.match(req, { ignoreSearch: true });
+        return hit || new Response('', { status: 504 });
+      }
+    })());
+    return;
+  }
 
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);

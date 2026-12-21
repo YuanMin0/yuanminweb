@@ -33,7 +33,32 @@
   /* 本地记忆（模式 / 输入草稿）：隐私模式下可能抛错，统一吞掉 */
   function lsGet(k) { try { return window.localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function lsSet(k, v) { try { if (v) window.localStorage.setItem(k, v); else window.localStorage.removeItem(k); } catch (e) {} }
-  var LS_MODE = 'ml_aist_mode', LS_DRAFT = 'ml_aist_draft';
+  var LS_MODE = 'ml_aist_mode', LS_DRAFT = 'ml_aist_draft', LS_FB = 'ml_aist_fb';
+  /* 回答反馈（👍/👎）本地记录：rid -> {v:'up'|'down', ts, mode, q, a, sub}，最多保留 60 条 */
+  function fbMap() {
+    try { var o = JSON.parse(lsGet(LS_FB) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; }
+  }
+  function fbSave(map) {
+    var keys = Object.keys(map);
+    if (keys.length > 60) {
+      keys.sort(function (a, b) { return ((map[a] && map[a].ts) || 0) - ((map[b] && map[b].ts) || 0); });
+      keys.slice(0, keys.length - 60).forEach(function (k) { delete map[k]; });
+    }
+    lsSet(LS_FB, keys.length ? JSON.stringify(map) : '');
+  }
+  function fbOf(rid) { var e = fbMap()[rid]; return e && e.v ? e.v : ''; }
+  function setFb(m, v) {
+    if (!m || !m.rid) return;
+    var map = fbMap();
+    if (v) {
+      map[m.rid] = { v: v, ts: Date.now(), mode: m.mode || 'qa', q: cut(m.q || '', 80), a: cut(plain(m.text || ''), 80), sub: (detectCtx().subject || '') };
+      m.fb = v;
+    } else {
+      delete map[m.rid];
+      m.fb = '';
+    }
+    fbSave(map);
+  }
   function inlineMd(s) {
     var t = esc(s);
     t = t.replace(/`([^`\n]+)`/g, '<code>$1</code>');
@@ -130,6 +155,14 @@
     '#aistPanel .aist-act{border:1px solid var(--aist-bd);background:var(--aist-bg);color:var(--aist-mut);font:600 11.5px/1 inherit;padding:4px 9px;border-radius:999px;cursor:pointer}',
     '#aistPanel .aist-act:hover{border-color:var(--aist-bd2);color:var(--aist-ink)}',
     '#aistPanel .aist-act.ok{color:var(--aist-ok);border-color:color-mix(in srgb,var(--aist-ok) 35%,var(--aist-bd))}',
+    '#aistPanel .aist-fb{border:1px solid var(--aist-bd);background:var(--aist-bg);color:var(--aist-mut);font:600 11.5px/1 inherit;padding:4px 9px;border-radius:999px;cursor:pointer}',
+    '#aistPanel .aist-fb:hover{border-color:var(--aist-bd2);color:var(--aist-ink)}',
+    '#aistPanel .aist-fb.up.on{color:var(--aist-ok);border-color:color-mix(in srgb,var(--aist-ok) 45%,var(--aist-bd));background:color-mix(in srgb,var(--aist-ok) 10%,transparent)}',
+    '#aistPanel .aist-fb.down.on{color:var(--aist-bad);border-color:color-mix(in srgb,var(--aist-bad) 45%,var(--aist-bd));background:color-mix(in srgb,var(--aist-bad) 9%,transparent)}',
+    '#aistPanel .aist-rex{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;padding:7px 8px;border:1px dashed var(--aist-bd2);border-radius:10px;background:var(--aist-bg)}',
+    '#aistPanel .aist-rex-t{font-size:11.5px;font-weight:700;color:var(--aist-mut)}',
+    '#aistPanel .aist-rex button{border:1px solid color-mix(in srgb,var(--aist-brand) 30%,var(--aist-bd));background:var(--aist-bg);color:var(--aist-brand-ink);font:600 12px/1.3 inherit;padding:4px 9px;border-radius:999px;cursor:pointer}',
+    '#aistPanel .aist-rex button:hover{background:var(--aist-soft)}',
     '#aistPanel .aist-send.stop{background:linear-gradient(135deg,#64748b,#475569)}',
     '#aistPanel .aist-refmark{color:var(--aist-brand-ink);font-weight:700;font-size:12px;cursor:pointer;border-bottom:1px dotted currentColor;border-radius:3px;padding:0 1px}',
     '#aistPanel .aist-refmark:hover{background:var(--aist-soft)}',
@@ -399,6 +432,19 @@
   function practiceHtml(items, rid) {
     return items.map(function (it, i) { return practiceItemHtml(it, i, rid); }).join('') + practiceScoreHtml(items, rid);
   }
+  /* 没讲清时的「换个方式再讲」：更通俗 / 举个临床例子 / 分步骤 */
+  function rexHtml(m) {
+    var rid = esc(m.rid || '');
+    return '<div class="aist-rex" data-aist-rexwrap="' + rid + '"><span class="aist-rex-t">没讲清？换个方式：</span>' +
+      '<button type="button" data-aist-rex="plain" data-aist-rexrid="' + rid + '">换更通俗的讲法</button>' +
+      '<button type="button" data-aist-rex="example" data-aist-rexrid="' + rid + '">举个临床例子</button>' +
+      '<button type="button" data-aist-rex="steps" data-aist-rexrid="' + rid + '">分步骤讲一遍</button></div>';
+  }
+  function fbHtml(m, fb) {
+    var rid = esc(m.rid || '');
+    return '<button type="button" class="aist-fb up' + (fb === 'up' ? ' on' : '') + '" data-aist-fb="up" data-aist-fbrid="' + rid + '" aria-pressed="' + (fb === 'up' ? 'true' : 'false') + '" title="这个回答有帮助">👍 有用</button>' +
+      '<button type="button" class="aist-fb down' + (fb === 'down' ? ' on' : '') + '" data-aist-fb="down" data-aist-fbrid="' + rid + '" aria-pressed="' + (fb === 'down' ? 'true' : 'false') + '" title="没讲清？点这里让 AI 换个方式再讲">👎 没讲清</button>';
+  }
   function msgHtml(m) {
     if (m.role === 'user') {
       return '<div class="aist-row u"><div class="aist-bub u">' + mdLite(m.text) + '</div></div>';
@@ -418,9 +464,13 @@
     if (m.remembered && m.remembered.length) inner += '<div class="aist-rem">📝 已记住：' + esc(m.remembered.join('；')) + '</div>';
     if (m.cached) inner += '<span class="aist-tag">缓存</span>';
     if (m.rid && (m.text || (m.items && m.items.length))) {
+      var mfb = m.fb != null ? m.fb : (m.text && m.mode !== 'practice' ? fbOf(m.rid) : '');
+      if (mfb) m.fb = mfb;
       inner += '<div class="aist-acts"><button type="button" class="aist-act" data-aist-copy="' + esc(m.rid) + '">复制</button>' +
         (m.mode === 'practice' && state.lastPractice ? '<button type="button" class="aist-act" data-aist-again="1">再出一组同类题</button>' : '') +
+        (m.text && m.mode !== 'practice' ? fbHtml(m, mfb) : '') +
         '</div>';
+      if (mfb === 'down' && m.text && m.mode !== 'practice') inner += rexHtml(m);
     }
     if (m.followups && m.followups.length) inner += '<div class="aist-fu">' + m.followups.map(function (f) {
       return '<button type="button" data-aist-fu="' + esc(f) + '">' + esc(f) + '</button>';
@@ -549,7 +599,8 @@
         role: 'ai', rid: rid, mode: mode,
         text: j.answer || '', tips: j.tips || [], followups: j.followups || [],
         refs: j.refs || [], remembered: j.remembered || [], cached: !!j.cached,
-        items: j.items || null
+        items: j.items || null,
+        q: (req && (req.question || (req.ctx && (req.ctx.kTitle || req.ctx.stem)))) || displayText || ''
       };
       if (i > -1) state.msgs[i] = msg; else state.msgs.push(msg);
     }).catch(function (e) {
@@ -581,9 +632,10 @@
     var ctx = detectCtx();
     var req = { action: 'ask', mode: mode, question: text, ctx: ctx };
     var display = text;
-    if (mode === 'mnemonic') display = '帮我编口诀：' + cut(text, 120);
+    if (opts && opts.display) display = opts.display;
+    else if (mode === 'mnemonic') display = '帮我编口诀：' + cut(text, 120);
     else if (mode === 'practice') display = '出 3 道自测题：' + text;
-    else if (mode === 'qa') req.history = historyForReq();
+    if (mode === 'qa') req.history = historyForReq();
     if (!state.open) openPanel();
     state.msgs.push({ role: 'user', text: display });
     renderModes(); renderSugs();
@@ -652,6 +704,7 @@
     if (btn) btn.textContent = '清空对话与记忆';
     request('POST', { action: 'clear' }, 20000).then(function () {
       state.msgs = []; state.memory = [];
+      lsSet(LS_FB, '');
       renderAll();
       if (state.subjects.length === 0) loadInfo();
     }).catch(function (e) {
@@ -737,8 +790,54 @@
   function bind() {
     if (ball) ball.addEventListener('click', function () { openPanel(); });
     panel.addEventListener('click', function (e) {
-      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why]') : null;
+      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex]') : null;
       if (!t || !panel.contains(t)) return;
+      /* 回答反馈：👍 有用 / 👎 没讲清（本地记录，可取消或切换；点 👎 展开「换个方式再讲」） */
+      if (t.hasAttribute('data-aist-fb')) {
+        var frid = t.getAttribute('data-aist-fbrid'), fv = t.getAttribute('data-aist-fb'), fmsg = null;
+        for (var fi = 0; fi < state.msgs.length; fi++) if (fmsg === null && String(state.msgs[fi].rid) === String(frid)) fmsg = state.msgs[fi];
+        if (!fmsg) return;
+        var fcur = fmsg.fb != null ? fmsg.fb : fbOf(frid);
+        var fnv = fcur === fv ? '' : fv;
+        setFb(fmsg, fnv);
+        var fbub = t.closest ? t.closest('.aist-bub') : null;
+        if (fbub) {
+          Array.prototype.forEach.call(fbub.querySelectorAll('.aist-fb'), function (b) {
+            var fon = b.getAttribute('data-aist-fb') === fnv;
+            b.classList.toggle('on', fon);
+            b.setAttribute('aria-pressed', fon ? 'true' : 'false');
+          });
+          var oldRex = fbub.querySelector('[data-aist-rexwrap="' + frid + '"]');
+          if (fnv === 'down') {
+            if (!oldRex) {
+              var actsEl = fbub.querySelector('.aist-acts');
+              if (actsEl) {
+                actsEl.insertAdjacentHTML('afterend', rexHtml(fmsg));
+                var newRex = fbub.querySelector('[data-aist-rexwrap="' + frid + '"]');
+                if (newRex && newRex.scrollIntoView) { try { newRex.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
+              }
+            }
+          } else if (oldRex) oldRex.parentNode.removeChild(oldRex);
+        }
+        return;
+      }
+      /* 换个方式再讲：更通俗 / 举个临床例子 / 分步骤 */
+      if (t.hasAttribute('data-aist-rex')) {
+        if (state.busy) return;
+        var xr = t.getAttribute('data-aist-rexrid'), xk = t.getAttribute('data-aist-rex'), xm = null;
+        for (var xi = 0; xi < state.msgs.length; xi++) if (xm === null && String(state.msgs[xi].rid) === String(xr)) xm = state.msgs[xi];
+        if (!xm) return;
+        var xtopic = cut(plain(xm.q || ''), 48) || '刚才的知识点';
+        var xpre = '上一个关于「' + xtopic + '」的回答我没太看懂。';
+        var xq = xk === 'example'
+          ? xpre + '请结合一个具体的临床病例（或生活化类比）再讲一遍，并说明病例和知识点的对应关系。'
+          : xk === 'steps'
+            ? xpre + '请把思路拆成 3–5 个步骤一步一步讲清楚，每一步说明为什么。'
+            : xpre + '请换一种更通俗、口语化的讲法重新解释，少用术语，必要时打比方，最后用一句话总结。';
+        var xd = xk === 'example' ? '换个讲法：举个临床例子' : xk === 'steps' ? '换个讲法：分步骤讲一遍' : '换个讲法：更通俗地讲';
+        ask(xq, { mode: 'qa', display: xd + ' ·「' + cut(xtopic, 24) + '」' });
+        return;
+      }
       /* 出题自测：点击选项立即判对错并展开解析（只记第一次选择） */
       if (t.hasAttribute('data-aist-pick')) {
         var pk = String(t.getAttribute('data-aist-pick')).split(':');

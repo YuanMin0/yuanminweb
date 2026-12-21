@@ -1,0 +1,1621 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>儿科学 | 考前速记</title>
+<meta name="description" content="儿科学 | 考前速记：MediLearn 医学学习站资料，支持在线阅读、检索与原文下载，配套知识点与练习题。">
+<script src="../js/auth.js"></script><script>if(window.WB&&WB.auth)WB.auth.guard();</script><style>
+    :root {
+      --navy:#5C7A10; --navy-deep:#3D4F08; --blue:#E91379; --blue-soft:#FDE9F2;
+      --gray-050:#FBF7E4; --gray-100:#F5EFD2; --gray-200:#E4DDB6; --gray-500:#5E6440;
+      --ink:#232A16; --paper:#FFFDF2; --gold:#88AE1B; --shadow:0 18px 54px rgba(92,122,16,.10);
+      --font-title:"方正小标宋简体","FZXiaoBiaoSong-B05S","STZhongsong","SimSun",serif;
+      --font-heading:"黑体","SimHei","Microsoft YaHei",sans-serif;
+      --font-body:"仿宋_GB2312","FangSong_GB2312","仿宋","FangSong","Microsoft YaHei",serif;
+      --font-kai:"楷体_GB2312","KaiTi","STKaiti",serif;
+    }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; scroll-padding-top:112px; }
+    body { margin:0; overflow-x:hidden; color:var(--ink); background:linear-gradient(180deg,var(--navy-deep) 0 330px,var(--gray-050) 330px); font:18px/1.8 var(--font-body); }
+    a { color:var(--blue); text-underline-offset:3px; }
+    h1,h2 { font-family:var(--font-title); font-weight:400; }
+    h3,h4 { font-family:var(--font-heading); }
+    strong { font-family:var(--font-heading); }
+    code { font-family:Consolas,monospace; }
+    a:focus-visible, summary:focus-visible { outline:3px solid #E91379; outline-offset:3px; }
+    .hero { padding:46px 30px 38px; color:#fff; background:linear-gradient(135deg,rgba(61,79,8,.98),rgba(122,156,22,.95)); border-bottom:1px solid rgba(255,255,255,.12); }
+    .hero-inner { width:min(1380px,100%); margin:0 auto; }
+    .hero h1 { margin:0; font-size:clamp(2.2rem,4vw,4rem); }
+    .hero p { max-width:850px; margin:16px 0 0; color:#F2F8E0; }
+    .hero-meta { display:flex; flex-wrap:wrap; gap:12px 26px; margin-top:22px; color:#D6E7B4; font:16px var(--font-kai); }
+    .mobile-nav { display:none; }
+    .layout { display:grid; grid-template-columns:minmax(250px,290px) minmax(0,1fr); gap:28px; width:min(1440px,calc(100% - 40px)); margin:28px auto 70px; align-items:start; }
+    .sidebar { position:sticky; top:18px; max-height:calc(100vh - 36px); overflow:auto; padding:18px 14px; background:rgba(255,255,255,.88); border:1px solid rgba(220,229,225,.9); border-radius:10px; box-shadow:var(--shadow); backdrop-filter:blur(22px); }
+    .sidebar-title { margin:0 0 12px; padding:0 8px 11px; border-bottom:1px solid var(--gray-200); font:700 16px var(--font-heading); }
+    .nav-group { margin-bottom:12px; }
+    .nav-chapter { display:block; padding:8px 7px; color:var(--navy); font:700 15px var(--font-heading); text-decoration:none; }
+    .nav-section { display:block; padding:5px 7px 5px 17px; color:var(--gray-500); font-size:14px; text-decoration:none; border-radius:5px; }
+    .nav-section:hover { background:var(--blue-soft); color:var(--navy); }
+    .nav-question-bank { margin-top:16px; padding-top:14px; border-top:1px solid var(--gray-200); }
+    .nav-question-bank .nav-chapter { color:#B01060; }
+    main { min-width:0; max-width:100%; padding:clamp(24px,4vw,54px); background:rgba(255,255,255,.94); border:1px solid var(--gray-200); border-radius:10px; box-shadow:var(--shadow); backdrop-filter:blur(16px); }
+    .intro { margin-bottom:42px; padding-bottom:28px; border-bottom:2px solid var(--navy); }
+    .intro h2 { margin:0 0 12px; font-size:2rem; }
+    .intro p { margin:8px 0; color:var(--gray-500); }
+    .chapter { margin-top:58px; scroll-margin-top:96px; }
+    .chapter-header { display:flex; gap:20px; align-items:center; margin-bottom:26px; padding:22px 24px; color:#fff; background:linear-gradient(135deg,var(--navy-deep),var(--blue)); border-radius:10px; box-shadow:0 16px 42px rgba(61,79,8,.18); }
+    .chapter-number { font:700 2.25rem var(--font-heading); color:#FFF3C4; }
+    .chapter-header p { margin:0 0 3px; color:#D9E8BC; font:15px var(--font-kai); }
+    .chapter-header h2 { margin:0; color:#fff; font-size:2rem; }
+    .frequency-summary { margin:22px 0 0; padding:18px; background:rgba(255,255,255,.72); border:1px solid var(--gray-200); border-radius:9px; box-shadow:0 12px 34px rgba(92,122,16,.06); backdrop-filter:blur(16px); }
+    .frequency-summary h3 { margin:0 0 10px; color:var(--navy); }
+    .frequency-summary table { min-width:620px; }
+    .frequency-summary td:nth-child(2) { color:#E91379; font-weight:700; white-space:nowrap; }
+    .knowledge-block { margin-top:34px; scroll-margin-top:110px; }
+    .knowledge-block > h3 { margin:0 0 12px; padding-bottom:8px; color:var(--navy); border-bottom:1px solid var(--gray-200); font-size:1.28rem; }
+    .exam-badge { display:inline-block; margin-left:10px; padding:2px 8px; color:#B01060; background:#FDE8F1; border:1px solid #F3BBD6; border-radius:999px; font:700 13px var(--font-heading); vertical-align:middle; white-space:nowrap; }
+    .exam-hot { color:#E91379; background:linear-gradient(transparent 58%,rgba(216,184,154,.34) 58%); font-family:var(--font-heading); font-weight:700; }
+    .knowledge-content { color:#2C3418; }
+    .knowledge-content p { margin:10px 0; }
+    .knowledge-content ul,.knowledge-content ol { margin:10px 0 15px; padding-left:1.35rem; }
+    .knowledge-content li { margin:6px 0; }
+    .knowledge-content blockquote { margin:16px 0; padding:14px 18px; background:var(--blue-soft); border-radius:8px; }
+    .table-wrap { width:100%; min-width:0; max-width:100%; margin:16px 0; overflow:auto; border:1px solid var(--gray-200); border-radius:8px; background:#FFFDF4; padding:7px; }
+    table { width:100%; min-width:720px; border-collapse:collapse; font-size:15px; line-height:1.5; }
+    th,td { padding:10px 12px; border-bottom:1px solid var(--gray-200); text-align:left; vertical-align:top; }
+    th { color:var(--navy); background:var(--gray-100); font-family:var(--font-heading); }
+    tr:last-child td { border-bottom:0; }
+    .question-bank { margin-top:70px; padding-top:34px; scroll-margin-top:110px; }
+    .question-bank > h2 { margin:0 0 12px; font-size:2rem; }
+    .qa-card { margin:14px 0; background:rgba(255,255,255,.86); border:1px solid var(--gray-200); border-radius:9px; box-shadow:0 12px 34px rgba(92,122,16,.07); backdrop-filter:blur(14px); }
+    .question-toolbar { margin:18px 0 22px; }
+    .question-filter-panel { padding:14px 16px; background:linear-gradient(135deg,rgba(255,255,255,.92),rgba(251,247,228,.82)); border:1px solid var(--gray-200); border-radius:12px; box-shadow:0 14px 36px rgba(92,122,16,.07); backdrop-filter:blur(14px); }
+    .filter-row { display:flex; gap:14px; align-items:flex-start; }
+    .filter-row + .filter-row { margin-top:12px; padding-top:12px; border-top:1px solid var(--gray-200); }
+    .filter-label { flex:0 0 52px; padding-top:9px; color:var(--navy); font:700 14px var(--font-heading); }
+    .filter-buttons { display:flex; flex:1; flex-wrap:wrap; gap:8px; min-width:0; }
+    .source-filter-row .filter-buttons { padding:8px 10px; background:rgba(253,233,242,.72); border-radius:10px; }
+    .filter-button { min-height:40px; padding:7px 13px; color:var(--navy); background:rgba(255,255,255,.82); border:1px solid var(--gray-200); border-radius:999px; font:700 14px var(--font-heading); cursor:pointer; transition:background .25s ease,border-color .25s ease,color .25s ease; }
+    .filter-button span { color:#E91379; }
+    .filter-button.active,.filter-button:hover { color:#fff; background:var(--navy); border-color:var(--navy); }
+    .filter-button.active span,.filter-button:hover span { color:#FFF0B8; }
+    .qa-card { padding:18px; }
+    .question-label { margin-bottom:7px; color:#E91379; font:700 13px var(--font-heading); }
+    .question-badge { display:inline-block; margin-left:7px; padding:1px 7px; border-radius:999px; font:700 12px var(--font-heading); vertical-align:middle; }
+    .question-badge.past { color:#B01060; background:#FDE8F1; border:1px solid #F3BBD6; }
+    .question-badge.bank { color:#E91379; background:#FDE9F2; border:1px solid #E8D8F2; }
+    .question-badge.predicted { color:#8A0F4C; background:#f7efdc; border:1px solid #DCE8A8; }
+    .qa-card h3 { margin:0; color:var(--navy); font-size:17px; line-height:1.65; }
+    .option-list { margin:12px 0 2px; color:#3A4324; font-size:16px; }
+    .option-list div { margin:5px 0; }
+    .answer-toggle { margin-top:13px; padding:0; color:#E91379; background:none; border:0; font:700 16px var(--font-heading); cursor:pointer; text-decoration:underline; text-underline-offset:4px; }
+    .answer-toggle:hover { color:#690DAD; }
+    .prediction-bank { background:linear-gradient(180deg,rgba(250,244,229,.34),transparent 220px); }
+    .answer-panel { margin-top:13px; padding:15px 16px; color:#3A4324; background:rgba(250,249,244,.88); border:1px solid var(--gray-200); border-radius:8px; opacity:0; animation:answerFadeIn .38s ease forwards; }
+    .answer-panel.closing { animation:answerFadeOut .26s ease forwards; }
+    .answer-panel[hidden] { display:none; }
+    .answer-panel p { margin:7px 0; }
+    @keyframes answerFadeIn { from { opacity:0; transform:translateY(-3px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes answerFadeOut { from { opacity:1; transform:translateY(0); } to { opacity:0; transform:translateY(-3px); } }
+    .references { margin-top:66px; padding-top:30px; scroll-margin-top:110px; }
+    .reference-list { columns:2; column-gap:34px; padding-left:1.2rem; color:var(--gray-500); font-size:15px; }
+    .reveal { opacity:0; transform:translateY(18px); transition:opacity .6s cubic-bezier(.16,1,.3,1),transform .6s cubic-bezier(.16,1,.3,1); }
+    .reveal.visible { opacity:1; transform:none; }
+    .footer { width:min(1440px,calc(100% - 40px)); margin:0 auto 42px; color:var(--gray-500); text-align:center; font-size:14px; }
+    .scroll-progress { position:fixed; inset:0 0 auto; z-index:50; height:4px; background:rgba(122,156,22,.10); }
+    .scroll-progress i { display:block; width:100%; height:100%; transform:scaleX(0); transform-origin:left center; background:linear-gradient(90deg,#E91379,#E91379); transition:transform .18s ease-out; }
+    @media (max-width:980px) {
+      body { background:linear-gradient(180deg,var(--navy-deep) 0 270px,var(--gray-050) 270px); font-size:16px; }
+      .hero { padding:32px 20px 28px; }
+      .mobile-nav { position:sticky; top:0; z-index:20; display:block; padding:8px 10px; overflow-x:auto; white-space:nowrap; background:rgba(255,255,255,.94); border-bottom:1px solid var(--gray-200); backdrop-filter:blur(18px); }
+      .mobile-nav a { display:inline-block; margin-right:6px; padding:7px 11px; color:var(--navy); background:var(--gray-100); border-radius:999px; font-size:13px; text-decoration:none; }
+      .layout { display:block; width:min(100% - 20px,980px); margin-top:16px; }
+      .sidebar { display:none; }
+      main { padding:24px 16px; }
+      .chapter-header { padding:18px; }
+      .chapter-header h2 { font-size:1.5rem; }
+      .filter-row { flex-direction:column; gap:7px; }
+      .filter-label { flex-basis:auto; padding-top:0; }
+      .source-filter-row .filter-buttons { width:100%; }
+      .reference-list { columns:1; }
+      table { min-width:620px; }
+    }
+    @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } *,*::before,*::after { animation-duration:.01ms!important; transition-duration:.01ms!important; } }
+    @media print { body { background:#fff; color:#000; font-size:11pt; } .mobile-nav,.sidebar,.footer { display:none!important; } .layout,main { display:block; width:100%; margin:0; padding:0; border:0; box-shadow:none; background:#fff; } .qa-card .answer { display:block!important; } .table-wrap,table,.qa-card,.chapter { break-inside:avoid; } }
+  
+/* ==================================================================
+   视觉增强层 v3 — 注入式，不覆盖原内容
+   方向：学术资料的克制气质；高级感来自「深度 + 发丝线 + 玻璃 + 高光」
+   已移除：光标跟随光晕、卡片 3D 倾斜
+   ================================================================== */
+:root{
+  --ease-out:cubic-bezier(.16,1,.3,1);
+  --ease-spring:cubic-bezier(.34,1.56,.64,1);
+
+  /* ---- 苹果曲线（v8）----
+     present：iOS 面板「进场」，快速减速、无过冲
+     dismiss：iOS 面板「退场」，缓慢起步、加速离场
+     spring ：阻尼弹簧 ζ=0.82 / response=0.40s，1.1% 过冲、0.20s 到 90%、0.58s 收稳。
+              苹果的弹簧靠「快到位 + 长收敛」的节奏体现，而不是看得见的来回弹。 */
+  --ease-apple:cubic-bezier(.32,.72,0,1);
+  --ease-apple-out:cubic-bezier(.32,0,.67,0);
+  /* iris：遮罩光圈「揭开」用的曲线。
+     不能用 dismiss（y=u³ 太后置）：实测光圈要到过渡的 83% 才让出角落，
+     而入场内容 440ms 就淡完了，中间会留出约 160ms 的纯色空档。
+     改用缓入缓出的中置曲线，让揭开窗口与正文落位（360→640ms）重叠。 */
+  --ease-iris:cubic-bezier(.5,.05,.3,1);
+  --spring-apple:linear(0,.0094,.0347,.0721,.1185,.1711,.2278,.2865,.3459,.4048,.4621,.5172,.5695,.6187,.6646,.7069,.7458,.7811,.813,.8416,.8672,.8898,.9097,.9271,.9422,.9551,.9662,.9756,.9835,.99,.9954,.9997,1.0031,1.0058,1.0078,1.0092,1.0102,1.0108,1.0111,1.0111,1.0109,1.0105,1.0101,1.0095,1.0089,1.0083,1.0076,1.007,1.0063,1.0057,1.0051,1.0045,1.004,1.0035,1.0031,1.0026,1.0023,1.0019,1.0016,1.0014,1.0011,1.0009,1.0007,1.0006,1);
+  --gold-2:#B7CF6A;
+  --line:rgba(233,19,121,.28);
+  --hair:rgba(255,255,255,.9);
+  --ambient:0 36px 84px -42px rgba(92,122,16,.46);
+  --lift:0 32px 66px -30px rgba(92,122,16,.54);
+
+  /* ---- v4 高级色系：深墨蓝 · 古铜金 · 冰蓝 · 氧化红 · 暖骨白 ---- */
+  --navy:#5C7A10; --navy-deep:#3D4F08;
+  --blue:#E91379; --blue-soft:#FDE9F2;
+  --gray-050:#FBF7E4; --gray-100:#F5EFD2; --gray-200:#E4DDB6; --gray-500:#5E6440;
+  --ink:#232A16; --gold:#88AE1B; --paper:#FFFDF2;
+  --brass:#88AE1B; --brass-lt:#B7CF6A; --brass-dk:#6E8C1A;
+  --ice:#E91379; --oxblood:#E91379;
+  --sheen:rgba(255,255,255,.62);
+}
+
+/* ---------- 无障碍：跳转链接 ---------- */
+.skip-link{
+  position:absolute; left:-9999px; top:0; z-index:999;
+  padding:10px 18px; background:var(--navy); color:#fff;
+  border-radius:0 0 10px 0; font:700 15px var(--font-heading); text-decoration:none;
+}
+.skip-link:focus{ left:0; }
+
+/* ---------- 高级感细节：选区 / 滚动条 / 聚焦环 ---------- */
+::selection{ background:rgba(136,174,27,.26); color:var(--navy-deep); }
+::-webkit-scrollbar{ width:11px; height:11px; }
+::-webkit-scrollbar-track{ background:transparent; }
+::-webkit-scrollbar-thumb{
+  background:rgba(233,19,121,.34); border:3px solid transparent; background-clip:content-box;
+  border-radius:99px;
+}
+::-webkit-scrollbar-thumb:hover{ background:rgba(233,19,121,.6); background-clip:content-box; }
+/* 侧栏滚动条：细、低干扰，只在悬浮时明显 */
+.sidebar{ scrollbar-width:thin; scrollbar-color:rgba(233,19,121,.28) transparent; }
+.sidebar::-webkit-scrollbar{ width:7px; }
+.sidebar::-webkit-scrollbar-track{ background:transparent; }
+.sidebar::-webkit-scrollbar-thumb{
+  background:rgba(233,19,121,.18); border:0; border-radius:99px;
+}
+.sidebar:hover::-webkit-scrollbar-thumb{ background:rgba(233,19,121,.4); }
+a:focus-visible, summary:focus-visible, button:focus-visible{
+  outline:2px solid var(--blue); outline-offset:3px; border-radius:4px;
+}
+
+/* ---------- 页面级极光（固定，极淡，只在留白处可见） ---------- */
+body::before{
+  content:""; position:fixed; inset:-22% -12%; z-index:-1; pointer-events:none;
+  background:
+    radial-gradient(30% 40% at 12% 16%, rgba(233,19,121,.12), transparent 70%),
+    radial-gradient(26% 34% at 88% 64%, rgba(136,174,27,.10), transparent 72%);
+  animation:pageAurora 36s ease-in-out infinite alternate;
+}
+@keyframes pageAurora{
+  0%{ transform:translate3d(-2%,0,0) scale(1); }
+  50%{ transform:translate3d(2%,-1.5%,0) scale(1.06); }
+  100%{ transform:translate3d(-1%,2%,0) scale(1.02); }
+}
+
+/* ---------- 细颗粒质感（极低不透明度，消除数码感的"死平"） ----------
+   性能：原来是 position:fixed 的全屏图层 + mix-blend-mode:multiply。
+   混合模式会让浏览器为整个视口建一个混合组，滚动时背景每帧都变，
+   等于每帧对 1440×900 ≈ 130 万像素重做一次 multiply —— 这是滚动掉帧的大头。
+   去掉混合模式后，必须把噪点本身做成「黑色 + 噪声 alpha」（feColorMatrix），
+   否则原噪点是亮的，改用普通 alpha 会把整页洗白。
+   不透明度按像素实测定标：无颗粒基准 245.98，原 multiply 版压暗 1.05，
+   黑色斑点版在 .05 时压暗 4.99 —— 取 .015 与原版基本齐平。 */
+.grain{
+  position:fixed; inset:0; z-index:5; pointer-events:none; opacity:.015;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,.8,0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ================= 1. 英雄区 ================= */
+.hero{ position:relative; overflow:hidden; isolation:isolate; }
+.hero::before{
+  content:""; position:absolute; inset:-45% -25% auto; height:190%; z-index:-1; pointer-events:none;
+  background:
+    radial-gradient(38% 52% at 16% 32%, rgba(233,19,121,.62), transparent 70%),
+    radial-gradient(30% 44% at 70% 16%, rgba(136,174,27,.34), transparent 72%),
+    radial-gradient(44% 58% at 90% 76%, rgba(154,90,44,.24), transparent 74%);
+  animation:auroraFloat 24s ease-in-out infinite alternate;
+}
+@keyframes auroraFloat{
+  0%{ transform:translate3d(-3%,0,0) scale(1); }
+  50%{ transform:translate3d(3%,-2%,0) scale(1.10); }
+  100%{ transform:translate3d(-1%,3%,0) scale(1.04); }
+}
+.hero::after{ /* 底部发丝高光，衔接正文 */
+  content:""; position:absolute; left:0; right:0; bottom:0; height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,231,111,.55),transparent);
+}
+.hero-canvas{ position:absolute; inset:0; z-index:-1; width:100%; height:100%; pointer-events:none; opacity:.65; }
+.hero-inner{ will-change:transform,opacity; }
+.hero h1{ animation:heroRise .95s var(--ease-out) .05s both; }
+.hero p{ animation:heroRise .95s var(--ease-out) .18s both; }
+.hero-meta{ animation:heroRise .95s var(--ease-out) .30s both; }
+.hero-stats{ animation:heroRise .95s var(--ease-out) .44s both; }
+@keyframes heroRise{ from{ opacity:0; transform:translateY(26px); } to{ opacity:1; transform:none; } }
+@supports ((-webkit-background-clip:text) or (background-clip:text)){
+  .hero h1{
+    background-image:linear-gradient(100deg,#fff 0%,#fff 34%,var(--gold-2) 50%,#fff 66%,#fff 100%);
+    background-size:260% 100%;
+    -webkit-background-clip:text; background-clip:text;
+    -webkit-text-fill-color:transparent; color:transparent;
+    animation:heroRise .95s var(--ease-out) .05s both, titleShine 9s linear 1.2s infinite;
+  }
+  @keyframes titleShine{ from{ background-position:130% 0; } to{ background-position:-130% 0; } }
+}
+
+/* 英雄区统计卡：玻璃 + 内高光 + 镜面扫过 */
+.hero-stats{ display:flex; flex-wrap:wrap; gap:14px; margin-top:26px; }
+.hero-stat{
+  position:relative; overflow:hidden; min-width:142px; padding:13px 18px; border-radius:14px;
+  background:linear-gradient(150deg,rgba(255,255,255,.18),rgba(255,255,255,.045));
+  border:1px solid rgba(255,255,255,.20);
+  -webkit-backdrop-filter:blur(12px) saturate(170%);
+  backdrop-filter:blur(12px) saturate(170%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28), 0 18px 40px -24px rgba(0,0,0,.6);
+  transition:transform .5s var(--ease-apple),border-color .4s ease,box-shadow .5s ease;
+}
+.hero-stat::after{
+  content:""; position:absolute; inset:0; pointer-events:none; opacity:0;
+  background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.42) 50%,transparent 62%);
+  background-size:230% 100%; background-position:130% 0;
+}
+.hero-stat:hover{
+  transform:translateY(-5px); border-color:rgba(255,231,111,.6);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.4), 0 26px 54px -26px rgba(0,0,0,.72);
+}
+.hero-stat:hover::after{ animation:specular 1.1s var(--ease-out) forwards; }
+@keyframes specular{ from{ opacity:1; background-position:130% 0; } to{ opacity:0; background-position:-70% 0; } }
+.hero-stat b{ display:block; color:#FFF0B8; font:700 1.9rem/1.15 var(--font-heading); font-variant-numeric:tabular-nums; }
+.hero-stat span{ color:#D9E8BC; font:14px var(--font-kai); }
+
+/* ================= 2. 顶部阅读进度条 ================= */
+.scroll-progress{ height:3px; background:rgba(122,156,22,.08); }
+.scroll-progress i{
+  background:linear-gradient(90deg,#E91379,#88AE1B,#E91379,#E91379);
+  background-size:300% 100%; box-shadow:0 0 14px rgba(233,19,121,.55);
+  animation:barFlow 7s linear infinite;
+}
+@keyframes barFlow{ from{ background-position:0 0; } to{ background-position:-300% 0; } }
+
+/* ================= 3. 侧栏与正文容器：玻璃面板 =================
+   性能：sidebar 是 position:sticky，滚动全程都在屏幕上。
+   它自带 78~94% 不透明的白底，blur 基本看不出来，
+   却要求浏览器每帧对整块侧栏区域重新采样 + 模糊。
+   去掉 blur，并把底色补到 92~97%，观感一致、开销归零。 */
+.sidebar{
+  background:linear-gradient(160deg,rgba(255,255,255,.965),rgba(247,251,254,.93));
+  border:1px solid rgba(255,255,255,.92);
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+  box-shadow:inset 0 1px 0 var(--hair), 0 26px 64px -30px rgba(92,122,16,.46);
+  transition:box-shadow .5s ease;
+}
+.sidebar:hover{ box-shadow:inset 0 1px 0 var(--hair), 0 34px 78px -32px rgba(92,122,16,.55); }
+/* 性能：原稿给 main 挂了 backdrop-filter:blur(16px)，而 main 高约 79,000px。
+   这等于要求浏览器对一整片巨型区域做背景采样 + 模糊 —— 滚动时是最贵的一项。
+   而 main 的底色是 90~97% 不透明的白，模糊完全看不出来。
+   去掉后视觉零变化，滚动开销大幅下降。 */
+main{
+  background:linear-gradient(172deg,rgba(255,255,255,.975),rgba(250,252,254,.94));
+  border:1px solid rgba(255,255,255,.92);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.98), var(--ambient);
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+}
+
+/* 目录：滚动高亮 + 发丝指示 */
+.sidebar-title{ position:relative; }
+.sidebar-title::after{
+  content:""; position:absolute; left:8px; bottom:0; height:2px; width:0; border-radius:2px;
+  background:linear-gradient(90deg,var(--gold),var(--blue) 58%,rgba(233,19,121,0));
+  animation:growInset 1.1s var(--ease-out) .25s forwards;
+}
+.nav-chapter{ position:relative; transition:color .25s ease,transform .34s var(--ease-apple); }
+.nav-chapter:hover{ transform:translateX(3px); }
+.nav-chapter.active{ color:var(--blue); }
+.nav-chapter.active::after{
+  content:""; position:absolute; left:7px; right:7px; bottom:2px; height:2px; border-radius:2px;
+  background:linear-gradient(90deg,var(--gold),transparent);
+  animation:growFull .55s var(--ease-out) both;
+}
+.nav-section{ position:relative; transition:color .25s ease,background .25s ease,transform .34s var(--ease-apple); }
+.nav-section::before{
+  content:""; position:absolute; left:6px; top:50%; width:5px; height:5px; margin-top:-2.5px;
+  border-radius:50%; background:var(--gold); opacity:0; transform:scale(0);
+  transition:transform .35s var(--ease-spring),opacity .25s ease;
+}
+.nav-section.active{ color:var(--navy); background:var(--blue-soft); font-weight:700; }
+.nav-section.active::before{ opacity:1; transform:scale(1.5); }
+.nav-section:hover{ transform:translateX(2px); }
+@keyframes growFull{ from{ width:0; } to{ width:100%; } }
+@keyframes growInset{ from{ width:0; } to{ width:calc(100% - 16px); } }
+
+/* ================= 4. 章节：发丝分隔 + 扫光 + 幽灵编号 ================= */
+.chapter{ position:relative; }
+.chapter::before{
+  content:""; display:block; height:1px; margin:0 0 30px;
+  background:linear-gradient(90deg,transparent,var(--line),rgba(136,174,27,.55),var(--line),transparent);
+  transform:scaleX(0); transform-origin:center; transition:transform 1.1s var(--ease-out);
+}
+.chapter.visible::before{ transform:scaleX(1); }
+.chapter-header{
+  position:relative; overflow:hidden;
+  box-shadow:0 18px 46px -18px rgba(61,79,8,.55), inset 0 1px 0 rgba(255,255,255,.18);
+}
+.chapter-header::before{ /* 幽灵大编号 */
+  content:var(--wm,""); position:absolute; right:16px; top:50%; transform:translateY(-50%);
+  font:700 clamp(3.6rem,8.5vw,6.6rem)/1 var(--font-heading);
+  color:rgba(255,255,255,.075); letter-spacing:-.04em;
+  pointer-events:none; user-select:none;
+}
+.chapter-header::after{ /* 扫光 —— 用 transform 代替 left：
+   left 每帧都会让浏览器重新布局，9 个章节题头同时跑 = 每帧 9 次布局。 */
+  content:""; position:absolute; top:0; left:-65%; width:42%; height:100%;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.30),transparent);
+  transform:translate3d(0,0,0) skewX(-18deg);
+  animation:sheen 7.5s ease-in-out infinite;
+}
+/* 行程 190% 容器宽 ÷ 自身 42% 宽 = 452% 自身宽 */
+@keyframes sheen{
+  0%{ transform:translate3d(0,0,0) skewX(-18deg); }
+  42%,100%{ transform:translate3d(452%,0,0) skewX(-18deg); }
+}
+.chapter-number{
+  display:inline-block; text-shadow:0 0 26px rgba(241,217,157,.6);
+  animation:numFloat 6s ease-in-out infinite;
+}
+@keyframes numFloat{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-7px); } }
+.chapter-header h2{ position:relative; }
+
+/* ================= 5. 标题装饰 ================= */
+.intro h2,.question-bank > h2,.references h2{ position:relative; display:inline-block; }
+.intro h2::after,.question-bank > h2::after,.references h2::after{
+  content:""; position:absolute; left:0; bottom:-7px; height:3px; width:0; border-radius:3px;
+  background:linear-gradient(90deg,var(--gold),rgba(136,174,27,0));
+  animation:growFull 1s var(--ease-out) .35s forwards;
+}
+.knowledge-block{ position:relative; }
+.knowledge-block > h3{ position:relative; transition:color .35s ease; }
+.knowledge-block > h3::before{
+  content:""; position:absolute; left:-19px; top:.5em; width:8px; height:8px; border-radius:2px;
+  background:linear-gradient(135deg,var(--blue),var(--gold));
+  transform:rotate(45deg) scale(0);
+  transition:transform .5s var(--ease-spring),box-shadow .4s ease;
+  box-shadow:0 0 0 0 rgba(136,174,27,0);
+}
+.knowledge-block.visible > h3::before{ transform:rotate(45deg) scale(1); }
+.knowledge-block:hover > h3::before{ box-shadow:0 0 14px 2px rgba(136,174,27,.45); }
+.knowledge-block:hover > h3{ color:var(--blue); }
+
+/* ================= 6. 题库卡片：玻璃 + 发丝描边 + 镜面扫过（无倾斜/无跟随光晕） =================
+   性能：全页 162 张 .qa-card 每张都挂了 backdrop-filter。
+   卡片底色 86~94% 不透明，且背后就是 main 的近白底 —— 模糊不可见，
+   但浏览器要为 162 块区域各建一次采样 + 模糊。去掉，并把底色补到 92~96%。 */
+.qa-card{
+  position:relative; overflow:hidden;
+  background:linear-gradient(160deg,rgba(255,255,255,.955),rgba(248,251,253,.925));
+  border:1px solid rgba(228,238,234,.95);
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 14px 34px -22px rgba(92,122,16,.34);
+  transition:transform .5s var(--ease-apple),box-shadow .5s var(--ease-apple),border-color .4s ease;
+}
+.qa-card::after{ /* 镜面高光扫过 */
+  content:""; position:absolute; inset:0; z-index:2; border-radius:inherit; pointer-events:none;
+  background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.62) 50%,transparent 62%);
+  background-size:230% 100%; background-position:130% 0; opacity:0;
+}
+.qa-card:hover{
+  transform:translateY(-4px);
+  border-color:rgba(233,19,121,.24);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.98),
+             0 0 0 1px rgba(233,19,121,.10),
+             var(--lift);
+}
+.qa-card:hover::after{ animation:specular 1.1s var(--ease-out) forwards; }
+
+/* ================= 7. 答案面板：玻璃拟态 ================= */
+/* 展开时卡片底部浮起一层极柔的彩色折射光，供玻璃面板 backdrop-filter 取样 */
+.qa-card.answer-open{
+  background:
+    radial-gradient(58% 66% at 10% 92%, rgba(233,19,121,.26), transparent 70%),
+    radial-gradient(52% 60% at 52% 100%, rgba(136,174,27,.24), transparent 72%),
+    radial-gradient(48% 56% at 94% 88%, rgba(154,90,44,.20), transparent 74%),
+    linear-gradient(160deg,rgba(255,255,255,.95),rgba(246,250,253,.88));
+}
+.answer-panel{
+  position:relative; z-index:1;
+  margin-top:15px; padding:16px 20px 16px 22px;
+  color:#2C3418;
+  background:linear-gradient(135deg,rgba(255,255,255,.74),rgba(236,244,251,.52));
+  -webkit-backdrop-filter:blur(20px) saturate(200%);
+  backdrop-filter:blur(20px) saturate(200%);
+  border:1px solid rgba(255,255,255,.88);
+  border-radius:14px;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.95),
+    inset 0 -1px 0 rgba(233,19,121,.06),
+    0 22px 48px -26px rgba(92,122,16,.5);
+  overflow:hidden;
+}
+.answer-panel::before{ /* 开合时的玻璃反光扫过 */
+  content:""; position:absolute; inset:0; pointer-events:none; opacity:0;
+  background:linear-gradient(105deg,transparent 36%,rgba(255,255,255,.8) 50%,transparent 64%);
+  background-size:220% 100%; background-position:-110% 0;
+}
+.answer-panel.sweep::before{ animation:glassSweep 1.15s var(--ease-out) forwards; }
+@keyframes glassSweep{
+  0%{ opacity:0; background-position:-110% 0; }
+  18%{ opacity:1; }
+  100%{ opacity:0; background-position:120% 0; }
+}
+.answer-panel::after{ /* 左侧金色发丝 */
+  content:""; position:absolute; left:0; top:14%; bottom:14%; width:2px; border-radius:2px;
+  background:linear-gradient(180deg,transparent,rgba(136,174,27,.85),transparent);
+}
+.answer-panel p{ position:relative; }
+@keyframes answerFadeIn{
+  from{ opacity:0; transform:translateY(-10px) scale(.985); filter:blur(10px); }
+  60%{ opacity:1; filter:blur(2px); }
+  to{ opacity:1; transform:none; filter:blur(0); }
+}
+@keyframes answerFadeOut{
+  from{ opacity:1; transform:none; filter:blur(0); }
+  to{ opacity:0; transform:translateY(-6px) scale(.99); filter:blur(6px); }
+}
+.answer-toggle{
+  display:inline-flex; align-items:center; gap:7px;
+  text-decoration:none; border-bottom:2px solid rgba(154,90,44,.28); padding-bottom:1px;
+}
+.answer-toggle:hover{ border-bottom-color:#E91379; }
+.answer-toggle::after{
+  content:""; width:8px; height:8px;
+  border-right:2px solid currentColor; border-bottom:2px solid currentColor;
+  transform:rotate(45deg) translateY(-1px);
+  transition:transform .35s var(--ease-out);
+}
+.answer-toggle[aria-expanded="true"]::after{ transform:rotate(-135deg) translateY(-2px); }
+
+/* ================= 8. 入场动效（交错延迟） ================= */
+.reveal{
+  opacity:0; transform:translateY(22px) scale(.985);
+  transition:opacity .58s var(--ease-apple) var(--d,0s), transform .58s var(--ease-apple) var(--d,0s);
+}
+.reveal.visible{ opacity:1; transform:none; }
+.qa-card.reveal{
+  transition:opacity .58s var(--ease-apple) var(--d,0s), transform .58s var(--ease-apple) var(--d,0s),
+             box-shadow .5s var(--ease-apple), border-color .4s ease;
+}
+/* 入场交错跑完后切到更跟手的过渡：0.7s 是给「入场」的，用来做悬浮反馈太拖沓。
+   .revealed 由 JS 在 transitionend 之后补上，不参与交错延迟。 */
+.reveal.revealed{ transition-duration:.42s; transition-timing-function:var(--ease-apple); }
+
+/* ================= 9. 表格：玻璃容器 + 发丝分隔 + 考频条 ================= */
+.table-wrap{
+  background:linear-gradient(180deg,#ffffff,#FFFDF5);
+  border:1px solid rgba(228,238,234,.95);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 16px 38px -26px rgba(92,122,16,.36);
+  transition:box-shadow .5s ease;
+}
+.table-wrap:hover{ box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 24px 52px -28px rgba(92,122,16,.46); }
+th{
+  background:linear-gradient(180deg,#FBF8E6,#F7F2DC);
+  border-bottom:1px solid rgba(200,213,224,.9);
+}
+.table-wrap table tbody tr{ transition:background .25s ease, box-shadow .25s ease; }
+.table-wrap table tbody tr:hover{
+  background:rgba(233,19,121,.065);
+  box-shadow:inset 3px 0 0 0 rgba(136,174,27,.7);
+}
+.table-wrap.tbl-in tbody tr{
+  animation:rowIn .55s var(--ease-out) both;
+  animation-delay:calc(var(--ri,0) * 45ms);
+}
+@keyframes rowIn{ from{ opacity:0; transform:translateY(9px); } to{ opacity:1; transform:none; } }
+.frequency-summary td:nth-child(2){ white-space:normal; }
+.freq-cell{ display:flex; flex-direction:column; gap:6px; min-width:124px; }
+.freq-num{ font:700 1rem var(--font-heading); color:#E91379; font-variant-numeric:tabular-nums; }
+.freq-bar{
+  display:block; width:100%; height:6px; border-radius:999px; overflow:hidden;
+  background:rgba(154,90,44,.10);
+  box-shadow:inset 0 1px 2px rgba(154,90,44,.14);
+}
+.freq-bar i{
+  display:block; height:100%; width:0; border-radius:999px;
+  background:linear-gradient(90deg,#E91379,#9D00FF 70%,#EBC0DA);
+  box-shadow:0 0 10px -2px rgba(154,90,44,.55);
+  transition:width 1.2s var(--ease-out) .2s;
+}
+.tbl-in .freq-bar i{ width:var(--w,0%); }
+
+/* ================= 10. 筛选按钮：玻璃胶囊 ================= */
+.filter-button{
+  position:relative; overflow:hidden;
+  background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(243,248,252,.85));
+  border:1px solid rgba(222,231,239,.95);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 6px 16px -12px rgba(92,122,16,.4);
+  transition:background .25s ease,border-color .25s ease,color .25s ease,
+             transform .34s var(--ease-apple),box-shadow .3s ease;
+}
+.filter-button:hover{ transform:translateY(-2px); box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 14px 26px -14px rgba(122,156,22,.5); }
+.filter-button.active{
+  background:linear-gradient(180deg,var(--navy),var(--blue));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.24), 0 16px 30px -16px rgba(61,79,8,.75);
+}
+.ripple{
+  position:absolute; border-radius:50%; background:rgba(255,255,255,.5);
+  transform:scale(0); animation:rippleOut .62s ease-out forwards; pointer-events:none;
+}
+@keyframes rippleOut{ to{ transform:scale(3.4); opacity:0; } }
+
+/* ================= 11. 徽章 =================
+   性能：原来用 animation 直接跑 box-shadow（badgePulse）与 background-position（badgeFlow），
+   全页 21 个徽章 × 每帧重绘 = 长期占用渲染线程，是滚动卡顿的主要来源之一。
+   改为「静态底 + 伪元素只动 opacity」，全部交给合成器，主线程零负担。 */
+.exam-badge{
+  position:relative;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85), 0 4px 12px -8px rgba(154,90,44,.6);
+}
+.exam-badge::after{ /* 呼吸外环：环本身是静态的，只让 opacity 动 */
+  content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+  box-shadow:0 0 0 5px rgba(154,90,44,.10);
+  opacity:0; animation:badgePulseX 3.4s ease-in-out infinite;
+}
+@keyframes badgePulseX{
+  0%,100%{ opacity:0; }
+  50%{ opacity:1; }
+}
+
+/* ================= 12. 回到顶部（玻璃 + 进度环） ================= */
+.to-top{
+  position:fixed; right:22px; bottom:22px; z-index:70; width:54px; height:54px;
+  display:grid; place-items:center; padding:0; border:1px solid rgba(255,255,255,.22); border-radius:50%;
+  cursor:pointer; color:#fff;
+  background:linear-gradient(150deg,rgba(122,156,22,.92),rgba(233,19,121,.86));
+  -webkit-backdrop-filter:blur(14px) saturate(180%);
+  backdrop-filter:blur(14px) saturate(180%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28), 0 18px 40px -16px rgba(61,79,8,.7);
+  opacity:0; transform:translateY(18px) scale(.88); pointer-events:none;
+  transition:opacity .45s ease,transform .5s var(--ease-apple),box-shadow .35s ease;
+}
+.to-top.show{ opacity:1; transform:none; pointer-events:auto; }
+.to-top:hover{ transform:translateY(-4px) scale(1.06); box-shadow:inset 0 1px 0 rgba(255,255,255,.4), 0 26px 52px -18px rgba(61,79,8,.85); }
+.to-top svg{ position:absolute; inset:0; width:100%; height:100%; transform:rotate(-90deg); }
+.to-top circle{ fill:none; stroke-width:3; }
+.to-top .ring-bg{ stroke:rgba(255,255,255,.20); }
+.to-top .ring-fg{ stroke:var(--gold-2); stroke-linecap:round; }
+.to-top .arrow{ position:relative; font:700 19px/1 var(--font-heading); }
+
+/* ================= 13. 窄屏 ================= */
+@media (max-width:980px){
+  .to-top{ right:14px; bottom:14px; width:48px; height:48px; }
+  .hero-stats{ gap:10px; }
+  .hero-stat{ min-width:0; flex:1 1 28%; padding:10px 14px; }
+  .hero-stat b{ font-size:1.5rem; }
+  .knowledge-block > h3::before{ left:-13px; }
+  .chapter-header::before{ right:10px; }
+}
+
+/* ==================================================================
+   v4：整体色调升级 + 追加特效
+   ================================================================== */
+
+/* ---- 暖骨白纸面（替换原来的冷灰），页面更温润 ---- */
+body{ background:linear-gradient(180deg,var(--navy-deep) 0 330px,#FBF7E4 330px); }
+main{ background:linear-gradient(172deg,rgba(255,254,251,.972),rgba(250,249,244,.92)); }
+.sidebar{ background:linear-gradient(160deg,rgba(255,254,251,.95),rgba(251,247,228,.82)); }
+.table-wrap{ background:linear-gradient(180deg,#FFFDF2,#FFFCF0); }
+th{ background:linear-gradient(180deg,#F7F2DA,#E9E2BE); border-bottom:1px solid rgba(200,196,187,.9); }
+
+/* ---- 页面暗角：制造纵深 ---- */
+body::after{
+  content:""; position:fixed; inset:0; z-index:4; pointer-events:none;
+  background:radial-gradient(130% 95% at 50% 38%,transparent 52%,rgba(122,156,22,.065) 100%);
+}
+
+/* ---- 正文容器顶部流光条 ---- */
+main{ position:relative; }
+main::before{
+  content:""; position:absolute; left:0; right:0; top:0; height:3px; z-index:2;
+  border-radius:10px 10px 0 0;
+  background:linear-gradient(90deg,var(--brass),var(--ice),var(--brass-lt),var(--brass));
+  background-size:250% 100%;
+  animation:edgeFlow 11s linear infinite;
+}
+@keyframes edgeFlow{ to{ background-position:-250% 0; } }
+
+/* ---- 英雄区：点阵底纹 + 增强极光 + 斜向光扫 ----
+   点阵原来是 46s 漂移 22px 的 background-position 动画：
+   整个英雄区（约 1400×420 ≈ 59 万像素）每帧重绘，而 22px/46s 的位移肉眼不可辨。
+   改为静态点阵，视觉无差，开销归零。 ---- */
+.hero{
+  background-image:
+    radial-gradient(rgba(255,255,255,.06) 1px,transparent 1px),
+    linear-gradient(135deg,rgba(61,79,8,.985),rgba(122,156,22,.95) 55%,rgba(21,60,87,.92));
+  background-size:22px 22px,100% 100%;
+}
+.hero::before{
+  background:
+    radial-gradient(36% 50% at 14% 30%, rgba(233,19,121,.66), transparent 70%),
+    radial-gradient(28% 42% at 68% 14%, rgba(136,174,27,.34), transparent 72%),
+    radial-gradient(42% 56% at 92% 74%, rgba(154,90,44,.26), transparent 74%),
+    radial-gradient(30% 44% at 44% 92%, rgba(158,215,208,.24), transparent 72%);
+}
+.hero-sheen{
+  position:absolute; top:-30%; bottom:-30%; left:-45%; width:34%; z-index:0;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.11),transparent);
+  transform:translate3d(0,0,0) skewX(-16deg); pointer-events:none;
+  animation:heroSheen 13s ease-in-out infinite;
+}
+/* 行程 170% 容器宽 ÷ 自身 34% 宽 = 500% 自身宽 */
+@keyframes heroSheen{
+  0%{ transform:translate3d(0,0,0) skewX(-16deg); }
+  55%,100%{ transform:translate3d(500%,0,0) skewX(-16deg); }
+}
+.hero-inner{ position:relative; z-index:1; }
+
+/* ---- 统计卡：古铜金渐变数字 ---- */
+@supports ((-webkit-background-clip:text) or (background-clip:text)){
+  .hero-stat b{
+    background-image:linear-gradient(160deg,#FFFAE0,var(--brass-lt) 44%,#C3D685 76%,#FFF8D6);
+    -webkit-background-clip:text; background-clip:text;
+    -webkit-text-fill-color:transparent; color:transparent;
+    filter:drop-shadow(0 2px 12px rgba(136,174,27,.4));
+  }
+}
+
+/* ---- 章节标题：证书式角标 + 古铜发丝 ---- */
+.chapter-header{
+  box-shadow:0 22px 52px -20px rgba(61,79,8,.62), inset 0 1px 0 rgba(255,231,111,.30);
+}
+.ch-corners{
+  position:absolute; inset:9px; z-index:1; pointer-events:none; opacity:.4;
+  background:
+    linear-gradient(var(--brass-lt),var(--brass-lt)) left top/15px 1px no-repeat,
+    linear-gradient(var(--brass-lt),var(--brass-lt)) left top/1px 15px no-repeat,
+    linear-gradient(var(--brass-lt),var(--brass-lt)) right top/15px 1px no-repeat,
+    linear-gradient(var(--brass-lt),var(--brass-lt)) right top/1px 15px no-repeat,
+    linear-gradient(var(--brass-lt),var(--brass-lt)) left bottom/15px 1px no-repeat,
+    linear-gradient(var(--brass-lt),var(--brass-lt)) left bottom/1px 15px no-repeat,
+    linear-gradient(var(--brass-lt),var(--brass-lt)) right bottom/15px 1px no-repeat,
+    linear-gradient(var(--brass-lt),var(--brass-lt)) right bottom/1px 15px no-repeat;
+}
+.chapter-header::before{ transform:translateY(calc(-50% + var(--py,0px))); }
+@supports ((-webkit-background-clip:text) or (background-clip:text)){
+  .chapter-number{
+    background-image:linear-gradient(160deg,#FFFAE0,var(--brass-lt) 42%,#9CBB3A 72%,#FFF7D2);
+    -webkit-background-clip:text; background-clip:text;
+    -webkit-text-fill-color:transparent; color:transparent;
+    text-shadow:none;
+    filter:drop-shadow(0 0 18px rgba(255,231,111,.55));
+  }
+}
+
+/* ---- 知识块标题：入场扫光 ---- */
+.knowledge-block > h3{ position:relative; }
+.knowledge-block.visible > h3::after{
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(100deg,transparent 42%,rgba(136,174,27,.22) 50%,transparent 58%);
+  background-size:300% 100%;
+  animation:h3Shimmer 1.5s var(--ease-out) .25s both;
+}
+@keyframes h3Shimmer{
+  from{ background-position:160% 0; opacity:1; }
+  to{ background-position:-160% 0; opacity:0; }
+}
+
+/* ---- 卡片悬浮：古铜 + 冰蓝双色描边环 ---- */
+.qa-card:hover{
+  border-color:rgba(136,174,27,.34);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.98),
+             0 0 0 1px rgba(136,174,27,.26),
+             0 0 0 5px rgba(233,19,121,.07),
+             var(--lift);
+}
+
+/* ---- 表格行悬浮微移 + 古铜内嵌线 ---- */
+.table-wrap table tbody tr{ transition:background .25s ease, box-shadow .25s ease, transform .25s ease; }
+.table-wrap table tbody tr:hover{ transform:translateX(2px); }
+
+/* ---- 徽章：静态三段渐变（原来跑 background-position 流动，改静）
+   原效果是 220% 宽渐变在 6.5s 内漂移 20% —— 在一个 60px 药丸上肉眼不可辨，
+   却要每帧重绘。改为静态三段渐变，视觉几乎无差，开销归零。 ---- */
+.exam-badge{
+  background-image:linear-gradient(100deg,#FDE8F1,#FFFCF2 46%,#FDE8F1);
+  background-size:100% 100%;
+}
+
+/* ---- 答案玻璃：内部双色光（冰蓝 + 古铜） ---- */
+.answer-panel{
+  background-image:
+    radial-gradient(70% 130% at 6% 0%, rgba(158,215,208,.28), transparent 62%),
+    radial-gradient(60% 110% at 100% 100%, rgba(136,174,27,.20), transparent 64%),
+    linear-gradient(135deg,rgba(255,255,255,.72),rgba(235,243,250,.50));
+}
+
+/* ---- 进度条发光 ---- */
+.scroll-progress i{ filter:drop-shadow(0 0 7px rgba(158,215,208,.75)); }
+
+/* ---- 目录激活态：古铜 ---- */
+.nav-section.active{ background:linear-gradient(90deg,rgba(136,174,27,.18),rgba(253,233,242,.92)); }
+.nav-chapter.active::after{ background:linear-gradient(90deg,var(--brass),transparent); }
+
+/* ---- 筛选按钮激活态：墨蓝→深青，古铜内高光 ---- */
+.filter-button.active{
+  background:linear-gradient(135deg,var(--navy),#4E6A0C 58%,#6B8E0F);
+  box-shadow:inset 0 1px 0 rgba(255,231,111,.32), 0 16px 32px -16px rgba(61,79,8,.8);
+}
+.filter-button.active span{ color:var(--brass-lt); }
+
+/* ---- 回到顶部：墨蓝玻璃 + 古铜环 ---- */
+.to-top{
+  background:linear-gradient(150deg,rgba(122,156,22,.94),rgba(233,19,121,.88));
+  border-color:rgba(255,231,111,.28);
+}
+
+/* ---- 15.2 目录：悬浮 3D 前浮 ---- */
+.nav-chapter:hover{ transform:perspective(760px) translate3d(4px,0,20px); }
+.nav-section:hover{ transform:perspective(760px) translate3d(5px,0,20px); }
+.nav-section:hover::before{ opacity:1; transform:scale(1.4); }
+
+/* ---- 15.3 英雄区统计卡：3D 抬起 + 微俯仰 ---- */
+.hero-stat:hover{
+  transform:perspective(900px) translate3d(0,-6px,28px) rotateX(3.5deg);
+}
+
+/* ---- 15.4 章节题头：整条抬起（题头是短标题，俯仰不影响阅读） ---- */
+.chapter-header{ transition:transform .5s var(--ease-apple), box-shadow .5s ease; }
+.chapter-header:hover{
+  transform:perspective(1200px) translate3d(0,-3px,22px) rotateX(1.6deg);
+  box-shadow:0 28px 62px -22px rgba(61,79,8,.62), inset 0 1px 0 rgba(255,255,255,.22);
+}
+
+/* ---- 15.5 知识块标题：只动短标题，下方正文纹丝不动 ---- */
+.knowledge-block > h3{
+  transition:color .35s ease, transform .45s var(--ease-apple), text-shadow .45s ease;
+}
+.knowledge-block:hover > h3{
+  transform:perspective(760px) translate3d(3px,0,16px);
+  text-shadow:0 8px 20px -12px rgba(92,122,16,.55);
+}
+
+/* ---- 15.6 按钮与胶囊 ---- */
+.filter-button:hover{ transform:perspective(620px) translate3d(0,-3px,16px); }
+.to-top:hover{
+  transform:perspective(720px) translate3d(0,-5px,22px) scale(1.05);
+}
+
+/* ---- 15.7 表格：只做「纸面抬起」的光影，绝不旋转 / 缩放 ----
+   数据表一旦倾斜或缩放，单元格会错位、文字会发虚，这里刻意只给阴影与描边。 */
+.table-wrap{ transition:box-shadow .5s ease, border-color .4s ease; }
+.table-wrap:hover{
+  border-color:rgba(136,174,27,.34);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),
+             0 30px 64px -30px rgba(92,122,16,.5),
+             0 2px 0 rgba(136,174,27,.16);
+}
+
+/* ---- 15.8 题库卡片：仅「未展开」时前浮；展开阅读后彻底静止 ---- */
+.qa-card:not(.answer-open):hover{
+  transform:perspective(1300px) translate3d(0,-5px,20px);
+}
+.qa-card.answer-open,
+.qa-card.answer-open:hover{ transform:none!important; }
+
+/* ---- 15.9 阅读安全网：正文文本层永不参与任何 transform ---- */
+main p, main li, main td, main th, main dd, main dt,
+.answer-panel, .answer-panel p, .answer-panel li,
+.hero p, .hero-meta{ transform:none!important; }
+
+/* 减少动效：静态呈现，点击即进 */
+@media (prefers-reduced-motion: reduce){
+  .seal-arc,.seal-arc2{ stroke-dashoffset:0!important; }
+  html.entered .hero,html.entered .sidebar,html.entered main{ animation:none!important; transform:none!important; opacity:1!important; }
+  .nav-chapter:hover,.nav-section:hover,.hero-stat:hover,.chapter-header:hover,
+  .knowledge-block:hover > h3,.filter-button:hover,.to-top:hover,
+  .qa-card:not(.answer-open):hover{ transform:none!important; }
+}
+
+/* 触屏 / 无 hover 设备：:hover 会「粘住」，一律关掉位移效果 */
+@media (hover:none){
+  .nav-chapter:hover,.nav-section:hover,.hero-stat:hover,.chapter-header:hover,
+  .knowledge-block:hover > h3,.filter-button:hover,.to-top:hover,
+  .qa-card:not(.answer-open):hover{ transform:none!important; }
+}
+
+/* ================= 16. 离屏暂停 =================
+   合成器动画滚出视口后本来就很便宜（浏览器会跳过不可见层的栅格化），
+   但 titleShine 是 background-position —— 非合成属性，每帧都要重绘。
+   宿主 .hero h1 实测盒尺寸 1339x99 ≈ 13.2 万像素（1440x900 视口），
+   且它是 infinite —— 页面永不进入空闲状态。
+   徽章呼吸环 / 章节扫光 / 幽灵编号浮动虽然已全落在合成器，但滚到正文后
+   继续跑只会白白唤醒合成器，一并停掉。
+   JS 用 IntersectionObserver 给滚出视口的宿主加 .fx-idle，这里统一暂停。 */
+/* 注意：这里刻意不写裸的 .fx-idle —— 那会把 .hero 自身的 appleRise
+   一并暂停。只精确命中那几个「装饰性无限动画」。 */
+.fx-idle::before,
+.fx-idle::after,
+.fx-idle h1,
+.fx-idle h2,
+.fx-idle .hero-sheen,
+.fx-idle .chapter-number{
+  animation-play-state:paused !important;
+}
+
+/* ================= 17. 打印 ================= */
+@media print{
+  .answer-panel[hidden]{ display:block!important; }
+  .answer-panel{ background:#fff!important; border:1px solid #D8D3AE!important; box-shadow:none!important; backdrop-filter:none!important; }
+  .qa-card.answer-open{ background:#fff!important; }
+  .reveal{ opacity:1!important; transform:none!important; }
+}
+
+  
+/* ── 编辑式阅读主题：中性纸面、晶石紫结构、四色卡局部强调 ── */
+@media screen {
+  :root {
+    --ref-violet:#690DAD; --ref-electric:#9D00FF;
+    --ref-cyan:#00F0FF; --ref-ocean:#1E9BFF;
+    --ref-fluoro:#FAFF2E; --ref-lemon:#F0FF0A;
+    --ref-citron:#DBF007; --ref-rose:#E91379;
+    --navy-deep:#211336; --navy:#3B1E56;
+    --blue:#61248F; --blue-soft:#F0E7F8; --ink:#271D34;
+    --gray-050:#F3EFF7; --gray-100:#EDE6F4; --gray-200:#E1D8EA; --gray-500:#62566E;
+    --paper:#FFFEFC; --violet-wash:#FAF7FD;
+    --rose-ink:#9D1C5A; --rose-wash:#F9EAF1; --water-ink:#175B89; --water-wash:#ECF6FD;
+    --gold:var(--ref-fluoro); --gold-2:var(--ref-fluoro); --brass:var(--ref-citron);
+    --brass-lt:#EEE7FF; --brass-dk:#725098; --ice:var(--ref-cyan); --oxblood:var(--rose-ink);
+    --line:#DBCCE8; --hair:#FFFFFF; --sheen:rgba(255,255,255,.42);
+    --shadow:0 12px 34px rgba(41,19,64,.08);
+    --ambient:var(--shadow); --lift:0 12px 28px rgba(41,19,64,.12);
+    --measure:45em;
+    --gutter:clamp(20px,4vw,60px);
+  }
+  html { scroll-padding-top:12px; }
+  body { background:var(--gray-050); color:var(--ink); font-size:18px; line-height:1.85; }
+  body::before { background:none; }
+  body::after { background:none; }
+  a:focus-visible, summary:focus-visible, button:focus-visible { outline:2px solid var(--ref-violet); outline-offset:3px; }
+  ::selection { background:var(--ref-fluoro); color:var(--navy-deep); }
+  .skip-link { background:var(--navy-deep); }
+
+  /* 封面：标题及摘要在左，数据卡在右；同一网格边界接入正文。 */
+  .hero {
+    padding:clamp(48px,6.5vw,94px) var(--gutter) clamp(36px,5.2vw,72px);
+    background:linear-gradient(118deg,#211336 16%,#2B1746 62%,#411B61 100%);
+    border-bottom:0; color:#FFFFFF;
+  }
+  .hero::before {
+    inset:0; height:auto;
+    background:radial-gradient(circle at 89% 26%,rgba(157,0,255,.19),transparent 36%),
+               radial-gradient(circle at 88% 116%,rgba(30,155,255,.13),transparent 41%),
+               radial-gradient(circle,rgba(238,231,255,.18) 1px,transparent 1px) 0 0/21px 21px;
+    mask-image:linear-gradient(90deg,transparent 32%,#000 88%);
+  }
+  .hero::after {
+    height:3px;
+    background:linear-gradient(90deg,var(--ref-violet) 0 60%,var(--ref-ocean) 60% 84%,var(--ref-cyan) 84% 90%,var(--ref-fluoro) 90% 93%,var(--ref-lemon) 93% 95%,var(--ref-citron) 95% 97%,var(--ref-rose) 97% 100%);
+  }
+  .hero-inner {
+    width:min(1332px,100%);
+    display:grid; grid-template-columns:minmax(0,1fr) minmax(240px,350px);
+    align-items:end; column-gap:clamp(28px,6.2vw,92px); row-gap:18px;
+  }
+  .hero h1 {
+    grid-column:1; grid-row:1; margin:0;
+    font-size:clamp(2.55rem,5.5vw,5.1rem); line-height:1.1; letter-spacing:.045em;
+    color:#FAF5FF; background-image:none; -webkit-text-fill-color:currentColor;
+    animation:none;
+  }
+  .hero p {
+    grid-column:1; grid-row:2; margin:0; max-width:35em;
+    color:#EEE5F7; font-size:clamp(1rem,1.5vw,1.13rem); line-height:1.75; animation:none;
+  }
+  .hero-meta {
+    grid-column:1; grid-row:3; margin:0; padding-top:15px; gap:5px 16px;
+    color:#E2D3EF; border-top:1px solid rgba(238,231,255,.25); font-size:.86rem; animation:none;
+  }
+  .hero-stats {
+    grid-column:2; grid-row:1 / span 3; align-self:end; margin:0;
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; animation:none;
+  }
+  .hero-stat, .hero-stat:hover {
+    min-width:0; padding:clamp(9px,1.2vw,17px); border-radius:12px;
+    background:#3B2254; border-color:#674D7B; box-shadow:none;
+  }
+  .hero-stat:nth-child(2) { background:#3F235E; }
+  .hero-stat:nth-child(3) { background:#462451; }
+  .hero-stat b, .hero-stat b span {
+    color:var(--ref-fluoro); background-image:none; -webkit-text-fill-color:currentColor;
+    font:700 clamp(1.45rem,2.7vw,2.45rem)/1.15 var(--font-heading); filter:none;
+  }
+  .hero-stat:nth-child(2) b, .hero-stat:nth-child(2) b span { color:var(--ref-cyan); }
+  .hero-stat:nth-child(3) b, .hero-stat:nth-child(3) b span { color:#FFA7D0; }
+  .hero-stat > span { display:block; color:#F2E8FA; margin-top:6px; line-height:1.35; font-size:.79rem; }
+  .hero-canvas { opacity:.16; }
+  .hero-sheen { background:linear-gradient(100deg,transparent,rgba(237,226,255,.05),transparent); }
+
+  .layout {
+    width:min(1332px,calc(100% - 2 * var(--gutter)));
+    grid-template-columns:minmax(220px,256px) minmax(0,1fr);
+    gap:clamp(20px,3.2vw,48px); margin:clamp(22px,3.9vw,52px) auto 64px;
+  }
+  .sidebar, .sidebar:hover {
+    top:22px; max-height:calc(100vh - 44px); padding:16px 13px;
+    background:#FAF7FD; border-color:var(--gray-200); border-radius:14px; box-shadow:var(--shadow);
+    scrollbar-color:#A99AB9 transparent;
+  }
+  .sidebar-title { color:var(--navy); margin-bottom:10px; padding:4px 8px 12px; letter-spacing:.11em; }
+  .sidebar-title::after { background:linear-gradient(90deg,var(--ref-violet),transparent); }
+  .sidebar::-webkit-scrollbar-thumb, .sidebar:hover::-webkit-scrollbar-thumb { background:#B0A0BE; }
+  .nav-group { margin-bottom:9px; padding-bottom:9px; border-bottom:1px solid var(--gray-200); }
+  .nav-chapter { padding:8px 10px; line-height:1.48; border-radius:7px; }
+  .nav-chapter.active { color:var(--ref-violet); background:#F0E7F8; }
+  .nav-chapter.active::after { background:linear-gradient(90deg,var(--ref-violet),transparent); }
+  .nav-section { padding:5px 8px 5px 20px; color:#5F526D; line-height:1.5; }
+  .nav-section.active, .nav-section:hover { color:var(--blue); background:#EDE4F6; }
+  .nav-section::before { background:var(--ref-violet); }
+  .nav-question-bank { margin-top:11px; padding-top:0; border:0; }
+  .nav-question-bank .nav-chapter { color:var(--rose-ink); background:var(--rose-wash); }
+
+  main {
+    padding:clamp(28px,4.1vw,56px); background:var(--paper); color:var(--ink);
+    border-color:var(--gray-200); border-radius:17px; box-shadow:var(--shadow);
+    overflow-wrap:anywhere;
+  }
+  main::before { border-radius:17px 17px 0 0; background:linear-gradient(90deg,var(--ref-violet),var(--ref-ocean),var(--ref-cyan)); }
+  .intro { margin:0; padding-bottom:25px; border-bottom:1px solid var(--line); }
+  .intro h2, .question-bank > h2 { color:var(--navy); margin-bottom:17px; font-size:clamp(1.65rem,3vw,2.35rem); line-height:1.25; }
+  .intro h2::after, .question-bank > h2::after { background:linear-gradient(90deg,var(--ref-violet),rgba(105,13,173,.1)); }
+  .intro p, .question-bank > p { max-width:var(--measure); color:#50455C; }
+  .chapter { margin-top:clamp(46px,6vw,82px); scroll-margin-top:22px; }
+  .chapter::before { margin-bottom:23px; background:linear-gradient(90deg,#CDB9DE,transparent 78%); }
+  .chapter-header, .chapter-header:hover {
+    gap:clamp(14px,2.35vw,28px); align-items:center;
+    margin-bottom:29px; padding:clamp(17px,3vw,32px);
+    background:linear-gradient(110deg,#2F1746,#492165 65%,#552776);
+    border-radius:13px; border-inline-start:4px solid var(--ref-electric);
+    box-shadow:0 9px 20px rgba(51,22,75,.12);
+  }
+  .chapter-header::before { color:rgba(236,218,255,.085); }
+  .chapter-header::after { background:linear-gradient(100deg,transparent,rgba(157,0,255,.11),transparent); pointer-events:none; }
+  .chapter-header > div:not(.ch-corners) { position:relative; min-width:0; }
+  .chapter-header h2 { color:#FFFFFF; font-size:clamp(1.45rem,2.65vw,2.25rem); line-height:1.24; }
+  .chapter-header p { color:#EFE4F8; font-size:.9rem; }
+  .chapter-number {
+    color:var(--ref-fluoro); background-image:none; -webkit-text-fill-color:currentColor;
+    font-size:clamp(1.85rem,3.75vw,3.2rem); text-shadow:none; filter:none; flex:none;
+  }
+  .knowledge-block { margin:0; scroll-margin-top:24px; }
+  .knowledge-block + .knowledge-block { margin-top:32px; }
+  .knowledge-block > h3 { margin:0 0 14px; padding:0 0 10px 16px; color:var(--navy); font-size:1.27rem; line-height:1.45; }
+  .knowledge-block > h3::before { left:2px; top:.52em; width:6px; height:6px; box-shadow:none; background:var(--ref-violet); }
+  .knowledge-block:hover > h3::before { box-shadow:0 0 0 3px rgba(105,13,173,.1); }
+  .knowledge-block.visible > h3::after { background:linear-gradient(100deg,transparent 42%,rgba(157,0,255,.09) 50%,transparent 58%); }
+  .knowledge-content { color:var(--ink); }
+  .knowledge-content > p, .knowledge-content > ul, .knowledge-content > ol { max-width:var(--measure); }
+  .knowledge-content > :last-child { margin-bottom:0; }
+  .knowledge-content blockquote {
+    margin:17px 0; padding:13px clamp(13px,2.25vw,22px);
+    color:#3F2359; background:#F3EDF9;
+    border:1px solid #E9DEF2; border-inline-start:3px solid var(--ref-violet); border-radius:8px;
+    box-shadow:none;
+  }
+  .knowledge-content blockquote strong { color:var(--ref-violet); }
+  .exam-badge { color:var(--rose-ink); background:var(--rose-wash); border-color:#ECCAD9; }
+  mark.exam-hot, .exam-hot {
+    color:#36214C; background:linear-gradient(transparent 54%,#F5F6A2 54%);
+  }
+  .knowledge-content > div:has(> table), .table-wrap, .table-wrap:hover {
+    width:100%; max-width:100%; padding:0;
+    overflow-x:auto; overscroll-behavior-inline:contain;
+    background:#FFFEFC; border:1px solid var(--gray-200); border-radius:9px; box-shadow:none;
+  }
+  .knowledge-content > div:has(> table) { margin:16px 0!important; }
+  table { min-width:0; width:100%; font-size:.94rem; line-height:1.6; }
+  td, th { padding:10px 13px; border-color:#E8E0EE; }
+  td { color:var(--ink); }
+  th { color:#3B1E56; background:#EDE4F6; }
+  tbody tr:nth-child(even) { background:#FAF7FD; }
+  tbody tr:hover { background:#F1E9F8; }
+
+  /* SVG 只在样式层映射原有图形的颜色，不修改图形数据或标注。 */
+  .knowledge-content > div:has(> svg) {
+    max-width:100%; margin:18px 0!important; padding:14px!important;
+    overflow-x:auto; overscroll-behavior-inline:contain;
+    background:var(--violet-wash)!important; border-color:var(--gray-200)!important;
+  }
+  .knowledge-content svg { display:block; width:100%; max-width:760px; height:auto; margin-inline:auto; font-family:var(--font-heading); }
+  .knowledge-content svg [stroke='#0E61AC' i] { stroke:var(--ref-violet); }
+  .knowledge-content svg [fill='#0E61AC' i] { fill:var(--ref-violet); }
+  .knowledge-content svg [stop-color='#0E61AC' i] { stop-color:var(--ref-violet); }
+  .knowledge-content svg [stroke='#E72D48' i] { stroke:var(--ref-rose); }
+  .knowledge-content svg [fill='#E72D48' i], .knowledge-content svg [fill='#8A4A54' i] { fill:var(--rose-ink); }
+  .knowledge-content svg [fill='#7C8894' i], .knowledge-content svg [fill='#5C6672' i] { fill:#594B66; }
+  .knowledge-content svg [fill='#3B4652' i], .knowledge-content svg [fill='#1E2832' i] { fill:var(--ink); }
+  .knowledge-content svg [fill='#E8F0F9' i], .knowledge-content svg [fill='#EAF2FA' i] { fill:#EAE1F5; }
+  .knowledge-content svg [fill='#EAF7F8' i], .knowledge-content svg [fill='#F3F8FD' i] { fill:#E1F2FC; }
+  .knowledge-content svg [fill='#FCEAEC' i] { fill:#F8E6F0; }
+  .knowledge-content svg [fill='#8A6508' i], .knowledge-content svg [fill='#6B5A38' i] { fill:#5D4B10; }
+
+  .question-bank { margin-top:clamp(58px,7vw,95px); padding-top:26px; border-top:1px solid var(--line); scroll-margin-top:24px; }
+  .question-filter-panel { margin:22px 0; padding:15px clamp(12px,2.3vw,21px); background:#F7F2FC; border-color:var(--gray-200); box-shadow:none; backdrop-filter:none; }
+  .filter-row { gap:12px; }
+  .source-filter-row .filter-buttons { padding:0; background:none; }
+  .filter-button { min-height:37px; padding:6px 11px; font-size:.88rem; color:var(--navy); background:#FFFEFC; border-color:#D9CBE7; box-shadow:none; }
+  .filter-button span { color:var(--blue); }
+  .filter-button.active, .filter-button:hover { color:#FFFFFF; background:var(--ref-violet); border-color:var(--ref-violet); box-shadow:none; }
+  .filter-button.active span, .filter-button:hover span { color:#F8FCA3; }
+  .qa-card, .qa-card:hover, .qa-card.answer-open {
+    padding:clamp(14px,2.6vw,24px); margin:13px 0; color:var(--ink); background:#FFFEFC;
+    border-color:var(--gray-200); border-radius:11px; box-shadow:none;
+  }
+  .qa-card:hover, .qa-card.answer-open { border-color:#AE8DCF; box-shadow:0 7px 16px rgba(64,29,92,.07); }
+  .qa-card h3 { color:var(--navy); line-height:1.57; }
+  .question-label { color:var(--rose-ink); display:flex; align-items:baseline; flex-wrap:wrap; gap:5px 8px; margin-bottom:8px; }
+  .question-badge.bank { color:#62327F; background:#F0E7F8; border-color:#E2D3ED; margin-left:0; white-space:normal; }
+  .option-list { display:grid; gap:2px; margin:11px 0 3px; color:#4A3A55; }
+  .option-list div { margin:0; padding:3px 8px; border-inline-start:2px solid #EDE5F4; }
+  .answer-toggle { margin-top:12px; padding:7px 10px; color:var(--ref-violet); background:#F1E8F8; border:1px solid #E3D4ED; border-radius:7px; font-size:.87rem; }
+  .answer-toggle:hover { color:var(--navy); background:#EAE0F5; }
+  .answer-panel { margin-top:12px; padding:13px clamp(12px,2vw,19px); color:var(--ink); background:var(--water-wash); border-color:#C8DFF0; box-shadow:none; }
+  .answer-panel::after { background:linear-gradient(var(--ref-ocean),var(--ref-cyan)); }
+  .answer-panel strong { color:var(--water-ink); }
+  .scroll-progress { background:rgba(105,13,173,.14); }
+  .scroll-progress i { background:linear-gradient(90deg,var(--ref-violet),var(--ref-ocean),var(--ref-cyan)); box-shadow:none; filter:none; }
+  .to-top, .to-top:hover { color:#FFFFFF; background:var(--navy-deep); border-color:#B093C5; box-shadow:var(--shadow); }
+  .to-top .ring-fg { stroke:var(--ref-cyan); }
+  .footer { width:min(1332px,calc(100% - 2 * var(--gutter))); margin:0 auto 36px; padding-top:14px; color:var(--gray-500); border-top:1px solid var(--line); }
+
+  @media (max-width:980px) {
+    :root { --gutter:clamp(14px,3.2vw,30px); }
+    html { scroll-padding-top:49px; }
+    .hero-inner { max-width:820px; grid-template-columns:minmax(0,1fr); row-gap:13px; }
+    .hero-stats { grid-column:1; grid-row:4; width:min(100%,430px); margin-top:5px; }
+    .hero-meta { padding-top:12px; }
+    .mobile-nav { padding:7px var(--gutter); background:#F9F5FC; border-color:#DCD0E8; backdrop-filter:none; }
+    .mobile-nav a { color:var(--navy); background:#EEE6F6; }
+    .mobile-nav a:hover, .mobile-nav a:focus-visible { color:#FFFFFF; background:var(--ref-violet); }
+    .layout { max-width:860px; margin-top:20px; }
+    main { padding:clamp(17px,4vw,38px); border-radius:13px; }
+    main::before { border-radius:13px 13px 0 0; }
+  }
+  @media (max-width:600px) {
+    body { font-size:17px; line-height:1.78; }
+    .hero { padding-top:40px; padding-bottom:28px; }
+    .hero::before { mask-image:linear-gradient(90deg,transparent 14%,#000 100%); }
+    .hero-meta { gap:3px 12px; }
+    .hero-stat { padding:10px 8px; }
+    .hero-stat > span { font-size:.73rem; }
+    .chapter { margin-top:45px; }
+    .chapter-header p { font-size:.8rem; }
+    .chapter-header { margin-bottom:22px; }
+    .knowledge-block + .knowledge-block { margin-top:25px; }
+    .filter-row { gap:6px; }
+    .filter-buttons { gap:6px; }
+    th, td { padding:8px 10px; }
+    .knowledge-content table { min-width:410px; }
+    .knowledge-content svg { min-width:540px; }
+    .knowledge-content > div:has(> svg) > p { text-align:left!important; }
+  }
+}
+
+@media screen {
+  /* 参考色卡 #FAFF2E / #690DAD：章节标题改为荧光黄底 + 晶石紫字 */
+  .chapter-header, .chapter-header:hover {
+    background:#FAFF2E;
+    border-inline-start:6px solid #690DAD;
+    box-shadow:0 10px 26px rgba(105,13,173,.16);
+  }
+  .chapter-header::before { color:rgba(105,13,173,.15); }
+  .chapter-header::after { background:none; animation:none; }
+  .ch-corners { display:none; }
+  .chapter-header h2 { color:#3A0A63; }
+  .chapter-header p { color:#5C2E86; }
+  .chapter-number {
+    color:#690DAD; background-image:none; -webkit-text-fill-color:currentColor;
+    text-shadow:none; filter:none;
+  }
+  @supports (-webkit-text-stroke:1px #000) {
+    .chapter-number { color:transparent; -webkit-text-stroke:2.4px #690DAD; }
+  }
+  /* 小节标题：荧光笔划线 */
+  .knowledge-block > h3 {
+    display:inline-block; border-bottom:0; padding-right:8px;
+    background:linear-gradient(transparent 58%,#FAFF2E 58%);
+  }
+  /* 重点内容加粗标红 */
+  main .knowledge-content b, main .knowledge-content strong,
+  main .answer-panel b, main .answer-panel strong,
+  main td b, main .qa-card h3 b { color:#B3123F; }
+  mark.exam-hot { background:#FAFF2E; color:#8A0F3F; }
+  /* 新题型：左侧色条区分 */
+  .qa-card[data-type="term"]  { border-inline-start:3px solid #690DAD; }
+  .qa-card[data-type="short"] { border-inline-start:3px solid #1E9BFF; }
+  .qa-card[data-type="essay"] { border-inline-start:3px solid #E91379; }
+  .answer-panel ol { margin:9px 0 11px; padding-left:1.55em; }
+  .answer-panel ol li { margin:6px 0; padding-left:2px; }
+  .answer-panel ol li::marker { color:#690DAD; font-weight:700; }
+  .answer-panel > .knowledge-content > p:first-child strong { color:#690DAD; }
+}
+
+@media screen {
+  /* 封面作者名片：与英雄区同色系，发丝分隔，不抢标题 */
+  .hero-author {
+    grid-column:1 / -1; grid-row:4;
+    display:flex; align-items:center; gap:15px; flex-wrap:wrap;
+    margin-top:6px; padding-top:18px;
+    border-top:1px solid rgba(238,231,255,.22);
+  }
+  .hero-qr {
+    width:132px; height:132px; flex:0 0 auto; display:block;
+    padding:6px; border-radius:12px; background:#FFFFFF;
+    box-shadow:0 8px 22px rgba(20,8,36,.34);
+  }
+  .hero-author-main { display:flex; flex-direction:column; gap:3px; min-width:0; }
+  .hero-author-main b { color:#FAFF2E; font:700 1.15rem/1.3 var(--font-heading); letter-spacing:.04em; }
+  .hero-author-main span { color:#EFE4F8; font-size:.86rem; letter-spacing:.06em; }
+  .hero-author-note {
+    margin:0 0 0 18px; max-width:40em;
+    color:#DCCBEC; font-size:.84rem; line-height:1.7;
+  }
+  @media (max-width:980px) {
+    .hero-author { grid-row:auto; gap:12px; padding-top:15px; }
+    .hero-stats { grid-row:auto; }
+    .hero-qr { width:88px; height:88px; }
+    .hero-author-note { margin:2px 0 0; flex:1 1 100%; max-width:none; }
+  }
+}
+
+@media screen {
+  .hero-qr {
+    width:176px; height:176px; padding:8px; border-radius:16px; cursor:zoom-in;
+    transition:transform .3s ease, box-shadow .3s ease;
+  }
+  .hero-qr:hover { transform:translateY(-2px) scale(1.02); box-shadow:0 14px 30px rgba(20,8,36,.42); }
+  .qr-hint { color:#C7B3DC !important; font-size:.74rem !important; letter-spacing:.04em; }
+  .qr-zoom {
+    position:fixed; inset:0; z-index:200; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:14px; padding:24px;
+    background:rgba(18,8,30,.86); backdrop-filter:blur(6px); cursor:zoom-in;
+  }
+  .qr-zoom[hidden] { display:none; }
+  .qr-zoom img {
+    width:min(78vw,78vh,520px); height:auto; padding:14px; border-radius:20px;
+    background:#fff; box-shadow:0 24px 70px rgba(0,0,0,.55);
+  }
+  .qr-zoom p { margin:0; color:#D9C9E8; font-size:.85rem; letter-spacing:.05em; }
+  @media (max-width:980px) {
+    .hero-qr { width:140px; height:140px; }
+  }
+}
+
+  /* 答案面板兜底：动画不执行时也要可见（opacity 基线设为 1） */
+  .answer-panel { opacity:1; animation:answerFadeIn .38s ease; }
+  .answer-panel[hidden] { display:none; }
+
+.hero h1, .hero p, .hero-meta, .hero-stats, .hero-stat { animation:none !important; opacity:1 !important; transform:none !important; }
+.hero h1 { background-position:0 0 !important; }
+
+@media screen {
+  :root{
+    --monet-cream:#FAF6EC; --monet-paper:#FFFDF8; --monet-mist:#F1F5F7;
+    --monet-blue:#5B84A8; --monet-deep:#3E5F7D; --monet-sky:#8FB3CC;
+    --monet-lav:#8E7BA8; --monet-lav-soft:#EFE9F4; --monet-rose:#C9666F;
+    --monet-poppy:#C0554A; --monet-gold:#D9A75E; --monet-sage:#8FA96B;
+    --monet-ink:#2F3542; --monet-line:#E6DDCF;
+  }
+  body{
+    background:
+      radial-gradient(38% 32% at 12% 6%, rgba(143,179,204,.30), transparent 70%),
+      radial-gradient(32% 28% at 88% 12%, rgba(201,102,111,.18), transparent 72%),
+      radial-gradient(36% 30% at 72% 78%, rgba(143,169,107,.18), transparent 74%),
+      linear-gradient(180deg,#F6F2E6,#FAF6EC 42%,#F7F3EA);
+    color:var(--monet-ink);
+  }
+  body::before{ background:none; }
+  body::after{ background:none; }
+  ::selection{ background:#F3D9A6; color:#3E5F7D; }
+
+  /* 封面：睡莲蓝 → 鸢尾紫 */
+  .hero{
+    background:linear-gradient(118deg,#3E5F7D 8%,#5B84A8 48%,#8E7BA8 100%);
+  }
+  .hero::before{
+    background:
+      radial-gradient(36% 50% at 16% 30%, rgba(201,102,111,.34), transparent 70%),
+      radial-gradient(30% 44% at 66% 16%, rgba(217,167,94,.30), transparent 72%),
+      radial-gradient(44% 56% at 92% 74%, rgba(143,169,107,.30), transparent 74%),
+      radial-gradient(28% 40% at 44% 92%, rgba(143,179,204,.28), transparent 72%);
+  }
+  .hero::after{
+    height:3px;
+    background:linear-gradient(90deg,#8FB3CC 0 30%,#C9666F 30% 52%,#D9A75E 52% 68%,#8FA96B 68% 84%,#8E7BA8 84% 100%);
+  }
+  .hero h1{
+    color:#FFF9F0; background-image:none; -webkit-text-fill-color:currentColor;
+    font-size:clamp(1.7rem,2.85vw,2.55rem); line-height:1.34; letter-spacing:.04em;
+  }
+  .hero p{ color:#ECF2F7; }
+  .hero-meta{ color:#D9E5EE; border-top-color:rgba(255,255,255,.26); }
+  .hero-stat, .hero-stat:hover{
+    background:rgba(255,255,255,.13); border-color:rgba(255,255,255,.30); box-shadow:none;
+  }
+  .hero-stat:nth-child(2){ background:rgba(255,255,255,.09); }
+  .hero-stat:nth-child(3){ background:rgba(255,255,255,.07); }
+  .hero-stat b, .hero-stat b span{ color:#F6DFAE; }
+  .hero-stat:nth-child(2) b, .hero-stat:nth-child(2) b span{ color:#CFE4F1; }
+  .hero-stat:nth-child(3) b, .hero-stat:nth-child(3) b span{ color:#F0C3C8; }
+  .hero-stat > span{ color:#E8EFF5; }
+
+  /* 章节头：四种莫奈色组轮换 */
+  .chapter-header, .chapter-header:hover{
+    background:linear-gradient(115deg,#40607E,#5B84A8 52%,#8E7BA8);
+    border-inline-start:6px solid #D9A75E;
+    box-shadow:0 10px 26px rgba(62,95,125,.20);
+  }
+  .chapter:nth-of-type(4n+2) .chapter-header,
+  .chapter:nth-of-type(4n+2) .chapter-header:hover{
+    background:linear-gradient(115deg,#8A6270,#C9666F 54%,#D9A75E);
+    border-inline-start-color:#8FA96B;
+  }
+  .chapter:nth-of-type(4n+3) .chapter-header,
+  .chapter:nth-of-type(4n+3) .chapter-header:hover{
+    background:linear-gradient(115deg,#4E7360,#8FA96B 52%,#8FB3CC);
+    border-inline-start-color:#C9666F;
+  }
+  .chapter:nth-of-type(4n) .chapter-header,
+  .chapter:nth-of-type(4n) .chapter-header:hover{
+    background:linear-gradient(115deg,#6B5B86,#8E7BA8 52%,#C0A9C8);
+    border-inline-start-color:#D9A75E;
+  }
+  .chapter-header::before{ color:rgba(255,255,255,.12); }
+  .chapter-header::after{ background:none; }
+  .chapter-header h2{ color:#FFFCF4; }
+  .chapter-header p{ color:#F0E7F2; }
+  .chapter-number{
+    color:#F6DFAE !important; -webkit-text-fill-color:currentColor !important;
+    -webkit-text-stroke:0 !important; text-shadow:0 2px 10px rgba(0,0,0,.18);
+  }
+
+  /* 小节标题：睡莲蓝文字＋淡蓝荧光笔 */
+  .knowledge-block > h3{
+    color:var(--monet-deep);
+    background:linear-gradient(transparent 60%, #DCE9F2 60%);
+    display:block; width:fit-content; max-width:100%; padding-right:12px;
+  }
+  /* 滚动条改成莫奈蓝，避免出现刺眼的玫红竖条 */
+  ::-webkit-scrollbar-thumb{ background:rgba(91,132,168,.42); border:3px solid transparent; background-clip:content-box; }
+  ::-webkit-scrollbar-thumb:hover{ background:rgba(91,132,168,.66); background-clip:content-box; }
+  .sidebar{ scrollbar-color:rgba(91,132,168,.42) transparent; }
+  .sidebar::-webkit-scrollbar-thumb{ background:rgba(91,132,168,.35); }
+  .sidebar:hover::-webkit-scrollbar-thumb{ background:rgba(91,132,168,.55); }
+  .knowledge-block > h3::before{ background:var(--monet-blue); }
+  .knowledge-block:nth-of-type(3n+2) > h3{ background:linear-gradient(transparent 60%, #F4DFE0 60%); }
+  .knowledge-block:nth-of-type(3n+2) > h3::before{ background:var(--monet-rose); }
+  .knowledge-block:nth-of-type(3n) > h3{ background:linear-gradient(transparent 60%, #E6EFDA 60%); }
+  .knowledge-block:nth-of-type(3n) > h3::before{ background:var(--monet-sage); }
+
+  .knowledge-content{ color:var(--monet-ink); }
+  .knowledge-content blockquote{
+    background:#EEF4F0; border:1px solid #DCE8DE; border-inline-start:3px solid var(--monet-sage);
+    color:#2F3D34;
+  }
+  .knowledge-content blockquote strong{ color:#4E7360; }
+  /* 重点加粗：换黑体、加深红，避免仿宋细笔画在小字号下发虚 */
+  .knowledge-content b, .knowledge-content strong,
+  .answer-panel b, .answer-panel strong,
+  .qa-card h3 b, main td b, .option-list b{
+    font-family:var(--font-heading); font-weight:700; color:#8A2B26;
+    letter-spacing:.01em;
+  }
+  mark.exam-hot{ background:linear-gradient(transparent 54%,#F6E2B4 54%); color:#8A4A2A; }
+
+  th{ background:#E3EDF4; color:var(--monet-deep); }
+  tbody tr:nth-child(even){ background:#FBF7EF; }
+  tbody tr:hover{ background:#EFF4F7; }
+  .table-wrap, .knowledge-content > div:has(> table){
+    background:var(--monet-paper); border-color:var(--monet-line);
+  }
+
+  /* 目录 */
+  .sidebar{ background:#FBF7EF; border-color:var(--monet-line); }
+  .sidebar-title{ color:var(--monet-deep); }
+  .sidebar-title::after{ background:linear-gradient(90deg,var(--monet-blue),var(--monet-rose),transparent); }
+  .nav-chapter{ color:var(--monet-deep); }
+  .nav-chapter.active{ color:#8A4A2A; background:#F6EBD8; }
+  .nav-chapter.active::after{ background:linear-gradient(90deg,var(--monet-gold),transparent); }
+  .nav-section{ color:#6B6470; }
+  .nav-section:hover{ background:#EFF4F7; color:var(--monet-deep); }
+  .nav-section.active{ color:#6B5B86; background:var(--monet-lav-soft); }
+  .nav-section::before{ background:var(--monet-rose); }
+  .nav-question-bank .nav-chapter{ color:#8A4A2A; background:#F7EBDA; }
+
+  main{ background:var(--monet-paper); border-color:var(--monet-line); }
+  main::before{ background:linear-gradient(90deg,var(--monet-blue),var(--monet-rose),var(--monet-gold),var(--monet-sage)); }
+  .intro h2, .question-bank > h2{ color:var(--monet-deep); }
+  .intro h2::after, .question-bank > h2::after{ background:linear-gradient(90deg,var(--monet-rose),transparent); }
+
+  /* 题库 */
+  .question-filter-panel{ background:#F7F2E8; border-color:var(--monet-line); }
+  .filter-button{ background:var(--monet-paper); border-color:#DCCFBE; color:var(--monet-deep); }
+  .filter-button span{ color:var(--monet-poppy); }
+  .filter-button.active, .filter-button:hover{ background:var(--monet-blue); border-color:var(--monet-blue); color:#fff; }
+  .filter-button.active span, .filter-button:hover span{ color:#F6DFAE; }
+  .qa-card{ background:var(--monet-paper); border-color:var(--monet-line); }
+  .qa-card:hover, .qa-card.answer-open{ border-color:#B9CBD8; box-shadow:0 8px 18px rgba(62,95,125,.08); }
+  .qa-card h3{ color:var(--monet-deep); }
+  .question-label{ color:#A8423B; }
+  .question-badge.bank{ color:#6B5B86; background:var(--monet-lav-soft); border-color:#DDD2E6; }
+  .option-list{ color:#3A4150; }
+  .option-list div{ border-inline-start-color:#E7DED0; }
+  .answer-toggle{ color:var(--monet-blue); background:#EAF1F6; border-color:#CFDFEA; }
+  .answer-toggle:hover{ color:var(--monet-deep); background:#DFEAF2; }
+  .answer-panel{ background:#F2F7FA; border-color:#CFDFEA; }
+  /* 答案面板不做淡入：预览环境会冻结动画，导致内容透明看不见 */
+  .answer-panel{ animation:none !important; opacity:1 !important; }
+  /* 解析分段后需要更舒展的内边距与行距 */
+  .answer-panel{ padding:16px 20px 16px 26px !important; }
+  .answer-panel p{ margin:8px 0; line-height:1.85; }
+  .answer-panel ol{ margin:8px 0 12px; padding-left:1.7em; }
+  .answer-panel ol li{ margin:5px 0; line-height:1.8; }
+  .answer-panel::after{ background:linear-gradient(var(--monet-blue),var(--monet-sky)); }
+  .answer-panel strong{ color:var(--monet-deep); }
+  .scroll-progress{ background:rgba(91,132,168,.16); }
+  .scroll-progress i{ background:linear-gradient(90deg,var(--monet-blue),var(--monet-rose),var(--monet-gold)); }
+  .to-top, .to-top:hover{ background:var(--monet-deep); border-color:#B9CBD8; }
+  .to-top .ring-fg{ stroke:var(--monet-sky); }
+  .footer{ color:#6B6257; border-top-color:var(--monet-line); }
+  /* 解析来源：小字、低饱和，不抢正文 */
+  .qa-src{
+    margin-top:10px; padding-top:8px; border-top:1px dashed #DCD2C4;
+    color:#7A7166; font-size:.82rem; letter-spacing:.02em;
+  }
+  .qa-src::before{ content:"◈ "; color:var(--monet-blue); }
+  .mobile-nav{ background:#FBF7EF; border-color:var(--monet-line); }
+  .mobile-nav a{ background:#EFE9F4; color:var(--monet-deep); }
+}
+</style><style>
+  /* 顶部「选择题刷题」入口：与莫奈封面配色统一（干草金） */
+  .hero-cta{grid-column:1;grid-row:4;justify-self:start;display:inline-flex;align-items:center;gap:9px;margin-top:16px;padding:10px 22px;color:#3A2A12;background:linear-gradient(180deg,#F4D79F,#D9A75E);border:1px solid #FFEBC8;border-radius:999px;box-shadow:0 12px 26px -14px rgba(0,0,0,.55);font:700 15px var(--font-heading);text-decoration:none;letter-spacing:.02em;transition:filter .25s ease,transform .34s cubic-bezier(.16,1,.3,1);}
+  .hero-cta:hover{filter:brightness(1.06);transform:translateY(-2px);}
+  .hero-cta:focus-visible{outline:3px solid #FFEBC8;outline-offset:3px;}
+  .hero-cta em{font:400 13px var(--font-kai);font-style:normal;color:#6B4A1E;}
+  @media (max-width:600px){.hero-cta{margin-top:12px;padding:9px 16px;font-size:14px;}.hero-cta em{font-size:12px;}}
+  @media (prefers-reduced-motion:reduce){.hero-cta{transition:none;}}
+</style>
+<style id="pdf-cta-css">
+.hero-ctas{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin-top:16px;
+  grid-column:1;grid-row:4;justify-self:start;max-width:100%}
+.hero-ctas .hero-cta{margin-top:0}
+.hero-cta-pdf{background:linear-gradient(180deg,#FFFFFF,#E4EDF7)!important;color:#1E3A5F!important;border-color:#FFFFFF!important}
+.hero-cta-pdf em{color:#4A6684!important}
+@media (max-width:600px){.hero-ctas{gap:8px 10px}}
+@media print{.hero-cta-pdf,.to-top{display:none!important}}
+</style>
+<style id="nav-font-fix">
+/* 目录可读性：仿宋小字在屏幕上发虚，改黑体、略放大、加半档字重 */
+.sidebar .nav-chapter,
+.sidebar .nav-section,
+.sidebar-title,
+.side-search{
+  font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",system-ui,-apple-system,sans-serif;
+}
+.sidebar .nav-section{font-size:15px;font-weight:500;letter-spacing:.015em;line-height:1.62}
+.sidebar .nav-section.active{font-weight:700}
+</style>
+<style id="mind-cta-css">
+/* 加了「思维导图」按钮后按钮变四个，收紧间距保证桌面端一行放下 */
+.hero-ctas:has(.hero-cta-mind) .hero-cta{padding:10px 17px;font-size:14.5px}
+.hero-ctas:has(.hero-cta-mind){gap:6px}
+@media (max-width:760px){
+  .hero-ctas:has(.hero-cta-mind) .hero-cta{padding:9px 14px;font-size:13.5px}
+}
+</style>
+</head>
+<body><script>window.DOCNAV={subject:"儿科学",subjectId:"pediatrics",page:"考前速记",base:"../",active:"mn",theme:{bg:"rgba(255,255,255,.86)",ink:"#232A16",accent:"#E91379"}};</script><script src="../js/docnav.js"></script>
+<header class="hero"><div class="hero-inner">
+<h1>儿科学 · 考前速记</h1>
+<p>生长发育、营养障碍、新生儿疾病、小儿肺炎与腹泻。</p>
+<div class="hero-meta"><span>—</span><span>共 3 讲 · 5 个知识点</span></div><div class="hero-ctas"><a class="hero-cta" href="../drill.html?s=pediatrics"><span class="hero-cta-ico" aria-hidden="true">✎</span>刷题<em>31 题 · 即时判分</em></a><a class="hero-cta hero-cta-dati" href="../pediatrics-dati.html" title="考前大题速背：16 条主观题，含考频与来源"><span class="hero-cta-ico" aria-hidden="true">📝</span>考前大题速背<em>16 条</em></a><a class="hero-cta hero-cta-pdf" href="../pdf/pediatrics.pdf" download="儿科学-考前速记.pdf" title="导出为 PDF（A4，含知识点与图示）"><span class="hero-cta-ico" aria-hidden="true">⇩</span>导出 PDF</a><a class="hero-cta hero-cta-mind" style="background:#EAF2F9;color:#2F4C68;border-color:#BFD5E6" href="../mind.html?s=pediatrics" title="把章节和知识点展开成一张可缩放的知识地图"><span class="hero-cta-ico" aria-hidden="true">🧠</span>思维导图</a></div>
+</div></header>
+<div class="layout">
+<aside class="sidebar"><div class="nav-question-bank"><a class="nav-chapter" href="#question-bank">题库 · 52 题 →</a></div><h2 class="sidebar-title">章节目录</h2><div class="nav-group"><a class="nav-chapter" href="#chapter-01">生长发育与营养障碍</a><a class="nav-section" href="#section-01-01">生长发育的关键数字</a><a class="nav-section" href="#section-01-02">维生素 D 缺乏性佝偻病</a></div><div class="nav-group"><a class="nav-chapter" href="#chapter-02">新生儿疾病</a><a class="nav-section" href="#section-02-01">新生儿黄疸的鉴别</a></div><div class="nav-group"><a class="nav-chapter" href="#chapter-03">小儿呼吸与消化系统疾病</a><a class="nav-section" href="#section-03-01">小儿支气管肺炎</a><a class="nav-section" href="#section-03-02">小儿腹泻与液体疗法</a></div><div class="nav-question-bank" style="margin-top:22px;padding-top:14px;border-top:1px solid var(--gray-200)"><a class="nav-chapter" href="#question-bank">题库 · 52 题 →</a></div></aside>
+<main><section class="chapter" id="chapter-01"><header class="chapter-header"><span class="chapter-number">01</span><div><p>儿科学</p><h2>生长发育与营养障碍</h2></div></header><article class="knowledge-block" id="section-01-01"><h3>生长发育的关键数字</h3><div class="knowledge-content"><div class="chips" style="margin-bottom:10px"><span class="chip ghost">掌握</span><span class="chip ghost">高频</span><span class="chip ghost">数字</span></div><div class="table-wrap"><table><thead><tr><th>指标</th><th>数值</th></tr></thead><tbody><tr><td><b>出生体重</b></td><td>约 <b>3 kg</b></td></tr><tr><td><b>3–12 月体重</b></td><td><b>（月龄 + 9）/ 2</b> kg</td></tr><tr><td><b>1 岁体重</b></td><td>约 <b>10 kg</b>（3 倍出生体重）</td></tr><tr><td><b>2 岁体重</b></td><td>约 <b>12 kg</b>；2–12 岁：<b>年龄 × 2 + 8</b> kg</td></tr><tr><td><b>出生身长</b></td><td>约 <b>50 cm</b>；<b>1 岁 75 cm</b>；<b>2 岁 85 cm</b></td></tr><tr><td><b>前囟闭合</b></td><td><b>1–1.5 岁</b>（最迟 2 岁）</td></tr><tr><td><b>乳牙萌出</b></td><td>4–10 个月开始，<b>2.5 岁出齐 20 颗</b></td></tr></tbody></table></div><blockquote><b>前囟饱满隆起 → 颅内压增高</b>；<b>前囟凹陷 → 脱水</b>；<b>闭合延迟 → 佝偻病、甲状腺功能减退</b>。</blockquote></div></article><article class="knowledge-block" id="section-01-02"><h3>维生素 D 缺乏性佝偻病</h3><div class="knowledge-content"><div class="chips" style="margin-bottom:10px"><span class="chip ghost">掌握</span><span class="chip ghost">高频</span><span class="chip ghost">营养</span></div><blockquote><b>枕秃、多汗是早期表现，不是缺钙的特异体征</b>；==骨骼改变出现在激期==，早期诊断靠血生化和 25-(OH)D 检测。</blockquote></div></article></section><section class="chapter" id="chapter-02"><header class="chapter-header"><span class="chapter-number">02</span><div><p>儿科学</p><h2>新生儿疾病</h2></div></header><article class="knowledge-block" id="section-02-01"><h3>新生儿黄疸的鉴别</h3><div class="knowledge-content"><div class="chips" style="margin-bottom:10px"><span class="chip ghost">掌握</span><span class="chip ghost">高频</span><span class="chip ghost">鉴别</span></div><div class="table-wrap"><table><thead><tr><th></th><th>生理性黄疸</th><th>病理性黄疸</th></tr></thead><tbody><tr><td>出现时间</td><td><b>生后 2–3 天</b></td><td><b>生后 24 小时内</b></td></tr><tr><td>高峰</td><td>4–5 天</td><td>不定，进展快</td></tr><tr><td>消退</td><td><b>足月儿 ≤2 周</b>，早产儿 ≤4 周</td><td><b>足月儿 >2 周</b>，或退而复现</td></tr><tr><td>胆红素</td><td>足月儿 &lt;221 μmol/L</td><td><b>足月儿 >221 μmol/L</b>，每日上升 >85 μmol/L</td></tr><tr><td>一般情况</td><td>良好</td><td>可有嗜睡、吸吮差、肝脾大</td></tr></tbody></table></div><blockquote><b>「早、重、快、久、复现」五字诀判断病理性黄疸</b>；==生后 24 小时内出现黄疸一律按病理性处理==。</blockquote><div style="margin:16px 0;padding:14px 12px 8px;background:rgba(255,255,255,.74);border:1px solid var(--gray-200);border-radius:10px">
+<svg viewBox="0 0 660 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="生理性与病理性黄疸的鉴别">
+<text x="20" y="24" font-size="13" font-weight="700" fill="#1E2832">黄疸鉴别：看「出现时间」与「进展速度」</text>
+
+<rect x="20" y="44" width="300" height="130" rx="8" fill="#DCEBD3" stroke="#5C8A5E" stroke-width="1.3"/>
+<text x="170" y="66" font-size="12.5" font-weight="700" fill="#3E6B36" text-anchor="middle">生理性黄疸</text>
+<text x="36" y="88" font-size="10.5" fill="#4F6B51">出现：生后 2~3 天</text>
+<text x="36" y="108" font-size="10.5" fill="#4F6B51">高峰：4~5 天</text>
+<text x="36" y="128" font-size="10.5" fill="#4F6B51">消退：足月儿 2 周内</text>
+<text x="36" y="148" font-size="10.5" fill="#4F6B51">进展：缓慢</text>
+<text x="36" y="168" font-size="10" fill="#3E6B36">一般情况好，无需特殊治疗</text>
+
+<rect x="340" y="44" width="300" height="130" rx="8" fill="#F3D6D2" stroke="#C0554A" stroke-width="1.3"/>
+<text x="490" y="66" font-size="12.5" font-weight="700" fill="#8A3A30" text-anchor="middle">病理性黄疸</text>
+<text x="356" y="88" font-size="10.5" fill="#8A3A30"><tspan font-weight="700">生后 24 小时内</tspan>出现</text>
+<text x="356" y="108" font-size="10.5" fill="#8A3A30">进展快、程度重</text>
+<text x="356" y="128" font-size="10.5" fill="#8A3A30">持续久（足月 &gt;2 周、早产 &gt;4 周）</text>
+<text x="356" y="148" font-size="10.5" fill="#8A3A30">退而复现</text>
+<text x="356" y="168" font-size="10" fill="#8A3A30">需查病因、光疗，警惕胆红素脑病</text>
+
+<rect x="20" y="190" width="620" height="56" rx="8" fill="#F4F6F8" stroke="#C6CDD4" stroke-width="1"/>
+<text x="32" y="210" font-size="11.5" font-weight="700" fill="#3B4652">最关键的鉴别点</text>
+<text x="32" y="230" font-size="10.5" fill="#4A5560"><tspan font-weight="700">24 小时内出现 = 病理性</tspan>——这是最简单也最可靠的判据，提示溶血、感染等病理因素</text>
+</svg></div></div></article></section><section class="chapter" id="chapter-03"><header class="chapter-header"><span class="chapter-number">03</span><div><p>儿科学</p><h2>小儿呼吸与消化系统疾病</h2></div></header><article class="knowledge-block" id="section-03-01"><h3>小儿支气管肺炎</h3><div class="knowledge-content"><div class="chips" style="margin-bottom:10px"><span class="chip ghost">掌握</span><span class="chip ghost">高频</span><span class="chip ghost">常见</span></div><blockquote><b>婴幼儿肺炎易并发心衰</b>，判断依据是「呼吸心率骤增 + 肝大 + 烦躁」，==不要只凭心率一项==。</blockquote></div></article><article class="knowledge-block" id="section-03-02"><h3>小儿腹泻与液体疗法</h3><div class="knowledge-content"><div class="chips" style="margin-bottom:10px"><span class="chip ghost">掌握</span><span class="chip ghost">高频</span><span class="chip ghost">计算</span></div><div class="table-wrap"><table><thead><tr><th>脱水程度</th><th>失水占体重</th><th>表现</th></tr></thead><tbody><tr><td><b>轻度</b></td><td><b>5%（50 ml/kg）</b></td><td>精神稍差、略有口渴、尿量略减</td></tr><tr><td><b>中度</b></td><td><b>5%–10%（50–100 ml/kg）</b></td><td><b>前囟眼窝凹陷、皮肤弹性差、尿量明显减少</b></td></tr><tr><td><b>重度</b></td><td><b>>10%（100–120 ml/kg）</b></td><td><b>精神萎靡、无尿、循环不良、休克</b></td></tr></tbody></table></div><blockquote><b>见尿补钾</b>，浓度 <b>≤0.3%</b>，<b>不可静脉推注</b>；==补钾需 4–6 天，不能过早停药==。</blockquote><div style="margin:16px 0;padding:14px 12px 8px;background:rgba(255,255,255,.74);border:1px solid var(--gray-200);border-radius:10px">
+<svg viewBox="0 0 660 270" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="小儿脱水程度与补液量">
+<text x="20" y="24" font-size="13" font-weight="700" fill="#1E2832">脱水三度：看失水占体重的百分比</text>
+
+<rect x="20" y="44" width="196" height="110" rx="7" fill="#DCEBD3" stroke="#5C8A5E" stroke-width="1.2"/>
+<text x="118" y="66" font-size="12" font-weight="700" fill="#3E6B36" text-anchor="middle">轻度脱水</text>
+<text x="118" y="86" font-size="10.5" font-weight="700" fill="#3E6B36">失水 5%</text>
+<text x="36" y="104" font-size="9.5" fill="#7C8894">（50 ml/kg）</text><text x="36" y="120" font-size="10.5" fill="#4F6B51">精神稍差</text>
+<text x="36" y="126" font-size="10.5" fill="#4F6B51">略有口渴</text>
+<text x="36" y="144" font-size="10.5" fill="#4F6B51">尿量略减</text>
+
+<rect x="232" y="44" width="196" height="110" rx="7" fill="#F7E6C4" stroke="#B08A3E" stroke-width="1.2"/>
+<text x="330" y="66" font-size="12" font-weight="700" fill="#7A5A18" text-anchor="middle">中度脱水</text>
+<text x="330" y="86" font-size="11" font-weight="700" fill="#7A5A18">失水 5%~10%</text>
+<text x="248" y="108" font-size="10.5" fill="#6E5A2A">精神萎靡、烦躁</text>
+<text x="248" y="126" font-size="10.5" fill="#6E5A2A">眼窝凹陷、皮肤弹性差</text>
+<text x="248" y="144" font-size="10.5" fill="#6E5A2A">尿量明显减少</text>
+
+<rect x="444" y="44" width="196" height="110" rx="7" fill="#F3D6D2" stroke="#C0554A" stroke-width="1.3"/>
+<text x="542" y="66" font-size="12" font-weight="700" fill="#8A3A30" text-anchor="middle">重度脱水</text>
+<text x="542" y="86" font-size="11" font-weight="700" fill="#8A3A30">失水 &gt;10%</text>
+<text x="460" y="108" font-size="10.5" fill="#8A3A30">嗜睡或昏迷</text>
+<text x="460" y="126" font-size="10.5" fill="#8A3A30">无尿、休克表现</text>
+<text x="460" y="144" font-size="10.5" fill="#8A3A30">需快速静脉补液</text>
+
+<rect x="20" y="170" width="620" height="86" rx="8" fill="#F4F6F8" stroke="#C6CDD4" stroke-width="1"/>
+<text x="32" y="190" font-size="11.5" font-weight="700" fill="#3B4652">补液三定（定量、定性、定速）</text>
+<text x="32" y="210" font-size="10.5" fill="#4A5560">定量：轻度 50、中度 50~100、重度 100~120 ml/kg（累积损失量）</text>
+<text x="32" y="230" font-size="10.5" fill="#4A5560">定性：低渗补 2/3 张、等渗补 1/2 张、高渗补 1/3 张</text>
+<text x="32" y="248" font-size="10.5" fill="#8A3A30">定速：先快后慢——前 8 小时补一半，见尿补钾</text>
+</svg></div></div></article></section>
+<section class="question-bank" id="question-bank" data-question-list="bank"><h2>题库 · 拓展练习</h2><p>共 52 题：单选题 24、多选题 7、判断题 5、名词解释 8、简答题 6、论述题 2。答案与解析依据课件与教材编写，每题标注来源、考频与考过情况。</p><div class="question-toolbar question-filter-panel" data-question-scope="bank"><div class="filter-row type-filter-row"><span class="filter-label">题型</span><div class="filter-buttons"><button class="filter-button active" type="button" data-filter-type="all">全部题目 <span>52</span></button><button class="filter-button" type="button" data-filter-type="single">单选题 <span>24</span></button><button class="filter-button" type="button" data-filter-type="multiple">多选题 <span>7</span></button><button class="filter-button" type="button" data-filter-type="judge">判断题 <span>5</span></button><button class="filter-button" type="button" data-filter-type="term">名词解释 <span>8</span></button><button class="filter-button" type="button" data-filter-type="short">简答题 <span>6</span></button><button class="filter-button" type="button" data-filter-type="essay">论述题 <span>2</span></button></div></div><div class="filter-row source-filter-row"><span class="filter-label">讲次</span><div class="filter-buttons"><button class="filter-button active" type="button" data-filter-group="all">全部讲次 <span>52</span></button><button class="filter-button" type="button" data-filter-group="01" title="生长发育与营养障碍">第01讲 <span>20</span></button><button class="filter-button" type="button" data-filter-group="02" title="新生儿疾病">第02讲 <span>10</span></button><button class="filter-button" type="button" data-filter-group="03" title="小儿呼吸与消化系统疾病">第03讲 <span>22</span></button></div></div></div><article class="qa-card reveal" data-group="01" data-type="single"><div class="question-label">第 01 题 · 单选题<span class="question-badge bank">生长发育与营养障碍</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>正常新生儿出生体重约为：</h3><div class="option-list"><div>A. 5 kg</div><div>B. 2 kg</div><div>C. 4 kg</div><div>D. 3 kg</div></div><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>答案：</strong>D</p><p><strong>解析：</strong>足月新生儿平均出生体重约 3 kg，1 岁时约为出生体重的 3 倍。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="01" data-type="single"><div class="question-label">第 02 题 · 单选题<span class="question-badge bank">生长发育与营养障碍</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>前囟正常闭合时间是：</h3><div class="option-list"><div>A. 3 岁</div><div>B. 6 个月</div><div>C. 1–1.5 岁</div><div>D. 2.5 岁</div></div><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>答案：</strong>C</p><p><strong>解析：</strong>前囟多在 1–1.5 岁闭合，最迟不超过 2 岁；闭合延迟需考虑佝偻病或甲减。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="01" data-type="single"><div class="question-label">第 03 题 · 单选题<span class="question-badge bank">生长发育与营养障碍</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>婴儿前囟凹陷最常见于：</h3><div class="option-list"><div>A. 脑积水</div><div>B. 颅内压增高</div><div>C. 佝偻病</div><div>D. 脱水</div></div><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>答案：</strong>D</p><p><strong>解析：</strong>前囟凹陷提示脱水或营养不良；饱满隆起则提示颅内压增高。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="01" data-type="single"><div class="question-label">第 04 题 · 单选题<span class="question-badge bank">生长发育与营养障碍</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>2 岁小儿的体重约为：</h3><div class="option-list"><div>A. 10 kg</div><div>B. 12 kg</div><div>C. 14 kg</div><div>D. 9 kg</div></div><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>答案：</strong>B</p><p><strong>解析：</strong>1 岁约 10 kg，2 岁约 12 kg；2–12 岁可用「年龄 × 2 + 8」估算。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="01" data-type="multiple"><div class="question-label">第 05 题 · 多选题<span class="question-badge bank">生长发育与营养障碍</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>前囟闭合延迟可见于：</h3><div class="option-list"><div>A. 脱水</div><div>B. 甲状腺功能减退</div><div>C. 脑积水</div><div>D. 佝偻病</div></div><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>答案：</strong>BCD</p><p><strong>解析：</strong>佝偻病、甲减、脑积水均可致前囟闭合延迟；脱水表现为前囟凹陷而非闭合延迟。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="01" data-type="judge"><div class="question-label">第 06 题 · 判断题<span class="question-badge bank">生长发育与营养障碍</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>小儿乳牙一般在 2.5 岁左右出齐，共 20 颗。</h3><div class="option-list"><div>A. 正确</div><div>B. 错误</div></div><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>答案：</strong>正确</p><p><strong>解析：</strong>正确。乳牙 4–10 个月开始萌出，约 2.5 岁出齐 20 颗。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="01" data-type="term"><div class="question-label">第 07 题 · 名词解释<span class="question-badge bank">生长发育与营养障碍</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>新生儿期</h3><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>完整版：</strong>指自胎儿娩出脐带结扎时开始到生后 28 天之前。按年龄划分，此期实际包括在婴儿期内；由于此期在生长发育和疾病方面具有非常明显的特殊性，且发病率高、死亡率高，因此单独列为婴儿期中的一个特殊时期。此期小儿脱离母体独立生存，内外环境发生根本变化，但适应能力尚不完善，分娩过程中的损伤与感染延续存在，先天性畸形也常在此期表现。</p><p><strong>简化版：</strong>自出生脐带结扎至生后 28 天；发病率与死亡率高，故单列；脱离母体后环境剧变而适应能力不足，分娩损伤、感染与先天畸形常在此期显现。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="01" data-type="term"><div class="question-label">第 08 题 · 名词解释<span class="question-badge bank">生长发育与营养障碍</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>生长发育</h3><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>完整版：</strong>指从受精卵到成人的成熟过程。生长是指身体各器官、系统的长大和形态变化，是量的改变；发育是指细胞、组织和器官的分化完善与功能成熟，是质的改变。二者密切相关、不可分割。</p><p><strong>简化版：</strong>从受精卵到成人的成熟过程；生长指器官系统长大与形态变化（量变），发育指细胞组织器官分化完善与功能成熟（质变），二者密不可分。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="01" data-type="short"><div class="question-label">第 09 题 · 简答题<span class="question-badge bank">生长发育与营养障碍</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>简述生长发育的规律。</h3><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>参考答案：</strong></p><ol><li>连续性与阶段性：整个过程连续不断，又分为不同阶段，各阶段有其特点</li><li>不完全同步性：各系统器官发育速度不一致，如神经系统发育早、生殖系统发育晚</li><li>顺序性：从上到下、由近到远、由粗到细、由简单到复杂、由低级到高级</li><li>个体差异性：受遗传与环境影响，个体之间发育水平存在差异</li><li>影响因素：遗传因素与环境因素（营养、疾病、母亲情况、家庭和社会环境）</li></ol><p><strong>解析：</strong>生长发育的四条规律是判断「发育是否正常」的框架：顺序性用于评估运动发育里程碑，个体差异性用于解释正常范围内的波动。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="01" data-type="single"><div class="question-label">第 10 题 · 单选题<span class="question-badge bank">生长发育与营养障碍</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>佝偻病最早出现的临床表现是：</h3><div class="option-list"><div>A. O 型腿</div><div>B. 方颅</div><div>C. 肋骨串珠</div><div>D. 易激惹、多汗、枕秃</div></div><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>答案：</strong>D</p><p><strong>解析：</strong>初期以神经兴奋性增高为主，表现为易激惹、多汗、枕秃，骨骼改变尚不明显。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="01" data-type="single"><div class="question-label">第 11 题 · 单选题<span class="question-badge bank">生长发育与营养障碍</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>佝偻病激期的特征性改变是：</h3><div class="option-list"><div>A. 多汗</div><div>B. 枕秃</div><div>C. 骨骼畸形（方颅、肋骨串珠）</div><div>D. 易激惹</div></div><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>答案：</strong>C</p><p><strong>解析：</strong>激期出现典型骨骼改变，如颅骨软化、方颅、肋骨串珠、手足镯与下肢畸形。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="01" data-type="single"><div class="question-label">第 12 题 · 单选题<span class="question-badge bank">生长发育与营养障碍</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>佝偻病的主要病因是：</h3><div class="option-list"><div>A. 缺锌</div><div>B. 维生素 D 缺乏</div><div>C. 缺钙</div><div>D. 缺铁</div></div><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>答案：</strong>B</p><p><strong>解析：</strong>维生素 D 不足导致钙磷代谢紊乱与骨样组织钙化障碍，是佝偻病的根本原因。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="01" data-type="single"><div class="question-label">第 13 题 · 单选题<span class="question-badge bank">生长发育与营养障碍</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>佝偻病活动期最有诊断价值的实验室指标是：</h3><div class="option-list"><div>A. 血红蛋白降低</div><div>B. 血糖升高</div><div>C. 血钙正常即可排除</div><div>D. 碱性磷酸酶升高</div></div><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>答案：</strong>D</p><p><strong>解析：</strong>活动期碱性磷酸酶明显升高，结合血磷降低与 25-(OH)D 下降有诊断价值。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="01" data-type="multiple"><div class="question-label">第 14 题 · 多选题<span class="question-badge bank">生长发育与营养障碍</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>佝偻病激期的骨骼改变包括：</h3><div class="option-list"><div>A. 皮肤瘀点、瘀斑</div><div>B. 肋骨串珠</div><div>C. 手足镯</div><div>D. 颅骨软化</div><div>E. 方颅</div></div><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>答案：</strong>BCDE</p><p><strong>解析：</strong>上述正确项均为激期典型骨骼改变，不同年龄表现不同。 <b>皮肤瘀点、瘀斑</b>：皮肤出血点与佝偻病的骨矿化障碍无关。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="01" data-type="judge"><div class="question-label">第 15 题 · 判断题<span class="question-badge bank">生长发育与营养障碍</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>佝偻病患儿血钙一定明显降低。</h3><div class="option-list"><div>A. 正确</div><div>B. 错误</div></div><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>答案：</strong>错误</p><p><strong>解析：</strong>错误。由于甲状旁腺代偿，血钙可正常或仅轻度降低，血磷降低与碱性磷酸酶升高更明显。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="01" data-type="term"><div class="question-label">第 16 题 · 名词解释<span class="question-badge bank">生长发育与营养障碍</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>营养性维生素 D 缺乏性佝偻病</h3><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>完整版：</strong>由于儿童体内维生素 D 不足导致钙、磷代谢紊乱，长骨干骺端和骨基质矿化不全，以致骨骼发生病变为特征的全身性、慢性、营养性疾病。多见于 2 岁以下婴幼儿。</p><p><strong>简化版：</strong>维生素 D 不足致钙磷代谢紊乱、长骨干骺端与骨基质矿化不全，以骨骼病变为特征的全身慢性营养性疾病，多见于 2 岁以下婴幼儿。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="01" data-type="term"><div class="question-label">第 17 题 · 名词解释<span class="question-badge bank">生长发育与营养障碍</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>维生素 D 缺乏性手足搐搦症</h3><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>完整版：</strong>又称佝偻病性低钙惊厥，是因维生素 D 缺乏导致血清钙降低、神经肌肉兴奋性增高，出现手足搐搦、喉痉挛甚至全身惊厥的疾病。典型表现三联征为惊厥（最常见）、手足搐搦与喉痉挛，血钙常低于 1.75 mmol/L。</p><p><strong>简化版：</strong>维生素 D 缺乏致血钙降低、神经肌肉兴奋性增高，出现手足搐搦、喉痉挛与惊厥；三联征以惊厥最常见，血钙常 &lt;1.75 mmol/L。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="01" data-type="short"><div class="question-label">第 18 题 · 简答题<span class="question-badge bank">生长发育与营养障碍</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>简述维生素 D 缺乏性佝偻病激期的骨骼表现。</h3><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>参考答案：</strong></p><ol><li>头部：6 个月内呈乒乓球样改变（颅骨软化）；8–9 个月出现方盒样头型；前囟大、闭合延迟（超过 1 岁半）；出牙延迟</li><li>胸部：佝偻病串珠、鸡胸样畸形、肋膈沟（郝氏沟）</li><li>四肢：手镯、足镯；膝内翻（O 形腿）或膝外翻（X 形腿）</li><li>脊柱：脊柱畸形，可形成佝偻病性扁平骨盆</li><li>肌肉改变：运动功能落后、腹肌张力下降（蛙腹）、韧带松弛（可致肝脾下垂）</li><li>其他：神经精神发育迟缓、免疫力低下、消化与心肺功能障碍</li></ol><p><strong>解析：</strong>激期骨骼表现按「头—胸—四肢—脊柱—肌肉」的顺序记忆，其中颅骨软化与方盒样头型是婴幼儿最具特征性的体征。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="01" data-type="short"><div class="question-label">第 19 题 · 简答题<span class="question-badge bank">生长发育与营养障碍</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>简述维生素 D 缺乏性手足搐搦症隐匿型体征与典型发作表现。</h3><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>参考答案：</strong></p><ol><li>隐匿型血钙多在 1.75–1.88 mmol/L，无明显抽搐，但体征阳性</li><li>面神经征：叩击耳前颧弓下方的面神经，同侧上唇及眼睑肌肉迅速收缩为阳性</li><li>腓神经征：叩击膝外侧腓骨头上方的腓神经，出现足背屈外翻为阳性</li><li>陶瑟征：血压袖带加压至收缩压与舒张压之间，5 分钟内出现手痉挛为阳性</li><li>典型发作血钙 &lt;1.75 mmol/L，表现为惊厥（最常见）、手足搐搦与喉痉挛</li><li>喉痉挛最危险，可致窒息死亡，需立即处理</li></ol><p><strong>解析：</strong>隐匿型靠三个体征（面神经征、腓神经征、陶瑟征）识别，典型发作中喉痉挛是最危急的表现。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="01" data-type="essay"><div class="question-label">第 20 题 · 论述题<span class="question-badge bank">生长发育与营养障碍</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>论述维生素 D 缺乏性佝偻病的病因、分期与防治原则。</h3><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>参考答案：</strong></p><ol><li>围产期维生素 D 不足：孕期日照少、摄入不足，早产儿与双胎储备更少</li><li>日照不足：是最重要的病因，皮肤经紫外线照射合成内源性维生素 D 减少</li><li>生长速度快、需求增加：婴儿期与青春期生长高峰需求量大</li><li>食物中补充不足：天然食物维生素 D 含量低，未及时添加鱼肝油或强化食品</li><li>疾病与药物影响：胃肠道疾病、肝肾严重损伤影响吸收与羟化；抗癫痫药与糖皮质激素加速分解</li><li>分期：初期以神经兴奋性增高（易激惹、夜惊、多汗、枕秃）为主，骨骼改变不明显；激期出现典型骨骼改变；恢复期症状体征减轻、X 线改善；后遗症期遗留骨骼畸形</li><li>预防：孕母多晒太阳、补充维生素 D；婴儿出生后数日即补充维生素 D 400 IU/d，坚持户外活动</li><li>治疗：一般治疗加强护理、合理饮食、多晒太阳；维生素 D 口服疗法或大剂量冲击疗法；同时补充钙剂，畸形明显者后期行矫形手术</li></ol><p><strong>案例：</strong>例如，8 个月男婴因夜惊、多汗、枕秃就诊，查体见前囟 2.5 cm×2.5 cm、方盒样头型、肋缘外翻呈串珠样，血 25-(OH)D 明显降低、血钙偏低、碱性磷酸酶升高，腕部 X 线示干骺端增宽呈杯口状，诊断为维生素 D 缺乏性佝偻病激期。予维生素 D 口服并补充钙剂，嘱每日户外活动 1–2 小时，3 个月后复查骨骼体征减轻、X 线改善。</p><p><strong>解析：</strong>佝偻病的核心链条是「维生素 D 不足 → 钙磷代谢紊乱 → 骨基质矿化障碍」，因此防治的重点在孕期与婴儿早期的维生素 D 补充，而非单纯补钙。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="02" data-type="single"><div class="question-label">第 21 题 · 单选题<span class="question-badge bank">新生儿疾病</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>判断病理性黄疸最关键的时间点是：</h3><div class="option-list"><div>A. 生后 5 天达高峰</div><div>B. 生后 3 天出现</div><div>C. 生后 24 小时内出现</div><div>D. 生后 10 天消退</div></div><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>答案：</strong>C</p><p><strong>解析：</strong>生后 24 小时内出现黄疸提示病理性，需立即评估病因。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="02" data-type="single"><div class="question-label">第 22 题 · 单选题<span class="question-badge bank">新生儿疾病</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>足月儿生理性黄疸最迟应在生后多久消退？</h3><div class="option-list"><div>A. 4 周</div><div>B. 1 周</div><div>C. 6 周</div><div>D. 2 周</div></div><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>答案：</strong>D</p><p><strong>解析：</strong>足月儿生理性黄疸多在 2 周内消退，超过 2 周考虑病理性；早产儿可延至 4 周。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="02" data-type="single"><div class="question-label">第 23 题 · 单选题<span class="question-badge bank">新生儿疾病</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>新生儿黄疸最严重的并发症是：</h3><div class="option-list"><div>A. 贫血</div><div>B. 肝炎</div><div>C. 胆红素脑病</div><div>D. 脱水</div></div><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>答案：</strong>C</p><p><strong>解析：</strong>未结合胆红素过高可通过血脑屏障沉积于基底节，导致胆红素脑病（核黄疸）。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="02" data-type="single"><div class="question-label">第 24 题 · 单选题<span class="question-badge bank">新生儿疾病</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>新生儿高未结合胆红素血症的首选治疗是：</h3><div class="option-list"><div>A. 利尿</div><div>B. 抗生素</div><div>C. 换血</div><div>D. 蓝光照射</div></div><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>答案：</strong>D</p><p><strong>解析：</strong>光疗可使未结合胆红素转化为水溶性异构体排出，是首选治疗。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="02" data-type="multiple"><div class="question-label">第 25 题 · 多选题<span class="question-badge bank">新生儿疾病</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>提示病理性黄疸的特点有：</h3><div class="option-list"><div>A. 进展快</div><div>B. 生后 3 天出现、2 周内消退</div><div>C. 持续超过 2 周</div><div>D. 生后 24 小时内出现</div><div>E. 退而复现</div></div><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>答案：</strong>ACDE</p><p><strong>解析：</strong>上述正确项均为病理性黄疸的判断依据，另有程度重、结合胆红素升高等。 <b>生后 3 天出现、2 周内消退</b>：这是生理性黄疸的典型时程，不是病理性黄疸的特点。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="02" data-type="judge"><div class="question-label">第 26 题 · 判断题<span class="question-badge bank">新生儿疾病</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>母乳性黄疸属于病理性黄疸，必须立即停母乳。</h3><div class="option-list"><div>A. 正确</div><div>B. 错误</div></div><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>答案：</strong>错误</p><p><strong>解析：</strong>错误。母乳性黄疸多为良性过程，一般不需停母乳，仅在胆红素过高时短暂干预。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="02" data-type="term"><div class="question-label">第 27 题 · 名词解释<span class="question-badge bank">新生儿疾病</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>生理性黄疸</h3><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>完整版：</strong>约 60% 足月儿和 80% 早产儿于生后 2–3 天出现黄疸，4–5 天达高峰，足月儿在 2 周内消退、早产儿可延迟至 3–4 周；一般情况良好，血清胆红素足月儿不超过 221 μmol/L（12.9 mg/dl）、早产儿不超过 257 μmol/L（15 mg/dl），以未结合胆红素升高为主。</p><p><strong>简化版：</strong>生后 2–3 天出现、4–5 天达高峰；足月儿 2 周内消退、早产儿 3–4 周；一般情况好，胆红素足月儿 &lt;221 μmol/L、早产儿 &lt;257 μmol/L，以未结合胆红素为主。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="02" data-type="term"><div class="question-label">第 28 题 · 名词解释<span class="question-badge bank">新生儿疾病</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>生理性体重下降</h3><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>完整版：</strong>新生儿出生后 2–4 天出现体重下降，幅度为出生体重的 6%–9%，一般在生后 10 天左右恢复至出生体重。其原因包括新生儿需热量高、水分丢失多（不显性失水与排尿排便）以及消化吸收能力差。</p><p><strong>简化版：</strong>生后 2–4 天体重下降 6%–9%，约 10 天恢复至出生体重；因需热量高、水分丢失多、消化吸收能力差所致。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="02" data-type="short"><div class="question-label">第 29 题 · 简答题<span class="question-badge bank">新生儿疾病</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>简述生理性黄疸与病理性黄疸的鉴别要点。</h3><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>参考答案：</strong></p><ol><li>出现时间：生理性为生后 2–3 天；病理性为生后 24 小时内出现</li><li>黄疸程度：生理性足月儿 &lt;221 μmol/L、早产儿 &lt;257 μmol/L；病理性超过相应日龄界限或每日上升 &gt;85 μmol/L</li><li>持续时间：生理性足月儿 ≤2 周、早产儿 ≤4 周；病理性足月儿 &gt;2 周、早产儿 &gt;4 周</li><li>消退情况：生理性逐渐消退；病理性退而复现或持续不退</li><li>一般情况：生理性吃奶好、精神好；病理性常伴精神萎靡、吃奶差、肝脾肿大等</li><li>胆红素性质：生理性以未结合胆红素为主；病理性可出现结合胆红素升高（&gt;34 μmol/L）</li></ol><p><strong>解析：</strong>病理性黄疸的记忆口诀是「早、重、久、复现」，其中生后 24 小时内出现是最重要的警示信号。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="02" data-type="single"><div class="question-label">第 30 题 · 单选题<span class="question-badge bank">新生儿疾病</span><span class="question-badge past">高频</span><span class="question-badge src low">拓展</span></div><h3>维生素 D 缺乏性佝偻病早期最典型的表现是</h3><div class="option-list"><div>A. 方颅</div><div>B. 枕秃、多汗</div><div>C. 肋骨串珠</div><div>D. 鸡胸</div></div><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>答案：</strong>B</p><p><strong>解析：</strong>早期表现为枕秃、多汗、易激惹（神经兴奋性增高），骨骼改变出现在激期（方颅、肋骨串珠、鸡胸）。早期诊断靠血生化与 25-(OH)D 检测。</p><p><strong>来源：</strong>第 1 章「维生素 D 缺乏性佝偻病」；《儿科学》（第 9 版）。</p></div></div></article><article class="qa-card reveal" data-group="03" data-type="single"><div class="question-label">第 31 题 · 单选题<span class="question-badge bank">小儿呼吸与消化系统疾</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>婴幼儿肺炎最常见的病原是：</h3><div class="option-list"><div>A. 结核分枝杆菌</div><div>B. 真菌</div><div>C. 支原体</div><div>D. 呼吸道合胞病毒与肺炎链球菌</div></div><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>答案：</strong>D</p><p><strong>解析：</strong>病毒以呼吸道合胞病毒最常见，细菌以肺炎链球菌多见。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="03" data-type="single"><div class="question-label">第 32 题 · 单选题<span class="question-badge bank">小儿呼吸与消化系统疾</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>支气管肺炎的典型肺部体征是：</h3><div class="option-list"><div>A. 固定中细湿啰音</div><div>B. 呼吸音消失</div><div>C. 胸膜摩擦音</div><div>D. 哮鸣音</div></div><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>答案：</strong>A</p><p><strong>解析：</strong>肺部可闻及固定的中细湿啰音，是支气管肺炎的重要体征。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="03" data-type="single"><div class="question-label">第 33 题 · 单选题<span class="question-badge bank">小儿呼吸与消化系统疾</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>判断婴幼儿肺炎合并心衰最有价值的组合是：</h3><div class="option-list"><div>A. 咳嗽加重</div><div>B. 呼吸心率骤增 + 肝脏迅速增大 + 烦躁</div><div>C. 发热不退</div><div>D. 单纯心率增快</div></div><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>答案：</strong>B</p><p><strong>解析：</strong>心衰需综合判断：呼吸 &gt;60 次/分、心率 &gt;180 次/分、肝大、突然烦躁、心音低钝。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="03" data-type="single"><div class="question-label">第 34 题 · 单选题<span class="question-badge bank">小儿呼吸与消化系统疾</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>小儿肺炎合并心衰时首选药物是：</h3><div class="option-list"><div>A. 快速洋地黄制剂</div><div>B. 抗生素</div><div>C. 利尿剂单用</div><div>D. 激素</div></div><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>答案：</strong>A</p><p><strong>解析：</strong>合并心衰时应使用快速洋地黄制剂（如西地兰）饱和，同时配合氧疗与利尿。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="03" data-type="multiple"><div class="question-label">第 35 题 · 多选题<span class="question-badge bank">小儿呼吸与消化系统疾</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>重症肺炎可出现的并发症有：</h3><div class="option-list"><div>A. 气胸</div><div>B. 中毒性脑病</div><div>C. 佝偻病</div><div>D. 脓胸</div><div>E. 心力衰竭</div></div><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>答案：</strong>ABDE</p><p><strong>解析：</strong>重症肺炎因严重缺氧、毒血症与炎症直接蔓延，可并发心力衰竭（肺动脉高压加重右心负荷）、中毒性脑病（缺氧与毒素作用于中枢）、脓胸与气胸（胸膜腔感染或肺泡破裂）。出现任一表现即提示病情危重，需密切监测。 <b>佝偻病</b>：佝偻病是维生素 D 缺乏所致，与肺炎无因果关系。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="03" data-type="judge"><div class="question-label">第 36 题 · 判断题<span class="question-badge bank">小儿呼吸与消化系统疾</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>小儿肺炎只要心率快就是合并心衰。</h3><div class="option-list"><div>A. 正确</div><div>B. 错误</div></div><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>答案：</strong>错误</p><p><strong>解析：</strong>错误。发热、缺氧本身可使心率增快，心衰需结合呼吸频率、肝脏大小、心音与烦躁等综合判断。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="03" data-type="term"><div class="question-label">第 37 题 · 名词解释<span class="question-badge bank">小儿呼吸与消化系统疾</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>支气管肺炎</h3><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>完整版：</strong>小儿最常见的肺炎类型，病变以支气管为中心、累及周围肺泡，多见于 2 岁以下婴幼儿。临床以发热、咳嗽、气促、肺部固定中细湿啰音为特征，重症可合并心力衰竭、中毒性脑病、中毒性肠麻痹及脓胸、脓气胸等。</p><p><strong>简化版：</strong>小儿最常见肺炎，病变以支气管为中心累及肺泡，多见于 2 岁以下；发热、咳嗽、气促、肺部固定中细湿啰音，重症可合并心衰、脑病、脓胸。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="03" data-type="short"><div class="question-label">第 38 题 · 简答题<span class="question-badge bank">小儿呼吸与消化系统疾</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>简述小儿重症肺炎的临床表现。</h3><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>参考答案：</strong></p><ol><li>呼吸系统：呼吸急促、鼻翼扇动、三凹征、发绀，肺部密集湿啰音</li><li>心血管系统：合并心力衰竭时出现呼吸突然加快 &gt;60 次/分、心率突然 &gt;180 次/分、骤发烦躁不安、面色苍白发灰、肝脏迅速增大、心音低钝、尿少或无尿</li><li>神经系统：中毒性脑病表现为烦躁、嗜睡、眼球上窜、凝视、惊厥、昏迷，前囟隆起</li><li>消化系统：中毒性肠麻痹表现为腹胀、肠鸣音消失、呕吐咖啡样物</li><li>并发症：脓胸、脓气胸、肺大疱，表现为持续高热、呼吸困难加重</li><li>其他：可出现稀释性低钠血症、代谢性酸中毒</li></ol><p><strong>解析：</strong>重症肺炎的判断核心是「是否累及肺外系统」，其中心力衰竭是最常见且最需紧急处理的并发症。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="03" data-type="single"><div class="question-label">第 39 题 · 单选题<span class="question-badge bank">小儿呼吸与消化系统疾</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>中度脱水的失水量约为体重的：</h3><div class="option-list"><div>A. 3%</div><div>B. 20%</div><div>C. 15%</div><div>D. 5%–10%</div></div><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>答案：</strong>D</p><p><strong>解析：</strong>中度脱水失水占体重 5%–10%，表现为前囟眼窝凹陷、皮肤弹性差、尿量明显减少。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="03" data-type="single"><div class="question-label">第 40 题 · 单选题<span class="question-badge bank">小儿呼吸与消化系统疾</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>等渗性脱水补液应选用：</h3><div class="option-list"><div>A. 2/3 张</div><div>B. 1/3 张</div><div>C. 1/2 张</div><div>D. 等张</div></div><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>答案：</strong>C</p><p><strong>解析：</strong>等渗性脱水用 1/2 张液；低渗性用 2/3 张，高渗性用 1/3 张。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="03" data-type="single"><div class="question-label">第 41 题 · 单选题<span class="question-badge bank">小儿呼吸与消化系统疾</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>小儿补液的基本原则不包括：</h3><div class="option-list"><div>A. 见尿补钾</div><div>B. 先补钾后补钠</div><div>C. 先盐后糖</div><div>D. 先快后慢</div></div><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>答案：</strong>B</p><p><strong>解析：</strong>补液原则为先盐后糖、先快后慢、见尿补钾、见惊补钙，不能先补钾。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="03" data-type="single"><div class="question-label">第 42 题 · 单选题<span class="question-badge bank">小儿呼吸与消化系统疾</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>静脉补钾的浓度一般不超过：</h3><div class="option-list"><div>A. 0.6%</div><div>B. 1%</div><div>C. 0.1%</div><div>D. 0.3%</div></div><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>答案：</strong>D</p><p><strong>解析：</strong>静脉补钾浓度不超过 0.3%，且须见尿补钾，严禁静脉推注。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="03" data-type="multiple"><div class="question-label">第 43 题 · 多选题<span class="question-badge bank">小儿呼吸与消化系统疾</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>重度脱水的表现有：</h3><div class="option-list"><div>A. 皮肤弹性极差</div><div>B. 精神萎靡</div><div>C. 无尿</div><div>D. 尿量正常</div><div>E. 循环不良</div></div><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>答案：</strong>ABCE</p><p><strong>解析：</strong>上述正确项均为重度脱水表现，可迅速进展为休克，需快速扩容。 <b>尿量正常</b>：重度脱水时肾灌注显著下降，表现为少尿或无尿。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="03" data-type="judge"><div class="question-label">第 44 题 · 判断题<span class="question-badge bank">小儿呼吸与消化系统疾</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>腹泻患儿只要没有尿就可以立即补钾。</h3><div class="option-list"><div>A. 正确</div><div>B. 错误</div></div><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>答案：</strong>错误</p><p><strong>解析：</strong>错误。必须「见尿补钾」，无尿时补钾易致高钾血症。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="03" data-type="term"><div class="question-label">第 45 题 · 名词解释<span class="question-badge bank">小儿呼吸与消化系统疾</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>低渗性脱水</h3><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>完整版：</strong>又称低容量性低钠血症，指失钠多于失水，血清钠 &lt;135 mmol/L、血浆渗透压降低的脱水类型（部分教材以 &lt;130 mmol/L 为界，本页统一按 &lt;135 mmol/L）。多见于营养不良伴腹泻、病程较长或补液中钠盐补充不足者。由于细胞外液渗透压降低，水分向细胞内转移，易出现循环血量不足与休克，而口渴感不明显。</p><p><strong>简化版：</strong>失钠多于失水，血清钠 &lt;135 mmol/L、血浆渗透压降低；多见于营养不良伴腹泻或补钠不足；水向细胞内转移，易致循环血量不足与休克，口渴不明显。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="03" data-type="short"><div class="question-label">第 46 题 · 简答题<span class="question-badge bank">小儿呼吸与消化系统疾</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>简述小儿腹泻脱水程度的分度标准。</h3><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>参考答案：</strong></p><ol><li>轻度脱水：失水量为体重的 5%（50 ml/kg）以下，精神稍差、略有烦躁，眼窝与前囟稍凹陷，尿量略减少，皮肤弹性尚可</li><li>中度脱水：失水量为体重 5%–10%（50–100 ml/kg），精神萎靡或烦躁，眼窝与前囟明显凹陷，皮肤弹性较差，尿量明显减少，四肢稍凉</li><li>重度脱水：失水量为体重 10%（100–120 ml/kg）以上，精神极度萎靡、昏睡或昏迷，眼窝与前囟深凹，皮肤弹性极差，无尿，四肢厥冷、脉细速、血压下降等休克表现</li><li>判断要点：以「失水量占体重百分比」为核心，结合精神状态、眼窝前囟、皮肤弹性、尿量与循环状态综合评估</li></ol><p><strong>解析：</strong>脱水程度决定补液总量，脱水性质（等渗、低渗、高渗）决定液体张力，两者共同决定补液方案。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="03" data-type="essay"><div class="question-label">第 47 题 · 论述题<span class="question-badge bank">小儿呼吸与消化系统疾</span><span class="question-badge past mid">中频</span><span class="question-badge src">课件考点</span></div><h3>论述重度腹泻伴脱水患儿的诊断与第一天补液方案。</h3><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>参考答案：</strong></p><ol><li>临床表现：胃肠道症状（食欲缺乏、呕吐、大便次数明显增多、腹痛）、感染中毒症状（发热、精神萎靡、烦躁、意识模糊）、脱水症状与电解质紊乱、代谢性酸中毒</li><li>脱水判断：失水量超过体重 10%，精神极度萎靡、眼窝前囟深凹、皮肤弹性极差、无尿、四肢厥冷、脉细速、血压下降</li><li>电解质与酸碱紊乱：低钾血症表现为肌肉无力、腱反射减弱、腹胀、肠鸣音减弱、心动过速、心音低钝、T 波倒置；低钙低镁可致手足抽搐与惊厥；代谢性酸中毒表现为精神不振、深大呼吸、唇红</li><li>辅助检查：大便常规与培养、血常规、血生化（钠钾氯、碳酸氢根）、血气分析</li><li>补液总量：重度脱水第一天补液总量约 150–180 ml/kg</li><li>液体种类：低渗性脱水补 2/3 张液体，等渗性补 1/2 张，高渗性补 1/3 张</li><li>补液速度：先扩容——20 ml/kg 的 2:1 等张含钠液于 30–60 分钟内快速静滴；再补充累积损失量（扣除扩容量）于 8–12 小时内滴入；最后维持生理需要量与继续损失量于 12–16 小时内滴入</li><li>纠酸与补钾：轻中度酸中毒随补液自行纠正，重度用 5% 碳酸氢钠；见尿补钾，浓度不超过 0.3%，每日静滴时间不少于 8 小时</li></ol><p><strong>案例：</strong>例如，1 岁男婴因腹泻 3 天、每日十余次水样便入院，体重 9 kg，精神极度萎靡、眼窝与前囟深凹、皮肤弹性极差、四肢厥冷、6 小时无尿，血钠 128 mmol/L、血钾 3.2 mmol/L、碳酸氢根 12 mmol/L，诊断为重度低渗性脱水合并低钾血症与代谢性酸中毒。第一天补液总量按 150 ml/kg 计为 1350 ml，先用 2:1 等张含钠液 180 ml 于 1 小时内扩容，余量用 2/3 张液体于 8–12 小时滴入，见尿后补钾，次日复查电解质趋于正常。</p><p><strong>解析：</strong>重度腹泻补液的关键顺序是「先扩容、后补累积损失、再维持」，同时牢记「先盐后糖、先快后慢、见尿补钾、纠酸不纠碱」。</p><p><strong>来源：</strong>《儿科学》复习总结（陈醋坊），P1–P22</p></div></div></article><article class="qa-card reveal" data-group="03" data-type="single"><div class="question-label">第 48 题 · 单选题<span class="question-badge bank">小儿呼吸与消化系统疾</span><span class="question-badge past">高频</span><span class="question-badge src low">拓展</span></div><h3>区分生理性与病理性黄疸最关键的判据是</h3><div class="option-list"><div>A. 黄疸程度</div><div>B. 出现时间（24 小时内为病理性）</div><div>C. 黄疸部位</div><div>D. 患儿体重</div></div><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>答案：</strong>B</p><p><strong>解析：</strong>生后 24 小时内出现黄疸即判为病理性——这是最简单也最可靠的判据，提示溶血、感染等病理因素。生理性黄疸多在生后 2~3 天出现。</p><p><strong>来源：</strong>第 2 章「新生儿黄疸的鉴别」；《儿科学》（第 9 版）。</p></div></div></article><article class="qa-card reveal" data-group="03" data-type="single"><div class="question-label">第 49 题 · 单选题<span class="question-badge bank">小儿呼吸与消化系统疾</span><span class="question-badge past">高频</span><span class="question-badge src low">拓展</span></div><h3>婴幼儿肺炎并发心衰的判断依据是</h3><div class="option-list"><div>A. 仅心率增快</div><div>B. 呼吸心率骤增 + 肝大 + 烦躁</div><div>C. 仅肝脏增大</div><div>D. 仅肺部啰音</div></div><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>答案：</strong>B</p><p><strong>解析：</strong>婴幼儿肺炎易并发心衰，判断需综合三项：呼吸心率骤增、肝脏迅速增大、突然烦躁不安。不能只凭心率一项——发热本身即可使心率增快。</p><p><strong>来源：</strong>第 3 章「小儿支气管肺炎」；《儿科学》（第 9 版）。</p></div></div></article><article class="qa-card reveal" data-group="03" data-type="single"><div class="question-label">第 50 题 · 单选题<span class="question-badge bank">小儿呼吸与消化系统疾</span><span class="question-badge past">高频</span><span class="question-badge src low">拓展</span></div><h3>小儿中度脱水失水占体重的比例是</h3><div class="option-list"><div>A. 3%</div><div>B. 5%~10%</div><div>C. 10%~15%</div><div>D. &gt;15%</div></div><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>答案：</strong>B</p><p><strong>解析：</strong>轻度 5%（50 ml/kg）、中度 5%~10%、重度 &gt;10%。中度表现为精神萎靡、眼窝凹陷、皮肤弹性差、尿量明显减少。补液量按程度计算。</p><p><strong>来源：</strong>第 3 章「小儿腹泻与液体疗法」；《儿科学》（第 9 版）。</p></div></div></article><article class="qa-card reveal" data-group="03" data-type="multiple"><div class="question-label">第 51 题 · 多选题<span class="question-badge bank">小儿呼吸与消化系统疾</span><span class="question-badge past">高频</span><span class="question-badge src low">拓展</span></div><h3>病理性黄疸的特点包括</h3><div class="option-list"><div>A. 生后 24 小时内出现</div><div>B. 进展快、程度重</div><div>C. 足月儿持续超过 2 周</div><div>D. 退而复现</div><div>E. 生后 2~3 天出现，4~5 天达高峰</div></div><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>答案：</strong>ABCD</p><p><strong>解析：</strong>上述正确项均为病理性黄疸的特点。与之相对，生理性黄疸 2~3 天出现、4~5 天高峰、2 周内消退、进展缓慢。 <b>生后 2~3 天出现，4~5 天达高峰</b>：这是生理性黄疸的时程；病理性黄疸多在生后 24 小时内出现或进展迅速。</p><p><strong>来源：</strong>第 2 章「新生儿黄疸」；《儿科学》（第 9 版）。</p></div></div></article><article class="qa-card reveal" data-group="03" data-type="multiple"><div class="question-label">第 52 题 · 多选题<span class="question-badge bank">小儿呼吸与消化系统疾</span><span class="question-badge past">高频</span><span class="question-badge src low">拓展</span></div><h3>小儿腹泻补液的「三定」包括</h3><div class="option-list"><div>A. 定量（补液总量）</div><div>B. 定性（液体张力）</div><div>C. 定速（补液速度）</div><div>D. 定色（液体颜色）</div></div><button class="answer-toggle" type="button" aria-expanded="false">点击查看答案</button><div class="answer-panel" hidden><div class="knowledge-content"><p><strong>答案：</strong>ABC</p><p><strong>解析：</strong>A、B、C 为补液三定原则。D 是干扰项。定量按脱水程度、定性按脱水性质（低渗 2/3 张、等渗 1/2 张、高渗 1/3 张）、定速遵循「先快后慢、见尿补钾」。</p><p><strong>来源：</strong>第 3 章「小儿腹泻与液体疗法」；《儿科学》（第 9 版）。</p></div></div></article></section>
+<footer class="footer"><p><a href="../subject.html?s=pediatrics">← 返回科目页</a> · <a href="../quiz.html?s=pediatrics">去刷题</a></p></footer>
+</main></div>
+
+<script>
+(function(){
+  document.querySelectorAll('.question-toolbar').forEach(function(toolbar){
+    var list=document.querySelector('[data-question-list="'+toolbar.dataset.questionScope+'"]');
+    if(!list) return;
+    var typeFilter='all', groupFilter='all';
+    /* 芯片上的数字随另一维筛选联动：选讲次时题型数变，选题型时讲次数变 */
+    if(!document.getElementById('filterCountCss')){
+      var st=document.createElement('style'); st.id='filterCountCss';
+      st.textContent='.filter-button.empty{opacity:.4;pointer-events:none}';
+      document.head.appendChild(st);
+    }
+    function setCount(btn,n){
+      var sp=btn.querySelector('span');
+      if(sp) sp.textContent=n;
+      btn.classList.toggle('empty', n===0 && !btn.classList.contains('active'));
+    }
+    function apply(){
+      var cards=[].slice.call(list.querySelectorAll('.qa-card'));
+      var passT=function(c){ return groupFilter==='all'||c.dataset.group===groupFilter; };
+      var passG=function(c){ return typeFilter==='all'||cardType(c)===typeFilter; };
+      function cardType(c){ return c.dataset.type; }
+      cards.forEach(function(c){ c.hidden=!(passT(c)&&passG(c)); });
+
+      var tc={}, tAll=0;
+      cards.forEach(function(c){ if(passT(c)){ tAll++; tc[c.dataset.type]=(tc[c.dataset.type]||0)+1; } });
+      toolbar.querySelectorAll('[data-filter-type]').forEach(function(b){
+        var k=b.dataset.filterType;
+        setCount(b, k==='all' ? tAll : (tc[k]||0));
+      });
+
+      var gc={}, gAll=0;
+      cards.forEach(function(c){ if(passG(c)){ gAll++; gc[c.dataset.group]=(gc[c.dataset.group]||0)+1; } });
+      toolbar.querySelectorAll('[data-filter-group]').forEach(function(b){
+        var k=b.dataset.filterGroup;
+        setCount(b, k==='all' ? gAll : (gc[k]||0));
+      });
+    }
+    toolbar.querySelectorAll('[data-filter-type]').forEach(function(b){
+      b.addEventListener('click',function(){
+        typeFilter=b.dataset.filterType;
+        toolbar.querySelectorAll('[data-filter-type]').forEach(function(x){x.classList.toggle('active',x===b);});
+        apply();
+      });
+    });
+    toolbar.querySelectorAll('[data-filter-group]').forEach(function(b){
+      b.addEventListener('click',function(){
+        groupFilter=b.dataset.filterGroup;
+        toolbar.querySelectorAll('[data-filter-group]').forEach(function(x){x.classList.toggle('active',x===b);});
+        apply();
+      });
+    });
+    apply();
+  });
+})();
+</script>
+
+<script>
+(function(){
+  var els=document.querySelectorAll('.reveal');
+  if(!els.length) return;
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){ e.target.classList.add('visible'); io.unobserve(e.target); }
+      });
+    },{threshold:0,rootMargin:'0px 0px -4% 0px'});
+    els.forEach(function(el){ io.observe(el); });
+  } else {
+    els.forEach(function(el){ el.classList.add('visible'); });
+  }
+})();
+</script>
+
+<script>
+/* 题库答案展开 / 收起（所有速记页共用） */
+(function () {
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest ? e.target.closest('.answer-toggle') : null;
+    if (!btn) return;
+    var card = btn.closest('.qa-card') || btn.parentNode;
+    var panel = card ? card.querySelector('.answer-panel') : null;
+    if (!panel) return;
+    var open = btn.getAttribute('aria-expanded') === 'true';
+    if (open) {
+      btn.setAttribute('aria-expanded', 'false');
+      btn.textContent = '点击查看答案';
+      panel.classList.add('closing');
+      setTimeout(function () { panel.hidden = true; panel.classList.remove('closing'); }, 240);
+    } else {
+      btn.setAttribute('aria-expanded', 'true');
+      btn.textContent = '收起答案';
+      panel.hidden = false;
+      panel.classList.remove('closing');
+    }
+  });
+  /* 键盘：Enter / 空格 同样可切换 */
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+    var btn = e.target.closest ? e.target.closest('.answer-toggle') : null;
+    if (!btn) return;
+    e.preventDefault();
+    btn.click();
+  });
+})();
+</script>
+<button class="to-top" type="button" aria-label="回到顶部" title="回到顶部">
+<svg viewBox="0 0 54 54" aria-hidden="true"><circle class="ring-bg" cx="27" cy="27" r="24"/><circle class="ring-fg" cx="27" cy="27" r="24"/></svg>
+<span class="arrow">↑</span>
+</button>
+<script>
+(function(){
+  var b=document.querySelector('.to-top'); if(!b) return;
+  var ring=b.querySelector('.ring-fg');
+  var C=2*Math.PI*24;
+  function upd(){
+    var h=document.documentElement.scrollHeight-window.innerHeight;
+    var p=h>0?Math.min(1,Math.max(0,window.scrollY/h)):0;
+    if(ring){ ring.style.strokeDasharray=C; ring.style.strokeDashoffset=C*(1-p); }
+    b.classList.toggle('show', window.scrollY>480);
+  }
+  window.addEventListener('scroll',upd,{passive:true});
+  window.addEventListener('resize',upd);
+  b.addEventListener('click',function(){ window.scrollTo({top:0,behavior:'smooth'}); });
+  upd();
+})();
+</script>
+<script src="../js/ai-study.js?v=8"></script>
+<script src="../js/figzoom.js" defer></script>
+</body></html>

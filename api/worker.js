@@ -3335,12 +3335,22 @@ function studyTokWeight(tk) {
   return 1 + 1.3 / (1 + Math.log(1 + df));
 }
 
+/* 健身/营养原理库（AI_KB）与医学课程知识库（STUDY_KB）是两个域：医学课程问题（带科目上下文，
+   或命中疾病/诊疗/护理等医学词）若混入健身条目，会挤占参考位并误导引用（如「类风湿关节炎的临床表现」
+   top1 变成「明胶水解物与氨基葡萄糖」）。规则：① 问题含健身/营养/训练词 → 正常参与；② 否则医学课程
+   问题直接不参与；③ 都不像（泛学习问题）→ 降权 0.6 参与。 */
+const STUDY_FIT_HINT = /健身|训练|锻炼|增肌|减脂|减肥|瘦身|肌肉|力量|有氧|无氧|跑步|慢跑|马拉松|配速|步频|跑鞋|深蹲|卧推|硬拉|引体|俯卧撑|组数|次数|重量|负重|蛋白粉|碳水|热量|卡路里|千卡|饮食|营养|补剂|肌酸|咖啡因|拉伸|热身|恢复|睡眠|体脂|摄入|需要量|运动/;
+const STUDY_MED_HINT = /病|症|综合征|炎|癌|瘤|药|治疗|诊断|护理|解剖|生理|病理|免疫|感染|贫血|出血|梗死|栓塞|骨折|中毒|休克|昏迷|发热|疼痛|血压|血糖|心电|细胞|基因|代谢|临床表现|并发症|鉴别/;
+
 /** 合并检索学习知识库（知识点 / 题目解析）与健身蒸馏原理；ctx.subjectId 命中的条目加权 */
 function retrieveStudyKb(question, ctx, limit) {
   const toks = studyTokens(question);
   if (!toks.length) return [];
   const sub = ctx && ctx.subjectId;
   const qLow = String(question || '').toLowerCase();
+  const fitHint = STUDY_FIT_HINT.test(qLow);
+  const dropFit = !fitHint && (!!sub || STUDY_MED_HINT.test(qLow));
+  const fitScale = fitHint ? 1 : 0.6;
   const qCore = studyQueryCore(question);
   const intents = STUDY_INTENTS.filter((it) => it.ask.test(String(question || '')));
   const wt = toks.map(studyTokWeight);
@@ -3370,7 +3380,7 @@ function retrieveStudyKb(question, ctx, limit) {
     if (sub && x.e.sub === sub) score = score * 1.3 + 1.5;
     scored.push({ e: x.e, score: score + Math.min(hits, 5) * 0.3 });
   });
-  AI_KB_L.forEach((x) => {
+  if (!dropFit) AI_KB_L.forEach((x) => {
     let score = 0, hits = 0;
     for (let i = 0; i < toks.length; i++) {
       const tk = toks[i], w = wt[i];
@@ -3380,7 +3390,7 @@ function retrieveStudyKb(question, ctx, limit) {
       if (x.a.includes(tk)) { score += 1 * w; hits++; }
       if (x.id.includes(tk)) { score += 2 * w; hits++; }
     }
-    if (score > 0) scored.push({ e: x.e, fit: 1, score: score + Math.min(hits, 5) * 0.3 });
+    if (score > 0) scored.push({ e: x.e, fit: 1, score: (score + Math.min(hits, 5) * 0.3) * fitScale });
   });
   scored.sort((a, b) => b.score - a.score);
   return scored.slice(0, limit || 4).map((x) => (x.fit ? Object.assign({ fit: 1 }, x.e) : x.e));

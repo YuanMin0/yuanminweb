@@ -215,6 +215,17 @@
     '#aistPanel .aist-redo:hover{border-color:var(--aist-bd2);color:var(--aist-ink)}',
     '#aistPanel .aist-why{margin-top:6px;border:1px solid color-mix(in srgb,var(--aist-bad) 32%,var(--aist-bd));background:var(--aist-bg);color:var(--aist-ink);font:700 11.5px/1.2 inherit;padding:5px 10px;border-radius:999px;cursor:pointer}',
     '#aistPanel .aist-why:hover{border-color:var(--aist-bad)}',
+    /* 简答题看完参考答案后自评：掌握了 / 还没掌握（没掌握可让 AI 再讲一遍） */
+    '#aistPanel .aist-self{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;padding-top:7px;border-top:1px dashed var(--aist-bd)}',
+    '#aistPanel .aist-self-t{font-size:11.5px;font-weight:700;color:var(--aist-mut)}',
+    '#aistPanel .aist-self-btn{border:1px solid var(--aist-bd);background:var(--aist-bg);color:var(--aist-mut);font:600 11.5px/1.2 inherit;padding:5px 10px;border-radius:999px;cursor:pointer}',
+    '#aistPanel .aist-self-btn:hover{border-color:var(--aist-bd2);color:var(--aist-ink)}',
+    '#aistPanel .aist-self-btn.ok.on{color:var(--aist-ok);border-color:color-mix(in srgb,var(--aist-ok) 45%,var(--aist-bd));background:color-mix(in srgb,var(--aist-ok) 10%,transparent)}',
+    '#aistPanel .aist-self-btn.no.on{color:var(--aist-bad);border-color:color-mix(in srgb,var(--aist-bad) 45%,var(--aist-bd));background:color-mix(in srgb,var(--aist-bad) 9%,transparent)}',
+    '#aistPanel .aist-self-rex{margin-top:7px}',
+    '#aistPanel .aist-self-rex[hidden]{display:none}',
+    '#aistPanel .aist-self-rex button{border:1px solid color-mix(in srgb,var(--aist-brand) 30%,var(--aist-bd));background:var(--aist-bg);color:var(--aist-brand-ink);font:600 12px/1.3 inherit;padding:5px 10px;border-radius:999px;cursor:pointer}',
+    '#aistPanel .aist-self-rex button:hover{background:var(--aist-soft)}',
     '#aistPanel .aist-sugs{display:flex;gap:6px;padding:0 14px 8px;flex-wrap:wrap}',
     '#aistPanel .aist-sugs:empty{display:none}',
     '#aistPanel .aist-sug{border:1px dashed var(--aist-bd2);background:transparent;color:var(--aist-mut);font:600 12px/1.3 inherit;padding:5px 9px;border-radius:999px;cursor:pointer}',
@@ -381,22 +392,35 @@
     }).join('') + '</div>';
   }
   function practiceScoreText(items) {
-    var n = 0, done = 0, right = 0;
+    var n = 0, done = 0, right = 0, sn = 0, sdone = 0, sok = 0;
     (items || []).forEach(function (it) {
-      if (!it || it.type === 'short') return;
+      if (!it) return;
+      if (it.type === 'short') {
+        sn++;
+        if (it.self === 'ok' || it.self === 'no') { sdone++; if (it.self === 'ok') sok++; }
+        return;
+      }
       n++;
       if (typeof it.pick === 'number') { done++; if (it.pick === it.answer) right++; }
     });
-    if (!n) return '';
-    return '本组单选：已答 ' + done + '/' + n + ' · 答对 ' + right;
+    if (!sdone) return n ? '本组单选：已答 ' + done + '/' + n + ' · 答对 ' + right : '';
+    var parts = [];
+    if (n) parts.push('单选 已答 ' + done + '/' + n + ' · 答对 ' + right);
+    parts.push('简答自评 ' + sdone + '/' + sn + ' · 掌握 ' + sok);
+    return '本组 ' + parts.join(' ｜ ');
   }
   function practiceItemHtml(it, i, rid) {
     if (it.type === 'short') {
+      var self = it.self === 'ok' || it.self === 'no' ? it.self : '';
       return '<div class="aist-pq" data-aist-qmsg="' + esc(rid || '') + '" data-aist-qi="' + i + '"><div class="aist-pq-h">第 ' + (i + 1) + ' 题 · 简答 / 名词解释</div>' +
         '<div class="aist-pq-stem">' + esc(it.stem) + '</div>' +
-        '<details class="aist-pq-det"><summary>查看参考答案与评分要点</summary>' +
+        '<details class="aist-pq-det"' + (self ? ' open' : '') + '><summary>查看参考答案与评分要点</summary>' +
         '<div class="aist-pq-ans">参考答案</div><div class="aist-pq-exp">' + mdLite(it.answer) + '</div>' +
         (it.explain ? '<div class="aist-pq-exp">评分要点：' + esc(it.explain) + '</div>' : '') +
+        '<div class="aist-self" data-aist-selfwrap="' + i + '"><span class="aist-self-t">看完后自评：</span>' +
+        '<button type="button" class="aist-self-btn ok' + (self === 'ok' ? ' on' : '') + '" data-aist-self="ok" data-aist-selfqi="' + i + '" aria-pressed="' + (self === 'ok' ? 'true' : 'false') + '">✓ 掌握了</button>' +
+        '<button type="button" class="aist-self-btn no' + (self === 'no' ? ' on' : '') + '" data-aist-self="no" data-aist-selfqi="' + i + '" aria-pressed="' + (self === 'no' ? 'true' : 'false') + '">✗ 还没掌握</button></div>' +
+        '<div class="aist-self-rex" data-aist-selfrex="' + i + '"' + (self === 'no' ? '' : ' hidden') + '><button type="button" data-aist-shortask="' + i + '">让 AI 再讲一遍这道题</button></div>' +
         '</details></div>';
     }
     var picked = typeof it.pick === 'number' ? it.pick : -1;
@@ -425,7 +449,11 @@
   function practiceScoreHtml(items, rid) {
     var sc = practiceScoreText(items);
     if (!sc) return '';
-    var any = (items || []).some(function (it) { return it && it.type !== 'short' && typeof it.pick === 'number'; });
+    var any = (items || []).some(function (it) {
+      if (!it) return false;
+      if (it.type === 'short') return it.self === 'ok' || it.self === 'no';
+      return typeof it.pick === 'number';
+    });
     return '<div class="aist-pq-score" data-aist-score-wrap="' + esc(rid || '') + '" aria-live="polite"><span data-aist-score="' + esc(rid || '') + '">' + esc(sc) + '</span>' +
       (any ? '<button type="button" class="aist-redo" data-aist-redo="' + esc(rid || '') + '">重做本组</button>' : '') + '</div>';
   }
@@ -727,7 +755,7 @@
       m.items.forEach(function (it, i) {
         out.push('第 ' + (i + 1) + ' 题（' + (it.type === 'short' ? '简答' : '单选') + '）' + it.stem);
         if (it.options && it.options.length) out.push(it.options.map(function (o, k) { return 'ABCDEF'[k] + '. ' + o; }).join('\n'));
-        if (it.type === 'short') out.push('参考答案：' + it.answer);
+        if (it.type === 'short') out.push('参考答案：' + it.answer + (it.self ? '（自评：' + (it.self === 'ok' ? '掌握了' : '还没掌握') + '）' : ''));
         else out.push('答案：' + ('ABCDEF'[it.answer] || '') + (typeof it.pick === 'number' ? '（你的答案：' + ('ABCDEF'[it.pick] || '') + '，' + (it.pick === it.answer ? '正确' : '错误') + '）' : ''));
         if (it.explain) out.push('解析：' + it.explain);
         out.push('');
@@ -790,7 +818,7 @@
   function bind() {
     if (ball) ball.addEventListener('click', function () { openPanel(); });
     panel.addEventListener('click', function (e) {
-      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex]') : null;
+      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex],[data-aist-self],[data-aist-shortask]') : null;
       if (!t || !panel.contains(t)) return;
       /* 回答反馈：👍 有用 / 👎 没讲清（本地记录，可取消或切换；点 👎 展开「换个方式再讲」） */
       if (t.hasAttribute('data-aist-fb')) {
@@ -857,15 +885,61 @@
         if (scEl) scEl.outerHTML = practiceScoreHtml(pmsg.items, prid);
         return;
       }
-      /* 重做本组：清空本组单选作答记录，恢复可作答状态 */
+      /* 简答题看完参考答案后自评：掌握了 / 还没掌握（可切换或取消，没掌握时展开「再讲一遍」） */
+      if (t.hasAttribute('data-aist-self')) {
+        var sfEl = t.closest ? t.closest('.aist-pq') : null;
+        var sfrid = sfEl ? sfEl.getAttribute('data-aist-qmsg') : '';
+        var sfi = Number(t.getAttribute('data-aist-selfqi'));
+        var sfv = t.getAttribute('data-aist-self');
+        var sfmsg = null;
+        for (var sfi2 = 0; sfi2 < state.msgs.length; sfi2++) if (sfmsg === null && state.msgs[sfi2] && String(state.msgs[sfi2].rid) === String(sfrid)) sfmsg = state.msgs[sfi2];
+        var sfit = sfmsg && sfmsg.items ? sfmsg.items[sfi] : null;
+        if (!sfit || sfit.type !== 'short') return;
+        var sfcur = sfit.self === 'ok' || sfit.self === 'no' ? sfit.self : '';
+        var sfnv = sfcur === sfv ? '' : sfv;
+        if (sfnv) sfit.self = sfnv; else delete sfit.self;
+        var sfbub = t.closest ? t.closest('.aist-bub') : null;
+        if (sfbub) {
+          Array.prototype.forEach.call(sfbub.querySelectorAll('.aist-self-btn[data-aist-selfqi="' + sfi + '"]'), function (b) {
+            var bon = b.getAttribute('data-aist-self') === sfnv;
+            b.classList.toggle('on', bon);
+            b.setAttribute('aria-pressed', bon ? 'true' : 'false');
+          });
+          var sfrex = sfbub.querySelector('[data-aist-selfrex="' + sfi + '"]');
+          if (sfrex) {
+            sfrex.hidden = sfnv !== 'no';
+            if (sfnv === 'no') { try { sfrex.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
+          }
+        }
+        var sfsc = sfbub ? sfbub.querySelector('[data-aist-score-wrap="' + sfrid + '"]') : null;
+        if (sfsc) sfsc.outerHTML = practiceScoreHtml(sfmsg.items, sfrid);
+        return;
+      }
+      /* 简答题没掌握：带题干与参考答案追问 AI 再讲一遍 */
+      if (t.hasAttribute('data-aist-shortask')) {
+        if (state.busy) return;
+        var saEl = t.closest ? t.closest('.aist-pq') : null;
+        var sarid = saEl ? saEl.getAttribute('data-aist-qmsg') : '';
+        var sai = Number(t.getAttribute('data-aist-shortask'));
+        var samsg = null;
+        for (var sai2 = 0; sai2 < state.msgs.length; sai2++) if (samsg === null && state.msgs[sai2] && String(state.msgs[sai2].rid) === String(sarid)) samsg = state.msgs[sai2];
+        var sait = samsg && samsg.items ? samsg.items[sai] : null;
+        if (!sait || sait.type !== 'short') return;
+        var saText = '关于这道简答题：「' + plain(sait.stem) + '」我没太掌握。参考答案是：' + plain(sait.answer) +
+          '。请用更通俗的方式再讲一遍，拆成 3–5 个要点帮我理解和记忆，并提醒我容易漏掉的得分点。';
+        ask(saText, { mode: 'qa' });
+        return;
+      }
+      /* 重做本组：清空本组单选作答与简答自评，恢复可作答状态 */
       if (t.hasAttribute('data-aist-redo')) {
         var rrid2 = t.getAttribute('data-aist-redo'), rmsg = null;
         for (var ri = 0; ri < state.msgs.length; ri++) if (String(state.msgs[ri].rid) === String(rrid2)) { rmsg = state.msgs[ri]; break; }
         var rbub = t.closest ? t.closest('.aist-bub') : null;
         if (!rmsg || !rmsg.items || !rbub) return;
         rmsg.items.forEach(function (it, i) {
-          if (!it || it.type === 'short') return;
-          delete it.pick;
+          if (!it) return;
+          if (it.type === 'short') delete it.self;
+          else delete it.pick;
           var el = rbub.querySelector('.aist-pq[data-aist-qi="' + i + '"]');
           if (el) {
             var t2 = document.createElement('div');

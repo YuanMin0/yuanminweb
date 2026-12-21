@@ -18,7 +18,7 @@
 
   var state = {
     open: false, mode: 'qa', busy: false, loaded: false, loading: false,
-    msgs: [], memory: [], subjects: [], selSubject: '', ctrl: null,
+    msgs: [], memory: [], subjects: [], selSubject: '', ctrl: null, lastPractice: '',
     quota: { enabled: true, limit: 20, used: 0, remaining: 20, unlimited: false },
     lastRetry: null, clearArm: 0, clearTimer: null
   };
@@ -364,7 +364,9 @@
     if (m.remembered && m.remembered.length) inner += '<div class="aist-rem">📝 已记住：' + esc(m.remembered.join('；')) + '</div>';
     if (m.cached) inner += '<span class="aist-tag">缓存</span>';
     if (m.rid && (m.text || (m.items && m.items.length))) {
-      inner += '<div class="aist-acts"><button type="button" class="aist-act" data-aist-copy="' + esc(m.rid) + '">复制</button></div>';
+      inner += '<div class="aist-acts"><button type="button" class="aist-act" data-aist-copy="' + esc(m.rid) + '">复制</button>' +
+        (m.mode === 'practice' && state.lastPractice ? '<button type="button" class="aist-act" data-aist-again="1">再出一组同类题</button>' : '') +
+        '</div>';
     }
     if (m.followups && m.followups.length) inner += '<div class="aist-fu">' + m.followups.map(function (f) {
       return '<button type="button" data-aist-fu="' + esc(f) + '">' + esc(f) + '</button>';
@@ -389,9 +391,13 @@
     if (state.mode === 'qa') {
       list = ctx.kTitle
         ? ['「' + cut(ctx.kTitle, 14) + '」怎么考？', '这个知识点有哪些易错点？', '帮我编口诀记住它']
-        : ['心衰怎么分度？', '什么是休克？', '高血压用药怎么记？'];
+        : ctx.subject
+          ? ['「' + cut(ctx.subject, 10) + '」常考的大题有哪些？', '帮我编口诀记住这一科的重点', '这一科有哪些易错点？']
+          : ['心衰怎么分度？', '什么是休克？', '高血压用药怎么记？'];
     } else if (state.mode === 'mnemonic') {
-      list = ctx.kTitle ? ['帮我编口诀记住「' + cut(ctx.kTitle, 12) + '」'] : ['帮我编口诀记住心衰的分型'];
+      list = ctx.kTitle ? ['帮我编口诀记住「' + cut(ctx.kTitle, 12) + '」']
+        : ctx.subject ? ['帮我编口诀记住「' + cut(ctx.subject, 10) + '」的重点']
+          : ['帮我编口诀记住心衰的分型'];
     } else if (state.mode === 'practice') {
       list = ctx.subject ? ['出 3 道' + ctx.subject + '自测题'] : ['心力衰竭的分级', '急性左心衰的抢救'];
     } else {
@@ -516,6 +522,7 @@
     var mode = (opts && opts.mode) || state.mode || 'qa';
     if (mode === 'explain') return explain({ stem: text, options: [] });
     state.mode = mode;
+    if (mode === 'practice') state.lastPractice = text;
     var ctx = detectCtx();
     var req = { action: 'ask', mode: mode, question: text, ctx: ctx };
     var display = text;
@@ -665,8 +672,13 @@
   function bind() {
     if (ball) ball.addEventListener('click', function () { openPanel(); });
     panel.addEventListener('click', function (e) {
-      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug],[data-aist-copy]') : null;
+      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again]') : null;
       if (!t || !panel.contains(t)) return;
+      if (t.hasAttribute('data-aist-again')) {
+        if (state.busy || !state.lastPractice) return;
+        finishSend({ action: 'ask', mode: 'practice', question: state.lastPractice, ctx: detectCtx() }, 'practice');
+        return;
+      }
       if (t.hasAttribute('data-aist-copy')) {
         var crid = t.getAttribute('data-aist-copy'), cm = null;
         for (var k = 0; k < state.msgs.length; k++) if (String(state.msgs[k].rid) === String(crid)) { cm = state.msgs[k]; break; }

@@ -20,7 +20,16 @@ const VER = process.argv[2] || '1.4.4';
 const ROOT_FILES = ['404.html', 'about.html', 'ai.html', 'bank.html', 'download.html', 'index.html',
   'knowledge.html', 'login.html', 'materials.html', 'offline.html', 'quiz.html', 'subject.html',
   'subjects.html', 'wrongbook.html', 'drill.html', 'huanjingweisheng.html', 'huanjingweisheng-quiz.html',
-  'laoweisheng.html', 'organ3-dati.html', 'xssx-dati.html', 'guide.html', 'start.html', 'search.html', 'privacy.html', 'favorites.html', 'manifest.webmanifest', 'robots.txt', 'sw.js'];
+  'laoweisheng.html', 'mind.html', 'guide.html', 'start.html', 'search.html', 'privacy.html', 'favorites.html', 'manifest.webmanifest', 'robots.txt', 'sw.js',
+  /* 39 个「考前大题速背」页 */
+  'bigdata-dati.html', 'cardiology-dati.html', 'dermatology-dati.html', 'diagnostics-dati.html', 'digestive-dati.html',
+  'endocrinology-dati.html', 'ent-dati.html', 'ertong-dati.html', 'ethics-dati.html', 'fenzi-dati.html',
+  'hangwei-dati.html', 'hangxin-dati.html', 'health-stats-dati.html', 'hematology-dati.html', 'infectious-dati.html',
+  'internal-nursing-dati.html', 'jishengchong-dati.html', 'laoweisheng-dati.html', 'linxin-dati.html', 'mianyi-dati.html',
+  'neurology-dati.html', 'ophthalmology-dati.html', 'organ3-dati.html', 'pathology-dati.html', 'pathophys-dati.html',
+  'pediatrics-dati.html', 'pharmacology-dati.html', 'respiratory-dati.html', 'shenghua-dati.html', 'shenjie-dati.html',
+  'shensheng-dati.html', 'shizhen-dati.html', 'statistics-dati.html', 'surgery-dati.html', 'surgery-nursing-dati.html',
+  'weishengwu-dati.html', 'wenxian-dati.html', 'xssx-dati.html', 'yichuan-dati.html'];
 const DIRS = ['css', 'js', 'data', 'doc', 'reader', 'mn', 'icons', 'img', 'files', 'exam5'];
 const EXT = /\.(html|css|js|json|webmanifest|png|jpg|jpeg|webp|svg|ico|woff2?|txt|pdf)$/i;
 const SKIP_FILE = /(^|\/)(_tmp_|audit_|probe)/;

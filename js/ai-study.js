@@ -33,7 +33,7 @@
   /* 本地记忆（模式 / 输入草稿）：隐私模式下可能抛错，统一吞掉 */
   function lsGet(k) { try { return window.localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function lsSet(k, v) { try { if (v) window.localStorage.setItem(k, v); else window.localStorage.removeItem(k); } catch (e) {} }
-  var LS_MODE = 'ml_aist_mode', LS_DRAFT = 'ml_aist_draft', LS_FB = 'ml_aist_fb';
+  var LS_MODE = 'ml_aist_mode', LS_DRAFT = 'ml_aist_draft', LS_FB = 'ml_aist_fb', LS_WRONG = 'ml_aist_wrong';
   /* 回答反馈（👍/👎）本地记录：rid -> {v:'up'|'down', ts, mode, q, a, sub}，最多保留 60 条 */
   function fbMap() {
     try { var o = JSON.parse(lsGet(LS_FB) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; }
@@ -228,6 +228,9 @@
     '#aistPanel .aist-self-rex button:hover{background:var(--aist-soft)}',
     '#aistPanel .aist-sugs{display:flex;gap:6px;padding:0 14px 8px;flex-wrap:wrap}',
     '#aistPanel .aist-sugs:empty{display:none}',
+    /* 错题重练入口（出题模式下方，答错/没掌握自动收入错题本） */
+    '#aistPanel .aist-sug-wrong{border-color:color-mix(in srgb,var(--aist-bad) 42%,var(--aist-bd));color:var(--aist-bad);font-weight:700}',
+    '#aistPanel .aist-sug-wrong:hover{border-color:var(--aist-bad)}',
     '#aistPanel .aist-sug{border:1px dashed var(--aist-bd2);background:transparent;color:var(--aist-mut);font:600 12px/1.3 inherit;padding:5px 9px;border-radius:999px;cursor:pointer}',
     '#aistPanel .aist-sug:hover{border-style:solid;border-color:var(--aist-brand);color:var(--aist-brand-ink);background:var(--aist-soft)}',
     '#aistPanel .aist-in{display:flex;gap:8px;align-items:flex-end;padding:9px 12px 10px;border-top:1px solid var(--aist-bd);background:var(--aist-bg)}',
@@ -391,6 +394,38 @@
       return '<span data-aist-refitem="' + (i + 1) + '" title="点击复制这条出处 · ' + esc((r.src || '') + ' · ' + (r.t || '')) + '">' + (i + 1) + '. ' + esc(lab[r.kind] || '要点') + '：' + esc(cut(t, 26)) + '</span>';
     }).join('') + '</div>';
   }
+  /* 错题本（localStorage ml_aist_wrong）：出题自测答错 / 简答自评「还没掌握」自动收入，
+     答对或自评「掌握了」自动移出；「错题重练」只从本地取题，不消耗每日额度 */
+  function wrongKey(it) {
+    return (it && it.type === 'short' ? 's|' : 'q|') + String(it && it.stem || '').replace(/\s+/g, ' ').trim();
+  }
+  function wrongList() {
+    try {
+      var a = JSON.parse(lsGet(LS_WRONG) || '[]');
+      return Array.isArray(a) ? a.filter(function (x) { return x && x.stem && x.k; }) : [];
+    } catch (e) { return []; }
+  }
+  function wrongSave(list) {
+    try { lsSet(LS_WRONG, JSON.stringify((list || []).slice(0, 40))); } catch (e) {}
+  }
+  function wrongAdd(it) {
+    if (!it || !it.stem) return;
+    var k = wrongKey(it);
+    var list = wrongList().filter(function (x) { return x.k !== k; });
+    list.unshift({
+      k: k, type: it.type === 'short' ? 'short' : 'single', stem: String(it.stem),
+      options: it.type === 'short' ? null : (it.options || []).slice(),
+      answer: it.answer, explain: it.explain || '', ts: Date.now()
+    });
+    wrongSave(list);
+  }
+  function wrongRemove(it) {
+    if (!it || !it.stem) return;
+    var k = wrongKey(it), list = wrongList();
+    var out = list.filter(function (x) { return x.k !== k; });
+    if (out.length !== list.length) wrongSave(out);
+  }
+  function wrongCount() { return wrongList().length; }
   function practiceScoreText(items) {
     var n = 0, done = 0, right = 0, sn = 0, sdone = 0, sok = 0;
     (items || []).forEach(function (it) {
@@ -485,8 +520,10 @@
         (m.retry && m.retry.req ? ' <button class="aist-retry" type="button" data-aist-retry="' + m.rid + '">重试</button>' : '') + '</div></div>';
     }
     var inner = '';
-    if (m.items && m.items.length) inner += practiceHtml(m.items, m.rid);
-    else inner += mdLite(m.text || '');
+    if (m.items && m.items.length) {
+      if (m.wrongbook) inner += '<div class="aist-rem">📕 错题重练：答对或自评「掌握了」后自动移出错题本</div>';
+      inner += practiceHtml(m.items, m.rid);
+    } else inner += mdLite(m.text || '');
     if (m.tips && m.tips.length) inner += '<ul class="aist-tips">' + m.tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
     if (m.refs && m.refs.length) inner += refsHtml(m.refs, m.rid);
     if (m.remembered && m.remembered.length) inner += '<div class="aist-rem">📝 已记住：' + esc(m.remembered.join('；')) + '</div>';
@@ -495,7 +532,7 @@
       var mfb = m.fb != null ? m.fb : (m.text && m.mode !== 'practice' ? fbOf(m.rid) : '');
       if (mfb) m.fb = mfb;
       inner += '<div class="aist-acts"><button type="button" class="aist-act" data-aist-copy="' + esc(m.rid) + '">复制</button>' +
-        (m.mode === 'practice' && state.lastPractice ? '<button type="button" class="aist-act" data-aist-again="1">再出一组同类题</button>' : '') +
+        (m.mode === 'practice' && state.lastPractice && !m.wrongbook ? '<button type="button" class="aist-act" data-aist-again="1">再出一组同类题</button>' : '') +
         (m.text && m.mode !== 'practice' ? fbHtml(m, mfb) : '') +
         '</div>';
       if (mfb === 'down' && m.text && m.mode !== 'practice') inner += rexHtml(m);
@@ -535,9 +572,11 @@
     } else {
       list = [];
     }
-    sugsEl.innerHTML = list.map(function (t) {
-      return '<button type="button" class="aist-sug" data-aist-sug="' + esc(t) + '">' + esc(t) + '</button>';
-    }).join('');
+    var wc = state.mode === 'practice' ? wrongCount() : 0;
+    sugsEl.innerHTML = (wc ? '<button type="button" class="aist-sug aist-sug-wrong" data-aist-wrongretry="1" title="从错题本取最近答错或没掌握的题重练，不消耗每日额度">✗ 错题重练（' + wc + '）</button>' : '') +
+      list.map(function (t) {
+        return '<button type="button" class="aist-sug" data-aist-sug="' + esc(t) + '">' + esc(t) + '</button>';
+      }).join('');
   }
   function renderAll() { renderModes(); renderBar(); renderSugs(); renderMsgs(); updateQuota(); }
 
@@ -732,7 +771,7 @@
     if (btn) btn.textContent = '清空对话与记忆';
     request('POST', { action: 'clear' }, 20000).then(function () {
       state.msgs = []; state.memory = [];
-      lsSet(LS_FB, '');
+      lsSet(LS_FB, ''); lsSet(LS_WRONG, '');
       renderAll();
       if (state.subjects.length === 0) loadInfo();
     }).catch(function (e) {
@@ -818,8 +857,32 @@
   function bind() {
     if (ball) ball.addEventListener('click', function () { openPanel(); });
     panel.addEventListener('click', function (e) {
-      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex],[data-aist-self],[data-aist-shortask]') : null;
+      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex],[data-aist-self],[data-aist-shortask],[data-aist-wrongretry]') : null;
       if (!t || !panel.contains(t)) return;
+      /* 错题重练：从错题本取最近答错 / 没掌握的题（最多 6 道）本地重练，不发请求不扣额度 */
+      if (t.hasAttribute('data-aist-wrongretry')) {
+        if (state.busy) return;
+        var wl = wrongList();
+        if (!wl.length) { renderSugs(); return; }
+        var witems = wl.slice(0, 6).map(function (x) {
+          return x.type === 'short'
+            ? { type: 'short', stem: x.stem, answer: x.answer, explain: x.explain || '' }
+            : { type: 'single', stem: x.stem, options: (x.options || []).slice(), answer: x.answer, explain: x.explain || '' };
+        });
+        var wrid3 = Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        state.mode = 'practice';
+        lsSet(LS_MODE, 'practice');
+        if (!state.open) openPanel();
+        state.msgs.push({ role: 'user', text: '只练错题：从错题本取 ' + witems.length + ' 道重练' });
+        state.msgs.push({
+          role: 'ai', rid: wrid3, mode: 'practice', wrongbook: true, q: '错题重练',
+          text: '', tips: [], followups: [], refs: [], items: witems
+        });
+        renderAll();
+        var wlast = msgsEl ? msgsEl.lastElementChild : null;
+        if (wlast && wlast.scrollIntoView) { try { wlast.scrollIntoView({ block: 'start' }); } catch (e) {} }
+        return;
+      }
       /* 回答反馈：👍 有用 / 👎 没讲清（本地记录，可取消或切换；点 👎 展开「换个方式再讲」） */
       if (t.hasAttribute('data-aist-fb')) {
         var frid = t.getAttribute('data-aist-fbrid'), fv = t.getAttribute('data-aist-fb'), fmsg = null;
@@ -878,6 +941,8 @@
         if (!pit || pit.type === 'short' || typeof pit.pick === 'number' || !pqEl || !pqEl.parentNode) return;
         var pbub = pqEl.closest ? pqEl.closest('.aist-bub') : null;
         pit.pick = pkk;
+        if (pkk === pit.answer) wrongRemove(pit); else wrongAdd(pit);
+        renderSugs();
         var tmp = document.createElement('div');
         tmp.innerHTML = practiceItemHtml(pit, pqi, prid);
         if (tmp.firstChild) pqEl.parentNode.replaceChild(tmp.firstChild, pqEl);
@@ -898,6 +963,8 @@
         var sfcur = sfit.self === 'ok' || sfit.self === 'no' ? sfit.self : '';
         var sfnv = sfcur === sfv ? '' : sfv;
         if (sfnv) sfit.self = sfnv; else delete sfit.self;
+        if (sfnv === 'no') wrongAdd(sfit); else wrongRemove(sfit);
+        renderSugs();
         var sfbub = t.closest ? t.closest('.aist-bub') : null;
         if (sfbub) {
           Array.prototype.forEach.call(sfbub.querySelectorAll('.aist-self-btn[data-aist-selfqi="' + sfi + '"]'), function (b) {

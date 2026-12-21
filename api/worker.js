@@ -2506,6 +2506,12 @@ async function aiClearMemory(env, uid, T, M) {
   } catch (e) { console.error('[ai] clear ' + e); }
 }
 
+/** 只清空对话记录（新对话），保留长期记忆 */
+async function aiClearChat(env, uid, T) {
+  T = T || 'ai_chat';
+  try { await env.DB.prepare('DELETE FROM ' + T + ' WHERE uid = ?').bind(uid).run(); } catch (e) { console.error('[ai] clear chat ' + e); }
+}
+
 function buildMemoryBlock(notes) {
   const list = (notes || []).map((x) => aiStr(x, 40)).filter(Boolean).slice(0, 12);
   if (!list.length) return '';
@@ -3165,8 +3171,21 @@ const SAI_ALIAS = {
   '流脑': ['流行性脑脊髓膜炎'],
   '乙脑': ['流行性乙型脑炎'],
   '高压': ['高血压'],
-  '休克': ['微循环', '有效循环血量']
+  '休克': ['微循环', '有效循环血量'],
+  '分度': ['分级'],
+  '心功能分级': ['NYHA', 'Killip'],
+  '心衰分级': ['NYHA', 'Killip'],
+  '阑尾炎': ['麦氏点']
 };
+
+/* 学习检索专用停用词：疑问词、泛化高频词（区分度低，容易把无关条目顶上来） */
+const STUDY_STOP = new Set([
+  '怎么', '么办', '什么', '么样', '哪些', '如何', '怎样', '可以', '需要', '应该', '是否', '还是', '或者',
+  '下列', '以下', '属于', '关于', '正确', '错误', '说法', '的是', '是哪', '哪个', '哪项', '哪一',
+  '请问', '帮我', '一下', '讲解', '解释', '讲讲', '说说', '介绍', '总结', '归纳', '主要', '常见', '一般',
+  '以及', '其中', '临床', '表现', '有哪', '为什', '这个', '那个', '我们', '你们', '他们', '就是', '不是',
+  '没有', '知道', '告诉', '一个', '这种', '那种', '时候', '为何'
+]);
 
 let __saiReady = false;
 async function ensureStudyAiSchema(env) {
@@ -3192,7 +3211,8 @@ function aiText(v, max) {
 function studyTokens(q) {
   const out = kbTokens(q);
   const s = String(q || '').toLowerCase();
-  const set = new Set(out);
+  const set = new Set();
+  out.forEach((t) => { if (!STUDY_STOP.has(t)) set.add(t); });
   Object.keys(SAI_ALIAS).forEach((k) => { if (s.includes(k)) SAI_ALIAS[k].forEach((w) => set.add(w.toLowerCase())); });
   return [...set].slice(0, 48);
 }
@@ -3207,34 +3227,61 @@ const AI_KB_L = AI_KB.map((e) => ({
   a: String(e.a || '').toLowerCase(), id: String(e.id || '').toLowerCase()
 }));
 
+/* 标题二元词频（启动时统计一次）：给高频泛词降权，让「阑尾」「分度」这类区分度高的词更有分量 */
+const STUDY_TITLE_DF = (() => {
+  const df = new Map();
+  for (let n = 0; n < STUDY_KB_L.length; n++) {
+    const s = STUDY_KB_L[n].t, seen = new Set();
+    for (let i = 0; i < s.length - 1; i++) {
+      const bg = s.slice(i, i + 2);
+      if (bg.charCodeAt(0) < 0x4e00 || bg.charCodeAt(0) > 0x9fff) continue;
+      if (bg.charCodeAt(1) < 0x4e00 || bg.charCodeAt(1) > 0x9fff) continue;
+      if (seen.has(bg)) continue;
+      seen.add(bg);
+      df.set(bg, (df.get(bg) || 0) + 1);
+    }
+  }
+  return df;
+})();
+function studyTokWeight(tk) {
+  const df = STUDY_TITLE_DF.get(tk) || 0;
+  return 1 + 1.3 / (1 + Math.log(1 + df));
+}
+
 /** 合并检索学习知识库（知识点 / 题目解析）与健身蒸馏原理；ctx.subjectId 命中的条目加权 */
 function retrieveStudyKb(question, ctx, limit) {
   const toks = studyTokens(question);
   if (!toks.length) return [];
   const sub = ctx && ctx.subjectId;
+  const qLow = String(question || '').toLowerCase();
+  const wt = toks.map(studyTokWeight);
   const scored = [];
   STUDY_KB_L.forEach((x) => {
     let score = 0, hits = 0;
-    toks.forEach((tk) => {
-      if (x.t.includes(tk)) { score += 3; hits++; }
-      if (x.s.includes(tk)) { score += 2; hits++; }
-      if (x.p.includes(tk)) { score += 1.2; hits++; }
-      if (x.g.includes(tk)) { score += 1.5; hits++; }
-      if (x.id.includes(tk)) { score += 2; hits++; }
-    });
+    for (let i = 0; i < toks.length; i++) {
+      const tk = toks[i], w = wt[i];
+      if (x.t.includes(tk)) { score += 3 * w; hits++; }
+      if (x.s.includes(tk)) { score += 2 * w; hits++; }
+      if (x.p.includes(tk)) { score += 1.2 * w; hits++; }
+      if (x.g.includes(tk)) { score += 1.5 * w; hits++; }
+      if (x.id.includes(tk)) { score += 2 * w; hits++; }
+    }
     if (score <= 0) return;
+    /* 问题里完整出现了条目标题（≥4 字）时额外加分：精确命中优先 */
+    if (x.t.length >= 4 && qLow.includes(x.t)) score += 8;
     if (sub && x.e.sub === sub) score = score * 1.3 + 1.5;
     scored.push({ e: x.e, score: score + Math.min(hits, 5) * 0.3 });
   });
   AI_KB_L.forEach((x) => {
     let score = 0, hits = 0;
-    toks.forEach((tk) => {
-      if (x.t.includes(tk)) { score += 3; hits++; }
-      if (x.s.includes(tk)) { score += 2; hits++; }
-      if (x.p.includes(tk)) { score += 1.5; hits++; }
-      if (x.a.includes(tk)) { score += 1; hits++; }
-      if (x.id.includes(tk)) { score += 2; hits++; }
-    });
+    for (let i = 0; i < toks.length; i++) {
+      const tk = toks[i], w = wt[i];
+      if (x.t.includes(tk)) { score += 3 * w; hits++; }
+      if (x.s.includes(tk)) { score += 2 * w; hits++; }
+      if (x.p.includes(tk)) { score += 1.5 * w; hits++; }
+      if (x.a.includes(tk)) { score += 1 * w; hits++; }
+      if (x.id.includes(tk)) { score += 2 * w; hits++; }
+    }
     if (score > 0) scored.push({ e: x.e, fit: 1, score: score + Math.min(hits, 5) * 0.3 });
   });
   scored.sort((a, b) => b.score - a.score);
@@ -3461,6 +3508,10 @@ async function apiAiStudy(request, env) {
     await aiClearMemory(env, me.user.id, T.ch, T.m);
     return okRes(request, env, { cleared: true });
   }
+  if (body.action === 'reset') {
+    await aiClearChat(env, me.user.id, T.ch);
+    return okRes(request, env, { reset: true });
+  }
   if (!env.AI_API_KEY) return failRes(request, env, 'AI 学习助手尚未启用，请稍后再试', 503);
 
   const mode = SAI_MODES.includes(body.mode) ? body.mode : 'qa';
@@ -3566,7 +3617,7 @@ async function apiAiStudy(request, env) {
 }
 
 /* 测试钩子（不影响线上路由） */
-export const __aiTest = { sanitizeFacts, buildCoachMessages, parseCoachReply, aiCallUpstream, sanitizePrevResult, buildFollowupMessages, parseFollowupReply, buildAdjustMessages, parseAdjustReply, validateAdjust, sanitizeHistory, retrieveKb, buildKbBlock, buildMemoryBlock, cleanNote, kbTokens, withExtras, AI_KB, sanitizeImage, buildAnalyzeMessages, parseAnalyzeReply, aiCallVision, AI_ANALYZE_KINDS, retrieveStudyKb, buildStudyKbBlock, parseStudyReply, parseStudyPractice, buildStudyMessages, sanitizeStudyCtx, studyTokens, aiText, STUDY_KB, STUDY_KB_SUBJECTS, SAI_MODES, signToken };
+export const __aiTest = { sanitizeFacts, buildCoachMessages, parseCoachReply, aiCallUpstream, sanitizePrevResult, buildFollowupMessages, parseFollowupReply, buildAdjustMessages, parseAdjustReply, validateAdjust, sanitizeHistory, retrieveKb, buildKbBlock, buildMemoryBlock, cleanNote, kbTokens, withExtras, AI_KB, sanitizeImage, buildAnalyzeMessages, parseAnalyzeReply, aiCallVision, AI_ANALYZE_KINDS, retrieveStudyKb, buildStudyKbBlock, parseStudyReply, parseStudyPractice, buildStudyMessages, sanitizeStudyCtx, studyTokens, studyTokWeight, STUDY_STOP, aiText, STUDY_KB, STUDY_KB_SUBJECTS, SAI_MODES, signToken };
 
 const ROUTES = {
   '/api/auth/register': { POST: apiRegister },

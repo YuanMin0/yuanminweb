@@ -146,7 +146,7 @@ import { getRunDay } from './js/week.js?v=9';
 import { buildPersonalBrief, GOAL_CN, LEVEL_CN, INJURY_CN } from './js/personal.js?v=4';
 import { $, toast, mondayOf, weekdayCN } from './js/ui.js';
 import { getProfile, saveProfile, dbAll, dbPut } from './js/db.js?v=3';
-import { KINDS, KIND_LABEL, compressImage, analyzeRequest, renderAnalysis, buildChangePatch, adjCurText, adjValText, runFieldsOf } from './js/ai-analyze.js?v=1';
+import { KINDS, KIND_LABEL, compressImage, analyzeRequest, renderAnalysis, buildChangePatch, adjCurText, adjValText, runFieldsOf } from './js/ai-analyze.js?v=2';
 
 let profile = await getProfile();
 let exercises = [];
@@ -1379,6 +1379,6 @@ if (hasCoach) {
 }
 </script>
 <script src="js/lightbox.js?v=1"></script>
-<script type="module" src="js/ai-ball.js?v=4"></script>
+<script type="module" src="js/ai-ball.js?v=5"></script>
 </body>
 </html>

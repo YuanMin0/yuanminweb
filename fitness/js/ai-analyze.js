@@ -191,11 +191,11 @@ export function renderAnalysis(r, ctx) {
     const t = r.totals || {};
     const pct = cur.targetKcal && t.kcal ? Math.round((t.kcal / cur.targetKcal) * 100) : null;
     parts.push(`<div style="margin-top:10px;overflow-x:auto"><table class="tbl" style="width:100%;font-size:12px;margin:0">
-      <thead><tr><th style="text-align:left">食物</th><th style="text-align:left">份量</th><th style="text-align:right">热量</th><th style="text-align:right">蛋白</th><th style="text-align:right">碳水</th><th style="text-align:right">脂肪</th></tr></thead>
+      <thead><tr><th style="text-align:left;white-space:nowrap">食物</th><th style="text-align:left;white-space:nowrap">份量</th><th style="text-align:right;white-space:nowrap">热量</th><th style="text-align:right;white-space:nowrap">蛋白</th><th style="text-align:right;white-space:nowrap">碳水</th><th style="text-align:right;white-space:nowrap">脂肪</th></tr></thead>
       <tbody>${r.items.map((x) => `<tr>
-        <td style="font-weight:700;color:var(--text,#F2F3F7)">${esc(x.name)}</td><td style="color:var(--muted)">${esc(x.amount || '—')}</td>
-        <td style="text-align:right;font-weight:800">${x.kcal || 0}</td><td style="text-align:right">${x.protein || 0} g</td><td style="text-align:right">${x.carb || 0} g</td><td style="text-align:right">${x.fat || 0} g</td></tr>`).join('')}
-        <tr><td style="font-weight:900;color:var(--text,#F2F3F7)">合计</td><td></td><td style="text-align:right;font-weight:900;color:var(--fire-2,#CDFF00)">${t.kcal || 0} kcal</td><td style="text-align:right;font-weight:800">${t.protein || 0} g</td><td style="text-align:right;font-weight:800">${t.carb || 0} g</td><td style="text-align:right;font-weight:800">${t.fat || 0} g</td></tr>
+        <td style="font-weight:700;color:var(--text,#F2F3F7);white-space:nowrap">${esc(x.name)}</td><td style="color:var(--muted);white-space:nowrap">${esc(x.amount || '—')}</td>
+        <td style="text-align:right;font-weight:800;white-space:nowrap">${x.kcal || 0}</td><td style="text-align:right;white-space:nowrap">${x.protein || 0} g</td><td style="text-align:right;white-space:nowrap">${x.carb || 0} g</td><td style="text-align:right;white-space:nowrap">${x.fat || 0} g</td></tr>`).join('')}
+        <tr><td style="font-weight:900;color:var(--text,#F2F3F7);white-space:nowrap">合计</td><td></td><td style="text-align:right;font-weight:900;color:var(--fire-2,#CDFF00);white-space:nowrap">${t.kcal || 0} kcal</td><td style="text-align:right;font-weight:800;white-space:nowrap">${t.protein || 0} g</td><td style="text-align:right;font-weight:800;white-space:nowrap">${t.carb || 0} g</td><td style="text-align:right;font-weight:800;white-space:nowrap">${t.fat || 0} g</td></tr>
       </tbody></table></div>`);
     if (pct != null) {
       const restK = Math.max(0, Math.round(cur.targetKcal - (num((ctx.today || {}).kcal) || 0) - (t.kcal || 0)));

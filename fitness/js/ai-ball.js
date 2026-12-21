@@ -10,7 +10,7 @@ import { generateWeek } from './planner.js?v=5';
 import { pacesForVdot, fmtPace } from './running.js?v=9';
 import { getRunDay } from './week.js?v=9';
 import { dayTargets } from './nutrition.js?v=4';
-import { KINDS, compressImage, analyzeRequest, renderAnalysis, buildChangePatch, runFieldsOf } from './ai-analyze.js?v=1';
+import { KINDS, compressImage, analyzeRequest, renderAnalysis, buildChangePatch, runFieldsOf } from './ai-analyze.js?v=2';
 
 const AI_RULES = [
   '周跑量增幅不超过 10%，每 3–4 周安排 1 周减量；赛前最后两周降量不降强度',

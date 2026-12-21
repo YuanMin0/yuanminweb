@@ -3163,9 +3163,20 @@ const SAI_MODES = ['qa', 'explain', 'mnemonic', 'practice'];
 const SAI_DEFAULT_LIMIT = 20;
 const SAI_ALIAS = {
   '心衰': ['心力衰竭', '心功能不全'],
-  '心梗': ['心肌梗死', 'AMI'],
+  '心梗': ['心肌梗死', '急性心肌梗死', 'AMI'],
   '呼衰': ['呼吸衰竭'],
   '慢阻肺': ['慢性阻塞性肺疾病', 'COPD'],
+  'copd': ['慢性阻塞性肺疾病', '慢阻肺'],
+  '肺心病': ['慢性肺源性心脏病', '肺源性心脏病'],
+  'dic': ['弥散性血管内凝血', '血管内凝血'],
+  'ards': ['急性呼吸窘迫综合征', '呼吸窘迫综合征', '休克肺'],
+  'mods': ['多器官功能障碍综合征', '多器官功能障碍'],
+  '房颤': ['心房颤动'],
+  '室颤': ['心室颤动'],
+  '脑梗': ['脑梗死', '缺血性卒中'],
+  '再障': ['再生障碍性贫血'],
+  'itp': ['原发免疫性血小板减少症'],
+  'sle': ['系统性红斑狼疮'],
   '甲亢': ['甲状腺功能亢进'],
   '甲减': ['甲状腺功能减退'],
   '流脑': ['流行性脑脊髓膜炎'],
@@ -3177,6 +3188,11 @@ const SAI_ALIAS = {
   '心衰分级': ['NYHA', 'Killip'],
   '阑尾炎': ['麦氏点']
 };
+/* 疑问语气助词（的/了/吗…）构成的边界二元词（如「的诊」「肺的」「么诊」）区分度极低，检索前丢弃；保留「吗啡」这类词首为「吗」的术语 */
+const STUDY_PARTICLE = /[的了吗呢么吧啊呀嘛]/;
+function studyNoiseTok(t) {
+  return t.length === 2 && (STUDY_PARTICLE.test(t[1]) || /[的了呢么吧啊呀嘛]/.test(t[0]));
+}
 
 /* 学习检索专用停用词：疑问词、泛化高频词（区分度低，容易把无关条目顶上来） */
 const STUDY_STOP = new Set([
@@ -3212,7 +3228,7 @@ function studyTokens(q) {
   const out = kbTokens(q);
   const s = String(q || '').toLowerCase();
   const set = new Set();
-  out.forEach((t) => { if (!STUDY_STOP.has(t)) set.add(t); });
+  out.forEach((t) => { if (!STUDY_STOP.has(t) && !studyNoiseTok(t)) set.add(t); });
   Object.keys(SAI_ALIAS).forEach((k) => { if (s.includes(k)) SAI_ALIAS[k].forEach((w) => set.add(w.toLowerCase())); });
   return [...set].slice(0, 48);
 }

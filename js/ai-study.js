@@ -21,6 +21,7 @@
     msgs: [], memory: [], subjects: [], selSubject: '', ctrl: null, lastPractice: '',
     quota: { enabled: true, limit: 20, used: 0, remaining: 20, unlimited: false },
     lastRetry: null, clearArm: 0, clearTimer: null, wbClearArm: 0, wbClearTimer: null, fbClearArm: 0, fbClearTimer: null,
+    statClearArm: 0, statClearTimer: null,
     wbFilter: ''
   };
 
@@ -34,7 +35,7 @@
   /* 本地记忆（模式 / 输入草稿）：隐私模式下可能抛错，统一吞掉 */
   function lsGet(k) { try { return window.localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function lsSet(k, v) { try { if (v) window.localStorage.setItem(k, v); else window.localStorage.removeItem(k); } catch (e) {} }
-  var LS_MODE = 'ml_aist_mode', LS_DRAFT = 'ml_aist_draft', LS_FB = 'ml_aist_fb', LS_WRONG = 'ml_aist_wrong';
+  var LS_MODE = 'ml_aist_mode', LS_DRAFT = 'ml_aist_draft', LS_FB = 'ml_aist_fb', LS_WRONG = 'ml_aist_wrong', LS_STAT = 'ml_aist_stat';
   /* 回答反馈（👍/👎）本地记录：rid -> {v:'up'|'down', ts, mode, q, a, sub}，最多保留 60 条 */
   function fbMap() {
     try { var o = JSON.parse(lsGet(LS_FB) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; }
@@ -262,6 +263,18 @@
     '#aistPanel .aist-fb-tag.down{color:var(--aist-bad);background:color-mix(in srgb,var(--aist-bad) 9%,transparent)}',
     '#aistPanel .aist-sug-fb{border-color:color-mix(in srgb,var(--aist-brand) 38%,var(--aist-bd));color:var(--aist-brand-ink)}',
     '#aistPanel .aist-sug-fb:hover{border-color:var(--aist-brand)}',
+    /* 练习统计入口与统计面板（累计 / 今日 / 按科目 / 最近 7 次） */
+    '#aistPanel .aist-sug-stat{border-color:color-mix(in srgb,var(--aist-brand) 38%,var(--aist-bd));color:var(--aist-brand-ink)}',
+    '#aistPanel .aist-sug-stat:hover{border-color:var(--aist-brand)}',
+    '#aistPanel .aist-stat-sum{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 7px}',
+    '#aistPanel .aist-stat-pill{font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--aist-bg3);color:var(--aist-mut)}',
+    '#aistPanel .aist-stat-today{font-size:12px;font-weight:700;color:var(--aist-mut);margin-bottom:4px;line-height:1.5}',
+    '#aistPanel .aist-stat-sec{font-size:11px;font-weight:800;color:var(--aist-dim);margin:8px 0 3px;letter-spacing:.04em}',
+    '#aistPanel .aist-stat-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}',
+    '#aistPanel .aist-stat-list li{display:flex;gap:8px;align-items:baseline;font-size:12px;line-height:1.5}',
+    '#aistPanel .aist-stat-k{flex:none;min-width:44px;max-width:104px;font-weight:700;color:var(--aist-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '#aistPanel .aist-stat-v{color:var(--aist-mut);min-width:0;word-break:break-word}',
+    '#aistPanel .aist-stat-note{margin-top:7px;font-size:11px;color:var(--aist-dim);line-height:1.5}',
     '#aistPanel .aist-sug{border:1px dashed var(--aist-bd2);background:transparent;color:var(--aist-mut);font:600 12px/1.3 inherit;padding:5px 9px;border-radius:999px;cursor:pointer}',
     '#aistPanel .aist-sug:hover{border-style:solid;border-color:var(--aist-brand);color:var(--aist-brand-ink);background:var(--aist-soft)}',
     '#aistPanel .aist-in{display:flex;gap:8px;align-items:flex-end;padding:9px 12px 10px;border-top:1px solid var(--aist-bd);background:var(--aist-bg)}',
@@ -599,6 +612,86 @@
       return lines.join('\n');
     }).join('\n\n');
   }
+  /* 练习统计（localStorage ml_aist_stat）：只记每道题的首次作答（单选答对/答错、简答自评掌握/没掌握），
+     累计 + 按天（保留最近 30 天）+ 按科目；重做不重复计数；全部本地，不发请求 */
+  function statNum(v) { v = Number(v); return isFinite(v) && v > 0 ? Math.floor(v) : 0; }
+  function statBox(o) { return { qn: statNum(o && o.qn), qr: statNum(o && o.qr), sn: statNum(o && o.sn), sok: statNum(o && o.sok) }; }
+  function statLoad() {
+    var o = null;
+    try { o = JSON.parse(lsGet(LS_STAT) || '{}'); } catch (e) {}
+    var r = statBox(o);
+    r.days = {}; r.subs = {};
+    if (o && o.days && typeof o.days === 'object') Object.keys(o.days).forEach(function (k) { if (/^\d{4}-\d{2}-\d{2}$/.test(k)) r.days[k] = statBox(o.days[k]); });
+    if (o && o.subs && typeof o.subs === 'object') Object.keys(o.subs).forEach(function (k) { var b = statBox(o.subs[k]); if (b.qn || b.sn) r.subs[String(k).slice(0, 30)] = b; });
+    return r;
+  }
+  function statSave(o) {
+    var days = Object.keys(o.days || {}).sort();
+    while (days.length > 30) { delete o.days[days.shift()]; }
+    lsSet(LS_STAT, (o.qn || o.sn) ? JSON.stringify(o) : '');
+  }
+  function statDayKey(ts) {
+    var d = new Date(ts || Date.now());
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+  /* prev / next：null 表示未作答或取消自评，'ok' / 'no' 表示答对/答错或掌握/没掌握 */
+  function statApply(box, kind, prev, next) {
+    var nKey = kind === 'q' ? 'qn' : 'sn';
+    var oKey = kind === 'q' ? 'qr' : 'sok';
+    if (prev == null && next != null) { box[nKey] += 1; if (next === 'ok') box[oKey] += 1; }
+    else if (prev != null && next == null) { box[nKey] = Math.max(0, box[nKey] - 1); if (prev === 'ok') box[oKey] = Math.max(0, box[oKey] - 1); }
+    else if (prev != null && next != null && prev !== next) { box[oKey] = Math.max(0, box[oKey] + (next === 'ok' ? 1 : -1)); }
+  }
+  function statAdjust(kind, prev, next, sub) {
+    if (prev === next) return;
+    var o = statLoad();
+    var dk = statDayKey();
+    var day = o.days[dk] || (o.days[dk] = statBox());
+    statApply(o, kind, prev, next);
+    statApply(day, kind, prev, next);
+    if (sub) { var sb = o.subs[sub] || (o.subs[sub] = statBox()); statApply(sb, kind, prev, next); }
+    statSave(o);
+  }
+  function statTotal(o) { return (o.qn || 0) + (o.sn || 0); }
+  function statRight(o) { return (o.qr || 0) + (o.sok || 0); }
+  function statPct(a, b) { return b ? Math.round(a / b * 100) : 0; }
+  function statDetail(b) {
+    return [b.qn ? '单选 ' + b.qr + '/' + b.qn : '', b.sn ? '简答 ' + b.sok + '/' + b.sn : ''].filter(Boolean).join(' · ');
+  }
+  function statHtml() {
+    var o = statLoad();
+    var total = statTotal(o);
+    if (!total) {
+      return '<div class="aist-wb" data-aist-statwrap="1"><div class="aist-wb-h">📊 练习统计</div>' +
+        '<div class="aist-wb-empty">还没有练习记录。在「✎ 出题」模式做自测题（单选作答、简答自评）后，这里会汇总累计题数、正确率、今日进度与各科情况。</div></div>';
+    }
+    var right = statRight(o);
+    var day = o.days[statDayKey()] || null;
+    var dayN = day ? statTotal(day) : 0;
+    var dayTxt = dayN
+      ? '今日已练 ' + dayN + ' 题 · 正确率 ' + statPct(statRight(day), dayN) + '%（' + statDetail(day) + '）'
+      : '今日还没有练习记录，去「✎ 出题」做一组自测吧';
+    var subKeys = Object.keys(o.subs).sort(function (a, b) { return statTotal(o.subs[b]) - statTotal(o.subs[a]); });
+    var subsHtml = subKeys.length ? '<div class="aist-stat-sec">按科目</div><ul class="aist-stat-list">' + subKeys.map(function (k) {
+      var b = o.subs[k], n = statTotal(b);
+      return '<li><span class="aist-stat-k" title="' + esc(k) + '">' + esc(k) + '</span><span class="aist-stat-v">' + n + ' 题 · 正确率 ' + statPct(statRight(b), n) + '%' + (statDetail(b) ? ' · ' + statDetail(b) : '') + '</span></li>';
+    }).join('') + '</ul>' : '';
+    var dayKeys = Object.keys(o.days).filter(function (k) { return statTotal(o.days[k]) > 0; }).sort().reverse().slice(0, 7);
+    var daysHtml = dayKeys.length ? '<div class="aist-stat-sec">最近 7 次练习</div><ul class="aist-stat-list">' + dayKeys.map(function (k) {
+      var b = o.days[k], n = statTotal(b);
+      return '<li><span class="aist-stat-k">' + esc(k.slice(5)) + '</span><span class="aist-stat-v">' + n + ' 题 · 正确率 ' + statPct(statRight(b), n) + '%' + (statDetail(b) ? ' · ' + statDetail(b) : '') + '</span></li>';
+    }).join('') + '</ul>' : '';
+    return '<div class="aist-wb" data-aist-statwrap="1"><div class="aist-wb-h">📊 练习统计（累计 ' + total + ' 题 · 正确率 ' + statPct(right, total) + '%）</div>' +
+      '<div class="aist-stat-sum">' +
+        (o.qn ? '<span class="aist-stat-pill">单选 答对 ' + o.qr + '/' + o.qn + '（' + statPct(o.qr, o.qn) + '%）</span>' : '') +
+        (o.sn ? '<span class="aist-stat-pill">简答 掌握 ' + o.sok + '/' + o.sn + '（' + statPct(o.sok, o.sn) + '%）</span>' : '') +
+      '</div>' +
+      '<div class="aist-stat-today">📅 ' + esc(dayTxt) + '</div>' +
+      subsHtml + daysHtml +
+      '<div class="aist-wb-acts"><button type="button" data-aist-statclear="1">清空统计</button></div>' +
+      '<div class="aist-stat-note">只记录每道题的首次作答（重做不重复计数）；统计保存在本机浏览器，不上传服务器。</div></div>';
+  }
   function practiceScoreText(items) {
     var n = 0, done = 0, right = 0, sn = 0, sdone = 0, sok = 0;
     (items || []).forEach(function (it) {
@@ -698,6 +791,9 @@
     if (m.fbview) {
       return '<div class="aist-row a"><div class="aist-ava">✦</div><div class="aist-bub a">' + feedbackbookHtml() + '</div></div>';
     }
+    if (m.statview) {
+      return '<div class="aist-row a"><div class="aist-ava">✦</div><div class="aist-bub a">' + statHtml() + '</div></div>';
+    }
     var inner = '';
     if (m.items && m.items.length) {
       if (m.wrongbook) inner += '<div class="aist-rem">📕 错题重练：答对或自评「掌握了」后自动移出错题本</div>';
@@ -752,9 +848,12 @@
       list = [];
     }
     var wc = state.mode === 'practice' ? wrongCount() : 0;
+    var st = state.mode === 'practice' ? statLoad() : null;
+    var stn = st ? statTotal(st) : 0;
     var fc = fbCount();
     sugsEl.innerHTML = (wc ? '<button type="button" class="aist-sug aist-sug-wrong" data-aist-wrongretry="1" title="从错题本取最近答错或没掌握的题重练，不消耗每日额度">✗ 错题重练（' + wc + '）</button>' +
       '<button type="button" class="aist-sug" data-aist-wrongbook="1" title="查看 / 移除 / 复制 / 清空错题本">📕 错题本</button>' : '') +
+      (stn ? '<button type="button" class="aist-sug aist-sug-stat" data-aist-statview="1" title="查看本地练习统计（单选正确率、简答掌握率、今日进度与各科情况），不消耗每日额度">📊 已练 ' + stn + ' 题 · 正确率 ' + statPct(statRight(st), stn) + '%</button>' : '') +
       (fc ? '<button type="button" class="aist-sug aist-sug-fb" data-aist-fbview="1" title="查看我对 AI 回答的反馈（👍 有用 / 👎 没讲清），可移除、复制或清空">💬 我的反馈（' + fc + '）</button>' : '') +
       list.map(function (t) {
         return '<button type="button" class="aist-sug" data-aist-sug="' + esc(t) + '">' + esc(t) + '</button>';
@@ -955,7 +1054,7 @@
     if (btn) btn.textContent = '清空对话与记忆';
     request('POST', { action: 'clear' }, 20000).then(function () {
       state.msgs = []; state.memory = [];
-      lsSet(LS_FB, ''); lsSet(LS_WRONG, '');
+      lsSet(LS_FB, ''); lsSet(LS_WRONG, ''); lsSet(LS_STAT, '');
       renderAll();
       if (state.subjects.length === 0) loadInfo();
     }).catch(function (e) {
@@ -1041,7 +1140,7 @@
   function bind() {
     if (ball) ball.addEventListener('click', function () { openPanel(); });
     panel.addEventListener('click', function (e) {
-      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex],[data-aist-self],[data-aist-shortask],[data-aist-wrongretry],[data-aist-wrongbook],[data-aist-wbfilter],[data-aist-wbdel],[data-aist-wbexport],[data-aist-wbclear],[data-aist-wbretry],[data-aist-fbview],[data-aist-fbdel],[data-aist-fbexport],[data-aist-fbclear],[data-aist-fbask],[data-aist-fbrex]') : null;
+      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex],[data-aist-self],[data-aist-shortask],[data-aist-wrongretry],[data-aist-wrongbook],[data-aist-wbfilter],[data-aist-wbdel],[data-aist-wbexport],[data-aist-wbclear],[data-aist-wbretry],[data-aist-fbview],[data-aist-fbdel],[data-aist-fbexport],[data-aist-fbclear],[data-aist-fbask],[data-aist-fbrex],[data-aist-statview],[data-aist-statclear]') : null;
       if (!t || !panel.contains(t)) return;
       /* 错题重练 / 错题本：查看管理、按科目筛选、单条移除、复制全部、清空、开始重练（全部本地，不发请求） */
       if (t.hasAttribute('data-aist-wrongretry')) {
@@ -1140,6 +1239,29 @@
         renderMsgs(); renderSugs();
         return;
       }
+      /* 练习统计：查看汇总（累计 / 今日 / 按科目 / 最近 7 次）与清空（全部本地，不发请求） */
+      if (t.hasAttribute('data-aist-statview')) {
+        if (!state.open) openPanel();
+        state.msgs.push({ role: 'ai', rid: 'st' + Date.now(), statview: true, text: '' });
+        renderMsgs();
+        var stv = msgsEl ? msgsEl.lastElementChild : null;
+        if (stv && stv.scrollIntoView) { try { stv.scrollIntoView({ block: 'start' }); } catch (e) {} }
+        return;
+      }
+      if (t.hasAttribute('data-aist-statclear')) {
+        var snow = Date.now();
+        if (snow - state.statClearArm > 4000) {
+          state.statClearArm = snow;
+          t.textContent = '再点一次确认清空';
+          clearTimeout(state.statClearTimer);
+          state.statClearTimer = setTimeout(function () { if (t && t.parentNode) t.textContent = '清空统计'; }, 4000);
+          return;
+        }
+        state.statClearArm = 0;
+        lsSet(LS_STAT, '');
+        renderMsgs(); renderSugs();
+        return;
+      }
       /* 我的反馈里快捷复用：「再问一次」把原问题重发（口诀题沿用口诀模式）；「换个讲法」请 AI 更通俗地重讲 */
       if (t.hasAttribute('data-aist-fbask') || t.hasAttribute('data-aist-fbrex')) {
         if (state.busy) return;
@@ -1218,6 +1340,7 @@
         if (!pit || pit.type === 'short' || typeof pit.pick === 'number' || !pqEl || !pqEl.parentNode) return;
         var pbub = pqEl.closest ? pqEl.closest('.aist-bub') : null;
         pit.pick = pkk;
+        if (!pit._cnt) { pit._cnt = 1; statAdjust('q', null, pkk === pit.answer ? 'ok' : 'no', pmsg.sub || ''); }
         if (pkk === pit.answer) wrongRemove(pit); else wrongAdd(pit, { sub: pmsg.sub, sid: pmsg.sid });
         renderSugs();
         var tmp = document.createElement('div');
@@ -1239,6 +1362,8 @@
         if (!sfit || sfit.type !== 'short') return;
         var sfcur = sfit.self === 'ok' || sfit.self === 'no' ? sfit.self : '';
         var sfnv = sfcur === sfv ? '' : sfv;
+        var ssprev = sfit._st || null, ssnext = sfnv || null;
+        if (ssprev !== ssnext) { statAdjust('s', ssprev, ssnext, sfmsg.sub || ''); if (ssnext) sfit._st = ssnext; else delete sfit._st; }
         if (sfnv) sfit.self = sfnv; else delete sfit.self;
         if (sfnv === 'no') wrongAdd(sfit, { sub: sfmsg.sub, sid: sfmsg.sid }); else wrongRemove(sfit);
         renderSugs();

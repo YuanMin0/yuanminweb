@@ -1,5 +1,5 @@
 /* MediFit · 动作 3D 动图（写实肌肉解剖人体 Z-Anatomy CC BY-SA 4.0 + 关键姿势动画；加载失败退回程序化泥塑人体）
-   - 用法：import { mountEx3D } from './ex3d.js?v=5'; mountEx3D(hostEl, exercise);
+   - 用法：import { mountEx3D } from './ex3d.js?v=6'; mountEx3D(hostEl, exercise);
    - 人体：按关节分组的解剖细节网格（头/五官/头发、胸大肌、腹直肌 8 块、腹外斜肌、前锯肌、背阔肌、
      斜方肌、三角肌三束、肱二/三头肌、前臂肌群、臀大肌、股四头肌三头、腘绳肌、腓肠肌两头 + 比目鱼肌、
      手/脚趾等），深色短裤；主练肌群橙色发光、协同肌群浅橙，向心阶段发光增强。
@@ -681,7 +681,7 @@ function buildMannequin(mats) {
 /* ---------- 写实肌肉解剖人体（Z-Anatomy 开源模型，CC BY-SA 4.0 © Lluís Vinent；经 Blender 减面 + 蒙皮 + Draco 压缩）
    模型只有骨架驱动网格，没有内置骨架：这里用与程序化人体完全一致的关节骨架去绑定它，
    因此 EX3D 姿势表 / 落地算法 / 器械定位全部不用改。加载失败时自动退回程序化泥塑人体。 ---------- */
-const BODY_URL = new URL('../models/muscle-body.glb', import.meta.url).href;
+const BODY_URL = new URL('../models/muscle-body.glb?v=2', import.meta.url).href;
 let _bodyP = null;
 function loadBody() {
   if (_bodyP) return _bodyP;

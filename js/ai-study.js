@@ -247,6 +247,12 @@
     '#aistPanel .aist-wb-a{font-size:11.5px;color:var(--aist-mut);margin-top:2px;word-break:break-word}',
     '#aistPanel .aist-wb-del{flex:none;border:1px solid var(--aist-bd);background:var(--aist-bg);color:var(--aist-mut);font:600 11px/1.2 inherit;padding:4px 8px;border-radius:999px;cursor:pointer}',
     '#aistPanel .aist-wb-del:hover{color:var(--aist-bad);border-color:var(--aist-bad)}',
+    /* 我的反馈：每条右侧快捷操作（再问一次 / 换个讲法 / 移除） */
+    '#aistPanel .aist-fb-ops{flex:none;display:flex;flex-direction:column;gap:4px;align-items:stretch}',
+    '#aistPanel .aist-fb-op{border:1px solid color-mix(in srgb,var(--aist-brand) 30%,var(--aist-bd));background:var(--aist-bg);color:var(--aist-brand-ink);font:600 11px/1.2 inherit;padding:4px 8px;border-radius:999px;cursor:pointer;white-space:nowrap}',
+    '#aistPanel .aist-fb-op:hover{background:var(--aist-soft)}',
+    '#aistPanel .aist-fb-op.rex{border-color:color-mix(in srgb,var(--aist-bad) 30%,var(--aist-bd));color:var(--aist-bad)}',
+    '#aistPanel .aist-fb-op.rex:hover{background:color-mix(in srgb,var(--aist-bad) 8%,transparent)}',
     '#aistPanel .aist-wb-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}',
     '#aistPanel .aist-wb-acts button{border:1px solid color-mix(in srgb,var(--aist-brand) 30%,var(--aist-bd));background:var(--aist-bg);color:var(--aist-brand-ink);font:600 11.5px/1.3 inherit;padding:5px 10px;border-radius:999px;cursor:pointer}',
     '#aistPanel .aist-wb-acts button:hover{background:var(--aist-soft)}',
@@ -575,7 +581,10 @@
         return '<li class="aist-wb-item"><div class="aist-wb-q"><span class="aist-fb-tag ' + x.v + '">' + (x.v === 'up' ? '👍 有用' : '👎 没讲清') + '</span>' +
           esc(cut(fbPlain(x.q), 48) || '（未记录问题）') +
           '<div class="aist-wb-a">' + (x.a ? '回答：' + esc(cut(fbPlain(x.a), 46)) : '') + (meta ? (x.a ? ' · ' : '') + esc(meta) : '') + '</div></div>' +
-          '<button type="button" class="aist-wb-del" data-aist-fbdel="' + esc(x.rid) + '" aria-label="删除第 ' + (i + 1) + ' 条反馈">移除</button></li>';
+          '<div class="aist-fb-ops">' +
+          (x.q ? '<button type="button" class="aist-fb-op" data-aist-fbask="' + esc(x.rid) + '" title="把这个问题重新发给 AI 再答一次（消耗 1 次每日额度）">再问一次</button>' +
+            (x.v === 'down' ? '<button type="button" class="aist-fb-op rex" data-aist-fbrex="' + esc(x.rid) + '" title="请 AI 换一种更通俗的方式重新讲（消耗 1 次每日额度）">换个讲法</button>' : '') : '') +
+          '<button type="button" class="aist-wb-del" data-aist-fbdel="' + esc(x.rid) + '" aria-label="删除第 ' + (i + 1) + ' 条反馈">移除</button></div></li>';
       }).join('') + '</ol>' +
       '<div class="aist-wb-acts"><button type="button" data-aist-fbexport="1">复制全部反馈</button>' +
       '<button type="button" data-aist-fbclear="1">清空反馈记录</button></div></div>';
@@ -1032,7 +1041,7 @@
   function bind() {
     if (ball) ball.addEventListener('click', function () { openPanel(); });
     panel.addEventListener('click', function (e) {
-      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex],[data-aist-self],[data-aist-shortask],[data-aist-wrongretry],[data-aist-wrongbook],[data-aist-wbfilter],[data-aist-wbdel],[data-aist-wbexport],[data-aist-wbclear],[data-aist-wbretry],[data-aist-fbview],[data-aist-fbdel],[data-aist-fbexport],[data-aist-fbclear]') : null;
+      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex],[data-aist-self],[data-aist-shortask],[data-aist-wrongretry],[data-aist-wrongbook],[data-aist-wbfilter],[data-aist-wbdel],[data-aist-wbexport],[data-aist-wbclear],[data-aist-wbretry],[data-aist-fbview],[data-aist-fbdel],[data-aist-fbexport],[data-aist-fbclear],[data-aist-fbask],[data-aist-fbrex]') : null;
       if (!t || !panel.contains(t)) return;
       /* 错题重练 / 错题本：查看管理、按科目筛选、单条移除、复制全部、清空、开始重练（全部本地，不发请求） */
       if (t.hasAttribute('data-aist-wrongretry')) {
@@ -1129,6 +1138,24 @@
         lsSet(LS_FB, '');
         state.msgs.forEach(function (m) { if (m) m.fb = ''; });
         renderMsgs(); renderSugs();
+        return;
+      }
+      /* 我的反馈里快捷复用：「再问一次」把原问题重发（口诀题沿用口诀模式）；「换个讲法」请 AI 更通俗地重讲 */
+      if (t.hasAttribute('data-aist-fbask') || t.hasAttribute('data-aist-fbrex')) {
+        if (state.busy) return;
+        var fqIsRex = t.hasAttribute('data-aist-fbrex');
+        var fqRid = fqIsRex ? t.getAttribute('data-aist-fbrex') : t.getAttribute('data-aist-fbask');
+        var fqList = fbList(), fqEnt = null;
+        for (var fqi = 0; fqi < fqList.length; fqi++) if (fqEnt === null && String(fqList[fqi].rid) === String(fqRid)) fqEnt = fqList[fqi];
+        var fqText = fqEnt ? fbPlain(fqEnt.q) : '';
+        if (!fqText) return;
+        if (fqIsRex) {
+          ask('上一个关于「' + cut(fqText, 48) + '」的回答我没太看懂。请换一种更通俗、口语化的讲法重新解释，少用术语，必要时打比方，最后用一句话总结。',
+            { mode: 'qa', display: '换个讲法：更通俗地讲 ·「' + cut(fqText, 24) + '」' });
+        } else {
+          var fqMode = fqEnt.mode === 'mnemonic' ? 'mnemonic' : 'qa';
+          ask(fqText, { mode: fqMode, display: fqMode === 'mnemonic' ? '再问一次：帮我编口诀 ·「' + cut(fqText, 24) + '」' : '再问一次 ·「' + cut(fqText, 24) + '」' });
+        }
         return;
       }
       /* 回答反馈：👍 有用 / 👎 没讲清（本地记录，可取消或切换；点 👎 展开「换个方式再讲」） */

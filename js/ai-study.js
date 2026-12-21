@@ -39,7 +39,7 @@
 
   /* ---------------- 样式（自包含，适配学习站浅色 / 深色主题与速记页配色） ---------------- */
   var CSS = [
-    '#aistBall{position:fixed;right:20px;bottom:24px;z-index:1200;display:inline-flex;align-items:center;gap:8px;height:50px;padding:0 18px 0 14px;border:0;border-radius:999px;cursor:pointer;font:700 14.5px/1 var(--font,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif);color:#fff;background:linear-gradient(135deg,#2563eb,#0d9488);box-shadow:0 10px 26px -6px rgba(37,99,235,.55),0 3px 10px rgba(15,23,42,.18);transition:transform .2s ease,box-shadow .2s ease;letter-spacing:.02em}',
+    '#aistBall{position:fixed;right:20px;bottom:24px;z-index:1200;display:inline-flex;align-items:center;gap:8px;height:50px;padding:0 18px 0 14px;border:0;border-radius:999px;cursor:pointer;font:700 14.5px/1 var(--font,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif);color:#fff;background:linear-gradient(135deg,#2563eb,#0d9488);box-shadow:0 10px 26px -6px rgba(37,99,235,.55),0 3px 10px rgba(15,23,42,.18);transition:transform .2s ease,box-shadow .2s ease,bottom .22s ease;letter-spacing:.02em}',
     '#aistBall:hover{transform:translateY(-2px);box-shadow:0 14px 32px -6px rgba(37,99,235,.6),0 4px 12px rgba(15,23,42,.2)}',
     '#aistBall .aist-ball-ico{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.22);font-size:15px}',
     '#aistBall.on{opacity:0;pointer-events:none;transform:scale(.8)}',
@@ -50,6 +50,9 @@
     'body.has-totop #aistBall{bottom:90px}',
     'body.has-totop #aistPanel:not(.embed){bottom:152px;height:min(620px,calc(100vh - 184px))}',
     '@media(max-width:640px){body.has-totop #aistBall{bottom:86px}body.has-totop #aistPanel:not(.embed){bottom:144px;height:min(72vh,580px)}}',
+    /* 主页面由 fx.js 动态注入「回到顶部」圆钮 #mlTop（滚动 >520px 才出现，z-index 8999）：出现时把悬浮球上移，避免被遮挡 */
+    'body.has-mltop #aistBall{bottom:90px}',
+    '@media(max-width:720px){body.has-mltop #aistBall{bottom:calc(128px + env(safe-area-inset-bottom,0px))}}',
     '#aistPanel{--aist-bg:var(--surface,#ffffff);--aist-bg2:var(--surface-2,#f7f9fc);--aist-bg3:var(--surface-3,#f1f4f9);--aist-ink:var(--text,#0f172a);--aist-mut:var(--text-2,#475569);--aist-dim:var(--text-3,#7c8aa0);--aist-bd:var(--border,#e3e8f0);--aist-bd2:var(--border-2,#d3dbe8);--aist-brand:var(--brand,#2563eb);--aist-brand-ink:var(--brand-ink,#1d4ed8);--aist-soft:var(--brand-soft,#e8f0ff);--aist-ok:var(--ok,#0f7350);--aist-bad:var(--bad,#c01f31);--aist-amber:#b45309;position:fixed;right:20px;bottom:88px;z-index:1210;width:404px;max-width:calc(100vw - 24px);height:min(640px,calc(100vh - 116px));display:flex;flex-direction:column;background:var(--aist-bg);color:var(--aist-ink);border:1px solid var(--aist-bd);border-radius:20px;box-shadow:0 24px 64px -16px rgba(15,23,42,.32),0 6px 18px rgba(15,23,42,.1);overflow:hidden;font-family:var(--font,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif);font-size:14px;line-height:1.6;opacity:0;visibility:hidden;transform:translateY(14px) scale(.98);transition:opacity .2s ease,transform .22s cubic-bezier(.16,1,.3,1),visibility .2s}',
     '#aistPanel.open{opacity:1;visibility:visible;transform:none}',
     '#aistPanel *{box-sizing:border-box}',
@@ -596,10 +599,40 @@
     });
   }
 
+  /* ---------------- 与 fx.js 的「回到顶部」圆钮 #mlTop 协同 ---------------- */
+  function syncMlTop() {
+    var top = document.getElementById('mlTop');
+    if (!top || !document.body) return;
+    document.body.classList.toggle('has-mltop', top.classList.contains('on'));
+  }
+  function watchMlTop() {
+    var top = document.getElementById('mlTop');
+    if (!top) return false;
+    if (!top.__aistBound) {
+      top.__aistBound = true;
+      if (window.MutationObserver) {
+        try { new MutationObserver(syncMlTop).observe(top, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}
+      }
+    }
+    syncMlTop();
+    return true;
+  }
+
   /* ---------------- 启动 ---------------- */
   function init() {
     injectCss();
-    if (!EMBED && document.querySelector('.to-top')) document.body.classList.add('has-totop');
+    if (!EMBED) {
+      if (document.querySelector('.to-top')) document.body.classList.add('has-totop');
+      if (!watchMlTop()) {
+        var mo = window.MutationObserver ? new MutationObserver(function () {
+          if (watchMlTop()) mo.disconnect();
+        }) : null;
+        if (mo && document.body) { try { mo.observe(document.body, { childList: true }); } catch (e) {} }
+        document.addEventListener('DOMContentLoaded', function () { if (watchMlTop() && mo) mo.disconnect(); });
+        window.addEventListener('load', function () { if (watchMlTop() && mo) mo.disconnect(); });
+        setTimeout(function () { if (watchMlTop() && mo) mo.disconnect(); }, 1500);
+      }
+    }
     buildUi();
     bind();
     renderAll();

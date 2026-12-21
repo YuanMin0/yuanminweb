@@ -177,7 +177,11 @@
     '#aistPanel .aist-pq-res{margin-top:6px;font-size:12.5px;font-weight:800}',
     '#aistPanel .aist-pq-res.ok{color:var(--aist-ok)}',
     '#aistPanel .aist-pq-res.bad{color:var(--aist-bad)}',
-    '#aistPanel .aist-pq-score{margin-top:9px;padding-top:7px;border-top:1px dashed var(--aist-bd);font-size:11.5px;font-weight:700;color:var(--aist-mut)}',
+    '#aistPanel .aist-pq-score{margin-top:9px;padding-top:7px;border-top:1px dashed var(--aist-bd);font-size:11.5px;font-weight:700;color:var(--aist-mut);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}',
+    '#aistPanel .aist-redo{border:1px solid var(--aist-bd);background:var(--aist-bg);color:var(--aist-mut);font:600 11px/1 inherit;padding:4px 9px;border-radius:999px;cursor:pointer}',
+    '#aistPanel .aist-redo:hover{border-color:var(--aist-bd2);color:var(--aist-ink)}',
+    '#aistPanel .aist-why{margin-top:6px;border:1px solid color-mix(in srgb,var(--aist-bad) 32%,var(--aist-bd));background:var(--aist-bg);color:var(--aist-ink);font:700 11.5px/1.2 inherit;padding:5px 10px;border-radius:999px;cursor:pointer}',
+    '#aistPanel .aist-why:hover{border-color:var(--aist-bad)}',
     '#aistPanel .aist-sugs{display:flex;gap:6px;padding:0 14px 8px;flex-wrap:wrap}',
     '#aistPanel .aist-sugs:empty{display:none}',
     '#aistPanel .aist-sug{border:1px dashed var(--aist-bd2);background:transparent;color:var(--aist-mut);font:600 12px/1.3 inherit;padding:5px 9px;border-radius:999px;cursor:pointer}',
@@ -377,18 +381,23 @@
       }).join('') + '</ol>' +
       (done
         ? '<div class="aist-pq-res ' + (correct ? 'ok' : 'bad') + '" role="status">' + (correct ? '✓ 回答正确' : '✗ 回答错误，正确答案：' + esc(ansTxt)) + '</div>' +
-          (it.explain ? '<div class="aist-pq-exp">' + esc(it.explain) + '</div>' : '')
+          (it.explain ? '<div class="aist-pq-exp">' + esc(it.explain) + '</div>' : '') +
+          (correct ? '' : '<button type="button" class="aist-why" data-aist-why="' + i + '">追问 AI：为什么我选的 ' + 'ABCDEF'[picked] + ' 不对？</button>')
         : '<details class="aist-pq-det"><summary>不会？查看答案与解析</summary>' +
           '<div class="aist-pq-ans">答案：' + 'ABCDEF'[it.answer] + '</div>' +
           (it.explain ? '<div class="aist-pq-exp">' + esc(it.explain) + '</div>' : '') +
           '</details>') +
       '</div>';
   }
-  function practiceHtml(items, rid) {
-    var html = items.map(function (it, i) { return practiceItemHtml(it, i, rid); }).join('');
+  function practiceScoreHtml(items, rid) {
     var sc = practiceScoreText(items);
-    if (sc) html += '<div class="aist-pq-score" data-aist-score="' + esc(rid || '') + '" aria-live="polite">' + esc(sc) + '</div>';
-    return html;
+    if (!sc) return '';
+    var any = (items || []).some(function (it) { return it && it.type !== 'short' && typeof it.pick === 'number'; });
+    return '<div class="aist-pq-score" data-aist-score-wrap="' + esc(rid || '') + '" aria-live="polite"><span data-aist-score="' + esc(rid || '') + '">' + esc(sc) + '</span>' +
+      (any ? '<button type="button" class="aist-redo" data-aist-redo="' + esc(rid || '') + '">重做本组</button>' : '') + '</div>';
+  }
+  function practiceHtml(items, rid) {
+    return items.map(function (it, i) { return practiceItemHtml(it, i, rid); }).join('') + practiceScoreHtml(items, rid);
   }
   function msgHtml(m) {
     if (m.role === 'user') {
@@ -728,7 +737,7 @@
   function bind() {
     if (ball) ball.addEventListener('click', function () { openPanel(); });
     panel.addEventListener('click', function (e) {
-      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick]') : null;
+      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why]') : null;
       if (!t || !panel.contains(t)) return;
       /* 出题自测：点击选项立即判对错并展开解析（只记第一次选择） */
       if (t.hasAttribute('data-aist-pick')) {
@@ -745,8 +754,43 @@
         var tmp = document.createElement('div');
         tmp.innerHTML = practiceItemHtml(pit, pqi, prid);
         if (tmp.firstChild) pqEl.parentNode.replaceChild(tmp.firstChild, pqEl);
-        var scEl = pbub ? pbub.querySelector('[data-aist-score="' + prid + '"]') : null;
-        if (scEl) scEl.textContent = practiceScoreText(pmsg.items);
+        var scEl = pbub ? pbub.querySelector('[data-aist-score-wrap="' + prid + '"]') : null;
+        if (scEl) scEl.outerHTML = practiceScoreHtml(pmsg.items, prid);
+        return;
+      }
+      /* 重做本组：清空本组单选作答记录，恢复可作答状态 */
+      if (t.hasAttribute('data-aist-redo')) {
+        var rrid2 = t.getAttribute('data-aist-redo'), rmsg = null;
+        for (var ri = 0; ri < state.msgs.length; ri++) if (String(state.msgs[ri].rid) === String(rrid2)) { rmsg = state.msgs[ri]; break; }
+        var rbub = t.closest ? t.closest('.aist-bub') : null;
+        if (!rmsg || !rmsg.items || !rbub) return;
+        rmsg.items.forEach(function (it, i) {
+          if (!it || it.type === 'short') return;
+          delete it.pick;
+          var el = rbub.querySelector('.aist-pq[data-aist-qi="' + i + '"]');
+          if (el) {
+            var t2 = document.createElement('div');
+            t2.innerHTML = practiceItemHtml(it, i, rrid2);
+            if (t2.firstChild) el.parentNode.replaceChild(t2.firstChild, el);
+          }
+        });
+        var rsc = rbub.querySelector('[data-aist-score-wrap="' + rrid2 + '"]');
+        if (rsc) rsc.outerHTML = practiceScoreHtml(rmsg.items, rrid2);
+        return;
+      }
+      /* 错题追问：把题干、我的选项与正确答案带给 AI 分析错因 */
+      if (t.hasAttribute('data-aist-why')) {
+        var wq = t.closest ? t.closest('.aist-pq') : null;
+        var wrid = wq ? wq.getAttribute('data-aist-qmsg') : '';
+        var wi = Number(t.getAttribute('data-aist-why'));
+        var wmsg = null;
+        for (var wj = 0; wj < state.msgs.length; wj++) if (wmsg === null && String(state.msgs[wj].rid) === String(wrid)) wmsg = state.msgs[wj];
+        var wit = wmsg && wmsg.items ? wmsg.items[wi] : null;
+        if (!wit || wit.type === 'short' || typeof wit.pick !== 'number') return;
+        var wopts = wit.options || [];
+        var wqText = '关于这道自测题：「' + plain(wit.stem) + '」我选了 ' + 'ABCDEF'[wit.pick] + '. ' + plain(wopts[wit.pick] || '') +
+          '，正确答案是 ' + 'ABCDEF'[wit.answer] + '. ' + plain(wopts[wit.answer] || '') + '。为什么我选的这个选项不对？请帮我分析错因和易混点。';
+        ask(wqText, { mode: 'qa' });
         return;
       }
       /* 〔参考 N〕↔ 参考条目：点编号高亮对应条目，点条目复制出处 */

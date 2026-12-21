@@ -3238,6 +3238,29 @@ const STUDY_STOP = new Set([
 /* 按长度降序，保证「不良反应」先于「反应」被整词剔除 */
 const STUDY_STOP_WORDS = [...STUDY_STOP].filter((w) => w.length >= 2).sort((a, b) => b.length - a.length);
 
+/* 问句意图 → 标题关键词加权（医学问答按问句类型重排）：意图词本身已在 STUDY_STOP 里不参与切词，
+   但「问治疗/问诊断/问并发症/问表现」是强信号——同样命中疾病名的条目里，标题对得上意图的排前面。
+   例：「糖尿病的诊断标准」优先「糖尿病的诊断与分型」而非「糖尿病的治疗与药物选择」。 */
+const STUDY_INTENTS = [
+  { ask: /治疗|用药|首选|药物|化疗|抢救|处理|护理措施|怎么治/, want: ['治疗', '用药', '化疗', '抢救', '处理', '药物', '救治'] },
+  { ask: /诊断|检查|标准|确诊|指标/, want: ['诊断', '检查', '标准', '确诊'] },
+  { ask: /并发症/, want: ['并发症'] },
+  { ask: /临床表现|表现|症状|体征|特点|特征/, want: ['临床表现', '表现', '症状', '体征', '特点'] },
+  { ask: /护理/, want: ['护理'] },
+  { ask: /鉴别|区别|比较/, want: ['鉴别', '区别'] },
+  { ask: /病因|原因|诱因|发病机制|机制/, want: ['病因', '原因', '诱因', '机制'] },
+  { ask: /分度|分级|分期|分型/, want: ['分度', '分级', '分期', '分型'] },
+  { ask: /预防/, want: ['预防'] },
+  { ask: /病理/, want: ['病理'] },
+  { ask: /传播|途径/, want: ['传播', '途径'] }
+];
+/* 问句主干：去掉标点与常见提问外壳，用于「题干/标题包含整句主干」的精确加分 */
+function studyQueryCore(q) {
+  return String(q || '').replace(/[？?。，,、！!；;：:\s]/g, '')
+    .replace(/^(请问|请|简述|论述|试述|什么是|什么叫|说说|讲讲)/, '')
+    .replace(/(有哪些|是什么|包括哪些|有什么|包括什么|是什么样|怎么治|如何处理|如何治疗|怎样治疗)$/, '');
+}
+
 let __saiReady = false;
 async function ensureStudyAiSchema(env) {
   if (__saiReady) return;
@@ -3318,6 +3341,8 @@ function retrieveStudyKb(question, ctx, limit) {
   if (!toks.length) return [];
   const sub = ctx && ctx.subjectId;
   const qLow = String(question || '').toLowerCase();
+  const qCore = studyQueryCore(question);
+  const intents = STUDY_INTENTS.filter((it) => it.ask.test(String(question || '')));
   const wt = toks.map(studyTokWeight);
   const scored = [];
   STUDY_KB_L.forEach((x) => {
@@ -3333,6 +3358,15 @@ function retrieveStudyKb(question, ctx, limit) {
     if (score <= 0) return;
     /* 问题里完整出现了条目标题（≥4 字）时额外加分：精确命中优先 */
     if (x.t.length >= 4 && qLow.includes(x.t)) score += 8;
+    /* 反向包含：条目标题完整包含问句主干（如「肝硬化的临床表现」⊂「肝硬化的临床表现与并发症」） */
+    else if (qCore.length >= 4 && x.t.includes(qCore)) score += 6;
+    /* 意图匹配：标题对得上问句意图（诊断/治疗/并发症/表现…）的条目加权 */
+    for (let i = 0; i < intents.length; i++) {
+      const want = intents[i].want;
+      for (let j = 0; j < want.length; j++) {
+        if (x.t.includes(want[j])) { score += 2.5; break; }
+      }
+    }
     if (sub && x.e.sub === sub) score = score * 1.3 + 1.5;
     scored.push({ e: x.e, score: score + Math.min(hits, 5) * 0.3 });
   });
@@ -3717,7 +3751,7 @@ async function apiAiStudy(request, env) {
 }
 
 /* 测试钩子（不影响线上路由） */
-export const __aiTest = { sanitizeFacts, buildCoachMessages, parseCoachReply, aiCallUpstream, sanitizePrevResult, buildFollowupMessages, parseFollowupReply, buildAdjustMessages, parseAdjustReply, validateAdjust, sanitizeHistory, retrieveKb, buildKbBlock, buildMemoryBlock, cleanNote, kbTokens, withExtras, AI_KB, sanitizeImage, buildAnalyzeMessages, parseAnalyzeReply, aiCallVision, AI_ANALYZE_KINDS, retrieveStudyKb, buildStudyKbBlock, parseStudyReply, parseStudyPractice, buildStudyMessages, sanitizeStudyCtx, studyTokens, studyTokWeight, STUDY_STOP, aiText, STUDY_KB, STUDY_KB_SUBJECTS, SAI_MODES, normalizeStudyCitations, signToken };
+export const __aiTest = { sanitizeFacts, buildCoachMessages, parseCoachReply, aiCallUpstream, sanitizePrevResult, buildFollowupMessages, parseFollowupReply, buildAdjustMessages, parseAdjustReply, validateAdjust, sanitizeHistory, retrieveKb, buildKbBlock, buildMemoryBlock, cleanNote, kbTokens, withExtras, AI_KB, sanitizeImage, buildAnalyzeMessages, parseAnalyzeReply, aiCallVision, AI_ANALYZE_KINDS, retrieveStudyKb, buildStudyKbBlock, parseStudyReply, parseStudyPractice, buildStudyMessages, sanitizeStudyCtx, studyTokens, studyTokWeight, studyQueryCore, STUDY_STOP, STUDY_INTENTS, aiText, STUDY_KB, STUDY_KB_SUBJECTS, SAI_MODES, normalizeStudyCitations, signToken };
 
 const ROUTES = {
   '/api/auth/register': { POST: apiRegister },

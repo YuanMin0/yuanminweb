@@ -153,6 +153,7 @@
     '#aistPanel .aist-diag-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}',
     '#aistPanel .aist-diag-acts button{border:1px solid color-mix(in srgb,var(--aist-brand) 34%,var(--aist-bd));background:var(--aist-bg);color:var(--aist-brand-ink);font:700 12px/1.3 inherit;padding:6px 10px;border-radius:999px;cursor:pointer}',
     '#aistPanel .aist-diag-acts button:hover{background:var(--aist-soft)}',
+    '#aistPanel .aist-dg-acts{margin-top:7px}',
     '#aistPanel .aist-bar{display:flex;align-items:center;gap:8px;padding:8px 14px 9px;border-bottom:1px solid var(--aist-bd);flex-wrap:wrap}',
     '#aistPanel .aist-bar:empty{display:none}',
     '#aistPanel .aist-ctxchip{display:inline-flex;align-items:center;gap:5px;max-width:100%;font-size:11.5px;font-weight:700;color:var(--aist-mut);background:var(--aist-bg2);border:1px solid var(--aist-bd);padding:3px 9px;border-radius:999px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
@@ -1563,6 +1564,7 @@
           (r.causes.length ? '<div class="aist-diag-lab">主要失分原因</div><ul class="aist-causes">' + r.causes.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul>' : '') +
           (r.plan.length ? '<div class="aist-diag-lab">行动计划</div><ol class="aist-plan">' + r.plan.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ol>' : '') +
           '</details>' : '') +
+        (r.weakPoints.length ? '<div class="aist-diag-acts aist-dg-acts"><button type="button" data-aist-diagarchgen="' + esc(r.id) + '" title="按这次诊断的优先补强知识点出 3 道变式题（消耗 1 次每日额度）">🎯 按本次薄弱点出题</button></div>' : '') +
         '</div>';
     }
     return head + trend + '<div class="aist-dg-list">' + cards + '</div>' +
@@ -2242,7 +2244,7 @@
   function bind() {
     if (ball) ball.addEventListener('click', function () { openPanel(); });
     panel.addEventListener('click', function (e) {
-      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex],[data-aist-self],[data-aist-shortask],[data-aist-wrongretry],[data-aist-wrongbook],[data-aist-wbfilter],[data-aist-wbtype],[data-aist-wbdel],[data-aist-wbexport],[data-aist-wbclear],[data-aist-wbretry],[data-aist-wbsumretry],[data-aist-fbview],[data-aist-fbfilter],[data-aist-fbmode],[data-aist-fbv],[data-aist-fbdel],[data-aist-fbexport],[data-aist-fbclear],[data-aist-fbask],[data-aist-fbrex],[data-aist-fbdone],[data-aist-statview],[data-aist-statclear],[data-aist-statretry],[data-aist-stattype],[data-aist-statgen],[data-aist-bar],[data-aist-personal],[data-aist-profsave],[data-aist-memadd],[data-aist-memdel],[data-aist-syncnow],[data-aist-diagstart],[data-aist-diagagain],[data-aist-diagkp],[data-aist-diagpractice],[data-aist-diagview],[data-aist-diagdel],[data-aist-diagexport],[data-aist-diagclear]') : null;
+      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex],[data-aist-self],[data-aist-shortask],[data-aist-wrongretry],[data-aist-wrongbook],[data-aist-wbfilter],[data-aist-wbtype],[data-aist-wbdel],[data-aist-wbexport],[data-aist-wbclear],[data-aist-wbretry],[data-aist-wbsumretry],[data-aist-fbview],[data-aist-fbfilter],[data-aist-fbmode],[data-aist-fbv],[data-aist-fbdel],[data-aist-fbexport],[data-aist-fbclear],[data-aist-fbask],[data-aist-fbrex],[data-aist-fbdone],[data-aist-statview],[data-aist-statclear],[data-aist-statretry],[data-aist-stattype],[data-aist-statgen],[data-aist-bar],[data-aist-personal],[data-aist-profsave],[data-aist-memadd],[data-aist-memdel],[data-aist-syncnow],[data-aist-diagstart],[data-aist-diagagain],[data-aist-diagkp],[data-aist-diagpractice],[data-aist-diagview],[data-aist-diagdel],[data-aist-diagexport],[data-aist-diagclear],[data-aist-diagarchgen]') : null;
       if (!t || !panel.contains(t)) return;
       /* 学习诊断：开始 / 重新诊断（空问题也发）；点薄弱点直接问怎么考；按诊断薄弱点出题 */
       if (t.hasAttribute('data-aist-diagstart') || t.hasAttribute('data-aist-diagagain')) {
@@ -2261,6 +2263,17 @@
         var dctx = detectCtx();
         if (dkps.length) dctx.note = cut('重点练：' + dkps.join('、'), 150);
         finishSend({ action: 'ask', mode: 'practice', question: '薄弱点专项练习', personal: true, ctx: dctx }, 'practice', '🎯 按诊断薄弱点出 3 道题');
+        return;
+      }
+      if (t.hasAttribute('data-aist-diagarchgen')) {
+        if (state.busy) return;
+        var agid = t.getAttribute('data-aist-diagarchgen') || '';
+        var agrec = diagLoad().filter(function (x) { return String(x.id) === agid; })[0];
+        if (!agrec) return;
+        var agwp = agrec.weakPoints || [];
+        var agctx = detectCtx();
+        if (agwp.length) agctx.note = cut('重点练：' + agwp.join('、'), 150);
+        finishSend({ action: 'ask', mode: 'practice', question: '薄弱点专项练习', personal: true, ctx: agctx }, 'practice', '🎯 按档案薄弱点出 3 道题');
         return;
       }
       /* 诊断档案：查看历次诊断（本地）、单条移除、复制全部、二次确认清空 */

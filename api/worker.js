@@ -3158,8 +3158,10 @@ async function apiAiCoach(request, env) {
 }
 
 /* ========================= AI 学习助手（学习站 /api/ai/study） =========================
-   知识库：api/kb_study.js（4045 条 = 484 个知识点 + 3561 道题的解析与答案要点，由 _tools/gen_study_kb.js 生成）
-          + api/kb.js（之前蒸馏的 157 条健身 / 营养 / 跑步原理），检索时合并打分取最相关的 4–5 条注入提示。
+   知识库：api/kb_study.js（知识点 + 题库解析，由 _tools/gen_study_kb.js 生成）
+          + api/kb.js（健身 / 营养 / 跑步原理 157 条）
+          + R2 站内资料库 distill/（历年复习资料/课件/真题/笔记经提取与 OCR 的原文摘录，按科目分 148 片，
+            检索时按关键词路由 1–2 片取 2–3 段，见 retrieveDistill；Worker 包体放不下正文所以不放 bundle）。
    模式：qa 答疑 / explain 讲题 / mnemonic 口诀 / practice 出题自测。
    表：sai_usage / sai_logs / sai_cache / sai_chat / sai_memory（与健身子站 ai_* 分开计数、分开记忆）。 */
 const SAI_MODES = ['qa', 'explain', 'mnemonic', 'practice'];
@@ -3450,17 +3452,217 @@ function retrieveStudyKb(question, ctx, limit) {
   return scored.slice(0, limit || 4).map((x) => (x.fit ? Object.assign({ fit: 1 }, x.e) : x.e));
 }
 
+/* ===== 站内资料库检索（R2）：历年复习资料/课件/真题/笔记经文本提取 + OCR 后的原文摘录 =====
+   Worker 包体 gzip 上限 1 MiB 放不下 4000 万字资料，正文按科目分片存 R2（distill/dNNN.json.gz），
+   索引 distill/index.json（每片 75 个 tf-idf 关键词）常驻 isolate 内存；请求时先按关键词路由 1–2 片，
+   再在片内用 studyTokens 打分取最相关的 2–3 段，与 STUDY_KB 结果一起注入提示（引用编号连续）。 */
+const DISTILL_IDX_KEY = 'distill/index.json';
+const DISTILL_TTL = 10 * 60 * 1000;
+let __distillIdx = null, __distillIdxTs = 0, __distillIdxLoading = null;
+const __distillShards = new Map();
+
+async function loadDistillIndex(env) {
+  if (!env || !env.BUCKET) return null;
+  if (__distillIdx && Date.now() - __distillIdxTs < DISTILL_TTL) return __distillIdx;
+  if (__distillIdxLoading) return __distillIdxLoading;
+  __distillIdxLoading = (async () => {
+    try {
+      const obj = await env.BUCKET.get(DISTILL_IDX_KEY);
+      if (!obj) return __distillIdx;
+      const idx = JSON.parse(await obj.text());
+      if (idx && Array.isArray(idx.shards) && idx.shards.length) {
+        idx.shards.forEach((sh) => { if (Array.isArray(sh.kw)) sh.kwSet = new Set(sh.kw); });
+        __distillIdx = idx;
+        __distillIdxTs = Date.now();
+        return idx;
+      }
+    } catch (e) { console.error('[distill] index ' + (e && e.message || e)); }
+    return __distillIdx;
+  })();
+  try { return await __distillIdxLoading; } finally { __distillIdxLoading = null; }
+}
+
+async function loadDistillShard(env, id) {
+  const hit = __distillShards.get(id);
+  if (hit && Date.now() - hit.ts < DISTILL_TTL) return hit.data;
+  try {
+    const obj = await env.BUCKET.get('distill/' + id + '.json.gz');
+    if (!obj) return null;
+    const ds = obj.body.pipeThrough(new DecompressionStream('gzip'));
+    const data = await new Response(ds).json();
+    if (!data || !Array.isArray(data.chunks)) return null;
+    if (__distillShards.size >= 6) __distillShards.delete(__distillShards.keys().next().value);
+    __distillShards.set(id, { ts: Date.now(), data });
+    return data;
+  } catch (e) { console.error('[distill] shard ' + id + ' ' + (e && e.message || e)); return null; }
+}
+
+function distillTokKw(kwSet, tk) {
+  if (!kwSet || !kwSet.size) return 0;
+  if (kwSet.has(tk)) return 1;
+  if (tk.length > 2 && /^[\u4e00-\u9fff]+$/.test(tk)) {
+    let n = 0;
+    for (let i = 0; i < tk.length - 1; i++) if (kwSet.has(tk.slice(i, i + 2))) n++;
+    return n / (tk.length - 1);
+  }
+  return 0;
+}
+
+/** 分片路由打分：查询词命中分片 tf-idf 关键词 / 分片名（学期·科目），以及页面科目上下文 */
+function scoreDistillShard(sh, toks, wt, ctx) {
+  const kwSet = sh.kwSet || (sh.kwSet = new Set(sh.kw || []));
+  const name = String(sh.name || '').toLowerCase();
+  const subj = String(sh.subj || '').toLowerCase();
+  let score = 0, hits = 0;
+  for (let i = 0; i < toks.length; i++) {
+    const tk = toks[i], w = wt[i];
+    let s = 0;
+    const kf = distillTokKw(kwSet, tk);
+    if (kf > 0) s += 1.1 * kf * w;
+    if (tk.length >= 2 && name.includes(tk)) s += 1.4 * w;
+    if (s > 0) { score += s; hits++; }
+  }
+  const sub = ctx && ctx.subject;
+  if (sub) {
+    const sl = String(sub).toLowerCase();
+    if (subj && (subj.includes(sl) || sl.includes(subj))) score += 4;
+    else if (sl.length >= 2) {
+      /* 页面科目名与分片科目名部分重合（如「儿科学」↔「儿科整理」）：按 2 字切片重合加分 */
+      let hit = 0;
+      for (let i = 0; i < sl.length - 1 && hit < 3; i++) {
+        const bg = sl.slice(i, i + 2);
+        if (bg.length === 2 && (subj.includes(bg) || name.includes(bg))) hit++;
+      }
+      score += hit * 1.2;
+    }
+  }
+  if (hits < 2 && score < 3.2) return 0;
+  return score;
+}
+
+/** 分片内段落打分：查询词出现次数（封顶 3）加权 + 标题命中 + 问句主干整句包含 + 意图词标题加权 */
+function retrieveDistillFromShard(sd, toks, wt, qCore, intents, limit) {
+  const chunks = sd.chunks || [];
+  const scored = [];
+  for (let ci = 0; ci < chunks.length; ci++) {
+    const h = String(chunks[ci][1] || '').toLowerCase();
+    const t = String(chunks[ci][2] || '').toLowerCase();
+    let score = 0, hits = 0;
+    for (let i = 0; i < toks.length; i++) {
+      const tk = toks[i], w = wt[i];
+      let c = 0, pos = t.indexOf(tk);
+      while (pos >= 0 && c < 3) { c++; pos = t.indexOf(tk, pos + tk.length); }
+      let s = c * w;
+      if (h.includes(tk)) s += 1.8 * w;
+      if (s > 0) { score += s; hits++; }
+    }
+    if (score <= 0) continue;
+    if (qCore.length >= 4 && t.includes(qCore.toLowerCase())) score += 6;
+    for (let i = 0; i < intents.length; i++) {
+      const want = intents[i].want;
+      for (let j = 0; j < want.length; j++) {
+        if (h.includes(want[j])) { score += 1.5; break; }
+        if (t.includes(want[j])) { score += 0.8; break; }
+      }
+    }
+    /* 目录 / 封面 / 致谢页信息量低，降权 */
+    if (/目录|contents|谢谢聆听|thanks|汇报人/.test(t) && t.length < 400) score -= 3;
+    score += Math.min(hits, 5) * 0.25;
+    scored.push({ ci, score });
+  }
+  scored.sort((a, b) => b.score - a.score);
+  return scored.slice(0, limit || 6);
+}
+
+/** 资料摘录噪点判断：PPT 抽出的颜色码串、题库网页的「查看本题>>」按钮、抓取报错等 */
+function distillJunk(text) {
+  if (!text) return true;
+  const hex = text.match(/#[0-9A-Fa-f]{6}\b/g);
+  if (hex && hex.length >= 3) return true;
+  if (/查看本题\s*>>|查看答案\s*>>|urlopen error|Bad Gateway|Traceback/.test(text)) return true;
+  return false;
+}
+
+/** 站内资料库检索：返回 2–3 条原文摘录条目（e.m=1），失败或无命中返回 []，不影响正常答疑 */
+async function retrieveDistill(env, question, ctx, limit) {
+  try {
+    const idx = await loadDistillIndex(env);
+    if (!idx) return [];
+    const qraw = String(question || '');
+    /* 健身/营养/训练类问题不查医学课程资料库（与 STUDY_KB 的域隔离规则一致） */
+    if (STUDY_FIT_HINT.test(qraw.toLowerCase()) && !STUDY_MED_HINT.test(qraw)) return [];
+    const toks = studyTokens(qraw + ' ' + ((ctx && (ctx.kTitle || ctx.subject)) || ''));
+    if (!toks.length) return [];
+    const wt = toks.map(studyTokWeight);
+    const qCore = studyQueryCore(qraw);
+    const intents = STUDY_INTENTS.filter((it) => it.ask.test(qraw));
+    const cand = [];
+    for (let i = 0; i < idx.shards.length; i++) {
+      const sc = scoreDistillShard(idx.shards[i], toks, wt, ctx);
+      if (sc > 0) cand.push({ sh: idx.shards[i], score: sc });
+    }
+    if (!cand.length) return [];
+    cand.sort((a, b) => b.score - a.score);
+    const picks = [cand[0]];
+    if (cand[1] && cand[1].score >= cand[0].score * 0.65 && cand[1].score >= 4) picks.push(cand[1]);
+    const shards = await Promise.all(picks.map((p) => loadDistillShard(env, p.sh.id)));
+    const all = [];
+    for (let k = 0; k < shards.length; k++) {
+      const sd = shards[k];
+      if (!sd) continue;
+      const rows = retrieveDistillFromShard(sd, toks, wt, qCore, intents, 10);
+      const scale = k === 0 ? 1 : 0.85;
+      rows.forEach((r) => all.push({ sd, ci: r.ci, score: r.score * scale }));
+    }
+    if (!all.length) return [];
+    all.sort((a, b) => b.score - a.score);
+    const max = limit || 3;
+    const pick = (onlyNewSrc, usedSrc, seen, out) => {
+      for (let i = 0; i < all.length && out.length < max; i++) {
+        if (all[i].score < 5.5) break;
+        const sd = all[i].sd, ch = sd.chunks[all[i].ci];
+        const text = String(ch[2] || '');
+        if (distillJunk(text)) continue;
+        const sig = text.slice(0, 50);
+        if (seen.has(sig)) continue;
+        const rawSrc = sd.srcs[ch[0]] || '';
+        if (onlyNewSrc && usedSrc.has(rawSrc)) continue;
+        seen.add(sig);
+        usedSrc.add(rawSrc);
+        const src = rawSrc.indexOf('::') >= 0 ? rawSrc.split('::').slice(1).join(' → ') : rawSrc;
+        const head = String(ch[1] || '').trim() || text.slice(0, 24);
+        out.push({
+          id: 'm:' + sd.id + ':' + all[i].ci, m: 1, k: 0,
+          t: head.slice(0, 48), s: text, p: '',
+          sn: sd.term || '', src: src.slice(0, 100), sub: ''
+        });
+      }
+    };
+    const out = [], seen = new Set(), usedSrc = new Set();
+    /* 先每个来源文件只取 1 段（避免同一份 PPT 的连续几页霸屏），不够再用同源段落补齐 */
+    pick(true, usedSrc, seen, out);
+    if (out.length < max) pick(false, usedSrc, seen, out);
+    return out;
+  } catch (e) {
+    console.error('[distill] retrieve ' + (e && e.message || e));
+    return [];
+  }
+}
+
 /** 知识库提示块：标注条目类型与编号，便于模型用〔参考 N〕引用 */
 function buildStudyKbBlock(entries) {
   if (!entries || !entries.length) return '';
   const lines = entries.map((e, i) => {
+    if (e.m) {
+      return (i + 1) + '. [资料摘录·' + aiStr(e.sn, 14) + '] ' + aiStr(e.t, 40) + '：' + aiStr(e.s, 420) + (e.src ? '〔来源：' + aiStr(e.src, 60) + '〕' : '');
+    }
     const tag = e.fit ? '健身原理' : (e.k ? '知识点' : '题目解析');
     const sn = e.sn ? e.sn + '·' : '';
     const pts = aiStr(e.p, 150);
     const app = e.a ? '（应用：' + aiStr(e.a, 70) + '）' : '';
     return (i + 1) + '. [' + sn + tag + '] ' + aiStr(e.t, 60) + '：' + aiStr(e.s, 160) + (pts ? '（要点：' + pts + '）' : '') + app + (e.src ? '〔' + aiStr(e.src, 50) + '〕' : '');
   });
-  return '【站内知识库·蒸馏要点】以下要点蒸馏自本站知识点讲义、题库解析与健身原理，回答时可引用其结论、分点与数字（不必写出处全名，可用〔参考 N〕标注用到的条目编号，编号范围 1–' + entries.length + '，不要编造范围外的编号）；与题目标准答案冲突时，以题目答案为准：\n' + lines.join('\n');
+  return '【站内知识库·蒸馏要点】以下要点蒸馏自本站知识点讲义、题库解析与健身原理，以及站内资料库（历年复习资料/课件/真题/笔记经文本提取与 OCR 的原文摘录，条目标注「资料摘录」），回答时可引用其结论、分点与数字（不必写出处全名，可用〔参考 N〕标注用到的条目编号，编号范围 1–' + entries.length + '，不要编造范围外的编号）；与题目标准答案冲突时，以题目答案为准：\n' + lines.join('\n');
 }
 
 function sanitizeStudyCtx(raw) {
@@ -3482,7 +3684,7 @@ function sanitizeStudyCtx(raw) {
 const AI_STUDY_SYSTEM = [
   '你是 MediLearn 医学学习站的 AI 学习助手，服务对象是医学及相关专业的本科生，帮助他们理解知识点、记忆考点、准备考试。',
   '必须遵守：',
-  '1. 回答要准确、贴合教材与考试口径。系统提示若附有「站内知识库·蒸馏要点」，优先引用其中的结论、分点与数字（这些要点来自本站知识点讲义与题库解析），并在句末用〔参考 1〕这样的形式标注用到的条目编号；知识库没有的内容可结合通用医学知识回答，但要说明「教材未直接提及，以下为通用医学知识」。',
+  '1. 回答要准确、贴合教材与考试口径。系统提示若附有「站内知识库·蒸馏要点」，优先引用其中的结论、分点与数字（来自本站知识点讲义、题库解析与健身原理；标注「资料摘录」的是本站历年复习资料/真题/笔记的原文片段，可用来补充细节、例证与数字，但与知识点/题目解析冲突时以后者为准），并在句末用〔参考 1〕这样的形式标注用到的条目编号；知识库没有的内容可结合通用医学知识回答，但要说明「教材未直接提及，以下为通用医学知识」。',
   '2. 不确定或有争议的内容要明确说明，不要编造指南编号、剂量、年份或文献；涉及临床诊疗只作学习用途，提醒以教材与临床指南为准。',
   '3. 只回答与医学学习、考试复习、健康相关的问题；与学习无关的问题，用一句话礼貌说明你只能回答学习相关问题。',
   '4. 只输出一个 JSON 对象，不要 markdown 代码块，不要多余解释。结构固定为：',
@@ -4011,13 +4213,16 @@ async function apiAiStudy(request, env) {
     ? [ctx.stem || question, (ctx.options || []).join(' '), ctx.kTitle, ctx.explain.slice(0, 120), ctx.subject].filter(Boolean).join(' ')
     : [question, ctx.kTitle, ctx.subject].filter(Boolean).join(' ');
   const kbEntries = retrieveStudyKb(kbQuery, ctx, mode === 'explain' ? 5 : 4);
-  const extra = { kb: buildStudyKbBlock(kbEntries), memory: notes, profile: buildProfileBlock(profile, portrait) };
+  /* 站内资料库（R2 分片）检索：取 2–3 段原文摘录，编号接在知识库条目之后 */
+  const matEntries = await retrieveDistill(env, kbQuery, ctx, mode === 'explain' ? 2 : 3);
+  const allEntries = kbEntries.concat(matEntries);
+  const extra = { kb: buildStudyKbBlock(allEntries), memory: notes, profile: buildProfileBlock(profile, portrait) };
   const personal = mode === 'practice' && body.personal === true;
   let wrongRows = null;
   if (personal) { try { wrongRows = await aiLoadWrong(env, me.user.id); } catch (e) { wrongRows = []; } }
-  const refs = kbEntries.map((e) => ({
+  const refs = allEntries.map((e) => ({
     id: e.id, t: e.t, src: e.src || '',
-    kind: e.fit ? 'fit' : (e.k ? 'k' : 'q'), sn: e.sn || ''
+    kind: e.m ? 'm' : (e.fit ? 'fit' : (e.k ? 'k' : 'q')), sn: e.sn || ''
   }));
 
   let messages = buildStudyMessages({ mode, question, ctx, history: histIn, personal }, Object.assign({}, extra, { portrait, wrong: wrongRows }));
@@ -4101,7 +4306,7 @@ async function apiAiStudy(request, env) {
 }
 
 /* 测试钩子（不影响线上路由） */
-export const __aiTest = { sanitizeFacts, buildCoachMessages, parseCoachReply, aiCallUpstream, sanitizePrevResult, buildFollowupMessages, parseFollowupReply, buildAdjustMessages, parseAdjustReply, validateAdjust, sanitizeHistory, retrieveKb, buildKbBlock, buildMemoryBlock, cleanNote, kbTokens, withExtras, AI_KB, sanitizeImage, buildAnalyzeMessages, parseAnalyzeReply, aiCallVision, AI_ANALYZE_KINDS, retrieveStudyKb, buildStudyKbBlock, parseStudyReply, parseStudyPractice, buildStudyMessages, sanitizeStudyCtx, studyTokens, studyTokWeight, studyQueryCore, STUDY_STOP, STUDY_INTENTS, aiText, STUDY_KB, STUDY_KB_SUBJECTS, SAI_MODES, normalizeStudyCitations, sanitizeStudyProfile, profileFilled, buildPortrait, buildProfileBlock, sanitizeWrongItem, sanitizeStudyStat, signToken };
+export const __aiTest = { sanitizeFacts, buildCoachMessages, parseCoachReply, aiCallUpstream, sanitizePrevResult, buildFollowupMessages, parseFollowupReply, buildAdjustMessages, parseAdjustReply, validateAdjust, sanitizeHistory, retrieveKb, buildKbBlock, buildMemoryBlock, cleanNote, kbTokens, withExtras, AI_KB, sanitizeImage, buildAnalyzeMessages, parseAnalyzeReply, aiCallVision, AI_ANALYZE_KINDS, retrieveStudyKb, retrieveDistill, loadDistillIndex, loadDistillShard, scoreDistillShard, retrieveDistillFromShard, distillTokKw, distillJunk, buildStudyKbBlock, parseStudyReply, parseStudyPractice, buildStudyMessages, sanitizeStudyCtx, studyTokens, studyTokWeight, studyQueryCore, STUDY_STOP, STUDY_INTENTS, aiText, STUDY_KB, STUDY_KB_SUBJECTS, SAI_MODES, normalizeStudyCitations, sanitizeStudyProfile, profileFilled, buildPortrait, buildProfileBlock, sanitizeWrongItem, sanitizeStudyStat, signToken };
 
 const ROUTES = {
   '/api/auth/register': { POST: apiRegister },

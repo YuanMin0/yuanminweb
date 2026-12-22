@@ -25,7 +25,7 @@
     quota: { enabled: true, limit: 20, used: 0, remaining: 20, unlimited: false },
     lastRetry: null, clearArm: 0, clearTimer: null, wbClearArm: 0, wbClearTimer: null, fbClearArm: 0, fbClearTimer: null,
     statClearArm: 0, statClearTimer: null,
-    wbFilter: '', wbType: '', fbFilter: '', fbMode: ''
+    wbFilter: '', wbType: '', fbFilter: '', fbMode: '', fbVote: ''
   };
 
   function esc(s) {
@@ -276,6 +276,8 @@
     '#aistPanel .aist-wb-filters{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 7px}',
     '#aistPanel .aist-wb-filters.types{margin-top:-2px}',
     '#aistPanel .aist-wb-filters.types .aist-wbf{border-style:dashed}',
+    '#aistPanel .aist-wb-filters.votes{margin-top:-2px}',
+    '#aistPanel .aist-wb-filters.votes .aist-wbf{border-style:dotted}',
     '#aistPanel .aist-wbf{border:1px solid var(--aist-bd);background:var(--aist-bg);color:var(--aist-mut);font:600 11px/1.2 inherit;padding:4px 9px;border-radius:999px;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
     '#aistPanel .aist-wbf:hover{border-color:var(--aist-bd2);color:var(--aist-ink)}',
     '#aistPanel .aist-wbf.on{background:var(--aist-brand);border-color:var(--aist-brand);color:#fff}',
@@ -915,27 +917,46 @@
     function p(n) { return (n < 10 ? '0' : '') + n; }
     return p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
   }
-  /* 我的反馈按科目 / 模式筛选：科目空值归入「未标注」组（key '__none'），模式按 qa/explain/mnemonic/practice 分组 */
-  function fbFilterList(list, flt, md) {
+  /* 我的反馈按科目 / 模式 / 赞踩筛选：科目空值归入「未标注」组（key '__none'），模式按 qa/explain/mnemonic/practice 分组，赞踩按 up/down 分组 */
+  function fbFilterList(list, flt, md, vote) {
     return (list || []).filter(function (x) {
       if (!x) return false;
       if (flt && (x.sub || '__none') !== flt) return false;
       if (md && (x.mode || 'qa') !== md) return false;
+      if (vote && x.v !== vote) return false;
       return true;
     });
   }
   function fbGroups(list) {
-    var sc = {}, mc = {}, order = [];
+    var sc = {}, mc = {}, vc = { up: 0, down: 0 }, order = [];
     (list || []).forEach(function (x) {
       var k = x.sub || '__none';
       if (!sc[k]) { sc[k] = 0; order.push(k); }
       sc[k]++;
       var m = x.mode || 'qa';
       mc[m] = (mc[m] || 0) + 1;
+      if (x.v === 'up' || x.v === 'down') vc[x.v]++;
     });
     var subs = order.map(function (k) { return { name: k, label: k === '__none' ? '未标注' : k, n: sc[k] }; });
     var modes = ['qa', 'explain', 'mnemonic', 'practice'].filter(function (m) { return mc[m]; }).map(function (m) { return { name: m, label: MODE_LABEL[m] || m, n: mc[m] }; });
-    return { subs: subs, modes: modes };
+    var votes = [{ name: 'up', label: '👍 有用' }, { name: 'down', label: '👎 没讲清' }].filter(function (v) { return vc[v.name]; }).map(function (v) { return { name: v.name, label: v.label, n: vc[v.name] }; });
+    return { subs: subs, modes: modes, votes: votes };
+  }
+  /* 校验当前筛选状态（分组消失时自动回退），并生成范围描述（如「心血管系统」·答疑·👍 有用） */
+  function fbState(list) {
+    var gr = fbGroups(list);
+    var flt = '', md = '', vt = '';
+    for (var si = 0; si < gr.subs.length; si++) if (gr.subs[si].name === state.fbFilter) flt = gr.subs[si].name;
+    for (var mi = 0; mi < gr.modes.length; mi++) if (gr.modes[mi].name === state.fbMode) md = gr.modes[mi].name;
+    for (var vi = 0; vi < gr.votes.length; vi++) if (gr.votes[vi].name === state.fbVote) vt = gr.votes[vi].name;
+    if (gr.subs.length < 2) flt = '';
+    if (gr.modes.length < 2) md = '';
+    if (gr.votes.length < 2) vt = '';
+    var parts = [];
+    if (flt) { var sl = gr.subs.filter(function (s) { return s.name === flt; })[0]; parts.push(flt === '__none' ? '未标注' : '「' + cut(sl ? sl.label : flt, 10) + '」'); }
+    if (md) { var ml = gr.modes.filter(function (s) { return s.name === md; })[0]; if (ml) parts.push(ml.label); }
+    if (vt) { var vl = gr.votes.filter(function (s) { return s.name === vt; })[0]; if (vl) parts.push(vl.label); }
+    return { gr: gr, flt: flt, md: md, vt: vt, rows: fbFilterList(list, flt, md, vt), scope: parts.join('·') };
   }
   function feedbackbookHtml() {
     var list = fbList();
@@ -943,13 +964,8 @@
       return '<div class="aist-wb" data-aist-fbwrap="1"><div class="aist-wb-h">💬 我的反馈</div>' +
         '<div class="aist-wb-empty">还没有反馈记录。在答疑 / 讲题回答下方点「👍 有用」或「👎 没讲清」后，会记录在这里方便回看。</div></div>';
     }
-    var gr = fbGroups(list);
-    var flt = '', md = '';
-    for (var si = 0; si < gr.subs.length; si++) if (gr.subs[si].name === state.fbFilter) flt = gr.subs[si].name;
-    for (var mi = 0; mi < gr.modes.length; mi++) if (gr.modes[mi].name === state.fbMode) md = gr.modes[mi].name;
-    if (gr.subs.length < 2) flt = '';
-    if (gr.modes.length < 2) md = '';
-    var rows = fbFilterList(list, flt, md);
+    var st = fbState(list);
+    var gr = st.gr, flt = st.flt, md = st.md, vt = st.vt, rows = st.rows, scope = st.scope;
     var up = 0; rows.forEach(function (x) { if (x.v === 'up') up++; });
     var subF = gr.subs.length > 1 ? '<div class="aist-wb-filters" role="group" aria-label="按科目筛选反馈">' +
       '<button type="button" class="aist-wbf' + (flt ? '' : ' on') + '" data-aist-fbfilter="*" aria-pressed="' + (flt ? 'false' : 'true') + '">全部 ' + list.length + '</button>' +
@@ -961,17 +977,16 @@
       gr.modes.map(function (s) {
         return '<button type="button" class="aist-wbf' + (md === s.name ? ' on' : '') + '" data-aist-fbmode="' + esc(s.name) + '" aria-pressed="' + (md === s.name ? 'true' : 'false') + '" title="只看「' + esc(s.label) + '」模式的反馈">' + esc(s.label) + ' ' + s.n + '</button>';
       }).join('') + '</div>' : '';
-    var scope = '';
-    if (flt || md) {
-      var fl1 = gr.subs.filter(function (s) { return s.name === flt; })[0];
-      var ml1 = gr.modes.filter(function (s) { return s.name === md; })[0];
-      scope = (fl1 ? (flt === '__none' ? '未标注' : '「' + cut(fl1.label, 10) + '」') : '') + (ml1 ? ml1.label : '');
-    }
+    var voteF = gr.votes.length > 1 ? '<div class="aist-wb-filters votes" role="group" aria-label="按赞踩筛选反馈">' +
+      '<button type="button" class="aist-wbf' + (vt ? '' : ' on') + '" data-aist-fbv="*" aria-pressed="' + (vt ? 'false' : 'true') + '">全部赞踩 ' + list.length + '</button>' +
+      gr.votes.map(function (s) {
+        return '<button type="button" class="aist-wbf' + (vt === s.name ? ' on' : '') + '" data-aist-fbv="' + esc(s.name) + '" aria-pressed="' + (vt === s.name ? 'true' : 'false') + '" title="只看「' + esc(s.label) + '」的反馈">' + esc(s.label) + ' ' + s.n + '</button>';
+      }).join('') + '</div>' : '';
     var hdr = scope
       ? '💬 我的反馈（' + esc(scope) + ' ' + rows.length + ' 条 · 共 ' + list.length + ' 条 · 👍 有用 ' + up + ' · 👎 没讲清 ' + (rows.length - up) + '）'
       : '💬 我的反馈（共 ' + list.length + ' 条 · 👍 有用 ' + up + ' · 👎 没讲清 ' + (list.length - up) + '）';
-    return '<div class="aist-wb" data-aist-fbwrap="1"><div class="aist-wb-h">' + hdr + '</div>' + subF + modeF +
-      '<ol class="aist-wb-list">' + rows.map(function (x, i) {
+    return '<div class="aist-wb" data-aist-fbwrap="1"><div class="aist-wb-h">' + hdr + '</div>' + subF + modeF + voteF +
+      (rows.length ? '<ol class="aist-wb-list">' + rows.map(function (x, i) {
         var meta = [x.sub ? fbPlain(x.sub) : '', fbTime(x.ts)].filter(Boolean).join(' · ');
         return '<li class="aist-wb-item"><div class="aist-wb-q"><span class="aist-fb-tag ' + x.v + '">' + (x.v === 'up' ? '👍 有用' : '👎 没讲清') + '</span>' +
           esc(cut(fbPlain(x.q), 48) || '（未记录问题）') +
@@ -980,7 +995,7 @@
           (x.q ? '<button type="button" class="aist-fb-op" data-aist-fbask="' + esc(x.rid) + '" title="把这个问题重新发给 AI 再答一次（消耗 1 次每日额度）">再问一次</button>' +
             (x.v === 'down' ? '<button type="button" class="aist-fb-op rex" data-aist-fbrex="' + esc(x.rid) + '" title="请 AI 换一种更通俗的方式重新讲（消耗 1 次每日额度）">换个讲法</button>' : '') : '') +
           '<button type="button" class="aist-wb-del" data-aist-fbdel="' + esc(x.rid) + '" aria-label="删除第 ' + (i + 1) + ' 条反馈">移除</button></div></li>';
-      }).join('') + '</ol>' +
+      }).join('') + '</ol>' : '<div class="aist-wb-empty">当前筛选条件下没有匹配的反馈，换一个筛选条件试试。</div>') +
       '<div class="aist-wb-acts"><button type="button" data-aist-fbexport="1">' + (scope ? '复制本组反馈' : '复制全部反馈') + '</button>' +
       '<button type="button" data-aist-fbclear="1">清空反馈记录</button></div></div>';
   }
@@ -1597,7 +1612,7 @@
   function bind() {
     if (ball) ball.addEventListener('click', function () { openPanel(); });
     panel.addEventListener('click', function (e) {
-      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex],[data-aist-self],[data-aist-shortask],[data-aist-wrongretry],[data-aist-wrongbook],[data-aist-wbfilter],[data-aist-wbtype],[data-aist-wbdel],[data-aist-wbexport],[data-aist-wbclear],[data-aist-wbretry],[data-aist-fbview],[data-aist-fbfilter],[data-aist-fbmode],[data-aist-fbdel],[data-aist-fbexport],[data-aist-fbclear],[data-aist-fbask],[data-aist-fbrex],[data-aist-statview],[data-aist-statclear],[data-aist-statretry],[data-aist-statgen],[data-aist-personal],[data-aist-profsave],[data-aist-memadd],[data-aist-memdel],[data-aist-syncnow]') : null;
+      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex],[data-aist-self],[data-aist-shortask],[data-aist-wrongretry],[data-aist-wrongbook],[data-aist-wbfilter],[data-aist-wbtype],[data-aist-wbdel],[data-aist-wbexport],[data-aist-wbclear],[data-aist-wbretry],[data-aist-fbview],[data-aist-fbfilter],[data-aist-fbmode],[data-aist-fbv],[data-aist-fbdel],[data-aist-fbexport],[data-aist-fbclear],[data-aist-fbask],[data-aist-fbrex],[data-aist-statview],[data-aist-statclear],[data-aist-statretry],[data-aist-statgen],[data-aist-personal],[data-aist-profsave],[data-aist-memadd],[data-aist-memdel],[data-aist-syncnow]') : null;
       if (!t || !panel.contains(t)) return;
       /* 同步状态提示里的「立即同步 / 立即重试」：补推本地队列并拉云端对账 */
       if (t.hasAttribute('data-aist-syncnow')) {
@@ -1670,10 +1685,10 @@
         renderMsgs(); renderSugs();
         return;
       }
-      /* 我的反馈：查看 / 按科目与模式筛选 / 单条移除 / 复制 / 清空（全部本地，不发请求） */
+      /* 我的反馈：查看 / 按科目、模式与赞踩筛选 / 单条移除 / 复制 / 清空（全部本地，不发请求） */
       if (t.hasAttribute('data-aist-fbview')) {
         if (!state.open) openPanel();
-        state.fbFilter = ''; state.fbMode = '';
+        state.fbFilter = ''; state.fbMode = ''; state.fbVote = '';
         state.msgs.push({ role: 'ai', rid: 'fb' + Date.now(), fbview: true, text: '' });
         renderMsgs(); renderSugs();
         var fbv = msgsEl ? msgsEl.lastElementChild : null;
@@ -1692,6 +1707,12 @@
         renderMsgs();
         return;
       }
+      if (t.hasAttribute('data-aist-fbv')) {
+        var fbvv = t.getAttribute('data-aist-fbv');
+        state.fbVote = (!fbvv || fbvv === '*') ? '' : fbvv;
+        renderMsgs();
+        return;
+      }
       if (t.hasAttribute('data-aist-fbdel')) {
         var fdrid = t.getAttribute('data-aist-fbdel');
         var fmap0 = fbMap();
@@ -1704,21 +1725,10 @@
       }
       if (t.hasAttribute('data-aist-fbexport')) {
         var fexpAll = fbList();
-        var fexp = fexpAll, fscope = '';
-        if (state.fbFilter || state.fbMode) {
-          var fgr = fbGroups(fexpAll);
-          var fflt = '', fmd = '';
-          for (var fsi = 0; fsi < fgr.subs.length; fsi++) if (fgr.subs[fsi].name === state.fbFilter) fflt = fgr.subs[fsi].name;
-          for (var fmi = 0; fmi < fgr.modes.length; fmi++) if (fgr.modes[fmi].name === state.fbMode) fmd = fgr.modes[fmi].name;
-          if (fflt || fmd) {
-            fexp = fbFilterList(fexpAll, fflt, fmd);
-            var fsl = fgr.subs.filter(function (s) { return s.name === fflt; })[0];
-            var fml = fgr.modes.filter(function (s) { return s.name === fmd; })[0];
-            fscope = (fsl ? (fflt === '__none' ? '未标注' : fsl.label) : '') + (fml ? (fsl ? '·' : '') + fml.label : '');
-          }
-        }
+        var fst = fbState(fexpAll);
+        var fexp = fst.scope ? fst.rows : fexpAll;
         if (!fexp.length) return;
-        copyText(feedbackText(fexp, fscope), t);
+        copyText(feedbackText(fexp, fst.scope), t);
         return;
       }
       if (t.hasAttribute('data-aist-fbclear')) {

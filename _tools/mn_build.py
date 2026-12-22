@@ -112,7 +112,7 @@ def build(sub):
     return '''<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>%s | 考前速记</title><script src="../js/auth.js"></script><script>if(window.WB&&WB.auth)WB.auth.guard();</script><style>%s</style></head>
+<title>%s | 考前速记</title><script src="../js/auth.js"></script><script>if(window.WB&&WB.auth)WB.auth.guard();</script><style>%s</style><style id="mn-cv-css">@media screen{.chapter{content-visibility:auto;contain-intrinsic-size:auto 900px}}</style><link rel="stylesheet" href="../css/mn-dark.css"><script>(function(){try{var t=localStorage.getItem('medilearn.theme');if(t!=='dark'&&t!=='light'){var p=JSON.parse(localStorage.getItem('medilearn.prefs.v1')||'null');var v=p&&p.theme;if(v==='dark')t='dark';else if(v==='auto')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';else t='light';}if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script></head>
 <body>
 <header class="hero"><div class="hero-inner">
 <h1>%s · 考前速记</h1>
@@ -124,6 +124,7 @@ def build(sub):
 <main>%s
 <footer class="footer"><p><a href="../subject.html?s=%s">← 返回科目页</a> · <a href="../quiz.html?s=%s">去刷题</a></p></footer>
 </main></div>
+<script src="../js/mn-anchor.js?v=1"></script>
 </body></html>''' % (sub.get('name', ''), CSS, sub.get('name', ''), md(sub.get('desc', '') or ''),
                      SEM_MAP.get(sub.get('sem',''), sub.get('sem','')), len(chapters), n_k,
                      ('<p class="nav-note">%s</p>' % sub.get('discussionNote')) if sub.get('discussionNote') else '',

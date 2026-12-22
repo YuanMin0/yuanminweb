@@ -1,0 +1,343 @@
+/* ==========================================================================
+   MediLearn · 考前速记（mn/*.html）深色主题
+   --------------------------------------------------------------------------
+   速记页有多层主题（莫奈 / 紫调参考色卡 / 逐页封面），这里统一做深色覆盖：
+   html[data-theme="dark"] 由页头内联脚本按本机主题偏好写入。
+   浅色模式不命中任何规则，保持原样。
+   ========================================================================== */
+@media screen {
+  html[data-theme="dark"] {
+    color-scheme: dark;
+    /* 莫奈层变量 */
+    --monet-cream: #0f1420;
+    --monet-paper: #121a2b;
+    --monet-mist: #182238;
+    --monet-blue: #8fb3cc;
+    --monet-deep: #a9c6dc;
+    --monet-sky: #7fa8cc;
+    --monet-lav: #b3a3cf;
+    --monet-lav-soft: #241f38;
+    --monet-rose: #e08a92;
+    --monet-poppy: #e58d84;
+    --monet-gold: #e6bd7f;
+    --monet-sage: #a8c98a;
+    --monet-ink: #e2e8f5;
+    --monet-line: #26324a;
+    /* 紫调参考色卡层变量 */
+    --gray-050: #0f1420;
+    --gray-100: #182238;
+    --gray-200: #26324a;
+    --gray-500: #a9b8d4;
+    --ink: #e2e8f5;
+    --paper: #121a2b;
+    --blue-soft: #241f38;
+    --navy: #a9c6dc;
+    --navy-deep: #0c111c;
+    --blue: #c9a6e8;
+    --violet-wash: #141d30;
+    --rose-wash: #2c1a26;
+    --water-wash: #132436;
+    --rose-ink: #f0a0b8;
+    --water-ink: #a9c6dc;
+    --ref-violet: #b48ee0;
+    --ref-electric: #b58cff;
+    --ref-ocean: #4aa3e8;
+    --ref-cyan: #5fd6e6;
+    --ref-rose: #e58d9e;
+    --line: #26324a;
+    --hair: rgba(255, 255, 255, .06);
+    --sheen: rgba(255, 255, 255, .04);
+    --shadow: 0 18px 54px rgba(0, 0, 0, .45);
+  }
+
+  html[data-theme="dark"] body {
+    background:
+      radial-gradient(38% 32% at 12% 6%, rgba(91, 132, 168, .22), transparent 70%),
+      radial-gradient(32% 28% at 88% 12%, rgba(201, 102, 111, .14), transparent 72%),
+      radial-gradient(36% 30% at 72% 78%, rgba(143, 169, 107, .12), transparent 74%),
+      linear-gradient(180deg, #0c111c, #0f1420 42%, #0d121e);
+    color: var(--monet-ink);
+  }
+  html[data-theme="dark"] ::selection { background: #3a3350; color: #f6dfae; }
+  html[data-theme="dark"] a { color: var(--blue); }
+  html[data-theme="dark"] .skip-link { background: #2b3a55; color: #f2f6ff; }
+
+  /* 封面：压暗渐变，按钮改深色药丸 */
+  html[data-theme="dark"] .hero {
+    background: linear-gradient(118deg, #1a2c40 8%, #243c56 48%, #372c4e 100%);
+  }
+  html[data-theme="dark"] .hero-stat,
+  html[data-theme="dark"] .hero-stat:hover { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .16); }
+  html[data-theme="dark"] .hero-cta,
+  html[data-theme="dark"] .hero-cta:hover {
+    background: #2e2513;
+    color: #f6dfae;
+    border-color: #5a4620;
+    box-shadow: 0 12px 26px -14px rgba(0, 0, 0, .75);
+  }
+  html[data-theme="dark"] .hero-cta em { color: #d8b98a; }
+  html[data-theme="dark"] .hero-cta-pdf,
+  html[data-theme="dark"] .hero-cta-pdf:hover {
+    background: #182338 !important;
+    color: #cfe0ee !important;
+    border-color: #2b3850 !important;
+  }
+  html[data-theme="dark"] .hero-cta-pdf em { color: #9fb4cc !important; }
+  html[data-theme="dark"] .hero-cta-mind,
+  html[data-theme="dark"] .hero-cta-mind:hover {
+    background: #16283a !important;
+    color: #bcd8ee !important;
+    border-color: #2b4a63 !important;
+  }
+  html[data-theme="dark"] .hero-cta-mind em { color: #9fc0d8 !important; }
+
+  /* 章节头：四种莫奈色组轮换（深色版） */
+  html[data-theme="dark"] .chapter-header,
+  html[data-theme="dark"] .chapter-header:hover {
+    background: linear-gradient(115deg, #1f344a, #27425c 52%, #352c4e);
+    border-inline-start-color: #d9a75e;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, .38);
+  }
+  html[data-theme="dark"] .chapter:nth-of-type(4n+2) .chapter-header,
+  html[data-theme="dark"] .chapter:nth-of-type(4n+2) .chapter-header:hover {
+    background: linear-gradient(115deg, #3b2a35, #4a3140 54%, #3d3222);
+    border-inline-start-color: #8fa96b;
+  }
+  html[data-theme="dark"] .chapter:nth-of-type(4n+3) .chapter-header,
+  html[data-theme="dark"] .chapter:nth-of-type(4n+3) .chapter-header:hover {
+    background: linear-gradient(115deg, #22382e, #2b4436 52%, #223a4a);
+    border-inline-start-color: #c9666f;
+  }
+  html[data-theme="dark"] .chapter:nth-of-type(4n) .chapter-header,
+  html[data-theme="dark"] .chapter:nth-of-type(4n) .chapter-header:hover {
+    background: linear-gradient(115deg, #2c2640, #3a3158 52%, #4a3c58);
+    border-inline-start-color: #d9a75e;
+  }
+
+  /* 小节标题荧光笔 */
+  html[data-theme="dark"] .knowledge-block > h3 {
+    color: var(--monet-deep);
+    background: linear-gradient(transparent 60%, rgba(143, 179, 204, .26) 60%);
+  }
+  html[data-theme="dark"] .knowledge-block:nth-of-type(3n+2) > h3 {
+    background: linear-gradient(transparent 60%, rgba(201, 102, 111, .26) 60%);
+  }
+  html[data-theme="dark"] .knowledge-block:nth-of-type(3n) > h3 {
+    background: linear-gradient(transparent 60%, rgba(143, 169, 107, .26) 60%);
+  }
+  html[data-theme="dark"] .knowledge-content { color: var(--monet-ink); }
+  html[data-theme="dark"] .knowledge-content blockquote {
+    background: #182338;
+    border-color: #26324a;
+    border-inline-start-color: var(--monet-sage);
+    color: #cfd8e8;
+  }
+  html[data-theme="dark"] .knowledge-content blockquote strong { color: #a8c98a; }
+  html[data-theme="dark"] .knowledge-content b,
+  html[data-theme="dark"] .knowledge-content strong,
+  html[data-theme="dark"] main .knowledge-content b,
+  html[data-theme="dark"] main .knowledge-content strong,
+  html[data-theme="dark"] .answer-panel b,
+  html[data-theme="dark"] .answer-panel strong,
+  html[data-theme="dark"] main .answer-panel b,
+  html[data-theme="dark"] main .answer-panel strong,
+  html[data-theme="dark"] .qa-card h3 b,
+  html[data-theme="dark"] main td b,
+  html[data-theme="dark"] .option-list b { color: #f2a79e; }
+  html[data-theme="dark"] mark.exam-hot,
+  html[data-theme="dark"] .exam-hot {
+    background: linear-gradient(transparent 54%, rgba(217, 167, 94, .35) 54%);
+    color: #f3c9a4;
+  }
+  html[data-theme="dark"] .kc-h { color: #bcd4e6; }
+
+  /* 表格 */
+  html[data-theme="dark"] th { background: #1b2740; color: #bcd4e6; }
+  html[data-theme="dark"] td { border-bottom-color: var(--monet-line); }
+  html[data-theme="dark"] tbody tr:nth-child(even) { background: #161f33; }
+  html[data-theme="dark"] tbody tr:hover { background: #1c2942; }
+  html[data-theme="dark"] .table-wrap,
+  html[data-theme="dark"] .table-wrap:hover,
+  html[data-theme="dark"] .knowledge-content > div:has(> table) {
+    background: #101828;
+    border-color: var(--monet-line);
+  }
+  html[data-theme="dark"] .frequency-summary { background: #161f33; border-color: var(--monet-line); }
+  html[data-theme="dark"] .frequency-summary td:nth-child(2) { color: #f08d9e; }
+
+  /* 图注与图片卡片 */
+  html[data-theme="dark"] .fig { background: #121a2b; border-color: #26324a; }
+  html[data-theme="dark"] .fig figcaption { color: #a9b8d4; border-top-color: #26324a; }
+
+  /* 目录侧栏 */
+  html[data-theme="dark"] .sidebar,
+  html[data-theme="dark"] .sidebar:hover { background: #121a2b; border-color: var(--monet-line); }
+  html[data-theme="dark"] .sidebar-title { color: var(--monet-deep); border-bottom-color: var(--monet-line); }
+  html[data-theme="dark"] .nav-chapter { color: var(--monet-deep); }
+  html[data-theme="dark"] .nav-chapter.active { color: #f3c9a4; background: #2a2438; }
+  html[data-theme="dark"] .nav-section { color: #a9b8d4; }
+  html[data-theme="dark"] .nav-section:hover { background: #1b2740; color: #dbe6f5; }
+  html[data-theme="dark"] .nav-section.active { color: #cfc0e8; background: #241f38; }
+  html[data-theme="dark"] .nav-question-bank .nav-chapter { color: #f3c9a4; background: #2a2438; }
+
+  /* 主体 */
+  html[data-theme="dark"] main { background: #121a2b; border-color: var(--monet-line); }
+  html[data-theme="dark"] .intro h2,
+  html[data-theme="dark"] .question-bank > h2 { color: var(--monet-deep); }
+  html[data-theme="dark"] .intro p,
+  html[data-theme="dark"] .question-bank > p { color: #a9b8d4; }
+
+  /* 题库 */
+  html[data-theme="dark"] .question-filter-panel { background: #161f33; border-color: var(--monet-line); }
+  html[data-theme="dark"] .filter-label { color: var(--monet-deep); }
+  html[data-theme="dark"] .filter-button { background: #141c2e; border-color: #2b3850; color: #cfe0ee; }
+  html[data-theme="dark"] .filter-button span { color: var(--monet-poppy); }
+  html[data-theme="dark"] .filter-button.active,
+  html[data-theme="dark"] .filter-button:hover { background: var(--monet-blue); border-color: var(--monet-blue); color: #0b1220; }
+  html[data-theme="dark"] .filter-button.active span,
+  html[data-theme="dark"] .filter-button:hover span { color: #4a1d1a; }
+  html[data-theme="dark"] .qa-card,
+  html[data-theme="dark"] .qa-card:hover,
+  html[data-theme="dark"] .qa-card.answer-open { background: #131b2c; border-color: var(--monet-line); }
+  html[data-theme="dark"] .qa-card:hover,
+  html[data-theme="dark"] .qa-card.answer-open { border-color: #3a4c6b; box-shadow: 0 8px 18px rgba(0, 0, 0, .4); }
+  html[data-theme="dark"] .qa-card h3 { color: var(--monet-deep); }
+  html[data-theme="dark"] .question-label { color: #e58d84; }
+  html[data-theme="dark"] .question-badge.bank { color: #cfc0e8; background: #241f38; border-color: #3a3158; }
+  html[data-theme="dark"] .question-badge.past { color: #f0a0b8; background: #33182a; border-color: #4d2740; }
+  html[data-theme="dark"] .question-badge.predicted { color: #f3c9a4; background: #2e2513; border-color: #4a3a1c; }
+  html[data-theme="dark"] .question-badge.src { color: #a8d0a6; background: #1f2e22; border-color: #2f4a36; }
+  html[data-theme="dark"] .exam-badge { color: #f0a0b8; background: #33182a; border-color: #4d2740; }
+  html[data-theme="dark"] .option-list { color: #cbd5e6; }
+  html[data-theme="dark"] .option-list div { border-inline-start-color: #2b3850; }
+  html[data-theme="dark"] .answer-toggle { color: #a9c6dc; background: #1b2740; border-color: #2b3850; }
+  html[data-theme="dark"] .answer-toggle:hover { color: #dbe6f5; background: #22324f; }
+  html[data-theme="dark"] .answer-panel { background: #16223a; border-color: #2b3850; color: #dbe4f2; }
+  html[data-theme="dark"] .answer-panel strong { color: #bcd4e6; }
+  html[data-theme="dark"] .answer-panel ol li::marker { color: #b48ee0; }
+  html[data-theme="dark"] .answer-panel > .knowledge-content > p:first-child strong { color: #b48ee0; }
+  html[data-theme="dark"] .qa-src { border-top-color: #2b3850; color: #93a3bf; }
+
+  /* 其他 */
+  html[data-theme="dark"] .footer { color: #93a3bf; border-top-color: var(--monet-line); }
+  html[data-theme="dark"] .mobile-nav { background: #121a2b; border-color: var(--monet-line); }
+  html[data-theme="dark"] .mobile-nav a { background: #241f38; color: var(--monet-deep); }
+  html[data-theme="dark"] .mobile-nav a:hover,
+  html[data-theme="dark"] .mobile-nav a:focus-visible { background: #3a3158; color: #f0e6ff; }
+  html[data-theme="dark"] .scroll-progress { background: rgba(143, 179, 204, .14); }
+  html[data-theme="dark"] .to-top,
+  html[data-theme="dark"] .to-top:hover { background: #1b2740; border-color: #2b3850; color: #e2e8f5; }
+  html[data-theme="dark"] .mempty b { color: var(--monet-deep); }
+  html[data-theme="dark"] .mempty { color: #93a3bf; }
+  html[data-theme="dark"] input,
+  html[data-theme="dark"] select,
+  html[data-theme="dark"] textarea {
+    background: #141c2e;
+    color: #e2e8f5;
+    border-color: #2b3850;
+  }
+
+  /* 个别页面的自定义模块（organ3 目录/考点速刷条/视频说明，xssx 复习标签） */
+  html[data-theme="dark"] .sidebar .nav-section { color: #a9b8d4 !important; }
+  html[data-theme="dark"] .sidebar .nav-section:hover { color: #dbe6f5 !important; }
+  html[data-theme="dark"] .sidebar .nav-section.active { color: #cfc0e8 !important; }
+  html[data-theme="dark"] .sidebar .nav-question-bank .nav-chapter { color: #f3c9a4 !important; }
+  html[data-theme="dark"] .qb-exam {
+    background: #2a2214;
+    border-color: #5a4620;
+    color: #f3dcae;
+    box-shadow: 0 8px 20px -16px rgba(0, 0, 0, .6);
+  }
+  html[data-theme="dark"] .qb-exam em { color: #d8b98a; }
+  html[data-theme="dark"] .qb-exam-go { color: #f0c070; }
+  html[data-theme="dark"] .video-cap { color: #a9b8d4; }
+  html[data-theme="dark"] .video-cap b { color: #dbe6f5; }
+  html[data-theme="dark"] .kb-tag { background: #33182a; color: #f0a0b8; border-color: #4d2740; }
+  html[data-theme="dark"] .kb-tag.new { background: #b8125f; color: #fff; border-color: #b8125f; }
+  html[data-theme="dark"] #rpNewWrap .rp-clone-ch { background: #33182a; color: #f0a0b8; }
+
+  /* 内联 SVG 示意图：浅色底块压暗、深色文字提亮（属性选择器按原图配色映射） */
+  html[data-theme="dark"] .knowledge-content svg { color: #c9d8ea !important; }
+  html[data-theme="dark"] .knowledge-content > div:has(> svg) {
+    background: #101a2c !important;
+    border-color: #26324a !important;
+  }
+  html[data-theme="dark"] .knowledge-content svg [fill="#f4f6f8" i] { fill: #1c2638; }
+  html[data-theme="dark"] .knowledge-content svg [fill="#f7e6c4" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#fbf3dc" i] { fill: #352b1b; }
+  html[data-theme="dark"] .knowledge-content svg [fill="#dcebd3" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#eaf3e4" i] { fill: #203024; }
+  html[data-theme="dark"] .knowledge-content svg [fill="#f3d6d2" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#f6e4dc" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#f7e7e4" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#fceaec" i] { fill: #362221; }
+  html[data-theme="dark"] .knowledge-content svg [fill="#dceaf5" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#eaf1f7" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#eaf2f8" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#eaf7f8" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#f3f8fd" i] { fill: #1c2c3f; }
+  html[data-theme="dark"] .knowledge-content svg [fill="#e7e3ec" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#f2ecf5" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#e8f0f9" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#eaf2fa" i] { fill: #262238; }
+
+  /* 文字色：深色 → 提亮 */
+  html[data-theme="dark"] .knowledge-content svg [fill="#8a3a30" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#8a4b33" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#5a2a24" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#6a3a32" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#8a4a3a" i] { fill: #f0a79c; }
+  html[data-theme="dark"] .knowledge-content svg [fill="#3b4652" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#4a5560" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#5a6570" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#7c8894" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#5c6672" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#594b66" i] { fill: #c3d0e2; }
+  html[data-theme="dark"] .knowledge-content svg [fill="#6e5a2a" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#7a5a18" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#4a3a1a" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#6b5520" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#5a4520" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#8a6a2a" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#3a2a12" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#6b5a3e" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#8a6508" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#6b5a38" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#5d4b10" i] { fill: #e6c27f; }
+  html[data-theme="dark"] .knowledge-content svg [fill="#4f6b51" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#3e6b36" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#33471f" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#3f5528" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#5b7a3a" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#6b8a4a" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#5b6b45" i] { fill: #a8d0a6; }
+  html[data-theme="dark"] .knowledge-content svg [fill="#2c6383" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#1f3a52" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#2c4a63" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#1f6fa8" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#3e5f7d" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#5b84a8" i] { fill: #8cc4e6; }
+  html[data-theme="dark"] .knowledge-content svg [fill="#1e2832" i] { fill: #e2e8f5; }
+  html[data-theme="dark"] .knowledge-content svg [fill="#5d5175" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#655a78" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#3e2f52" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#4a3a5e" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#5a4a6e" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#7a6a8e" i] { fill: #cbbbe6; }
+  html[data-theme="dark"] .knowledge-content svg [fill="#7a5040" i],
+  html[data-theme="dark"] .knowledge-content svg [fill="#8a5a50" i] { fill: #e8b3a4; }
+
+  /* 描边：提亮，避免深底上看不清 */
+  html[data-theme="dark"] .knowledge-content svg [stroke="#5a6570" i] { stroke: #9fb0c8; }
+  html[data-theme="dark"] .knowledge-content svg [stroke="#8a8f96" i] { stroke: #b0bccd; }
+  html[data-theme="dark"] .knowledge-content svg [stroke="#7b6e92" i] { stroke: #a99cc0; }
+  html[data-theme="dark"] .knowledge-content svg [stroke="#b5674c" i] { stroke: #e08a70; }
+  html[data-theme="dark"] .knowledge-content svg [stroke="#5c8a5e" i] { stroke: #8fc492; }
+  html[data-theme="dark"] .knowledge-content svg [stroke="#3e7fa8" i] { stroke: #6fb3e0; }
+  html[data-theme="dark"] .knowledge-content svg [stroke="#b08a3e" i] { stroke: #d9b56a; }
+  html[data-theme="dark"] .knowledge-content svg [stroke="#c0554a" i] { stroke: #e58d84; }
+  html[data-theme="dark"] .knowledge-content svg [stroke="#5b84a8" i] { stroke: #8fb3cc; }
+  html[data-theme="dark"] .knowledge-content svg [stroke="#8a5a0a" i] { stroke: #d9a75e; }
+  html[data-theme="dark"] .knowledge-content svg [stroke="#8fa96b" i] { stroke: #a8c98a; }
+  html[data-theme="dark"] .knowledge-content svg [stroke="#8e7ba8" i] { stroke: #b3a3cf; }
+}

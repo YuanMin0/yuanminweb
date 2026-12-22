@@ -62,7 +62,17 @@
     + '.docnav .dn-nav a{padding:4px 7px;font-size:12.5px}'
     + '.docnav .dn-cur{max-width:46vw}'
     + '.docnav .dn-back{margin-left:0}'
-    + '}';
+    + '}'
+    + 'html[data-theme="dark"] .docnav{background:rgba(16,23,38,.94);border-bottom-color:rgba(255,255,255,.08);color:#c9d5e8}'
+    + 'html[data-theme="dark"] .docnav .dn-logo,html[data-theme="dark"] .docnav .dn-cur{color:#e9eefb}'
+    + 'html[data-theme="dark"] .docnav .dn-sep{color:#5b6b86}'
+    + 'html[data-theme="dark"] .docnav a:hover{color:#8fb3cc}'
+    + 'html[data-theme="dark"] .docnav .dn-nav a:hover{background:rgba(255,255,255,.07)}'
+    + 'html[data-theme="dark"] .docnav .dn-nav a.on{background:rgba(143,179,204,.18);color:#a9c6dc}'
+    + 'html[data-theme="dark"] .docnav .dn-back{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14);color:#c9d5e8}'
+    + 'html[data-theme="dark"] .docnav .dn-back:hover{background:#1b2740;border-color:#8fb3cc;color:#e9eefb}'
+    + 'html[data-theme="dark"] .docnav .dn-find input{background:rgba(255,255,255,.06);color:#e2e8f5;border-color:rgba(255,255,255,.14)}'
+    + 'html[data-theme="dark"] .docnav .dn-find input::placeholder{color:#8fa0ba}';
 
   var st = document.createElement('style');
   st.textContent = css;

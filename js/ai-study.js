@@ -935,7 +935,7 @@
           '<button type="button" class="aist-wb-del" data-aist-wbdel="' + r.i + '" aria-label="从错题本移除第 ' + (k + 1) + ' 题">移除</button></li>';
       }).join('') + '</ol>' +
       '<div class="aist-wb-acts"><button type="button" data-aist-wbretry="1">' + ((flt || typ) ? '重练' + rscope + '（最多 6 道）' : '开始重练（最多 6 道）') + '</button>' +
-      '<button type="button" data-aist-wbexport="1">' + ((flt || typ) ? '复制本组错题' : '复制全部错题') + '</button>' +
+      '<button type="button" data-aist-wbexport="1" title="复制为纯文本：开头附题型构成与科目分布汇总，按科目分组排列">' + ((flt || typ) ? '复制本组错题' : '复制全部错题') + '</button>' +
       '<button type="button" data-aist-wbclear="1">清空错题本</button></div>' +
       syncStatusHtml() +
       '<div class="aist-stat-note">登录后错题本自动云端同步（仅本人可见，按账号跨设备）；未登录或断网时先保存在本机，联网后自动补推。</div></div>';
@@ -969,18 +969,71 @@
     var wlast = msgsEl ? msgsEl.lastElementChild : null;
     if (wlast && wlast.scrollIntoView) { try { wlast.scrollIntoView({ block: 'start' }); } catch (e) {} }
   }
-  function wrongbookText(list) {
-    return '【错题本】共 ' + list.length + ' 道\n\n' + list.map(function (x, i) {
-      var lines = [];
-      lines.push((i + 1) + '. [' + (x.sub ? x.sub + '·' : '') + (x.type === 'short' ? '简答' : '单选') + '] ' + plain(x.stem));
-      if (x.type !== 'short' && x.options && x.options.length) {
-        lines.push(x.options.map(function (o, k) { return 'ABCDEF'[k] + '. ' + plain(o); }).join('\n'));
+  /* 错题导出文本：开头附范围 / 导出时间 / 题型构成 / 科目分布汇总；≥2 个科目分组时按科目分组（题数多的在前，未标注科目置末），题号跨组连续 */
+  function wrongbookText(list, opts) {
+    opts = opts || {};
+    var total = list.length;
+    var single = 0, short = 0;
+    list.forEach(function (x) { if (x && x.type === 'short') short++; else single++; });
+    function pct(n) { return Math.round(n * 100 / total); }
+    var scope = '';
+    if (opts.flt) scope += '「' + opts.flt + '」';
+    if (opts.typ === 'short') scope += '简答';
+    else if (opts.typ === 'single') scope += '单选';
+    var d = new Date();
+    function p2(n) { return (n < 10 ? '0' : '') + n; }
+    var stamp = d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
+    var head = ['【错题本' + (scope ? ' · ' + scope : '') + '】共 ' + total + ' 道 · 导出于 ' + stamp];
+    var typeParts = [];
+    if (single) typeParts.push('单选 ' + single + ' 道（' + pct(single) + '%）');
+    if (short) typeParts.push('简答 ' + short + ' 道（' + pct(short) + '%）');
+    head.push('题型构成：' + typeParts.join(' · '));
+    var subs = wrongSubjects(list);
+    var noSub = 0;
+    list.forEach(function (x) { if (x && !x.sub) noSub++; });
+    if (subs.length || noSub) {
+      var parts = subs.slice(0, 6).map(function (s) { return plain(s.name) + ' ' + s.n + ' 道（' + pct(s.n) + '%）'; });
+      if (subs.length > 6) {
+        var restN = 0;
+        subs.slice(6).forEach(function (s) { restN += s.n; });
+        parts.push('其余 ' + (subs.length - 6) + ' 科共 ' + restN + ' 道');
       }
-      if (x.type === 'short') lines.push('参考答案：' + plain(x.answer));
-      else lines.push('答案：' + ('ABCDEF'[x.answer] || '') + (x.options && x.options[x.answer] ? '. ' + plain(x.options[x.answer]) : ''));
-      if (x.explain) lines.push('解析：' + plain(x.explain));
-      return lines.join('\n');
+      if (noSub) parts.push('未标注科目 ' + noSub + ' 道');
+      head.push('科目分布：' + parts.join(' · '));
+      if (subs.length && subs[0].n >= 2) head.push('优先重练：' + plain(subs[0].name) + '（' + subs[0].n + ' 道，占 ' + pct(subs[0].n) + '%）');
+    }
+    /* 分组：有科目且科目分组 ≥2 组（含未标注）才加分组标题，避免单科时冗余 */
+    var groups = [];
+    var gmap = {};
+    list.forEach(function (x) {
+      var k = x && x.sub ? String(x.sub) : '';
+      if (!gmap[k]) { gmap[k] = { name: k, items: [] }; groups.push(gmap[k]); }
+      gmap[k].items.push(x);
+    });
+    groups.sort(function (a, b) {
+      if (!a.name) return 1;
+      if (!b.name) return -1;
+      return b.items.length - a.items.length;
+    });
+    var grouped = groups.length > 1;
+    var n = 0;
+    var body = groups.map(function (g) {
+      var glines = grouped ? ['── ' + (g.name ? plain(g.name) : '未标注科目') + '（' + g.items.length + ' 道）──'] : [];
+      g.items.forEach(function (x) {
+        n++;
+        var lines = [];
+        lines.push(n + '. [' + (x.sub ? plain(x.sub) + '·' : '') + (x.type === 'short' ? '简答' : '单选') + '] ' + plain(x.stem));
+        if (x.type !== 'short' && x.options && x.options.length) {
+          lines.push(x.options.map(function (o, k) { return 'ABCDEF'[k] + '. ' + plain(o); }).join('\n'));
+        }
+        if (x.type === 'short') lines.push('参考答案：' + plain(x.answer));
+        else lines.push('答案：' + ('ABCDEF'[x.answer] || '') + (x.options && x.options[x.answer] ? '. ' + plain(x.options[x.answer]) : ''));
+        if (x.explain) lines.push('解析：' + plain(x.explain));
+        glines.push(lines.join('\n'));
+      });
+      return glines.join('\n\n');
     }).join('\n\n');
+    return head.join('\n') + '\n\n' + body;
   }
   /* ---------------- 专属设定（称呼 / 阶段 / 目标 / 讲解偏好 + 学习画像 + 长期记忆管理） ---------------- */
   function portraitHtml(pt) {
@@ -2370,12 +2423,13 @@
       }
       if (t.hasAttribute('data-aist-wbexport')) {
         var wexp = wrongList();
+        var wexpOpt = null;
         if (state.wbFilter || state.wbType) {
           var wexp2 = wrongFilterList(wexp, state.wbFilter || '', state.wbType || '').map(function (r) { return r.x; });
-          if (wexp2.length) wexp = wexp2;
+          if (wexp2.length) { wexp = wexp2; wexpOpt = { flt: state.wbFilter || '', typ: state.wbType || '' }; }
         }
         if (!wexp.length) return;
-        copyText(wrongbookText(wexp), t);
+        copyText(wrongbookText(wexp, wexpOpt), t);
         return;
       }
       if (t.hasAttribute('data-aist-wbclear')) {

@@ -2,7 +2,7 @@
    MediLearn · AI 学习助手（悬浮球 + 面板 / AI 模块页嵌入）
    --------------------------------------------------------------------------
    - 接口：GET/POST /api/ai/study（Worker 结合站内蒸馏知识库：知识点讲义 + 题库解析 + 健身原理）
-   - 模式：qa 答疑 / explain 讲题 / mnemonic 口诀 / practice 出题自测
+   - 模式：qa 答疑 / explain 讲题 / mnemonic 口诀 / practice 出题自测 / diagnose 学习诊断（云端错题本+练习统计+画像）
    - 嵌入模式：页面存在 #aiStudyMount 时不建悬浮球，面板直接铺进容器（ai.html）
    - 独立脚本：不依赖 WB / core.js，速记页（mn/）等也能直接引入
    ========================================================================== */
@@ -14,7 +14,7 @@
   var mountEl = document.getElementById('aiStudyMount');
   var EMBED = !!mountEl;
   var PICKER = !!window.AI_STUDY_PICKER;
-  var MODE_LABEL = { qa: '答疑', explain: '讲题', mnemonic: '口诀', practice: '出题' };
+  var MODE_LABEL = { qa: '答疑', explain: '讲题', mnemonic: '口诀', practice: '出题', diagnose: '诊断' };
 
   var state = {
     open: false, mode: 'qa', busy: false, loaded: false, loading: false,
@@ -137,6 +137,18 @@
     '#aistPanel .aist-mode:hover{border-color:var(--aist-bd2);color:var(--aist-ink)}',
     '#aistPanel .aist-mode.on{background:var(--aist-brand);border-color:var(--aist-brand);color:#fff}',
     '#aistPanel .aist-mode[hidden]{display:none}',
+    '#aistPanel .aist-diag{border:1px solid color-mix(in srgb,var(--aist-brand) 28%,var(--aist-bd));background:linear-gradient(160deg,color-mix(in srgb,var(--aist-brand) 7%,var(--aist-bg)),var(--aist-bg) 58%);border-radius:12px;padding:11px 12px;margin-bottom:9px}',
+    '#aistPanel .aist-diag-h{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:var(--aist-brand-ink);margin-bottom:5px}',
+    '#aistPanel .aist-diag-data{font-size:11.5px;color:var(--aist-mut);line-height:1.6;margin-bottom:2px}',
+    '#aistPanel .aist-diag-lab{font-size:11px;font-weight:800;color:var(--aist-dim);letter-spacing:.02em;margin:8px 0 4px}',
+    '#aistPanel .aist-diag-chips{display:flex;flex-wrap:wrap;gap:5px}',
+    '#aistPanel .aist-diag-chip{border:1px solid color-mix(in srgb,var(--aist-brand) 30%,var(--aist-bd));background:var(--aist-bg);color:var(--aist-brand-ink);font:700 11.5px/1.3 inherit;padding:4px 9px;border-radius:999px;cursor:pointer;text-align:left}',
+    '#aistPanel .aist-diag-chip:hover{background:var(--aist-soft)}',
+    '#aistPanel .aist-plan{margin:0;padding-left:18px;font-size:12.5px;line-height:1.65;color:var(--aist-ink)}',
+    '#aistPanel .aist-causes{margin:0;padding-left:18px;font-size:12.5px;line-height:1.65;color:var(--aist-mut)}',
+    '#aistPanel .aist-diag-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}',
+    '#aistPanel .aist-diag-acts button{border:1px solid color-mix(in srgb,var(--aist-brand) 34%,var(--aist-bd));background:var(--aist-bg);color:var(--aist-brand-ink);font:700 12px/1.3 inherit;padding:6px 10px;border-radius:999px;cursor:pointer}',
+    '#aistPanel .aist-diag-acts button:hover{background:var(--aist-soft)}',
     '#aistPanel .aist-bar{display:flex;align-items:center;gap:8px;padding:8px 14px 9px;border-bottom:1px solid var(--aist-bd);flex-wrap:wrap}',
     '#aistPanel .aist-bar:empty{display:none}',
     '#aistPanel .aist-ctxchip{display:inline-flex;align-items:center;gap:5px;max-width:100%;font-size:11.5px;font-weight:700;color:var(--aist-mut);background:var(--aist-bg2);border:1px solid var(--aist-bd);padding:3px 9px;border-radius:999px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
@@ -436,7 +448,7 @@
     panel.innerHTML =
       '<div class="aist-head">' +
         '<span class="aist-logo">✦</span>' +
-        '<div class="aist-tt"><b>AI 学习助手</b><small id="aistSub">答疑 · 讲题 · 口诀 · 出题，参考站内知识点与题库解析</small></div>' +
+        '<div class="aist-tt"><b>AI 学习助手</b><small id="aistSub">答疑 · 讲题 · 口诀 · 出题 · 诊断，参考站内知识点与题库解析</small></div>' +
         '<span class="aist-quota" id="aistQuota" hidden></span>' +
         '<button class="aist-x" type="button" data-aist="close" aria-label="关闭">✕</button>' +
       '</div>' +
@@ -445,6 +457,7 @@
         '<button class="aist-mode" type="button" role="tab" data-aist-mode="explain">📖 讲题</button>' +
         '<button class="aist-mode" type="button" role="tab" data-aist-mode="mnemonic">🧠 口诀</button>' +
         '<button class="aist-mode" type="button" role="tab" data-aist-mode="practice">✎ 出题</button>' +
+        '<button class="aist-mode" type="button" role="tab" data-aist-mode="diagnose">🩺 诊断</button>' +
       '</div>' +
       '<div class="aist-bar" id="aistBar"></div>' +
       '<div class="aist-msgs" id="aistMsgs"></div>' +
@@ -531,7 +544,8 @@
     inputEl.placeholder = state.mode === 'practice' ? '输入练习主题，如：心衰的分级'
       : state.mode === 'mnemonic' ? '粘贴要背诵的内容，AI 帮你编口诀'
         : state.mode === 'explain' ? '在刷题页点「AI 讲解」，或输入题目'
-          : '问一个知识点，如：心衰怎么分度？';
+          : state.mode === 'diagnose' ? '点发送即诊断，可补充目标（选填）'
+            : '问一个知识点，如：心衰怎么分度？';
   }
   function hasProfile() {
     var p = state.profile || {};
@@ -545,8 +559,9 @@
       : '你好，我是 AI 学习助手 ✦ 可以问我医学知识点、考试重点与易错点，回答会参考站内知识点讲义与题库解析。';
     if (p.goal) s += '\n已按你的目标「' + p.goal + '」与讲解偏好来回答。';
     if (ctx.subject) s += '\n当前页面：' + ctx.subject + (ctx.kTitle ? ' · ' + ctx.kTitle : '') + '，我会优先参考这一科的内容。';
-    s += '\n试试上方「讲题 / 口诀 / 出题」模式，或在刷题页直接点「✦ AI 讲解这道题」。';
+    s += '\n试试上方「讲题 / 口诀 / 出题 / 诊断」模式，或在刷题页直接点「✦ AI 讲解这道题」。';
     if (state.loaded && !hasProfile()) s += '\n想让我更懂你？点上方「🎯 专属设定」填一下称呼、阶段、目标与讲解偏好（仅本人可见）。';
+    if (state.loaded) s += '\n「🩺 诊断」会读取你的云端错题本、练习统计与学习画像，生成薄弱点分析与 3 天提升计划。';
     return '<div class="aist-row a"><div class="aist-ava">✦</div><div class="aist-bub a welcome">' + mdLite(s) + '</div></div>';
   }
   function refsHtml(refs, rid) {
@@ -694,7 +709,7 @@
     if (wopsEmpty(q) || !state.loaded || state.wrongSyncing) return;
     state.wrongSyncing = true;
     var snap = { upserts: q.upserts.slice(), dels: q.dels.slice(), clear: q.clear };
-    request('POST', { action: 'wsync', upserts: snap.upserts, dels: snap.dels, clear: snap.clear }, 20000).then(function (j) {
+    return request('POST', { action: 'wsync', upserts: snap.upserts, dels: snap.dels, clear: snap.clear }, 20000).then(function (j) {
       state.wrongSyncing = false;
       /* 只移除已发出的操作，保留推送期间新产生的操作 */
       var cur = wopsLoad();
@@ -1064,7 +1079,7 @@
       if (x.v === 'up' || x.v === 'down') vc[x.v]++;
     });
     var subs = order.map(function (k) { return { name: k, label: k === '__none' ? '未标注' : k, n: sc[k] }; });
-    var modes = ['qa', 'explain', 'mnemonic', 'practice'].filter(function (m) { return mc[m]; }).map(function (m) { return { name: m, label: MODE_LABEL[m] || m, n: mc[m] }; });
+    var modes = ['qa', 'explain', 'mnemonic', 'practice', 'diagnose'].filter(function (m) { return mc[m]; }).map(function (m) { return { name: m, label: MODE_LABEL[m] || m, n: mc[m] }; });
     var votes = [{ name: 'up', label: '👍 有用' }, { name: 'down', label: '👎 没讲清' }].filter(function (v) { return vc[v.name]; }).map(function (v) { return { name: v.name, label: v.label, n: vc[v.name] }; });
     return { subs: subs, modes: modes, votes: votes };
   }
@@ -1171,7 +1186,7 @@
       if (!(cur.qn || cur.sn) && !force) return;
       var ts = cur.ts || Date.now();
       var payload = { qn: cur.qn, qr: cur.qr, sn: cur.sn, sok: cur.sok, days: cur.days, subs: cur.subs };
-      request('POST', { action: 'statput', stat: payload, ts: ts }, 20000).then(function (j) {
+      return request('POST', { action: 'statput', stat: payload, ts: ts }, 20000).then(function (j) {
         syncMarkOk();
         if (!j || !j.statTs) return;
         var now = statLoad();
@@ -1183,7 +1198,7 @@
         }
       }).catch(function (e) { syncMarkFail(e && e.message); });
     };
-    if (force) send(); else state.statTimer = setTimeout(send, 800);
+    if (force) return send(); else state.statTimer = setTimeout(send, 800);
   }
   function statDayKey(ts) {
     var d = new Date(ts || Date.now());
@@ -1423,6 +1438,34 @@
     return '<button type="button" class="aist-fb up' + (fb === 'up' ? ' on' : '') + '" data-aist-fb="up" data-aist-fbrid="' + rid + '" aria-pressed="' + (fb === 'up' ? 'true' : 'false') + '" title="这个回答有帮助">👍 有用</button>' +
       '<button type="button" class="aist-fb down' + (fb === 'down' ? ' on' : '') + '" data-aist-fb="down" data-aist-fbrid="' + rid + '" aria-pressed="' + (fb === 'down' ? 'true' : 'false') + '" title="没讲清？点这里让 AI 换个方式再讲">👎 没讲清</button>';
   }
+  /* 学习诊断卡片：依据（服务端统计）+ 优先补强知识点（可点问）+ 失分原因 + 3 天计划 + 快捷操作 */
+  function diagHtml(m) {
+    var d = m.diag || {};
+    var bits = [];
+    if (d.wrong) bits.push('错题本 ' + d.wrong + ' 道');
+    if (d.qn) bits.push('已练选择 ' + d.qn + ' 题' + (d.rate != null ? '（正确率 ' + d.rate + '%）' : ''));
+    if (d.sn) bits.push('简答 ' + d.sn + ' 题' + (d.master != null ? '（掌握率 ' + d.master + '%）' : ''));
+    if (d.days7) bits.push('近 7 天练习 ' + d.days7 + ' 天');
+    if (d.learned) bits.push('已学知识点 ' + d.learned + ' 个');
+    var html = '<div class="aist-diag"><div class="aist-diag-h">🩺 学习诊断 · 基于你的云端学习数据</div>' +
+      '<div class="aist-diag-data">' + (bits.length ? '依据：' + esc(bits.join(' · ')) : '依据：暂无云端错题与练习记录（先去刷几道题，诊断会更准）') + '</div>';
+    if (m.weakPoints && m.weakPoints.length) {
+      html += '<div class="aist-diag-lab">优先补强</div><div class="aist-diag-chips">' + m.weakPoints.map(function (w) {
+        return '<button type="button" class="aist-diag-chip" data-aist-diagkp="' + esc(w) + '" title="点一下问 AI：这个知识点怎么考、有什么易错点">' + esc(w) + '</button>';
+      }).join('') + '</div>';
+    }
+    if (m.causes && m.causes.length) {
+      html += '<div class="aist-diag-lab">主要失分原因</div><ul class="aist-causes">' + m.causes.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul>';
+    }
+    if (m.plan && m.plan.length) {
+      html += '<div class="aist-diag-lab">3 天行动计划</div><ol class="aist-plan">' + m.plan.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ol>';
+    }
+    html += '<div class="aist-diag-acts">' +
+      '<button type="button" data-aist-diagpractice="1" title="按本次诊断的薄弱点出 3 道变式题（消耗 1 次每日额度）">🎯 按诊断薄弱点出题</button>' +
+      '<button type="button" data-aist-diagagain="1" title="重新读取最新错题与练习数据再诊断一次（消耗 1 次每日额度）">🔄 重新诊断</button>' +
+      '</div></div>';
+    return html;
+  }
   function msgHtml(m) {
     if (m.role === 'user') {
       return '<div class="aist-row u"><div class="aist-bub u">' + mdLite(m.text) + '</div></div>';
@@ -1454,6 +1497,8 @@
       if (m.personal) inner += '<div class="aist-pbadge" title="由 AI 根据你的学习画像（薄弱科目 / 高频错题知识点）与近期错题生成的变式题">🎯 薄弱点专项 · 按你的薄弱点生成</div>';
       if (m.wrongbook) inner += '<div class="aist-rem">📕 错题重练：答对或自评「掌握了」后自动移出错题本</div>';
       inner += practiceHtml(m.items, m.rid);
+    } else if (m.mode === 'diagnose' && m.diag) {
+      inner += diagHtml(m) + mdLite(m.text || '');
     } else inner += mdLite(m.text || '');
     if (m.stopped) inner += '<div class="aist-rem">已停止生成' + (m.retry && m.retry.req ? ' <button class="aist-retry" type="button" data-aist-retry="' + esc(m.rid) + '">重新生成</button>' : '') + '</div>';
     if (m.errNote) inner += '<div class="aist-rem err">⚠️ ' + esc(m.errNote) + (m.retry && m.retry.req ? ' <button class="aist-retry" type="button" data-aist-retry="' + esc(m.rid) + '">重试</button>' : '') + '</div>';
@@ -1502,6 +1547,8 @@
           : ['帮我编口诀记住心衰的分型'];
     } else if (state.mode === 'practice') {
       list = ctx.subject ? ['出 3 道' + ctx.subject + '自测题'] : ['心力衰竭的分级', '急性左心衰的抢救'];
+    } else if (state.mode === 'diagnose') {
+      list = ['两周后期末考试，帮我排一个复习计划', '我总是在哪些知识点上丢分？'];
     } else {
       list = [];
     }
@@ -1511,7 +1558,8 @@
     var fc = fbCount();
     var pt0 = state.portrait || {};
     var canPersonal = state.mode === 'practice' && state.loaded && (wc > 0 || (pt0.weakPoints && pt0.weakPoints.length) || (pt0.weakSubjects && pt0.weakSubjects.length));
-    sugsEl.innerHTML = (canPersonal ? '<button type="button" class="aist-sug aist-sug-personal" data-aist-personal="1" title="根据你的学习画像与近期错题，AI 出 3 道针对薄弱知识点的变式题（消耗 1 次每日额度）">🎯 针对薄弱点出题</button>' : '') +
+    sugsEl.innerHTML = (state.mode === 'diagnose' ? '<button type="button" class="aist-sug aist-sug-personal" data-aist-diagstart="1" title="根据你的云端错题本、练习统计与学习画像生成诊断报告和 3 天提升计划（消耗 1 次每日额度）">🩺 生成我的学习诊断</button>' : '') +
+      (canPersonal ? '<button type="button" class="aist-sug aist-sug-personal" data-aist-personal="1" title="根据你的学习画像与近期错题，AI 出 3 道针对薄弱知识点的变式题（消耗 1 次每日额度）">🎯 针对薄弱点出题</button>' : '') +
       (wc ? '<button type="button" class="aist-sug aist-sug-wrong" data-aist-wrongretry="1" title="从错题本取最近答错或没掌握的题重练，不消耗每日额度">✗ 错题重练（' + wc + '）</button>' +
       '<button type="button" class="aist-sug" data-aist-wrongbook="1" title="查看 / 移除 / 复制 / 清空错题本">📕 错题本</button>' : '') +
       (stn ? '<button type="button" class="aist-sug aist-sug-stat" data-aist-statview="1" title="查看本地练习统计（单选正确率、简答掌握率、今日进度与各科情况），不消耗每日额度">📊 已练 ' + stn + ' 题 · 正确率 ' + statPct(statRight(st), stn) + '%</button>' : '') +
@@ -1630,6 +1678,7 @@
         tips: (j && j.tips) || [], followups: (j && j.followups) || [],
         refs: (j && j.refs) || [], remembered: (j && j.remembered) || [], cached: !!(j && j.cached),
         items: (j && j.items) || null,
+        weakPoints: (j && j.weakPoints) || [], causes: (j && j.causes) || [], plan: (j && j.plan) || [], diag: (j && j.diag) || null,
         personal: !!(req && req.personal),
         sub: (req && req.ctx && req.ctx.subject) || '',
         sid: (req && req.ctx && req.ctx.subjectId) || '',
@@ -1791,8 +1840,9 @@
   }
   function ask(text, opts) {
     text = String(text == null ? '' : text).trim();
-    if (!text || state.busy) return Promise.resolve();
     var mode = (opts && opts.mode) || state.mode || 'qa';
+    if (state.busy) return Promise.resolve();
+    if (!text && mode !== 'diagnose') return Promise.resolve();
     if (mode === 'explain') return explain({ stem: text, options: [] });
     state.mode = mode;
     lsSet(LS_MODE, mode);
@@ -1804,10 +1854,21 @@
     if (opts && opts.display) display = opts.display;
     else if (mode === 'mnemonic') display = '帮我编口诀：' + cut(text, 120);
     else if (mode === 'practice') display = '出 3 道自测题：' + text;
+    else if (mode === 'diagnose') display = '🩺 生成我的学习诊断' + (text ? '：' + cut(text, 120) : '');
     if (mode === 'qa') req.history = historyForReq();
     if (!state.open) openPanel();
     state.msgs.push({ role: 'user', text: display });
     renderModes(); renderSugs();
+    if (mode === 'diagnose') {
+      /* 先把本地错题队列与练习统计补推到云端，让诊断基于最新数据（失败不阻塞诊断） */
+      var pre = Promise.resolve();
+      try {
+        if (state.loaded) {
+          pre = Promise.all([Promise.resolve(syncWrongFlush()), Promise.resolve(statPush(true))]).catch(function () {});
+        }
+      } catch (e) {}
+      return pre.then(function () { return finishSend(req, mode, display); });
+    }
     return finishSend(req, mode, display);
   }
 
@@ -1905,6 +1966,11 @@
         if (it.explain) out.push('解析：' + it.explain);
         out.push('');
       });
+    } else if (m.mode === 'diagnose') {
+      if (m.weakPoints && m.weakPoints.length) out.push('优先补强：' + m.weakPoints.join('、'));
+      if (m.causes && m.causes.length) { out.push('主要失分原因：'); m.causes.forEach(function (c) { out.push('· ' + c); }); }
+      if (m.plan && m.plan.length) { out.push('3 天行动计划：'); m.plan.forEach(function (p, i) { out.push((i + 1) + '. ' + p); }); }
+      if (m.text) out.push(String(m.text).replace(/\*\*/g, '').replace(/`/g, ''));
     } else if (m.text) {
       out.push(String(m.text).replace(/\*\*/g, '').replace(/`/g, ''));
     }
@@ -1953,7 +2019,8 @@
   function submitInput() {
     if (!inputEl) return;
     var v = inputEl.value.trim();
-    if (!v || state.busy) return;
+    if (state.busy) return;
+    if (!v && state.mode !== 'diagnose') return;
     inputEl.value = '';
     lsSet(LS_DRAFT, '');
     autoGrow();
@@ -1963,8 +2030,27 @@
   function bind() {
     if (ball) ball.addEventListener('click', function () { openPanel(); });
     panel.addEventListener('click', function (e) {
-      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex],[data-aist-self],[data-aist-shortask],[data-aist-wrongretry],[data-aist-wrongbook],[data-aist-wbfilter],[data-aist-wbtype],[data-aist-wbdel],[data-aist-wbexport],[data-aist-wbclear],[data-aist-wbretry],[data-aist-wbsumretry],[data-aist-fbview],[data-aist-fbfilter],[data-aist-fbmode],[data-aist-fbv],[data-aist-fbdel],[data-aist-fbexport],[data-aist-fbclear],[data-aist-fbask],[data-aist-fbrex],[data-aist-fbdone],[data-aist-statview],[data-aist-statclear],[data-aist-statretry],[data-aist-stattype],[data-aist-statgen],[data-aist-bar],[data-aist-personal],[data-aist-profsave],[data-aist-memadd],[data-aist-memdel],[data-aist-syncnow]') : null;
+      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex],[data-aist-self],[data-aist-shortask],[data-aist-wrongretry],[data-aist-wrongbook],[data-aist-wbfilter],[data-aist-wbtype],[data-aist-wbdel],[data-aist-wbexport],[data-aist-wbclear],[data-aist-wbretry],[data-aist-wbsumretry],[data-aist-fbview],[data-aist-fbfilter],[data-aist-fbmode],[data-aist-fbv],[data-aist-fbdel],[data-aist-fbexport],[data-aist-fbclear],[data-aist-fbask],[data-aist-fbrex],[data-aist-fbdone],[data-aist-statview],[data-aist-statclear],[data-aist-statretry],[data-aist-stattype],[data-aist-statgen],[data-aist-bar],[data-aist-personal],[data-aist-profsave],[data-aist-memadd],[data-aist-memdel],[data-aist-syncnow],[data-aist-diagstart],[data-aist-diagagain],[data-aist-diagkp],[data-aist-diagpractice]') : null;
       if (!t || !panel.contains(t)) return;
+      /* 学习诊断：开始 / 重新诊断（空问题也发）；点薄弱点直接问怎么考；按诊断薄弱点出题 */
+      if (t.hasAttribute('data-aist-diagstart') || t.hasAttribute('data-aist-diagagain')) {
+        ask('', { mode: 'diagnose' });
+        return;
+      }
+      if (t.hasAttribute('data-aist-diagkp')) {
+        var dkp = t.getAttribute('data-aist-diagkp') || '';
+        if (dkp) ask('「' + dkp + '」怎么考？有哪些易错点？', { mode: 'qa' });
+        return;
+      }
+      if (t.hasAttribute('data-aist-diagpractice')) {
+        if (state.busy) return;
+        var dcard = t.closest ? t.closest('.aist-diag') : null;
+        var dkps = dcard ? Array.prototype.map.call(dcard.querySelectorAll('[data-aist-diagkp]'), function (x) { return x.getAttribute('data-aist-diagkp'); }) : [];
+        var dctx = detectCtx();
+        if (dkps.length) dctx.note = cut('重点练：' + dkps.join('、'), 150);
+        finishSend({ action: 'ask', mode: 'practice', question: '薄弱点专项练习', personal: true, ctx: dctx }, 'practice', '🎯 按诊断薄弱点出 3 道题');
+        return;
+      }
       /* 同步状态提示里的「立即同步 / 立即重试」：补推本地队列并拉云端对账 */
       if (t.hasAttribute('data-aist-syncnow')) {
         retrySync();
@@ -2568,6 +2654,7 @@
     ask: ask, explain: explain,
     mnemonic: function (text) { state.mode = 'mnemonic'; return ask(text, { mode: 'mnemonic' }); },
     practice: function (topic) { state.mode = 'practice'; return ask(topic, { mode: 'practice' }); },
+    diagnose: function (note) { state.mode = 'diagnose'; return ask(note || '', { mode: 'diagnose' }); },
     setCtx: setCtx, refresh: loadInfo, state: state
   };
 })();

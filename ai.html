@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AI 学习助手 · MediLearn</title>
-<meta name="description" content="MediLearn AI 学习助手：答疑、讲题、编记忆口诀、出题自测，回答参考站内知识点讲义与题库解析。">
+<meta name="description" content="MediLearn AI 学习助手：答疑、讲题、编记忆口诀、出题自测、学习诊断，回答参考站内知识点讲义与题库解析。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M14 7h4v7h7v4h-7v7h-4v-7H7v-4h7z' fill='white'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
 <link rel="manifest" href="manifest.webmanifest">
@@ -63,12 +63,13 @@
       <div class="ai-hero-l">
         <span class="chip chip-brand">✦ AI 学习助手</span>
         <h1>问一问，讲一讲，记得更牢</h1>
-        <p>学习站自己的 AI 助手：可以问任何医学知识点，也可以把刷题遇到的题目交给它讲清楚，还能帮你编记忆口诀、按主题出 3 道自测题。回答会优先参考<b>站内知识库（蒸馏要点）</b>——知识点讲义、题库解析，以及之前蒸馏的健身 / 营养 / 跑步原理。</p>
+        <p>学习站自己的 AI 助手：可以问任何医学知识点，也可以把刷题遇到的题目交给它讲清楚，还能帮你编记忆口诀、按主题出 3 道自测题，或者读取你的云端错题本与练习统计做一次<b>学习诊断</b>并排出 3 天提升计划。回答会优先参考<b>站内知识库（蒸馏要点）</b>——知识点讲义、题库解析，以及之前蒸馏的健身 / 营养 / 跑步原理。</p>
         <div class="ai-hero-tags">
           <span class="chip chip-line">💬 答疑</span>
           <span class="chip chip-line">📖 讲题</span>
           <span class="chip chip-line">🧠 口诀</span>
           <span class="chip chip-line">✎ 出题</span>
+          <span class="chip chip-line">🩺 诊断</span>
           <span class="chip chip-line">🧠 跨设备记忆</span>
         </div>
       </div>
@@ -82,7 +83,7 @@
     <div class="sec-head mt-4 rv">
       <div>
         <h2>它能帮你做什么</h2>
-        <div class="sub">四种模式，按需切换；也可以在任意页面点右下角「✦ AI 助手」</div>
+        <div class="sub">五种模式，按需切换；也可以在任意页面点右下角「✦ AI 助手」</div>
       </div>
     </div>
     <div class="ai-feats rv">
@@ -100,6 +101,11 @@
         <div class="ai-feat-i">✎</div>
         <h3>出题 · 3 道自测题</h3>
         <p>输入主题（如「心力衰竭的分级」），AI 出 2 道单选 + 1 道简答，先自己做再看答案解析；也可以选「答疑」直接问概念、机制与易错点。</p>
+      </div>
+      <div class="ai-feat">
+        <div class="ai-feat-i">🩺</div>
+        <h3>诊断 · 找出薄弱点，排出 3 天计划</h3>
+        <p>切到「诊断」直接点发送（可补充考试时间等目标）：AI 读取你的云端错题本、练习统计与学习画像，给出优先补强的知识点、主要失分原因和 3 天行动计划；点薄弱点即可追问怎么考，也可以一键按薄弱点出题或重新诊断。</p>
       </div>
     </div>
 
@@ -120,7 +126,7 @@
   /* 启动滚动揭示，否则带 .rv 的首屏区块会停在 opacity:0（上方出现大片空白） */
   if (WB.fx && WB.fx.init) WB.fx.init();
 </script>
-<script src="js/ai-study.js?v=32"></script>
+<script src="js/ai-study.js?v=33"></script>
 <script src="js/changelog.js"></script>
 <script src="js/pwa.js"></script>
 <script src="js/figzoom.js" defer></script>

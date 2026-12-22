@@ -120,6 +120,20 @@
   .ai-kpi b{display:block;font:700 21px/1.25 var(--font-head)}
   .ai-kpi span{display:block;color:var(--text-3);font-size:12px;margin-top:2px}
   .ai-kpi em{display:block;font-style:normal;color:var(--text-3);font-size:11.5px;margin-top:4px}
+  .ai-sec-hd{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;font:700 13px var(--font-head)}
+  .ai-sec-hd .hint{font-weight:400}
+  .ai-days{display:flex;align-items:flex-end;gap:6px;margin-top:6px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2)}
+  .ai-day{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 0 3px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;cursor:pointer}
+  .ai-day:hover{background:var(--surface-3)}
+  .ai-day.sel{background:var(--surface-3);box-shadow:inset 0 0 0 1.5px #5B84A8}
+  .ai-day-v{height:14px;font:700 11px/14px var(--font-head);color:var(--text-2);white-space:nowrap}
+  .ai-day-track{width:100%;max-width:30px;height:82px;display:flex;align-items:flex-end;border-radius:5px;background:var(--surface-3);overflow:hidden}
+  .ai-day-bar{display:block;width:100%;border-radius:5px 5px 0 0;background:linear-gradient(180deg,#6C93B8,#3E5F7D)}
+  .ai-day.today .ai-day-bar{background:linear-gradient(180deg,#E3A15C,#C97B3C)}
+  .ai-day-lb{font-size:10.5px;color:var(--text-3);white-space:nowrap;line-height:1.4}
+  .ai-day.today .ai-day-lb{font-weight:700;color:var(--text-1)}
+  .ai-day-det{margin-top:6px;font-size:12.5px;line-height:1.7;color:var(--text-2)}
+  @media (max-width:560px){.ai-days{gap:3px;padding:8px 6px}.ai-day-v{font-size:9.5px}.ai-day-lb{font-size:9px}.ai-day:nth-child(odd) .ai-day-lb{visibility:hidden}.ai-day.sel{border-radius:6px}.ai-day.today .ai-day-lb{font-size:0}.ai-day.today .ai-day-lb::after{content:'今';font-size:10px}}
   .ai-rev{padding:10px 12px;border:1px solid var(--border);border-radius:10px;margin-top:8px;background:var(--surface-2)}
   .ai-rev .v{display:inline-block;padding:1px 8px;border-radius:6px;font:700 11.5px var(--font-head);margin-right:6px}
   .ai-rev .v.ok{background:#E8F5E9;color:#2E7D32}
@@ -275,8 +289,9 @@
 
     <div class="panel" id="aiUsePanel" style="margin-top:18px">
       <h2>AI 学习助手 · 使用看板 <span class="hint" style="font-weight:400" id="aiUseSum"></span></h2>
-      <p class="hint">来自 sai_usage / sai_logs 的用量统计：今日、近 7 天与近 30 天调用量、缓存命中率、平均响应、模式分布与活跃用户。</p>
+      <p class="hint">来自 sai_usage / sai_logs 的用量统计：今日、近 7 天与近 30 天调用量、近 14 天每日趋势、缓存命中率、平均响应、模式分布与活跃用户。</p>
       <div id="aiUseKpi" class="ai-kpis"></div>
+      <div id="aiUseDaily" style="margin-top:10px"></div>
       <div id="aiUseModes" style="margin-top:10px"></div>
       <div style="overflow:auto;margin-top:10px"><table id="aiUseTbl"><thead><tr>
         <th style="width:44px">#</th><th>用户（近 7 天活跃）</th><th style="width:110px">近 7 天请求</th><th style="width:110px">输出 tokens</th>
@@ -906,6 +921,54 @@
     };
   }
 
+  var aiDaySel = '', aiDailyCache = [];
+  function aiDayKey8(ts) { return new Date(ts + 8 * 3600000).toISOString().slice(0, 10); }
+  function aiWeekName(d) { return '周' + '日一二三四五六'.charAt(new Date(d + 'T00:00:00Z').getUTCDay()); }
+  function aiDailyModel(daily) {
+    var map = {};
+    (daily || []).forEach(function (x) { if (x && x.d) map[String(x.d)] = x; });
+    var now = Date.now(), days = [];
+    for (var i = 13; i >= 0; i--) {
+      var d = aiDayKey8(now - i * 86400000);
+      var x = map[d] || {};
+      days.push({ d: d, n: x.n || 0, tin: x.tin || 0, tout: x.tout || 0, today: i === 0 });
+    }
+    return days;
+  }
+  function aiDailyHtml(daily) {
+    var days = aiDailyModel(daily);
+    var max = 0, total = 0, active = 0, peak = null;
+    days.forEach(function (x) {
+      if (x.n > max) { max = x.n; peak = x; }
+      total += x.n; if (x.n > 0) active++;
+    });
+    if (aiDaySel && !days.some(function (x) { return x.d === aiDaySel; })) aiDaySel = '';
+    var sum = total
+      ? '近 14 天共 ' + num(total) + ' 次 · 有记录 ' + active + ' 天 · 峰值 ' + peak.d.slice(5) + '（' + num(peak.n) + ' 次）'
+      : '近 14 天还没有调用记录';
+    var bars = days.map(function (x) {
+      var h = max ? Math.round(x.n / max * 100) : 0;
+      if (x.n > 0 && h < 8) h = 8;
+      var wd = aiWeekName(x.d), lb = x.today ? '今天' : x.d.slice(5);
+      var tip = x.d + '（' + wd + '）' + (x.today ? ' · 今天' : '') + '：调用 ' + num(x.n) + ' 次' + (x.n ? ' · 输入 ' + num(x.tin) + ' / 输出 ' + num(x.tout) + ' tokens' : ' · 无记录');
+      return '<button type="button" class="ai-day' + (x.today ? ' today' : '') + (aiDaySel === x.d ? ' sel' : '') + '" data-aiday="' + x.d + '" aria-pressed="' + (aiDaySel === x.d ? 'true' : 'false') + '" title="' + WB.esc(tip) + '" aria-label="' + WB.esc(tip) + '">' +
+        '<span class="ai-day-v">' + (x.n ? num(x.n) : '') + '</span>' +
+        '<span class="ai-day-track"><span class="ai-day-bar" style="height:' + h + '%"></span></span>' +
+        '<span class="ai-day-lb">' + WB.esc(lb) + '</span></button>';
+    }).join('');
+    var cur = null;
+    days.forEach(function (x) { if (x.d === aiDaySel) cur = x; });
+    var det = cur
+      ? '<div class="ai-day-det">' + WB.esc(cur.d + '（' + aiWeekName(cur.d) + '）' + (cur.today ? ' · 今天' : '')) + '：' + (cur.n ? '调用 ' + num(cur.n) + ' 次 · 输入 ' + num(cur.tin) + ' / 输出 ' + num(cur.tout) + ' tokens' : '当天没有调用记录') + '</div>'
+      : '<div class="ai-day-det hint">点击柱子查看当天明细</div>';
+    return '<div class="ai-sec-hd"><span>近 14 天每日调用</span><span class="hint">' + sum + '</span></div>' +
+      '<div class="ai-days" role="group" aria-label="近 14 天每日调用趋势">' + bars + '</div>' + det;
+  }
+  function aiDailyRender() {
+    var box = document.getElementById('aiUseDaily');
+    if (box) box.innerHTML = aiDailyHtml(aiDailyCache);
+  }
+
   function loadAiUsage() {
     fetch('/api/admin/ai', { credentials: 'include', cache: 'no-store' })
       .then(function (r) { return r.json(); })
@@ -928,6 +991,8 @@
         }
         var sum = document.getElementById('aiUseSum');
         if (sum) sum.textContent = '今日 ' + (t.calls || 0) + ' 次 · 近 7 天 ' + (d7.calls || 0) + ' 次 · 近 7 天 ' + (d7.users || 0) + ' 人使用';
+        aiDailyCache = u.daily || [];
+        aiDailyRender();
         var mb = document.getElementById('aiUseModes');
         if (mb) {
           var label = { 'study:qa': '答疑', 'study:explain': '讲题', 'study:mnemonic': '口诀', 'study:practice': '出题' };
@@ -1292,6 +1357,14 @@
   }
 
   document.getElementById('refresh').addEventListener('click', load);
+  var aiDailyBox = document.getElementById('aiUseDaily');
+  if (aiDailyBox) aiDailyBox.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('[data-aiday]') : null;
+    if (!b) return;
+    var d = b.getAttribute('data-aiday');
+    aiDaySel = aiDaySel === d ? '' : d;
+    aiDailyRender();
+  });
   document.getElementById('uq').addEventListener('input', applyFilter);
 
   /* 状态筛选（只作用于用户列表的 data-st chips，避免误伤评论筛选 / AI 面板 chips） */

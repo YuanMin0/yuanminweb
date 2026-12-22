@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5,user-scalable=yes">
 <title>思维导图 · MediLearn</title>
 <meta name="description" content="MediLearn 科目思维导图：把章节、知识点与要点展开成一张可缩放、可拖拽的卡片地图。">
+<script>(function(){try{var t=localStorage.getItem('medilearn.theme');if(t!=='dark'&&t!=='light'){var p=JSON.parse(localStorage.getItem('medilearn.prefs.v1')||'null');var v=p&&p.theme;if(v==='dark')t='dark';else if(v==='auto')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';else t='light';}if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
 <script src="js/auth.js"></script>
 <script>if (window.WB && WB.auth) WB.auth.guard();</script>
 <link rel="stylesheet" href="css/style.css">
@@ -67,8 +68,8 @@
   /* 要点节点（第四层起）字小一档 */
   .me-parent>.me-parent>.me-tpc{font-size:12.5px;color:#5F7285;border-color:#E4EDF4}
 
-  /* 右下角提示 */
-  .mhint{position:fixed;right:16px;bottom:16px;z-index:15;
+  /* 右下角提示（放左下角，避开右下角的 AI 悬浮球） */
+  .mhint{position:fixed;left:16px;bottom:16px;z-index:15;
     padding:7px 12px;border-radius:9px;background:rgba(255,255,255,.92);
     border:1px solid #E6DCC6;color:#8C9AA8;font-size:12px;line-height:1.5;
     pointer-events:none;transition:opacity .5s}
@@ -79,13 +80,36 @@
   .mempty b{font-size:17px;color:#3E5F7D}
   .mempty a{padding:9px 18px;border-radius:9px;background:#3E5F7D;color:#fff;text-decoration:none;font-size:14px}
 
+  /* ---------- 深色主题 ---------- */
+  html[data-theme="dark"]{--mind-bg:#0F1420;--mind-ink:#E2E8F5}
+  html[data-theme="dark"] .mtop{background:rgba(15,20,32,.92);border-bottom-color:#26324A}
+  html[data-theme="dark"] .mtop .back{border-color:#2B3850;background:#17223A;color:#A9C6DC}
+  html[data-theme="dark"] .mtop .back:hover{background:#1C2A45;border-color:#3A4A66;color:#E2E8F5}
+  html[data-theme="dark"] .mtop .ttl b{color:#E2E8F5}
+  html[data-theme="dark"] .mtop .ttl i{color:#8FA0BA}
+  html[data-theme="dark"] .mtools button{border-color:#2B3850;background:#17223A;color:#C3D3EA}
+  html[data-theme="dark"] .mtools button:hover{background:#1C2A45;border-color:#3A4A66;color:#FFFFFF}
+  html[data-theme="dark"] .mtools .sep{background:#26324A}
+  html[data-theme="dark"] .me-tpc{background:#16213A;border-color:#2A3A58;color:#DCE6F5;box-shadow:0 2px 10px -3px rgba(0,0,0,.55)}
+  html[data-theme="dark"] .me-tpc:hover{box-shadow:0 8px 22px -8px rgba(0,0,0,.75)}
+  html[data-theme="dark"] .me-parent>.me-tpc{background:#16213A;border-color:#2A3A58}
+  html[data-theme="dark"] .me-parent>.me-parent>.me-tpc{background:#131C30;color:#A9B8D4;border-color:#26324A}
+  html[data-theme="dark"] .me-root>.me-tpc{background:#2F4C68 !important;color:#FFFFFF !important;border-color:#3D6185 !important;
+    box-shadow:0 14px 34px -14px rgba(0,0,0,.85) !important}
+  html[data-theme="dark"] .me-parent .me-epd{opacity:.55}
+  html[data-theme="dark"] .me-parent .me-epd:hover{opacity:.9}
+  html[data-theme="dark"] .mhint{background:rgba(22,33,58,.94);border-color:#2A3A58;color:#9FB0CC}
+  html[data-theme="dark"] .mempty{color:#8FA0BA}
+  html[data-theme="dark"] .mempty b{color:#CFE0F5}
+  html[data-theme="dark"] .mempty a{background:#3D6185;color:#FFFFFF}
+
   @media (max-width:760px){
     .mtop{height:52px;padding:0 10px;gap:8px}
     .mtop .ttl i{display:none}
     .mtools button{padding:0 8px;font-size:12px}
     .mtools .lbl{display:none}
     #stage{top:52px}
-    .mhint{right:10px;bottom:10px;font-size:11px}
+    .mhint{left:10px;bottom:10px;font-size:11px}
   }
 </style>
 </head>
@@ -200,21 +224,94 @@ var CH_COLORS = [
   ['#D6ECEC', '#2E5B5B'],
   ['#EFE4D6', '#6B5442']
 ];
+var CH_COLORS_DARK = [
+  ['#1D3048', '#C9DCF2'],
+  ['#2C2440', '#D9C9F0'],
+  ['#233624', '#C9E2B8'],
+  ['#3A2F1A', '#F0D9A8'],
+  ['#3D2422', '#F5C4BC'],
+  ['#1C3436', '#B8E0DF'],
+  ['#33291F', '#E2CBB3']
+];
+
+function isDark() {
+  return document.documentElement.getAttribute('data-theme') === 'dark';
+}
+
+/* 思维导图主题：浅色保持原配色，深色用深底浅字并压暗分支连线 */
+function mindTheme(dark) {
+  if (!dark) {
+    return {
+      name: 'medilearn',
+      type: 'light',
+      palette: ['#5B84A8', '#8E7BA8', '#8FA96B', '#D9A75E', '#C0554A', '#4FA3A5', '#B08968'],
+      cssVar: {
+        '--bgcolor': '#FAF6EC',
+        '--main-color': '#2F4C68',
+        '--main-bgcolor': '#FFFFFF',
+        '--main-border': '1px solid #D7E3EE',
+        '--root-bgcolor': '#2F4C68',
+        '--root-color': '#FFFFFF',
+        '--root-border-color': '#2F4C68',
+        '--root-radius': '12px',
+        '--panel-color': '#3F5568',
+        '--panel-bgcolor': '#FFFFFF',
+        '--panel-border-color': '#DCE9F2',
+        '--node-gap-x': '42px',
+        '--node-gap-y': '12px',
+        '--topic-padding': '7px 12px',
+        '--main-radius': '10px',
+        '--map-padding': '60px',
+        '--selected': '#5B84A8',
+        '--accent-color': '#5B84A8'
+      }
+    };
+  }
+  return {
+    name: 'medilearn-dark',
+    type: 'dark',
+    palette: ['#8FB3CC', '#B3A3CF', '#A8C98A', '#E6BD7F', '#E58D84', '#6FC3C5', '#D4B08A'],
+    cssVar: {
+      '--bgcolor': '#0F1420',
+      '--main-color': '#DCE6F5',
+      '--main-bgcolor': '#16213A',
+      '--main-bgcolor-transparent': 'rgba(22,33,58,.86)',
+      '--main-border': '1px solid #2A3A58',
+      '--root-bgcolor': '#2F4C68',
+      '--root-color': '#FFFFFF',
+      '--root-border-color': '#3D6185',
+      '--root-radius': '12px',
+      '--panel-color': '#C3D3EA',
+      '--panel-bgcolor': '#16213A',
+      '--panel-border-color': '#2A3A58',
+      '--color': '#C9D6EA',
+      '--node-gap-x': '42px',
+      '--node-gap-y': '12px',
+      '--topic-padding': '7px 12px',
+      '--main-radius': '10px',
+      '--map-padding': '60px',
+      '--selected': '#8FB3CC',
+      '--accent-color': '#8FB3CC'
+    }
+  };
+}
 
 var seq = 0;
-function conv(node, depth, chIndex) {
+function conv(node, depth, chIndex, dark) {
   var o = { id: 'n' + (seq++), topic: node.content };
   if (depth === 1) {
     o.style = { background: '#2F4C68', color: '#fff', fontWeight: '700', fontSize: '15px', borderRadius: '12px' };
   } else if (depth === 2) {
-    var c = CH_COLORS[chIndex % CH_COLORS.length];
+    var c = (dark ? CH_COLORS_DARK : CH_COLORS)[chIndex % CH_COLORS.length];
     o.style = { background: c[0], color: c[1], fontWeight: '700' };
   } else if (depth === 3) {
-    o.style = { background: '#FFFFFF', color: '#2F4C68', fontWeight: '600' };
+    o.style = dark
+      ? { background: '#131C30', color: '#DBE6F7', fontWeight: '600' }
+      : { background: '#FFFFFF', color: '#2F4C68', fontWeight: '600' };
   }
   if (node.children && node.children.length) {
     o.children = node.children.map(function (c, i) {
-      return conv(c, depth + 1, depth === 1 ? i : chIndex);
+      return conv(c, depth + 1, depth === 1 ? i : chIndex, dark);
     });
   }
   return o;
@@ -268,7 +365,7 @@ function boot() {
   rawTree = raw;
   if (!raw.children.length) return fail('这个科目还没有知识点', '先到科目页看看资料。');
 
-  tree = conv(raw, 1, 0);
+  tree = conv(raw, 1, 0, isDark());
   setDepth(tree, 1, window.innerWidth < 760 ? 2 : 3);
 
   MIND_OPT = {
@@ -279,36 +376,17 @@ function boot() {
     toolBar: false,
     keypress: false,
     allowUndo: false,
-    theme: {
-      name: 'medilearn',
-      type: 'light',
-      palette: ['#5B84A8', '#8E7BA8', '#8FA96B', '#D9A75E', '#C0554A', '#4FA3A5', '#B08968'],
-      cssVar: {
-        '--bgcolor': '#FAF6EC',
-        '--main-color': '#2F4C68',
-        '--main-bgcolor': '#FFFFFF',
-        '--main-border': '1px solid #D7E3EE',
-        '--root-bgcolor': '#2F4C68',
-        '--root-color': '#FFFFFF',
-        '--root-border-color': '#2F4C68',
-        '--root-radius': '12px',
-        '--panel-color': '#3F5568',
-        '--panel-bgcolor': '#FFFFFF',
-        '--panel-border-color': '#DCE9F2',
-        '--node-gap-x': '42px',
-        '--node-gap-y': '12px',
-        '--topic-padding': '7px 12px',
-        '--main-radius': '10px',
-        '--map-padding': '60px',
-        '--selected': '#5B84A8',
-        '--accent-color': '#5B84A8'
-      }
-    }
+    theme: mindTheme(isDark())
   };
   render(tree);
   setTimeout(function () { try { mind.scaleFit(); } catch (e) {} }, 60);
 
   setTimeout(function () { hint.classList.add('hide'); }, 5000);
+  try {
+    if (window.matchMedia && matchMedia('(pointer: coarse)').matches) {
+      hint.textContent = '用右上角 ＋ − 缩放 · 拖拽平移 · 点圆点折叠';
+    }
+  } catch (e) {}
 }
 
 /* ---------- 工具条 ---------- */
@@ -340,10 +418,13 @@ function trimTo(node, depth, max) {
 }
 
 var MIND_OPT = null;
+var renderedDark = null;
 function render(data) {
   var el = document.getElementById("map");
   if (mind) { try { mind.destroy(); } catch (e) {} }
   el.innerHTML = "";
+  if (MIND_OPT) MIND_OPT.theme = mindTheme(isDark());
+  renderedDark = isDark();
   mind = new MindElixir(MIND_OPT);
   mind.init({ nodeData: data });
   setTimeout(function () {
@@ -359,8 +440,24 @@ function level(n) {
   if (!rawTree) return;
   depthNow = n;
   seq = 0;
-  render(trimTo(conv(rawTree, 1, 0), 1, n));
+  render(trimTo(conv(rawTree, 1, 0, isDark()), 1, n));
 }
+
+/* 其他标签页 / 外观设置切换主题时同步重绘（本页没有主题切换按钮） */
+if (window.MutationObserver) {
+  new MutationObserver(function () {
+    if (!rawTree || renderedDark === isDark()) return;
+    level(depthNow);
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+}
+window.addEventListener('storage', function (e) {
+  if (!rawTree || (e.key !== 'medilearn.theme' && e.key !== 'medilearn.prefs.v1')) return;
+  var t = null;
+  try { t = localStorage.getItem('medilearn.theme'); } catch (err) {}
+  if (t === 'dark' || t === 'light') {
+    document.documentElement.setAttribute('data-theme', t);
+  }
+});
 
 document.getElementById('expand').addEventListener('click', function () { level(4); });
 document.getElementById('collapse').addEventListener('click', function () { level(2); });

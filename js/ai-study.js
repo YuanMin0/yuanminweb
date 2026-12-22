@@ -323,6 +323,18 @@
     '#aistPanel .aist-stat-go:hover{background:var(--aist-soft);border-color:var(--aist-brand)}',
     '#aistPanel .aist-stat-go.sm{font-size:11px;padding:3px 8px}',
     '#aistPanel .aist-stat-pill.streak{background:color-mix(in srgb,var(--aist-brand) 13%,var(--aist-bg3));color:var(--aist-brand-ink)}',
+    /* 近 7 天练习柱状图：每天一列，今日高亮，空白日为浅色底槽 */
+    '#aistPanel .aist-stat-sec-n{font-weight:600;color:var(--aist-mut);margin-left:6px;letter-spacing:0}',
+    '#aistPanel .aist-stat-week{display:flex;gap:5px;align-items:flex-end;margin:2px 0 4px}',
+    '#aistPanel .aist-stat-bar{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px}',
+    '#aistPanel .aist-stat-bar-track{width:100%;max-width:28px;height:38px;display:flex;align-items:flex-end;justify-content:center;border-radius:7px;background:var(--aist-bg3);padding:3px}',
+    '#aistPanel .aist-stat-bar-fill{display:block;width:100%;border-radius:4px;background:var(--aist-brand)}',
+    '#aistPanel .aist-stat-bar.zero .aist-stat-bar-track{background:color-mix(in srgb,var(--aist-bg3) 55%,transparent)}',
+    '#aistPanel .aist-stat-bar.today .aist-stat-bar-track{outline:1.5px solid color-mix(in srgb,var(--aist-brand) 55%,transparent);outline-offset:1px}',
+    '#aistPanel .aist-stat-bar-n{font-size:10px;font-weight:800;line-height:1.2;min-height:12px;color:var(--aist-brand-ink)}',
+    '#aistPanel .aist-stat-bar.zero .aist-stat-bar-n{visibility:hidden}',
+    '#aistPanel .aist-stat-bar-d{font-size:10px;font-weight:700;line-height:1.2;color:var(--aist-dim)}',
+    '#aistPanel .aist-stat-bar.today .aist-stat-bar-d{color:var(--aist-brand-ink)}',
     '#aistPanel .aist-stat-note{margin-top:7px;font-size:11px;color:var(--aist-dim);line-height:1.5}',
     /* 同步状态提示：已同步时间 / 待同步项 / 失败重试 */
     '#aistPanel .aist-sync{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:11.5px;line-height:1.5;color:var(--aist-mut)}',
@@ -1124,6 +1136,35 @@
     while (has(d)) { n++; d.setDate(d.getDate() - 1); }
     return { n: n, today: today };
   }
+  /* 近 7 天练习节奏（自然日，含未练日）：每天题数 / 正确率，今日高亮，便于看出坚持与断档 */
+  function statWeek(days) {
+    var out = [], max = 0, sum = 0, active = 0, wd = '日一二三四五六';
+    for (var i = 6; i >= 0; i--) {
+      var d = new Date(); d.setDate(d.getDate() - i);
+      var k = statDayKey(d.getTime());
+      var b = (days && days[k]) || null;
+      var n = b ? statTotal(b) : 0;
+      var r = b ? statRight(b) : 0;
+      if (n > max) max = n;
+      sum += n; if (n > 0) active++;
+      out.push({ k: k, n: n, r: r, today: i === 0, wd: wd[d.getDay()] });
+    }
+    return { list: out, max: max, sum: sum, active: active };
+  }
+  function statWeekHtml(days) {
+    var w = statWeek(days);
+    if (!w.sum) return '';
+    var bars = w.list.map(function (x) {
+      var h = w.max ? Math.round(x.n / w.max * 100) : 0;
+      var tip = x.k.slice(5) + '（周' + x.wd + '）' + (x.n ? '：' + x.n + ' 题 · 正确率 ' + statPct(x.r, x.n) + '%' : '：未练习');
+      return '<div class="aist-stat-bar' + (x.today ? ' today' : '') + (x.n ? '' : ' zero') + '" data-aist-bar="' + x.k + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '">' +
+        '<span class="aist-stat-bar-n">' + (x.n || '') + '</span>' +
+        '<span class="aist-stat-bar-track"><span class="aist-stat-bar-fill" style="height:' + (x.n ? Math.max(10, h) : 0) + '%"></span></span>' +
+        '<span class="aist-stat-bar-d">' + (x.today ? '今' : x.wd) + '</span></div>';
+    }).join('');
+    return '<div class="aist-stat-sec">近 7 天练习<span class="aist-stat-sec-n">共 ' + w.sum + ' 题 · 练了 ' + w.active + ' 天</span></div>' +
+      '<div class="aist-stat-week" data-aist-statweek="' + w.sum + '" data-aist-statactive="' + w.active + '">' + bars + '</div>';
+  }
   function statHtml() {
     var o = statLoad();
     var total = statTotal(o);
@@ -1189,6 +1230,7 @@
         streakHtml +
       '</div>' +
       '<div class="aist-stat-today">📅 ' + esc(dayTxt) + '</div>' +
+      statWeekHtml(o.days) +
       weakHtml + typeHtml + subsHtml + daysHtml +
       '<div class="aist-wb-acts"><button type="button" data-aist-statclear="1">清空统计</button></div>' +
       syncStatusHtml() +

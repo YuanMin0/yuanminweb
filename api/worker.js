@@ -3428,8 +3428,68 @@ const SAI_ALIAS = {
   'χ2检验': ['χ² 检验', 'χ²'],
   'χ2': ['χ²'],
   'χ²': ['χ²'],
-  '秩和检验': ['秩和', 'wilcoxon']
+  '秩和检验': ['秩和', 'wilcoxon'],
+  /* 常见英文缩写（kb 条目用中文规范名，且缩写本身不在 kb 文本中）→ 对应规范名，全部经 kb_study 命中验证；
+     配合下方 studyTokHit 的整词匹配，避免缩写作为子串误命中其他英文词 */
+  'hap': ['医院获得性肺炎'],
+  'cap': ['社区获得性肺炎'],
+  'acs': ['急性冠脉综合征'],
+  'nstemi': ['急性冠脉综合征', '非st段抬高'],
+  'stemi': ['st 段抬高'],
+  'sah': ['蛛网膜下腔出血'],
+  'tia': ['缺血性卒中', 'tia'],
+  'avb': ['房室传导阻滞'],
+  'af': ['心房颤动'],
+  'hf': ['心力衰竭'],
+  'ami': ['心肌梗死', '急性心肌梗死'],
+  'psgn': ['急性肾小球肾炎'],
+  'ns': ['肾病综合征'],
+  'uti': ['尿路感染'],
+  'ida': ['缺铁性贫血'],
+  'hhs': ['高渗高血糖'],
+  'ie': ['感染性心内膜炎'],
+  'hl': ['霍奇金淋巴瘤'],
+  'nhl': ['非霍奇金淋巴瘤'],
+  'cml': ['慢性髓性白血病'],
+  'aml': ['急性白血病', '急性早幼粒细胞白血病'],
+  'pud': ['消化性溃疡'],
+  'dvt': ['深静脉血栓'],
+  'hbv': ['乙型肝炎'],
+  'hcv': ['丙型肝炎'],
+  'hp': ['幽门螺杆菌'],
+  'tb': ['肺结核'],
+  'osahs': ['阻塞性睡眠呼吸暂停'],
+  'osa': ['阻塞性睡眠呼吸暂停'],
+  'hfref': ['心力衰竭'],
+  'hfpef': ['心力衰竭'],
+  'vt': ['室性心律失常'],
+  'ms': ['二尖瓣狭窄'],
+  'gd': ['graves'],
+  'he': ['肝性脑病'],
+  't1dm': ['糖尿病'],
+  't2dm': ['糖尿病']
 };
+/* 拉丁字母/数字 token 的整词匹配：缩写只匹配独立出现的整词，避免子串误命中其他英文词
+   （HAP⊂SHAP、DM⊂ADMET、HE⊂Fisher、AR⊂ARDS、UC⊂AUC、CD⊂ABCD、MA⊂McNemar），
+   中文或中英混合 token（如「t 检验」「 or」）只检查拉丁一侧的边界 */
+const STUDY_ASCII_ALNUM = /[a-z0-9]/;
+function studyTokAscii(tk) {
+  return STUDY_ASCII_ALNUM.test(tk[0]) || STUDY_ASCII_ALNUM.test(tk[tk.length - 1]);
+}
+function studyTokHit(text, tk, ascii) {
+  if (!ascii) return text.includes(tk);
+  const leftA = STUDY_ASCII_ALNUM.test(tk[0]);
+  const rightA = STUDY_ASCII_ALNUM.test(tk[tk.length - 1]);
+  let from = 0;
+  for (;;) {
+    const i = text.indexOf(tk, from);
+    if (i < 0) return false;
+    const lb = i > 0 && STUDY_ASCII_ALNUM.test(text[i - 1]);
+    const rb = i + tk.length < text.length && STUDY_ASCII_ALNUM.test(text[i + tk.length]);
+    if (!(leftA && lb) && !(rightA && rb)) return true;
+    from = i + 1;
+  }
+}
 /* 疑问语气助词（的/了/吗…）构成的边界二元词（如「的诊」「肺的」「么诊」）区分度极低，检索前丢弃；保留「吗啡」这类词首为「吗」的术语 */
 const STUDY_PARTICLE = /[的了吗呢么吧啊呀嘛]/;
 function studyNoiseTok(t) {
@@ -3518,7 +3578,8 @@ function studyTokens(q) {
     if (t.length === 1 && STUDY_PARTICLE.test(t)) return;
     set.add(t);
   });
-  Object.keys(SAI_ALIAS).forEach((k) => { if (s.includes(k)) SAI_ALIAS[k].forEach((w) => set.add(w.toLowerCase())); });
+  /* 别名键同样按整词匹配：避免「OSAHS」里的 sah 误触发 SAH 别名、「SHAP」里的 hap 误触发 HAP 别名 */
+  Object.keys(SAI_ALIAS).forEach((k) => { if (studyTokHit(s, k, studyTokAscii(k))) SAI_ALIAS[k].forEach((w) => set.add(w.toLowerCase())); });
   return [...set].slice(0, 48);
 }
 
@@ -3574,16 +3635,17 @@ function retrieveStudyKb(question, ctx, limit) {
   const qCore = studyQueryCore(question);
   const intents = STUDY_INTENTS.filter((it) => it.ask.test(String(question || '')));
   const wt = toks.map(studyTokWeight);
+  const asc = toks.map(studyTokAscii);
   const scored = [];
   STUDY_KB_L.forEach((x) => {
     let score = 0, hits = 0;
     for (let i = 0; i < toks.length; i++) {
-      const tk = toks[i], w = wt[i];
-      if (x.t.includes(tk)) { score += 3 * w; hits++; }
-      if (x.s.includes(tk)) { score += 2 * w; hits++; }
-      if (x.p.includes(tk)) { score += 1.2 * w; hits++; }
-      if (x.g.includes(tk)) { score += 1.5 * w; hits++; }
-      if (x.id.includes(tk)) { score += 2 * w; hits++; }
+      const tk = toks[i], w = wt[i], a = asc[i];
+      if (studyTokHit(x.t, tk, a)) { score += 3 * w; hits++; }
+      if (studyTokHit(x.s, tk, a)) { score += 2 * w; hits++; }
+      if (studyTokHit(x.p, tk, a)) { score += 1.2 * w; hits++; }
+      if (studyTokHit(x.g, tk, a)) { score += 1.5 * w; hits++; }
+      if (studyTokHit(x.id, tk, a)) { score += 2 * w; hits++; }
     }
     if (score <= 0) return;
     /* 问题里完整出现了条目标题（≥4 字）时额外加分：精确命中优先 */
@@ -3603,12 +3665,12 @@ function retrieveStudyKb(question, ctx, limit) {
   if (!dropFit) AI_KB_L.forEach((x) => {
     let score = 0, hits = 0;
     for (let i = 0; i < toks.length; i++) {
-      const tk = toks[i], w = wt[i];
-      if (x.t.includes(tk)) { score += 3 * w; hits++; }
-      if (x.s.includes(tk)) { score += 2 * w; hits++; }
-      if (x.p.includes(tk)) { score += 1.5 * w; hits++; }
-      if (x.a.includes(tk)) { score += 1 * w; hits++; }
-      if (x.id.includes(tk)) { score += 2 * w; hits++; }
+      const tk = toks[i], w = wt[i], a = asc[i];
+      if (studyTokHit(x.t, tk, a)) { score += 3 * w; hits++; }
+      if (studyTokHit(x.s, tk, a)) { score += 2 * w; hits++; }
+      if (studyTokHit(x.p, tk, a)) { score += 1.5 * w; hits++; }
+      if (studyTokHit(x.a, tk, a)) { score += 1 * w; hits++; }
+      if (studyTokHit(x.id, tk, a)) { score += 2 * w; hits++; }
     }
     if (score > 0) scored.push({ e: x.e, fit: 1, score: (score + Math.min(hits, 5) * 0.3) * fitScale });
   });

@@ -1,5 +1,57 @@
 window.CHANGELOG = [
   {
+    "v": "v1.5.235",
+    "date": "2026-12-23",
+    "title": "AI 学习助手检索更准：英文缩写整词匹配，30 组临床缩写别名直达规范知识点",
+    "sub": "此前学生用英文缩写提问（如 HAP、AVB、NS、IE、HFrEF、T2DM）时，检索会把缩写当作普通子串去匹配，结果 HAP 命中统计题里的 SHAP、DM 命中 ADMET、HE 命中 Fisher、AR 命中 ARDS、MA 命中 McNemar，排在最前面的常是无关条目；另一方面不少缩写对应的中文规范知识点其实已在知识库里，却因写法不同而搜不到。本次在 Worker 检索层给拉丁字母/数字词加了整词边界匹配，并补充 30 组经知识库命中验证的缩写别名（HAP、CAP、ACS、NSTEMI、SAH、TIA、AVB、AF、HF、AMI、PSGN、NS、UTI、IDA、HHS、IE、HL、NHL、CML、AML、PUD、DVT、HBV、HCV、HP、TB、OSAHS、HFrEF/HFpEF、VT、MS、GD、HE、T1DM/T2DM 等），问缩写也能直接命中对应的中文知识点或题目解析；中文与中英混合词（如「t 检验」）的匹配规则保持不变，原有 193 项检索回归测试全部通过。",
+    "items": [
+      {
+        "t": "opt",
+        "text": "api/worker.js：retrieveStudyKb 新增 studyTokHit / studyTokAscii，纯拉丁字母或数字 token 按整词边界匹配（HAP 不再匹配 SHAP、DM 不再匹配 ADMET、HE 不再匹配 Fisher、AR 不再匹配 ARDS、UC 不再匹配 AUC、CD 不再匹配 ABCD、MA 不再匹配 McNemar、HA 不再匹配 DOHaD），中英混合 token 只检查拉丁一侧边界，中文 token 仍按包含匹配。"
+      },
+      {
+        "t": "opt",
+        "text": "api/worker.js：SAI_ALIAS 新增 30 组临床缩写别名（全部先确认知识库中存在对应中文条目）：HAP→医院获得性肺炎、CAP→社区获得性肺炎、ACS/NSTEMI/STEMI→急性冠脉综合征与 ST 段抬高、SAH→蛛网膜下腔出血、TIA→缺血性卒中、AVB→房室传导阻滞、AF→心房颤动、HF/HFrEF/HFpEF→心力衰竭、AMI→心肌梗死、PSGN→急性肾小球肾炎、NS→肾病综合征、UTI→尿路感染、IDA→缺铁性贫血、HHS→高渗高血糖、IE→感染性心内膜炎、HL/NHL→霍奇金/非霍奇金淋巴瘤、CML/AML→慢性髓性/急性白血病、PUD→消化性溃疡、DVT→深静脉血栓、HBV/HCV→乙型/丙型肝炎、HP→幽门螺杆菌、TB→肺结核、OSAHS/OSA→阻塞性睡眠呼吸暂停、VT→室性心律失常、MS→二尖瓣狭窄、GD→Graves 病、HE→肝性脑病、T1DM/T2DM→糖尿病。"
+      },
+      {
+        "t": "fix",
+        "text": "api/worker.js：别名键也改为整词匹配，修复「OSAHS」中包含 sah 误触发 SAH 别名、「SHAP」中包含 hap 误触发 HAP 别名的问题。"
+      },
+      {
+        "t": "opt",
+        "text": "验证：检索基准 100 余条常见考题/缩写问句前后对比，HAP/AVB/AF/IE/NS/PSGN/UTI/IDA/HHS/PUD/HL/NHL/AML/HFrEF/T2DM/GD/MS/VT/HE/OSAHS/MA/HA 等 top1 由无关条目变为对应知识点或解析，中文常规问句不退化；_tmp/_test_study_ai.mjs 扩至 223 项（新增 30 项缩写与边界用例）全部通过。Worker 已部署（Version 7134d1b3）。"
+      }
+    ]
+  },
+  {
+    "v": "v1.5.234",
+    "date": "2026-12-23",
+    "title": "AI 学习助手升级：「接着学」快捷动作 + 智能追问，交互动效全面打磨；修复 15 个速背页 < > 二次转义",
+    "sub": "回答下方新增一排「接着学」快捷动作——讲通俗点 / 举个病例 / 编口诀 / 考考我，一键把刚才的内容换个讲法、补个临床病例或直接出题自测，并自动带着原问题主题继续追问；同时给模式切换、消息入场、流式头像、悬浮球加了细腻且可关闭的动效，思考提示按模式区分。另外修复了 15 个考前速背页里 &lt;40% 被二次转义显示成字面「&lt;40%」的问题（共 98 处）。",
+    "items": [
+      {
+        "t": "new",
+        "text": "「接着学」快捷动作（js/ai-study.js）：在最后一条完整的文字回答（答疑 / 讲题 / 口诀）下方新增 4 个快捷按钮——💡 讲通俗点（换口语化说法再讲一遍）、🩺 举个病例（结合临床情境举例）、🧠 编口诀（自动切到口诀模式）、🎯 考考我（自动切到出题模式出 3 道题）；点击后自动带上上文内容与原问题主题继续提问，出题/编口诀会沿用同一主题，不丢上下文。"
+      },
+      {
+        "t": "opt",
+        "text": "思考提示按模式区分：答疑「正在思考并检索知识库…」、讲题「正在思考并拆解题目考点…」、口诀「正在思考并编排记忆口诀…」、出题「正在按考纲出题…」、诊断「正在分析错题本与学习画像…」，等待时不再只有一句「正在思考」。"
+      },
+      {
+        "t": "opt",
+        "text": "交互与动效打磨：新到达的消息带一次入场动画（历史消息不重播）、模式按钮 / 气泡 / 发送 / 快捷按钮增加过渡与按压缩放、生成中的 AI 头像与右下角悬浮球加入柔和的呼吸光环；全部动效在系统「减少动态效果」偏好下自动关闭。"
+      },
+      {
+        "t": "fix",
+        "text": "修复 15 个考前速背页正文里 &amp;lt; / &amp;gt; 被二次转义的问题（cardiology / diagnostics / digestive / endocrinology / health-stats / hematology / internal-nursing / laoweisheng / ophthalmology / pediatrics / respiratory / shizhen / statistics / surgery / surgery-nursing 的 *-dati.html，共 98 处），「LVEF <40%」「Hb <120 g/L」等不再显示成字面的「&lt;40%」。"
+      },
+      {
+        "t": "opt",
+        "text": "测试与发布：95 个引用 ai-study.js 的页面版本参数 ?v=36 → ?v=37；新增 _tmp/_quick_shot.js（20 项：快捷动作渲染与点击链路、主题延续、思考提示、入场动画、深色 / 390px 复核）全过；_tmp/_stream_shot.js 21/21；回归 _a11y_audit 6/0、_site_audit 68/0、_ux_audit 95/95。sw.js 版本 v1.5.233 → v1.5.234，version.json 与 data/ksearch.js 同步重建。"
+      }
+    ]
+  },
+  {
     "v": "v1.5.233",
     "date": "2026-12-23",
     "title": "「考前大题速背」39 个科目页支持深色模式：题卡、解析、考点徽章与内联图示全面适配",

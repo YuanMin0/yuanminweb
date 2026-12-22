@@ -3773,8 +3773,21 @@ function buildStudyMessages(inp, extra) {
       (ctx.note ? '\n\n用户要求：' + ctx.note : '') +
       '\n\n请严格按约定的 JSON 结构输出口诀与逐条解释。';
   } else if (mode === 'practice') {
+    let pExtra = '';
+    if (inp.personal) {
+      const pt = (extra && extra.portrait) || {};
+      const ws = Array.isArray(pt.weakSubjects) ? pt.weakSubjects : [];
+      const wp = Array.isArray(pt.weakPoints) ? pt.weakPoints : [];
+      const wr = (Array.isArray(extra && extra.wrong) ? extra.wrong : [])
+        .map((x) => aiText(x && x.stem, 60)).filter(Boolean);
+      const lines = [];
+      if (ws.length) lines.push('错题较多的科目：' + ws.slice(0, 3).map((x) => String(x.name || '') + '（' + (Number(x.n) || 0) + '）').join('、'));
+      if (wp.length) lines.push('高频错题知识点：' + wp.slice(0, 5).map((x) => String(x.name || '') + '（' + (Number(x.n) || 0) + ' 次）').join('、'));
+      if (wr.length) lines.push('近期做错或没掌握的题（只作参考，不要照抄原题）：\n' + wr.slice(0, 6).map((s, i) => (i + 1) + '. ' + s).join('\n'));
+      if (lines.length) pExtra = '\n\n【个性化出题要求】以下是该用户的学习画像与近期错题，请优先围绕这些薄弱点出 3 道变式题（换题干情境或问法，考查同一知识点，不要照抄原题）：\n' + lines.join('\n');
+    }
     user = (cl ? cl + '\n\n' : '') + '出题主题：\n' + q +
-      (ctx.note ? '\n\n用户要求：' + ctx.note : '') +
+      (ctx.note ? '\n\n用户要求：' + ctx.note : '') + pExtra +
       '\n\n请严格按约定的 JSON 结构输出 3 道自测题。';
   } else {
     user = (cl ? cl + '\n\n' : '') + '用户的问题：\n' + q + '\n\n请严格按约定的 JSON 结构输出回答。';
@@ -3982,12 +3995,15 @@ async function apiAiStudy(request, env) {
     : [question, ctx.kTitle, ctx.subject].filter(Boolean).join(' ');
   const kbEntries = retrieveStudyKb(kbQuery, ctx, mode === 'explain' ? 5 : 4);
   const extra = { kb: buildStudyKbBlock(kbEntries), memory: notes, profile: buildProfileBlock(profile, portrait) };
+  const personal = mode === 'practice' && body.personal === true;
+  let wrongRows = null;
+  if (personal) { try { wrongRows = await aiLoadWrong(env, me.user.id); } catch (e) { wrongRows = []; } }
   const refs = kbEntries.map((e) => ({
     id: e.id, t: e.t, src: e.src || '',
     kind: e.fit ? 'fit' : (e.k ? 'k' : 'q'), sn: e.sn || ''
   }));
 
-  let messages = buildStudyMessages({ mode, question, ctx, history: histIn }, extra);
+  let messages = buildStudyMessages({ mode, question, ctx, history: histIn, personal }, Object.assign({}, extra, { portrait, wrong: wrongRows }));
   if (mode === 'qa' && JSON.stringify(messages).length > AI_PAYLOAD_MAX) {
     messages = buildStudyMessages({ mode, question, ctx, history: [] }, extra);
   }

@@ -1075,7 +1075,10 @@
     var st = state.mode === 'practice' ? statLoad() : null;
     var stn = st ? statTotal(st) : 0;
     var fc = fbCount();
-    sugsEl.innerHTML = (wc ? '<button type="button" class="aist-sug aist-sug-wrong" data-aist-wrongretry="1" title="从错题本取最近答错或没掌握的题重练，不消耗每日额度">✗ 错题重练（' + wc + '）</button>' +
+    var pt0 = state.portrait || {};
+    var canPersonal = state.mode === 'practice' && state.loaded && (wc > 0 || (pt0.weakPoints && pt0.weakPoints.length) || (pt0.weakSubjects && pt0.weakSubjects.length));
+    sugsEl.innerHTML = (canPersonal ? '<button type="button" class="aist-sug aist-sug-personal" data-aist-personal="1" title="根据你的学习画像与近期错题，AI 出 3 道针对薄弱知识点的变式题（消耗 1 次每日额度）">🎯 针对薄弱点出题</button>' : '') +
+      (wc ? '<button type="button" class="aist-sug aist-sug-wrong" data-aist-wrongretry="1" title="从错题本取最近答错或没掌握的题重练，不消耗每日额度">✗ 错题重练（' + wc + '）</button>' +
       '<button type="button" class="aist-sug" data-aist-wrongbook="1" title="查看 / 移除 / 复制 / 清空错题本">📕 错题本</button>' : '') +
       (stn ? '<button type="button" class="aist-sug aist-sug-stat" data-aist-statview="1" title="查看本地练习统计（单选正确率、简答掌握率、今日进度与各科情况），不消耗每日额度">📊 已练 ' + stn + ' 题 · 正确率 ' + statPct(statRight(st), stn) + '%</button>' : '') +
       (fc ? '<button type="button" class="aist-sug aist-sug-fb" data-aist-fbview="1" title="查看我对 AI 回答的反馈（👍 有用 / 👎 没讲清），可移除、复制或清空">💬 我的反馈（' + fc + '）</button>' : '') +
@@ -1208,6 +1211,7 @@
     if (mode === 'practice') state.lastPractice = text;
     var ctx = detectCtx();
     var req = { action: 'ask', mode: mode, question: text, ctx: ctx };
+    if (opts && opts.personal) req.personal = true;
     var display = text;
     if (opts && opts.display) display = opts.display;
     else if (mode === 'mnemonic') display = '帮我编口诀：' + cut(text, 120);
@@ -1368,7 +1372,7 @@
   function bind() {
     if (ball) ball.addEventListener('click', function () { openPanel(); });
     panel.addEventListener('click', function (e) {
-      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex],[data-aist-self],[data-aist-shortask],[data-aist-wrongretry],[data-aist-wrongbook],[data-aist-wbfilter],[data-aist-wbdel],[data-aist-wbexport],[data-aist-wbclear],[data-aist-wbretry],[data-aist-fbview],[data-aist-fbdel],[data-aist-fbexport],[data-aist-fbclear],[data-aist-fbask],[data-aist-fbrex],[data-aist-statview],[data-aist-statclear],[data-aist-profsave],[data-aist-memadd],[data-aist-memdel]') : null;
+      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex],[data-aist-self],[data-aist-shortask],[data-aist-wrongretry],[data-aist-wrongbook],[data-aist-wbfilter],[data-aist-wbdel],[data-aist-wbexport],[data-aist-wbclear],[data-aist-wbretry],[data-aist-fbview],[data-aist-fbdel],[data-aist-fbexport],[data-aist-fbclear],[data-aist-fbask],[data-aist-fbrex],[data-aist-statview],[data-aist-statclear],[data-aist-personal],[data-aist-profsave],[data-aist-memadd],[data-aist-memdel]') : null;
       if (!t || !panel.contains(t)) return;
       /* 错题重练 / 错题本：查看管理、按科目筛选、单条移除、复制全部、清空、开始重练（全部本地，不发请求） */
       if (t.hasAttribute('data-aist-wrongretry')) {
@@ -1557,6 +1561,12 @@
             : xpre + '请换一种更通俗、口语化的讲法重新解释，少用术语，必要时打比方，最后用一句话总结。';
         var xd = xk === 'example' ? '换个讲法：举个临床例子' : xk === 'steps' ? '换个讲法：分步骤讲一遍' : '换个讲法：更通俗地讲';
         ask(xq, { mode: 'qa', display: xd + ' ·「' + cut(xtopic, 24) + '」' });
+        return;
+      }
+      /* 个性化出题：带 personal 标记，Worker 会把学习画像（薄弱科目/高频错题知识点）与近期错题拼进提示词，出 3 道变式题 */
+      if (t.hasAttribute('data-aist-personal')) {
+        if (state.busy) return;
+        ask('薄弱点专项练习', { mode: 'practice', personal: true, display: '🎯 按我的薄弱点出 3 道题' });
         return;
       }
       /* 出题自测：点击选项立即判对错并展开解析（只记第一次选择） */

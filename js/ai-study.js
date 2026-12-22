@@ -18,7 +18,7 @@
 
   var state = {
     open: false, mode: 'qa', busy: false, loaded: false, loading: false,
-    msgs: [], memory: [], subjects: [], selSubject: '', ctrl: null, lastPractice: '',
+    msgs: [], animFrom: 0, memory: [], subjects: [], selSubject: '', ctrl: null, lastPractice: '',
     profile: null, portrait: null, profDraft: null, profNotice: '', profErr: false, profBusy: false,
     wrongSyncing: false, statTimer: null, syncRetrying: false, cloudStatTs: 0,
     sync: { ok: 0, fail: 0, msg: '' },
@@ -436,7 +436,30 @@
     'body #aistPanel.kb:not(.embed) .aist-modes{padding:7px 12px 0}',
     'body #aistPanel.kb:not(.embed) .aist-in{padding:7px 10px calc(7px + env(safe-area-inset-bottom,0px))}',
     '@media(max-width:640px){#aistPanel:not(.embed) .aist-x{width:36px;height:36px}}',
-    '@media(prefers-reduced-motion:reduce){#aistBall,#aistPanel,#aistPanel.open{transition:none!important}}'
+    /* v1.5.234 交互与动效升级：模式切换、消息入场、快捷学习动作、悬浮球呼吸光环 */
+    '#aistPanel .aist-mode{transition:background .18s ease,color .18s ease,border-color .18s ease,transform .12s ease,box-shadow .18s ease}',
+    '#aistPanel .aist-mode:active{transform:scale(.95)}',
+    '#aistPanel .aist-mode.on{box-shadow:0 4px 12px -4px color-mix(in srgb,var(--aist-brand) 62%,transparent)}',
+    '#aistPanel .aist-bub{transition:background .18s ease,border-color .18s ease,box-shadow .18s ease}',
+    '#aistPanel .aist-bub.u{background:linear-gradient(135deg,var(--aist-brand),color-mix(in srgb,var(--aist-brand) 72%,#0d9488));box-shadow:0 3px 10px -4px color-mix(in srgb,var(--aist-brand) 60%,transparent)}',
+    '#aistPanel .aist-bub.a{box-shadow:0 1px 2px rgba(15,23,42,.04)}',
+    '#aistPanel .aist-ava{transition:transform .2s ease,box-shadow .2s ease}',
+    '#aistPanel .aist-ava.live{animation:aistAva 1.6s ease-in-out infinite}',
+    '@keyframes aistAva{0%,100%{box-shadow:0 0 0 0 rgba(37,99,235,.38)}50%{box-shadow:0 0 0 6px rgba(37,99,235,0)}}',
+    '#aistPanel .aist-row.aist-new{animation:aistIn .28s cubic-bezier(.16,1,.3,1) both}',
+    '@keyframes aistIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}',
+    '#aistPanel .aist-quick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}',
+    '#aistPanel .aist-quick-t{font-size:10.5px;font-weight:800;color:var(--aist-dim);letter-spacing:.04em}',
+    '#aistPanel .aist-quick button{display:inline-flex;align-items:center;gap:4px;border:1px solid color-mix(in srgb,var(--aist-brand) 26%,var(--aist-bd));background:color-mix(in srgb,var(--aist-brand) 6%,var(--aist-bg));color:var(--aist-brand-ink);font:700 11.5px/1.25 inherit;padding:5px 10px;border-radius:999px;cursor:pointer;transition:transform .14s ease,background .16s ease,border-color .16s ease,box-shadow .16s ease}',
+    '#aistPanel .aist-quick button:hover{background:var(--aist-soft);border-color:var(--aist-brand);transform:translateY(-1px);box-shadow:0 4px 10px -4px color-mix(in srgb,var(--aist-brand) 55%,transparent)}',
+    '#aistPanel .aist-quick button:active{transform:scale(.96)}',
+    '#aistPanel .aist-fu button,#aistPanel .aist-act,#aistPanel .aist-fb,#aistPanel .aist-sug,#aistPanel .aist-send{transition:transform .14s ease,background .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease}',
+    '#aistPanel .aist-fu button:hover,#aistPanel .aist-act:hover,#aistPanel .aist-fb:hover,#aistPanel .aist-sug:hover{transform:translateY(-1px)}',
+    '#aistPanel .aist-send:not(:disabled):active,#aistPanel .aist-act:active,#aistPanel .aist-fu button:active{transform:scale(.96)}',
+    '#aistPanel .aist-send:not(:disabled):hover{box-shadow:0 6px 16px -6px color-mix(in srgb,var(--aist-brand) 70%,transparent);filter:saturate(1.08)}',
+    '#aistBall::after{content:"";position:absolute;inset:0;border-radius:999px;pointer-events:none;animation:aistRing 3.4s ease-out infinite}',
+    '@keyframes aistRing{0%{box-shadow:0 0 0 0 rgba(37,99,235,.42)}70%{box-shadow:0 0 0 14px rgba(37,99,235,0)}100%{box-shadow:0 0 0 0 rgba(37,99,235,0)}}',
+    '@media(prefers-reduced-motion:reduce){#aistBall,#aistPanel,#aistPanel.open{transition:none!important}#aistBall::after,#aistPanel .aist-ava.live,#aistPanel .aist-row.aist-new{animation:none!important}#aistPanel .aist-dots i{animation:none!important;opacity:.7}}'
   ].join('\n');
 
   function injectCss() {
@@ -1669,18 +1692,32 @@
       '</div></div>';
     return html;
   }
-  function msgHtml(m) {
+  /* 快捷学习动作：只挂在最后一条完整的文字回答下方（答疑 / 讲题 / 口诀） */
+  var QUICK_MODES = { qa: 1, explain: 1, mnemonic: 1 };
+  function loadingText(mode) {
+    return ({ qa: '正在思考并检索知识库…', explain: '正在思考并拆解题目考点…', mnemonic: '正在思考并编排记忆口诀…', practice: '正在按考纲出题…', diagnose: '正在分析错题本与学习画像…' })[mode] || '正在思考…';
+  }
+  function quickHtml(m) {
+    var rid = esc(m.rid);
+    var b = '<button type="button" data-aist-quick="simpler" data-aist-qrid="' + rid + '" title="换一种更口语、更好懂的说法再讲一遍">💡 讲通俗点</button>' +
+      '<button type="button" data-aist-quick="example" data-aist-qrid="' + rid + '" title="结合临床病例或考试情境举例说明">🩺 举个病例</button>';
+    if (m.mode !== 'mnemonic') b += '<button type="button" data-aist-quick="mnemonic" data-aist-qrid="' + rid + '" title="把上面的知识点编成好记的口诀">🧠 编口诀</button>';
+    b += '<button type="button" data-aist-quick="quiz" data-aist-qrid="' + rid + '" title="围绕上面的内容出 3 道自测题（消耗 1 次每日额度）">🎯 考考我</button>';
+    return '<div class="aist-quick"><span class="aist-quick-t">接着学</span>' + b + '</div>';
+  }
+  function msgHtml(m, isNew, isLast) {
+    var ncls = isNew ? ' aist-new' : '';
     if (m.role === 'user') {
-      return '<div class="aist-row u"><div class="aist-bub u">' + mdLite(m.text) + '</div></div>';
+      return '<div class="aist-row u' + ncls + '"><div class="aist-bub u">' + mdLite(m.text) + '</div></div>';
     }
     if (m.loading) {
-      return '<div class="aist-row a"><div class="aist-ava">✦</div><div class="aist-bub a"><span class="aist-dots"><i></i><i></i><i></i></span>正在思考…</div></div>';
+      return '<div class="aist-row a' + ncls + '"><div class="aist-ava live">✦</div><div class="aist-bub a"><span class="aist-dots"><i></i><i></i><i></i></span>' + esc(loadingText(m.mode || state.mode)) + '</div></div>';
     }
     if (m.streaming) {
-      return '<div class="aist-row a"><div class="aist-ava">✦</div><div class="aist-bub a"><div class="aist-stream" data-aist-stream="' + esc(m.rid) + '">' + mdLite(m.text || '') + '<span class="aist-caret" aria-hidden="true"></span></div></div></div>';
+      return '<div class="aist-row a' + ncls + '"><div class="aist-ava live">✦</div><div class="aist-bub a"><div class="aist-stream" data-aist-stream="' + esc(m.rid) + '">' + mdLite(m.text || '') + '<span class="aist-caret" aria-hidden="true"></span></div></div></div>';
     }
     if (m.err) {
-      return '<div class="aist-row a"><div class="aist-ava">✦</div><div class="aist-bub a err">⚠️ ' + esc(m.error) +
+      return '<div class="aist-row a' + ncls + '"><div class="aist-ava">✦</div><div class="aist-bub a err">⚠️ ' + esc(m.error) +
         (m.retry && m.retry.req ? ' <button class="aist-retry" type="button" data-aist-retry="' + m.rid + '">重试</button>' : '') + '</div></div>';
     }
     if (m.wbview) {
@@ -1712,6 +1749,7 @@
     if (m.refs && m.refs.length) inner += refsHtml(m.refs, m.rid);
     if (m.remembered && m.remembered.length) inner += '<div class="aist-rem">📝 已记住：' + esc(m.remembered.join('；')) + '</div>';
     if (m.cached) inner += '<span class="aist-tag">缓存</span>';
+    if (isLast && m.text && m.text.length >= 40 && QUICK_MODES[m.mode] && !m.stopped && !m.errNote) inner += quickHtml(m);
     if (m.rid && (m.text || (m.items && m.items.length))) {
       var mfb = m.fb != null ? m.fb : (m.text && m.mode !== 'practice' ? fbOf(m.rid) : '');
       if (mfb) m.fb = mfb;
@@ -1724,15 +1762,23 @@
     if (m.followups && m.followups.length) inner += '<div class="aist-fu">' + m.followups.map(function (f) {
       return '<button type="button" data-aist-fu="' + esc(f) + '">' + esc(f) + '</button>';
     }).join('') + '</div>';
-    return '<div class="aist-row a"><div class="aist-ava">✦</div><div class="aist-bub a">' + inner + '</div></div>';
+    return '<div class="aist-row a' + ncls + '"><div class="aist-ava">✦</div><div class="aist-bub a">' + inner + '</div></div>';
   }
   function renderMsgs() {
     if (!msgsEl) return;
     var html = '';
-    if (!state.msgs.length) html = welcomeHtml();
-    else html = state.msgs.map(msgHtml).join('');
+    if (!state.msgs.length) { html = welcomeHtml(); state.animFrom = 0; }
+    else {
+      var animFrom = state.animFrom || 0, lastIdx = -1;
+      for (var i = 0; i < state.msgs.length; i++) {
+        var mm = state.msgs[i];
+        if (mm.role === 'ai' && !mm.loading && !mm.streaming && !mm.err && mm.text && mm.text.length >= 40 && QUICK_MODES[mm.mode] && !mm.stopped && !mm.errNote) lastIdx = i;
+      }
+      html = state.msgs.map(function (m, i) { return msgHtml(m, i >= animFrom, i === lastIdx); }).join('');
+      state.animFrom = state.msgs.length;
+    }
     if (state.busy && !state.msgs.some(function (m) { return m.loading || m.streaming; })) {
-      html += msgHtml({ role: 'ai', loading: true });
+      html += msgHtml({ role: 'ai', loading: true, mode: state.mode }, false, false);
     }
     msgsEl.innerHTML = html;
     msgsEl.scrollTop = msgsEl.scrollHeight;
@@ -1862,7 +1908,7 @@
   function finishSend(req, mode, displayText) {
     state.busy = true;
     var rid = Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-    var aiMsg = { role: 'ai', loading: true, rid: rid };
+    var aiMsg = { role: 'ai', loading: true, rid: rid, mode: mode };
     state.msgs.push(aiMsg);
     renderMsgs();
     var ctrl = new AbortController();
@@ -1890,7 +1936,7 @@
         personal: !!(req && req.personal),
         sub: (req && req.ctx && req.ctx.subject) || '',
         sid: (req && req.ctx && req.ctx.subjectId) || '',
-        q: (req && (req.question || (req.ctx && (req.ctx.kTitle || req.ctx.stem)))) || displayText || ''
+        q: (req && (req.topic || req.question || (req.ctx && (req.ctx.kTitle || req.ctx.stem)))) || displayText || ''
       };
       if (extra && extra.stopped) msg.stopped = true;
       if (extra && extra.errNote) msg.errNote = extra.errNote;
@@ -2058,6 +2104,7 @@
     if (mode === 'practice') state.lastPractice = text;
     var ctx = detectCtx();
     var req = { action: 'ask', mode: mode, question: text, ctx: ctx };
+    if (opts && opts.topic) req.topic = String(opts.topic).slice(0, 120);
     if (opts && opts.personal) req.personal = true;
     var display = text;
     if (opts && opts.display) display = opts.display;
@@ -2297,7 +2344,7 @@
   function bind() {
     if (ball) ball.addEventListener('click', function () { openPanel(); });
     panel.addEventListener('click', function (e) {
-      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex],[data-aist-self],[data-aist-shortask],[data-aist-wrongretry],[data-aist-wrongbook],[data-aist-wbfilter],[data-aist-wbtype],[data-aist-wbdel],[data-aist-wbexport],[data-aist-wbclear],[data-aist-wbretry],[data-aist-wbsumretry],[data-aist-fbview],[data-aist-fbfilter],[data-aist-fbmode],[data-aist-fbv],[data-aist-fbdel],[data-aist-fbexport],[data-aist-fbclear],[data-aist-fbask],[data-aist-fbrex],[data-aist-fbdone],[data-aist-statview],[data-aist-statclear],[data-aist-statretry],[data-aist-stattype],[data-aist-statgen],[data-aist-bar],[data-aist-personal],[data-aist-profsave],[data-aist-memadd],[data-aist-memdel],[data-aist-syncnow],[data-aist-diagstart],[data-aist-diagagain],[data-aist-diagkp],[data-aist-diagpractice],[data-aist-diagview],[data-aist-diagdel],[data-aist-diagexport],[data-aist-diagclear],[data-aist-diagarchgen]') : null;
+      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-quick],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex],[data-aist-self],[data-aist-shortask],[data-aist-wrongretry],[data-aist-wrongbook],[data-aist-wbfilter],[data-aist-wbtype],[data-aist-wbdel],[data-aist-wbexport],[data-aist-wbclear],[data-aist-wbretry],[data-aist-wbsumretry],[data-aist-fbview],[data-aist-fbfilter],[data-aist-fbmode],[data-aist-fbv],[data-aist-fbdel],[data-aist-fbexport],[data-aist-fbclear],[data-aist-fbask],[data-aist-fbrex],[data-aist-fbdone],[data-aist-statview],[data-aist-statclear],[data-aist-statretry],[data-aist-stattype],[data-aist-statgen],[data-aist-bar],[data-aist-personal],[data-aist-profsave],[data-aist-memadd],[data-aist-memdel],[data-aist-syncnow],[data-aist-diagstart],[data-aist-diagagain],[data-aist-diagkp],[data-aist-diagpractice],[data-aist-diagview],[data-aist-diagdel],[data-aist-diagexport],[data-aist-diagclear],[data-aist-diagarchgen]') : null;
       if (!t || !panel.contains(t)) return;
       /* 学习诊断：开始 / 重新诊断（空问题也发）；点薄弱点直接问怎么考；按诊断薄弱点出题 */
       if (t.hasAttribute('data-aist-diagstart') || t.hasAttribute('data-aist-diagagain')) {
@@ -2801,6 +2848,19 @@
         if (state.mode !== 'explain') lsSet(LS_MODE, state.mode);
         renderModes(); renderSugs();
         if (inputEl) inputEl.focus();
+        return;
+      }
+      if (t.hasAttribute('data-aist-quick')) {
+        if (state.busy) return;
+        var qk = t.getAttribute('data-aist-quick'), qrid = t.getAttribute('data-aist-qrid'), qm = null;
+        for (var qi = 0; qi < state.msgs.length; qi++) if (qm === null && String(state.msgs[qi].rid) === String(qrid)) qm = state.msgs[qi];
+        if (!qm) return;
+        var qbody = cut(plain(qm.text || '').replace(/\s+/g, ' '), 110);
+        var qtopic = String(qm.q || qm.sub || '').trim() || cut(qbody, 24);
+        if (qk === 'simpler') { ask('请把下面这段内容用更通俗、口语化的方式再讲一遍：多用生活化比喻或临床场景，保留关键考点和数字，控制在 350 字以内。\n内容：' + qbody, { mode: 'qa', display: '💡 讲通俗点：把上面的内容再讲一遍', topic: qtopic }); return; }
+        if (qk === 'example') { ask('请结合一个临床病例或考试常见情境，举例说明下面内容的实际应用，并点出容易考到的细节，200–350 字。\n内容：' + qbody, { mode: 'qa', display: '🩺 举个临床病例', topic: qtopic }); return; }
+        if (qk === 'mnemonic') { ask(qtopic, { mode: 'mnemonic', display: '🧠 帮我编口诀：' + cut(qtopic, 60), topic: qtopic }); return; }
+        if (qk === 'quiz') { ask(qtopic, { mode: 'practice', display: '🎯 出 3 道题考考我：' + cut(qtopic, 60), topic: qtopic }); return; }
         return;
       }
       if (t.hasAttribute('data-aist-fu')) { ask(t.getAttribute('data-aist-fu'), { mode: 'qa' }); return; }

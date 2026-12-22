@@ -1,5 +1,29 @@
 window.CHANGELOG = [
   {
+    "v": "v1.5.233",
+    "date": "2026-12-23",
+    "title": "「考前大题速背」39 个科目页支持深色模式：题卡、解析、考点徽章与内联图示全面适配",
+    "sub": "继「考前速记」之后，39 个考前大题速背页（*-dati.html）也接入了深色主题：页面自带的奶油纸色配色整体切换为深蓝底浅色字，侧栏目录、热区必背卡片、考试情报、真题框、题卡与解析面板、药理对照表、复习要点标签、全屏背诵模式及顶部导航都做了深色适配；内联 SVG 图示按原配色逐色映射（纸底压暗、墨色文字提亮），浅色模式保持原样不变。",
+    "items": [
+      {
+        "t": "new",
+        "text": "css/dati-dark.css（新建）：速背页专用深色主题。html[data-theme=\"dark\"] 下重定义纸色系变量（--paper / --paper2 / --ink / --sub / --line / --blue / --blueD / --blueL / --red / --redL / --gold / --goldL / --green / --greenL / --violet / --violetL），并覆盖顶栏、封面渐变与按钮、侧栏目录（搜索框 / 分类项 / 激活态 / 必背热区 / 图例）、热区卡片、必背与考试情报卡片、历年真题框、题卡与题型徽标、解析按钮与展开面板、药理对照表（表头 / 斑马纹 / 悬停 / 重点字）、回到顶部 / 目录展开按钮 / 全屏背诵按钮、xssx 的复习要点与新增标记等。"
+      },
+      {
+        "t": "new",
+        "text": "*-dati.html（39 个速背页）：在 </head> 前注入 css/dati-dark.css 与内联主题初始化脚本（读 medilearn.theme / medilearn.prefs.v1，auto 跟随系统），首屏即按深色渲染；速背页模板 organ3-dati.html 已同步，后续用 _tools/gen_dati_all.py 重建速背页会自动带上。"
+      },
+      {
+        "t": "opt",
+        "text": "内联 SVG 图示深色映射：速背页示意图使用纸底 #FDFBF4、墨色 #2E2A24、蓝 #3E5F7D、红 #C0554A、金 #D9A75E、紫 #8E7BA8、绿 #8FA96B 及对应浅底块，深色下纸底压暗为 #101828、浅底块换深色调、深色文字与描边提亮，图示在深色下依然清晰可读。"
+      },
+      {
+        "t": "opt",
+        "text": "测试与发布：_tmp/_mn_dark_scan.js 增强（扫描前同时禁用 .cat / .qcard 的 content-visibility，并把 figure 内元素纳入检查）；39 个速背页在桌面 1280px 与移动 390px 下均 0 问题，39 个速记页复扫 0 问题；_dark_scan 复查 cardiology / organ3 / xssx / ertong / pharmacology 速背页 0 问题；_a11y_audit 6/0、_site_audit 68 页 0 问题、_ux_audit 95/95；深色 / 浅色截图复核（含展开解析与内联图示）。sw.js 版本 v1.5.232 → v1.5.233，version.json 与 data/ksearch.js 同步重建。"
+      }
+    ]
+  },
+  {
     "v": "v1.5.232",
     "date": "2026-12-23",
     "title": "「考前速记」39 个科目页支持深色模式：目录、知识点、表格、题库与图示全面适配",

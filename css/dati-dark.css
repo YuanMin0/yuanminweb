@@ -1,0 +1,279 @@
+/* ==========================================================================
+   MediLearn · 考前大题速背（*-dati.html）深色主题
+   --------------------------------------------------------------------------
+   速背页自带一套奶油/纸质配色（:root --paper/--ink/--blueD/--red/...）。
+   这里只做深色覆盖：html[data-theme="dark"] 由页头内联脚本按本机主题偏好写入。
+   浅色模式不命中任何规则，保持原样。
+   ========================================================================== */
+@media screen {
+  html[data-theme="dark"] {
+    color-scheme: dark;
+    --paper: #0f1420;
+    --paper2: #121a2b;
+    --ink: #e2e8f5;
+    --sub: #a9b8d4;
+    --line: #26324a;
+    --blue: #8fb3cc;
+    --blueD: #a9c6dc;
+    --blueL: #1b2740;
+    --red: #e58d84;
+    --redL: #331f1f;
+    --gold: #e6bd7f;
+    --goldL: #2e2513;
+    --green: #a8c98a;
+    --greenL: #1f2e22;
+    --violet: #b3a3cf;
+    --violetL: #241f38;
+    --shadow: 0 18px 54px rgba(0, 0, 0, .45);
+  }
+
+  html[data-theme="dark"] body { background: #0f1420; color: var(--ink); }
+
+  /* 顶栏 */
+  html[data-theme="dark"] .topbar { background: rgba(15, 20, 32, .94); }
+  html[data-theme="dark"] .side-toggle,
+  html[data-theme="dark"] .side-collapse { background: #182238; color: var(--sub); }
+  html[data-theme="dark"] .side-toggle:hover,
+  html[data-theme="dark"] .side-collapse:hover { background: #1b2740; }
+  html[data-theme="dark"] .topbar-nav a:hover { background: rgba(143, 179, 204, .14); }
+
+  /* 封面 */
+  html[data-theme="dark"] .hero {
+    background: linear-gradient(135deg, #1a2c40 0%, #243c56 55%, #372c4e 100%);
+  }
+  html[data-theme="dark"] .hero-cta {
+    background: #2e2513;
+    color: #f6dfae;
+    border-color: #5a4620;
+    box-shadow: 0 10px 22px -14px rgba(0, 0, 0, .75);
+  }
+
+  /* 侧栏 */
+  html[data-theme="dark"] .side-inner { scrollbar-color: #2b3850 transparent; }
+  html[data-theme="dark"] .side-inner::-webkit-scrollbar-thumb,
+  html[data-theme="dark"] .sidebar::-webkit-scrollbar-thumb { background: #2b3850; }
+  html[data-theme="dark"] .sidebar::-webkit-scrollbar-thumb:hover { background: #3a4c6b; }
+  html[data-theme="dark"] .sidebar,
+  html[data-theme="dark"] .sidebar:hover {
+    background: #121a2b;
+    border-color: #26324a;
+    box-shadow: 0 18px 44px -24px rgba(0, 0, 0, .6);
+  }
+  html[data-theme="dark"] .side-title { color: #a9b8d4; border-bottom-color: #26324a; }
+  html[data-theme="dark"] .side-search {
+    background: #141c2e url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238FA0BA' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") no-repeat 10px center;
+    border-color: #2b3850;
+    color: var(--ink);
+  }
+  html[data-theme="dark"] .side-search::placeholder { color: #7f8ea8; }
+  html[data-theme="dark"] .nav-cat::before { background: #3a4c6b; }
+  html[data-theme="dark"] .nav-cat .nc-ico { color: #8fa0ba; }
+  html[data-theme="dark"] .nav-cat em { background: #1b2740; color: #a9b8d4; }
+  html[data-theme="dark"] .nav-cat:hover { background: #182238; border-color: #2b3850; }
+  html[data-theme="dark"] .nav-cat.active { background: #1b2740; border-color: #3a4c6b; }
+  html[data-theme="dark"] .nav-cat.active em { background: #3a4c6b; color: #e9eefb; }
+  html[data-theme="dark"] .nav-hot {
+    color: #f0a79c;
+    background: #2c1c1c;
+    border-color: #4a2c2a;
+  }
+  html[data-theme="dark"] .nav-hot:hover { border-color: #6b3a36; }
+  html[data-theme="dark"] .nav-hot.gold {
+    color: #f3c9a4;
+    background: #2a2214;
+    border-color: #4a3a1c;
+  }
+  html[data-theme="dark"] .nav-hot.gold:hover { border-color: #6b5526; }
+  html[data-theme="dark"] .nav-legend { color: #a9b8d4; border-top-color: #26324a; }
+  html[data-theme="dark"] .nav-legend i { box-shadow: 0 0 0 2px rgba(18, 26, 43, .9); }
+
+  /* 热区 / 必背 / 考试情报 / 真题 */
+  html[data-theme="dark"] .hotbox { border-color: #4a2c2a; }
+  html[data-theme="dark"] .hotbox p { color: #d8a9a2; }
+  html[data-theme="dark"] .hot-link { background: #161f33; border-color: #3a2a2a; color: var(--ink); }
+  html[data-theme="dark"] .cat-desc { color: #a9b8d4; }
+  html[data-theme="dark"] .tipbox { background: #18241b; color: #cfe0c6; }
+  html[data-theme="dark"] .exam-brief {
+    background: linear-gradient(180deg, #1c1a14, #221d12);
+    border-color: #4a3a1c;
+  }
+  html[data-theme="dark"] .eb-head h2 { color: #e6c27f; }
+  html[data-theme="dark"] .eb-cell { background: #161f33; border-color: #3a3320; }
+  html[data-theme="dark"] .eb-cell p { color: #c9d3e4; }
+  html[data-theme="dark"] .realbox { background: #131d2e; border-color: #2b3d54; }
+  html[data-theme="dark"] .rb-lead { color: #b7c4d6; }
+  html[data-theme="dark"] .rb-cell { background: #16223a; border-color: #2b3850; }
+  html[data-theme="dark"] .rb-cell p { color: #b7c4d6; }
+  html[data-theme="dark"] .real { background: #1b2740; border-color: #2b3d54; color: #a9c6dc; }
+  html[data-theme="dark"] .mustbox { background: #241a1a; border-color: #4a2c2a; }
+  html[data-theme="dark"] .mb-head p { color: #d8a9a2; }
+  html[data-theme="dark"] .must-link { background: #161f33; border-color: #3a2a2a; color: var(--ink); }
+
+  /* 题卡 */
+  html[data-theme="dark"] .qcard {
+    background: #121a2b;
+    border-color: #26324a;
+    border-left-color: var(--blue);
+    box-shadow: 0 6px 20px -16px rgba(0, 0, 0, .6);
+  }
+  html[data-theme="dark"] .qcard:hover { border-color: #3a4c6b; box-shadow: 0 18px 42px -26px rgba(0, 0, 0, .7); }
+  html[data-theme="dark"] .qcard.hot { background: linear-gradient(180deg, #221a1c, #121a2b 120px); }
+  html[data-theme="dark"] .star { border-color: #5a4620; color: #e6c27f; }
+  html[data-theme="dark"] .star.hot { background: #a8433a; border-color: #c0554a; color: #fff5ee; }
+  html[data-theme="dark"] .star.low { background: #1b2233; border-color: #2b3850; color: #a9b8d4; }
+  html[data-theme="dark"] .exam.mn,
+  html[data-theme="dark"] .freq.hot { background: #a8433a; color: #fff; }
+  html[data-theme="dark"] .exam.mn2 { background: var(--redL); color: var(--red); border-color: #6b3a36; }
+  html[data-theme="dark"] .exam.ln { background: #6b5a96; color: #fff; }
+  html[data-theme="dark"] .exam.ln2 { background: var(--violetL); color: var(--violet); border-color: #3a3158; }
+  html[data-theme="dark"] .must-link.mn em { background: #a8433a; color: #fff; }
+  html[data-theme="dark"] .must-link.ln em { background: #6b5a96; color: #fff; }
+  html[data-theme="dark"] .exam.sel { background: #1b2233; color: #a9b8d4; }
+  html[data-theme="dark"] .exam.ign { color: #8f9cb5; border-color: #3a4c6b; }
+  html[data-theme="dark"] .cat-exam { background: #2a2214; color: #f0d9a8; }
+  html[data-theme="dark"] .freq.mid { color: #e6c27f; }
+  html[data-theme="dark"] .freq.low { color: #a8d0a6; }
+  html[data-theme="dark"] .freq.none { background: #1b2233; }
+
+  /* 解析 */
+  html[data-theme="dark"] .ex-btn { color: #f0c070; }
+  html[data-theme="dark"] .ex-btn:hover { background: #3a2f1a; }
+  html[data-theme="dark"] .ex-btn[aria-expanded="true"] { background: var(--gold); color: #3a2a12; }
+  html[data-theme="dark"] .ex {
+    background: linear-gradient(180deg, #221d14, #262014);
+    border-color: #4a3a1c;
+  }
+  html[data-theme="dark"] .ex-inner { color: #d5dbe8; }
+  html[data-theme="dark"] .ex-inner b { color: #e6c27f; }
+
+  /* 药理对照表 */
+  html[data-theme="dark"] .drug-tb thead th { background: #1b2740; border-bottom-color: #2b3d54; }
+  html[data-theme="dark"] .drug-tb tbody tr:nth-child(even) td { background: rgba(255, 255, 255, .04); }
+  html[data-theme="dark"] .drug-tb tbody tr:hover td { background: rgba(143, 179, 204, .10); }
+  html[data-theme="dark"] .drug-tb .em { color: #f0a79c; }
+
+  /* 悬浮按钮 / 全屏背诵 */
+  html[data-theme="dark"] .to-top {
+    background: #1b2740;
+    color: #e9eefb;
+    border: 1px solid #2b3850;
+    box-shadow: 0 12px 26px -12px rgba(0, 0, 0, .7);
+  }
+  html[data-theme="dark"] .side-fab { background: #182238; color: var(--blueD); }
+  html[data-theme="dark"] .side-fab:hover { background: #1b2740; }
+  html[data-theme="dark"] .focus-btn { background: #182238; color: var(--sub); }
+  html[data-theme="dark"] .focus-btn:hover { background: #1b2740; }
+  html[data-theme="dark"] .focus-exit { background: #182238; color: var(--blueD); }
+  html[data-theme="dark"] body.focus-mode { background: #0f1420; }
+
+  /* xssx-dati：复习要点 / 本次新增标记 */
+  html[data-theme="dark"] .qcard[data-rp] {
+    border-left-color: #8a5a72;
+    background: linear-gradient(180deg, #1f1a24, #121a2b 120px);
+  }
+  html[data-theme="dark"] .qcard[data-rp] .qid { background: #8a4a6b; color: #fff; }
+  html[data-theme="dark"] .rp-tag { background: #33182a; color: #f0a0b8; border-color: #5a2f48; }
+  html[data-theme="dark"] .qcard[data-rpnew] {
+    border-left-color: #e05a9a;
+    background: linear-gradient(180deg, #241a22, #121a2b 120px);
+  }
+  html[data-theme="dark"] .qcard[data-rpnew] .qid { background: #b8125f; color: #fff; }
+  html[data-theme="dark"] .rp-newtag { background: #b8125f; color: #fff; }
+  html[data-theme="dark"] #rpNewWrap .rp-clone-ch { background: #33182a; color: #f0a0b8; }
+
+  /* 内联 SVG 图：浅色底块压暗、深色文字提亮 */
+  html[data-theme="dark"] .fig { background: #101828; border-color: #26324a; }
+  html[data-theme="dark"] .fig svg { color: #c9d8ea !important; }
+  html[data-theme="dark"] .fig svg [fill="#f4f6f8" i] { fill: #1c2638; }
+  html[data-theme="dark"] .fig svg [fill="#f7e6c4" i],
+  html[data-theme="dark"] .fig svg [fill="#fbf3dc" i] { fill: #352b1b; }
+  html[data-theme="dark"] .fig svg [fill="#dcebd3" i],
+  html[data-theme="dark"] .fig svg [fill="#eaf3e4" i] { fill: #203024; }
+  html[data-theme="dark"] .fig svg [fill="#f3d6d2" i],
+  html[data-theme="dark"] .fig svg [fill="#f6e4dc" i],
+  html[data-theme="dark"] .fig svg [fill="#f7e7e4" i],
+  html[data-theme="dark"] .fig svg [fill="#fceaec" i] { fill: #362221; }
+  html[data-theme="dark"] .fig svg [fill="#dceaf5" i],
+  html[data-theme="dark"] .fig svg [fill="#eaf1f7" i],
+  html[data-theme="dark"] .fig svg [fill="#eaf2f8" i],
+  html[data-theme="dark"] .fig svg [fill="#eaf7f8" i],
+  html[data-theme="dark"] .fig svg [fill="#f3f8fd" i] { fill: #1c2c3f; }
+  html[data-theme="dark"] .fig svg [fill="#e7e3ec" i],
+  html[data-theme="dark"] .fig svg [fill="#f2ecf5" i],
+  html[data-theme="dark"] .fig svg [fill="#e8f0f9" i],
+  html[data-theme="dark"] .fig svg [fill="#eaf2fa" i] { fill: #262238; }
+  html[data-theme="dark"] .fig svg [fill="#8a3a30" i],
+  html[data-theme="dark"] .fig svg [fill="#8a4b33" i],
+  html[data-theme="dark"] .fig svg [fill="#5a2a24" i],
+  html[data-theme="dark"] .fig svg [fill="#6a3a32" i],
+  html[data-theme="dark"] .fig svg [fill="#8a4a3a" i] { fill: #f0a79c; }
+  html[data-theme="dark"] .fig svg [fill="#3b4652" i],
+  html[data-theme="dark"] .fig svg [fill="#4a5560" i],
+  html[data-theme="dark"] .fig svg [fill="#5a6570" i],
+  html[data-theme="dark"] .fig svg [fill="#7c8894" i],
+  html[data-theme="dark"] .fig svg [fill="#5c6672" i],
+  html[data-theme="dark"] .fig svg [fill="#594b66" i] { fill: #c3d0e2; }
+  html[data-theme="dark"] .fig svg [fill="#6e5a2a" i],
+  html[data-theme="dark"] .fig svg [fill="#7a5a18" i],
+  html[data-theme="dark"] .fig svg [fill="#4a3a1a" i],
+  html[data-theme="dark"] .fig svg [fill="#6b5520" i],
+  html[data-theme="dark"] .fig svg [fill="#5a4520" i],
+  html[data-theme="dark"] .fig svg [fill="#8a6a2a" i],
+  html[data-theme="dark"] .fig svg [fill="#3a2a12" i],
+  html[data-theme="dark"] .fig svg [fill="#6b5a3e" i],
+  html[data-theme="dark"] .fig svg [fill="#8a6508" i],
+  html[data-theme="dark"] .fig svg [fill="#6b5a38" i],
+  html[data-theme="dark"] .fig svg [fill="#5d4b10" i] { fill: #e6c27f; }
+  html[data-theme="dark"] .fig svg [fill="#4f6b51" i],
+  html[data-theme="dark"] .fig svg [fill="#3e6b36" i],
+  html[data-theme="dark"] .fig svg [fill="#33471f" i],
+  html[data-theme="dark"] .fig svg [fill="#3f5528" i],
+  html[data-theme="dark"] .fig svg [fill="#5b7a3a" i],
+  html[data-theme="dark"] .fig svg [fill="#6b8a4a" i],
+  html[data-theme="dark"] .fig svg [fill="#5b6b45" i] { fill: #a8d0a6; }
+  html[data-theme="dark"] .fig svg [fill="#2c6383" i],
+  html[data-theme="dark"] .fig svg [fill="#1f3a52" i],
+  html[data-theme="dark"] .fig svg [fill="#2c4a63" i],
+  html[data-theme="dark"] .fig svg [fill="#1f6fa8" i],
+  html[data-theme="dark"] .fig svg [fill="#3e5f7d" i],
+  html[data-theme="dark"] .fig svg [fill="#5b84a8" i] { fill: #8cc4e6; }
+  html[data-theme="dark"] .fig svg [fill="#1e2832" i] { fill: #e2e8f5; }
+  html[data-theme="dark"] .fig svg [fill="#5d5175" i],
+  html[data-theme="dark"] .fig svg [fill="#655a78" i],
+  html[data-theme="dark"] .fig svg [fill="#3e2f52" i],
+  html[data-theme="dark"] .fig svg [fill="#4a3a5e" i],
+  html[data-theme="dark"] .fig svg [fill="#5a4a6e" i],
+  html[data-theme="dark"] .fig svg [fill="#7a6a8e" i] { fill: #cbbbe6; }
+  html[data-theme="dark"] .fig svg [fill="#7a5040" i],
+  html[data-theme="dark"] .fig svg [fill="#8a5a50" i] { fill: #e8b3a4; }
+  html[data-theme="dark"] .fig svg [stroke="#5a6570" i] { stroke: #9fb0c8; }
+  html[data-theme="dark"] .fig svg [stroke="#8a8f96" i] { stroke: #b0bccd; }
+  html[data-theme="dark"] .fig svg [stroke="#7b6e92" i] { stroke: #a99cc0; }
+  html[data-theme="dark"] .fig svg [stroke="#b5674c" i] { stroke: #e08a70; }
+  html[data-theme="dark"] .fig svg [stroke="#5c8a5e" i] { stroke: #8fc492; }
+  html[data-theme="dark"] .fig svg [stroke="#3e7fa8" i] { stroke: #6fb3e0; }
+  html[data-theme="dark"] .fig svg [stroke="#b08a3e" i] { stroke: #d9b56a; }
+  html[data-theme="dark"] .fig svg [stroke="#c0554a" i] { stroke: #e58d84; }
+  html[data-theme="dark"] .fig svg [stroke="#5b84a8" i] { stroke: #8fb3cc; }
+  html[data-theme="dark"] .fig svg [stroke="#8a5a0a" i] { stroke: #d9a75e; }
+  html[data-theme="dark"] .fig svg [stroke="#8fa96b" i] { stroke: #a8c98a; }
+  html[data-theme="dark"] .fig svg [stroke="#8e7ba8" i] { stroke: #b3a3cf; }
+  /* 速背页内联图配色（纸底 #FDFBF4 / 墨 #2E2A24 / 蓝 #3E5F7D / 红 #C0554A 等） */
+  html[data-theme="dark"] .fig svg [fill="#fdfbf4" i] { fill: #101828; }
+  html[data-theme="dark"] .fig svg [fill="#f8e4e0" i] { fill: #362221; }
+  html[data-theme="dark"] .fig svg [fill="#e3edf5" i] { fill: #1c2c3f; }
+  html[data-theme="dark"] .fig svg [fill="#fbf0da" i] { fill: #352b1b; }
+  html[data-theme="dark"] .fig svg [fill="#edf2e2" i] { fill: #203024; }
+  html[data-theme="dark"] .fig svg [fill="#efe9f4" i] { fill: #262238; }
+  html[data-theme="dark"] .fig svg [fill="#6b6255" i] { fill: #a9b8d4; }
+  html[data-theme="dark"] .fig svg [fill="#2e2a24" i] { fill: #e2e8f5; }
+  html[data-theme="dark"] .fig svg [fill="#c0554a" i] { fill: #e58d84; }
+  html[data-theme="dark"] .fig svg [fill="#d9a75e" i] { fill: #e6bd7f; }
+  html[data-theme="dark"] .fig svg [fill="#8e7ba8" i] { fill: #b3a3cf; }
+  html[data-theme="dark"] .fig svg [fill="#8fa96b" i] { fill: #a8c98a; }
+  html[data-theme="dark"] .fig svg [fill="#3e5f7d" i] { fill: #8fb3cc; }
+  html[data-theme="dark"] .fig svg [stroke="#3e5f7d" i] { stroke: #8fb3cc; }
+  html[data-theme="dark"] .fig svg [stroke="#d9a75e" i] { stroke: #e6bd7f; }
+  html[data-theme="dark"] .fig svg [stroke="#6b6255" i] { stroke: #a9b8d4; }
+  html[data-theme="dark"] .fig svg [stroke="#c9bfa8" i] { stroke: #3a4c6b; }
+}

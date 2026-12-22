@@ -392,6 +392,9 @@
     '#aistPanel .aist-stat-daydet{margin:2px 0 4px;padding:5px 9px;border-radius:8px;background:var(--aist-bg3);font-size:11.5px;font-weight:600;color:var(--aist-ink);line-height:1.5;word-break:break-word}',
     '#aistPanel .aist-stat-daydet.hint{background:transparent;padding:0 2px;color:var(--aist-dim);font-weight:500}',
     '#aistPanel .aist-stat-daydet.zero{color:var(--aist-mut);font-weight:500}',
+    '#aistPanel .aist-stat-daysubs{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0 0 5px}',
+    '#aistPanel .aist-stat-daysubs-h{font-size:10.5px;font-weight:800;color:var(--aist-dim)}',
+    '#aistPanel .aist-stat-daysub{display:inline-block;max-width:100%;padding:1px 7px;border-radius:999px;background:var(--aist-soft);border:1px solid var(--aist-bd);font-size:10.5px;font-weight:700;color:var(--aist-brand-ink);line-height:1.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '#aistPanel .aist-stat-note{margin-top:7px;font-size:11px;color:var(--aist-dim);line-height:1.5}',
     /* 诊断档案（历次学习诊断：正确率走势、与上次对比、薄弱点与计划） */
     '#aistPanel .aist-dg-trend{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;font-size:11.5px;font-weight:600;color:var(--aist-mut);background:var(--aist-bg2);border:1px solid var(--aist-bd);border-radius:9px;padding:5px 9px;margin-bottom:6px;line-height:1.55;word-break:break-word}',
@@ -1267,7 +1270,17 @@
     try { o = JSON.parse(lsGet(LS_STAT) || '{}'); } catch (e) {}
     var r = statBox(o);
     r.days = {}; r.subs = {};
-    if (o && o.days && typeof o.days === 'object') Object.keys(o.days).forEach(function (k) { if (/^\d{4}-\d{2}-\d{2}$/.test(k)) r.days[k] = statBox(o.days[k]); });
+    if (o && o.days && typeof o.days === 'object') Object.keys(o.days).forEach(function (k) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) return;
+      var d = statBox(o.days[k]);
+      var ds = o.days[k] && o.days[k].subs;
+      if (ds && typeof ds === 'object') {
+        var dm = {};
+        Object.keys(ds).forEach(function (s) { var b = statBox(ds[s]); if (b.qn || b.sn) dm[String(s).slice(0, 30)] = b; });
+        if (Object.keys(dm).length) d.subs = dm;
+      }
+      r.days[k] = d;
+    });
     if (o && o.subs && typeof o.subs === 'object') Object.keys(o.subs).forEach(function (k) { var b = statBox(o.subs[k]); if (b.qn || b.sn) r.subs[String(k).slice(0, 30)] = b; });
     r.ts = Number(o && o.ts) || 0;
     return r;
@@ -1324,7 +1337,13 @@
     var day = o.days[dk] || (o.days[dk] = statBox());
     statApply(o, kind, prev, next);
     statApply(day, kind, prev, next);
-    if (sub) { var sb = o.subs[sub] || (o.subs[sub] = statBox()); statApply(sb, kind, prev, next); }
+    if (sub) {
+      var sb = o.subs[sub] || (o.subs[sub] = statBox()); statApply(sb, kind, prev, next);
+      var ds = day.subs || (day.subs = {});
+      var db = ds[sub] || (ds[sub] = statBox()); statApply(db, kind, prev, next);
+      if (!db.qn && !db.sn) delete ds[sub];
+      if (!Object.keys(ds).length) delete day.subs;
+    }
     statSave(o);
   }
   function statTotal(o) { return (o.qn || 0) + (o.sn || 0); }
@@ -1358,6 +1377,18 @@
     }
     return { list: out, max: max, sum: sum, active: active };
   }
+  /* 当天按科目的分布（练习时记录了科目才有）：按题数降序，显示每科题数与正确率 */
+  function statDaySubsHtml(b) {
+    if (!b || !b.subs) return '';
+    var ks = Object.keys(b.subs).filter(function (k) { return statTotal(b.subs[k]) > 0; });
+    if (!ks.length) return '';
+    ks.sort(function (a, c) { return statTotal(b.subs[c]) - statTotal(b.subs[a]) || (a < c ? -1 : 1); });
+    return '<div class="aist-stat-daysubs" data-aist-daysubs="' + ks.length + '"><span class="aist-stat-daysubs-h">当天科目</span>' +
+      ks.map(function (k) {
+        var x = b.subs[k], n = statTotal(x);
+        return '<span class="aist-stat-daysub" title="' + esc(k) + '：' + n + ' 题 · 正确率 ' + statPct(statRight(x), n) + '%">' + esc(cut(k, 10)) + ' ' + n + ' 题 · ' + statPct(statRight(x), n) + '%</span>';
+      }).join('') + '</div>';
+  }
   /* 近 7 天柱状图：柱子为按钮，点击查看/收起当天明细（单选/简答分项），再次点击取消选中 */
   function statWeekHtml(days) {
     var w = statWeek(days);
@@ -1379,7 +1410,7 @@
       var dt = selRow.k.slice(5) + '（周' + selRow.wd + '）' + (selRow.today ? ' 今天' : '');
       if (selRow.n) {
         var sd = selRow.b ? statDetail(selRow.b) : '';
-        det = '<div class="aist-stat-daydet" data-aist-daydet="' + selRow.k + '">📅 ' + esc(dt) + ' · 共 ' + selRow.n + ' 题 · 正确率 ' + statPct(selRow.r, selRow.n) + '%' + (sd ? ' · ' + esc(sd) : '') + '</div>';
+        det = '<div class="aist-stat-daydet" data-aist-daydet="' + selRow.k + '">📅 ' + esc(dt) + ' · 共 ' + selRow.n + ' 题 · 正确率 ' + statPct(selRow.r, selRow.n) + '%' + (sd ? ' · ' + esc(sd) : '') + '</div>' + statDaySubsHtml(selRow.b);
       } else {
         det = '<div class="aist-stat-daydet zero" data-aist-daydet="' + selRow.k + '">📅 ' + esc(dt) + ' · 当天没有练习记录</div>';
       }

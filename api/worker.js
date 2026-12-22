@@ -4220,19 +4220,28 @@ function sanitizeStatBox(o, cap) {
 function sanitizeStudyStat(raw) {
   raw = raw && typeof raw === 'object' ? raw : {};
   const out = sanitizeStatBox(raw);
+  const cleanSubs = (src, cap) => {
+    const o = {};
+    if (!src || typeof src !== 'object') return o;
+    Object.keys(src).filter((k) => k && k !== '__proto__' && k !== 'constructor' && k !== 'prototype').slice(0, cap || 80).forEach((k) => {
+      const b = sanitizeStatBox(src[k]);
+      const name = aiStr(k, 30);
+      if (name && (b.qn || b.sn)) o[name] = b;
+    });
+    return o;
+  };
   out.days = {};
   if (raw.days && typeof raw.days === 'object') {
     Object.keys(raw.days).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort().slice(-30)
-      .forEach((k) => { out.days[k] = sanitizeStatBox(raw.days[k]); });
+      .forEach((k) => {
+        const d = sanitizeStatBox(raw.days[k]);
+        /* 当天按科目的分项（用于「近 7 天」点柱子看当天科目分布），每科 30 天上限 20 科 */
+        const ds = cleanSubs(raw.days[k] && raw.days[k].subs, 20);
+        if (Object.keys(ds).length) d.subs = ds;
+        out.days[k] = d;
+      });
   }
-  out.subs = {};
-  if (raw.subs && typeof raw.subs === 'object') {
-    Object.keys(raw.subs).filter((k) => k && k !== '__proto__' && k !== 'constructor' && k !== 'prototype').slice(0, 80).forEach((k) => {
-      const b = sanitizeStatBox(raw.subs[k]);
-      const name = aiStr(k, 30);
-      if (name && (b.qn || b.sn)) out.subs[name] = b;
-    });
-  }
+  out.subs = cleanSubs(raw.subs, 80);
   out.ts = Math.max(0, Math.round(Number(raw.ts) || 0));
   return out;
 }

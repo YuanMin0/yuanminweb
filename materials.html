@@ -127,7 +127,10 @@
     #subjSeg.anim, #list.anim { animation: none; }
     #semSeg .cat-tab:active { transform: none; }
   }
-  </style>
+  
+  /* 预留首屏高度：题库/资料列表异步渲染完成后页脚不会从首屏被顶下去（CLS） */
+  main.page{min-height:calc(100vh - var(--hdr,64px))}
+</style>
 </head>
 <body>
 <noscript>

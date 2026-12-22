@@ -56,13 +56,20 @@
   function revealVisible() {
     if (!rvQueue.length) return;
     var vh = window.innerHeight || document.documentElement.clientHeight || 0;
+    var hit = [];
+    /* 先只读（量位置）再统一写（加类）：读写交错会让每次 classList.add 之后的
+       getBoundingClientRect 都强制重算样式，元素多时首屏会卡出上百毫秒 */
     for (var i = rvQueue.length - 1; i >= 0; i--) {
       var el = rvQueue[i];
       if (!el.isConnected) { rvQueue.splice(i, 1); continue; }
       if (el.classList.contains('rv-in')) { rvQueue.splice(i, 1); continue; }
       var r = el.getBoundingClientRect();
-      if (r.top < vh && r.bottom > 0) { el.classList.add('rv-in'); rvQueue.splice(i, 1); }
+      if (r.top < vh && r.bottom > 0) {
+        hit.push(el);
+        rvQueue.splice(i, 1);
+      }
     }
+    for (var k = 0; k < hit.length; k++) hit[k].classList.add('rv-in');
   }
   function dropRv(el) {
     var k = rvQueue.indexOf(el);
@@ -97,8 +104,9 @@
     }
 
     /* 先同步把「已经在视口内」的元素显示出来：
-       观察器回调是异步的，页面加载很快时首屏会短暂空白 */
-    revealVisible();
+       观察器回调是异步的，页面加载很快时首屏会短暂空白。
+       放到下一帧执行：解析期强制同步布局会把整页样式/布局算进同一个长任务（首屏卡 300ms） */
+    requestAnimationFrame(function () { revealVisible(); });
 
     clearTimeout(revealFailsafe);
     revealFailsafe = setTimeout(revealVisible, 600);

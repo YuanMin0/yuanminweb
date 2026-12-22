@@ -25,7 +25,7 @@
     quota: { enabled: true, limit: 20, used: 0, remaining: 20, unlimited: false },
     lastRetry: null, clearArm: 0, clearTimer: null, wbClearArm: 0, wbClearTimer: null, fbClearArm: 0, fbClearTimer: null,
     statClearArm: 0, statClearTimer: null, statDay: '', diagClearArm: 0, diagClearTimer: null,
-    wbFilter: '', wbType: '', fbFilter: '', fbMode: '', fbVote: ''
+    wbFilter: '', wbType: '', fbFilter: '', fbMode: '', fbVote: '', unfolded: {}
   };
 
   function esc(s) {
@@ -462,6 +462,12 @@
     '#aistPanel .aist-send:not(:disabled):hover{box-shadow:0 6px 16px -6px color-mix(in srgb,var(--aist-brand) 70%,transparent);filter:saturate(1.08)}',
     '#aistBall::after{content:"";position:absolute;inset:0;border-radius:999px;pointer-events:none;animation:aistRing 3.4s ease-out infinite}',
     '@keyframes aistRing{0%{box-shadow:0 0 0 0 rgba(37,99,235,.42)}70%{box-shadow:0 0 0 14px rgba(37,99,235,0)}100%{box-shadow:0 0 0 0 rgba(37,99,235,0)}}',
+    /* 长回答折叠（渐进式披露）：非最新的长回答先折叠成预览，点「展开全文」看完整内容；展开状态按消息键记在 state.unfolded */
+    '#aistPanel .aist-fold-btn{display:inline-flex;align-items:center;gap:4px;margin-top:6px;border:1px solid color-mix(in srgb,var(--aist-brand) 26%,var(--aist-bd));background:color-mix(in srgb,var(--aist-brand) 6%,var(--aist-bg));color:var(--aist-brand-ink);font:700 11.5px/1.25 inherit;padding:5px 11px;border-radius:999px;cursor:pointer;transition:transform .14s ease,background .16s ease,border-color .16s ease,box-shadow .16s ease}',
+    '#aistPanel .aist-fold-btn:hover{background:var(--aist-soft);border-color:var(--aist-brand);transform:translateY(-1px)}',
+    '#aistPanel .aist-fold-btn:active{transform:scale(.96)}',
+    '#aistPanel .aist-fold:not(.on) .aist-fold-btn{border-style:dashed;background:transparent;color:var(--aist-mut)}',
+    '@media(prefers-reduced-motion:reduce){#aistPanel .aist-fold-btn{transition:none!important}}',
     '@media(prefers-reduced-motion:reduce){#aistBall,#aistPanel,#aistPanel.open{transition:none!important}#aistBall::after,#aistPanel .aist-ava.live,#aistPanel .aist-row.aist-new{animation:none!important}#aistPanel .aist-dots i{animation:none!important;opacity:.7}}'
   ].join('\n');
 
@@ -1736,7 +1742,33 @@
     b += '<button type="button" data-aist-quick="quiz" data-aist-qrid="' + rid + '" title="围绕上面的内容出 3 道自测题（消耗 1 次每日额度）">🎯 考考我</button>';
     return '<div class="aist-quick"><span class="aist-quick-t">接着学</span>' + b + '</div>';
   }
-  function msgHtml(m, isNew, isLast) {
+  /* 长回答折叠：非最新的文字回答超过阈值时先显示约 200px 预览（带渐隐），点按钮展开全文 / 收起；展开状态按消息键记在 state.unfolded */
+  var FOLD_MIN = 600;
+  function foldableMsg(m) {
+    if (!m || m.role === 'user' || m.loading || m.streaming || m.err || m.stopped || m.items) return false;
+    if (m.wbview || m.fbview || m.statview || m.diagview || m.profview) return false;
+    if (m.mode && !QUICK_MODES[m.mode]) return false;
+    return String(m.text || '').length >= FOLD_MIN;
+  }
+  /* 折叠预览：在 ~360 字内的最后一个换行处截断（保持 Markdown 结构完整），末尾补省略号 */
+  function foldPreview(text) {
+    var s = String(text || '');
+    if (s.length <= 380) return s;
+    var at = s.lastIndexOf('\n', 360);
+    if (at < 200) at = 360;
+    return s.slice(0, at).replace(/\s+$/, '') + '\n…';
+  }
+  function answerBodyHtml(m, foldKey) {
+    if (!foldKey) return mdLite(m.text || '');
+    var open = !!state.unfolded[foldKey];
+    var body = mdLite(open ? (m.text || '') : foldPreview(m.text));
+    var id = 'aistFoldB-' + String(foldKey).replace(/[^A-Za-z0-9_-]/g, '');
+    var n = String(m.text || '').length;
+    return '<div class="aist-fold' + (open ? '' : ' on') + '" data-aist-foldwrap="' + esc(foldKey) + '">' +
+      '<div class="aist-fold-b" id="' + id + '">' + body + '</div>' +
+      '<button type="button" class="aist-fold-btn" data-aist-fold="' + esc(foldKey) + '" data-aist-foldlen="' + n + '" aria-expanded="' + (open ? 'true' : 'false') + '" aria-controls="' + id + '">' + (open ? '收起 ▴' : '展开全文（共 ' + n + ' 字）▾') + '</button></div>';
+  }
+  function msgHtml(m, isNew, isLast, foldKey) {
     var ncls = isNew ? ' aist-new' : '';
     if (m.role === 'user') {
       return '<div class="aist-row u' + ncls + '"><div class="aist-bub u">' + mdLite(m.text) + '</div></div>';
@@ -1773,7 +1805,7 @@
       inner += practiceHtml(m.items, m.rid);
     } else if (m.mode === 'diagnose' && m.diag) {
       inner += diagHtml(m) + mdLite(m.text || '');
-    } else inner += mdLite(m.text || '');
+    } else inner += answerBodyHtml(m, foldKey || '');
     if (m.stopped) inner += '<div class="aist-rem">已停止生成' + (m.retry && m.retry.req ? ' <button class="aist-retry" type="button" data-aist-retry="' + esc(m.rid) + '">重新生成</button>' : '') + '</div>';
     if (m.errNote) inner += '<div class="aist-rem err">⚠️ ' + esc(m.errNote) + (m.retry && m.retry.req ? ' <button class="aist-retry" type="button" data-aist-retry="' + esc(m.rid) + '">重试</button>' : '') + '</div>';
     if (m.tips && m.tips.length) inner += '<ul class="aist-tips">' + m.tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
@@ -1800,12 +1832,16 @@
     var html = '';
     if (!state.msgs.length) { html = welcomeHtml(); state.animFrom = 0; }
     else {
-      var animFrom = state.animFrom || 0, lastIdx = -1;
+      var animFrom = state.animFrom || 0, lastIdx = -1, lastAns = -1;
       for (var i = 0; i < state.msgs.length; i++) {
         var mm = state.msgs[i];
+        if (mm.role === 'ai' && !mm.loading && !mm.streaming && !mm.err && mm.text) lastAns = i;
         if (mm.role === 'ai' && !mm.loading && !mm.streaming && !mm.err && mm.text && mm.text.length >= 40 && QUICK_MODES[mm.mode] && !mm.stopped && !mm.errNote) lastIdx = i;
       }
-      html = state.msgs.map(function (m, i) { return msgHtml(m, i >= animFrom, i === lastIdx); }).join('');
+      html = state.msgs.map(function (m, i) {
+        var fk = (i !== lastAns && foldableMsg(m)) ? (m.rid ? String(m.rid) : ('h' + i)) : '';
+        return msgHtml(m, i >= animFrom, i === lastIdx, fk);
+      }).join('');
       state.animFrom = state.msgs.length;
     }
     if (state.busy && !state.msgs.some(function (m) { return m.loading || m.streaming; })) {
@@ -2277,7 +2313,7 @@
     state.clearArm = 0;
     if (btn) btn.textContent = '清空对话与记忆';
     request('POST', { action: 'clear' }, 20000).then(function () {
-      state.msgs = []; state.memory = [];
+      state.msgs = []; state.memory = []; state.unfolded = {};
       lsSet(LS_FB, ''); lsSet(LS_WRONG, ''); lsSet(LS_STAT, ''); lsSet(LS_WOPS, ''); lsSet(LS_DIAG, '');
       state.diagClearArm = 0;
       state.sync = { ok: Date.now(), fail: 0, msg: '' };
@@ -2294,7 +2330,7 @@
   /* 新对话：只清空当前对话（本地 + 服务端对话记录），保留长期记忆 */
   function doNewChat() {
     if (state.busy) return;
-    state.msgs = [];
+    state.msgs = []; state.unfolded = {};
     renderMsgs(); renderSugs();
     request('POST', { action: 'reset' }, 20000).catch(function () {});
   }
@@ -2375,8 +2411,21 @@
   function bind() {
     if (ball) ball.addEventListener('click', function () { openPanel(); });
     panel.addEventListener('click', function (e) {
-      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-quick],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex],[data-aist-self],[data-aist-shortask],[data-aist-wrongretry],[data-aist-wrongbook],[data-aist-wbfilter],[data-aist-wbtype],[data-aist-wbdel],[data-aist-wbexport],[data-aist-wbclear],[data-aist-wbretry],[data-aist-wbsumretry],[data-aist-fbview],[data-aist-fbfilter],[data-aist-fbmode],[data-aist-fbv],[data-aist-fbdel],[data-aist-fbexport],[data-aist-fbclear],[data-aist-fbask],[data-aist-fbrex],[data-aist-fbdone],[data-aist-statview],[data-aist-statclear],[data-aist-statretry],[data-aist-stattype],[data-aist-statgen],[data-aist-bar],[data-aist-personal],[data-aist-profsave],[data-aist-memadd],[data-aist-memdel],[data-aist-syncnow],[data-aist-diagstart],[data-aist-diagagain],[data-aist-diagkp],[data-aist-diagpractice],[data-aist-diagview],[data-aist-diagdel],[data-aist-diagexport],[data-aist-diagclear],[data-aist-diagarchgen]') : null;
+      var t = e.target.closest ? e.target.closest('[data-aist-fold],[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-quick],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex],[data-aist-self],[data-aist-shortask],[data-aist-wrongretry],[data-aist-wrongbook],[data-aist-wbfilter],[data-aist-wbtype],[data-aist-wbdel],[data-aist-wbexport],[data-aist-wbclear],[data-aist-wbretry],[data-aist-wbsumretry],[data-aist-fbview],[data-aist-fbfilter],[data-aist-fbmode],[data-aist-fbv],[data-aist-fbdel],[data-aist-fbexport],[data-aist-fbclear],[data-aist-fbask],[data-aist-fbrex],[data-aist-fbdone],[data-aist-statview],[data-aist-statclear],[data-aist-statretry],[data-aist-stattype],[data-aist-statgen],[data-aist-bar],[data-aist-personal],[data-aist-profsave],[data-aist-memadd],[data-aist-memdel],[data-aist-syncnow],[data-aist-diagstart],[data-aist-diagagain],[data-aist-diagkp],[data-aist-diagpractice],[data-aist-diagview],[data-aist-diagdel],[data-aist-diagexport],[data-aist-diagclear],[data-aist-diagarchgen]') : null;
       if (!t || !panel.contains(t)) return;
+      /* 长回答折叠：切换展开 / 收起后重渲染消息，保留（展开时定位到该回答开头，收起时保持原位置） */
+      if (t.hasAttribute('data-aist-fold')) {
+        var fkey = t.getAttribute('data-aist-fold') || '';
+        var fwrap = t.closest ? t.closest('.aist-fold') : null;
+        var fwas = !!state.unfolded[fkey];
+        if (fwas) delete state.unfolded[fkey]; else state.unfolded[fkey] = 1;
+        var ftop0 = msgsEl ? msgsEl.scrollTop : 0;
+        var frel = 0;
+        if (fwrap && msgsEl) frel = fwrap.getBoundingClientRect().top - msgsEl.getBoundingClientRect().top + ftop0;
+        renderMsgs();
+        if (msgsEl) msgsEl.scrollTop = fwas ? ftop0 : Math.max(0, frel - 8);
+        return;
+      }
       /* 学习诊断：开始 / 重新诊断（空问题也发）；点薄弱点直接问怎么考；按诊断薄弱点出题 */
       if (t.hasAttribute('data-aist-diagstart') || t.hasAttribute('data-aist-diagagain')) {
         ask('', { mode: 'diagnose' });

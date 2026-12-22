@@ -109,6 +109,27 @@
     border-radius:999px;background:var(--surface-2);font:600 12.5px var(--font-head);color:var(--text-2)}
   .bw-chip b{cursor:pointer;color:var(--text-3);font-weight:700}
   .bw-chip b:hover{color:#C0392B}
+
+  /* AI 运营助手 / AI 使用看板 */
+  .ai-ta{width:100%;box-sizing:border-box;margin:8px 0 4px;padding:10px 12px;border:1px solid var(--border);
+    border-radius:10px;font:14px/1.7 inherit;resize:vertical;background:var(--surface);color:var(--text-1)}
+  .ai-out{margin-top:10px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);
+    font-size:13.5px;line-height:1.85;white-space:pre-wrap;word-break:break-word;max-height:460px;overflow:auto}
+  .ai-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px;margin-top:10px}
+  .ai-kpi{padding:11px 13px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2)}
+  .ai-kpi b{display:block;font:700 21px/1.25 var(--font-head)}
+  .ai-kpi span{display:block;color:var(--text-3);font-size:12px;margin-top:2px}
+  .ai-kpi em{display:block;font-style:normal;color:var(--text-3);font-size:11.5px;margin-top:4px}
+  .ai-rev{padding:10px 12px;border:1px solid var(--border);border-radius:10px;margin-top:8px;background:var(--surface-2)}
+  .ai-rev .v{display:inline-block;padding:1px 8px;border-radius:6px;font:700 11.5px var(--font-head);margin-right:6px}
+  .ai-rev .v.ok{background:#E8F5E9;color:#2E7D32}
+  .ai-rev .v.suspect{background:#FFF6E5;color:#8A5A00}
+  .ai-rev .v.error{background:#FDECEA;color:#B3261E}
+  .ai-rev .stem{font-weight:700;margin-bottom:3px;white-space:normal;line-height:1.65}
+  .ai-rev .why{font-size:12.5px;color:var(--text-2);line-height:1.7;white-space:pre-wrap}
+  .ai-var{padding:10px 12px;border:1px solid var(--border);border-radius:10px;margin-top:8px;background:var(--surface-2)}
+  .ai-var .lb{font:700 12px var(--font-head);color:var(--text-3);margin-bottom:4px}
+  .ai-var .tx{font-size:13.5px;line-height:1.75;white-space:pre-wrap}
 </style>
 </head>
 <body>
@@ -250,6 +271,71 @@
       <p class="hint">发布后首页顶部显示；留空并点「清除」可撤下。</p>
       <textarea id="annBody" rows="3" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;font:14px/1.7 inherit;resize:vertical" placeholder="例如：12 月 3 日期末模拟卷上线"></textarea>
       <div class="ad-tools"><button class="ad-btn" type="button" id="annSave">发布公告</button><button class="ad-btn" type="button" id="annClear">清除</button><span id="annTip" class="hint"></span></div>
+    </div>
+
+    <div class="panel" id="aiUsePanel" style="margin-top:18px">
+      <h2>AI 学习助手 · 使用看板 <span class="hint" style="font-weight:400" id="aiUseSum"></span></h2>
+      <p class="hint">来自 sai_usage / sai_logs 的用量统计：今日、近 7 天与近 30 天调用量、缓存命中率、平均响应、模式分布与活跃用户。</p>
+      <div id="aiUseKpi" class="ai-kpis"></div>
+      <div id="aiUseModes" style="margin-top:10px"></div>
+      <div style="overflow:auto;margin-top:10px"><table id="aiUseTbl"><thead><tr>
+        <th style="width:44px">#</th><th>用户（近 7 天活跃）</th><th style="width:110px">近 7 天请求</th><th style="width:110px">输出 tokens</th>
+      </tr></thead><tbody></tbody></table></div>
+    </div>
+
+    <div class="panel" id="aiOpsPanel" style="margin-top:18px">
+      <h2>AI 运营助手 <span class="hint" style="font-weight:400">管理员专属 · 不占普通用户额度</span></h2>
+      <p class="hint">基于站点实时数据回答问题、生成运营周报；也可复核高错误率题目、生成公告文案、辅助评论审核（AI 结果仅供参考，不会自动改动数据）。</p>
+      <div class="ad-tools">
+        <button class="ad-chip on" type="button" data-ai="ask">数据问答 / 周报</button>
+        <button class="ad-chip" type="button" data-ai="review">题目质量复核</button>
+        <button class="ad-chip" type="button" data-ai="announce">公告文案</button>
+        <button class="ad-chip" type="button" data-ai="moderate">评论审核辅助</button>
+      </div>
+
+      <div id="aiAskBox" class="ai-pane">
+        <div class="ad-tools">
+          <button class="ad-btn ai-quick" type="button" data-aiq="生成今日运营周报：总结今日与近 7 天的新增、活跃、科目作答、AI 使用情况，指出风险并给 3 条可执行建议">今日运营周报</button>
+          <button class="ad-btn ai-quick" type="button" data-aiq="近 7 天活跃与注册趋势如何？有哪些异常或风险？给出运营建议">活跃趋势分析</button>
+          <button class="ad-btn ai-quick" type="button" data-aiq="哪些科目错题率最高、哪些题目错误率偏高？分析可能原因并给出改进建议">错题与题目分析</button>
+          <button class="ad-btn ai-quick" type="button" data-aiq="AI 学习助手近 7 天使用情况如何？哪些模式最受欢迎、有没有异常？给出优化建议">AI 使用分析</button>
+        </div>
+        <textarea id="aiAskQ" class="ai-ta" rows="2" placeholder="用自然语言问站点运营问题，例如：近 7 天新增用户主要来自哪天？哪个科目最需要补内容？"></textarea>
+        <div class="ad-tools">
+          <button class="ad-btn" type="button" id="aiAskBtn">提问</button>
+          <button class="ad-btn" type="button" id="aiAskStop" disabled>停止</button>
+          <span id="aiAskTip" class="hint"></span>
+        </div>
+        <div id="aiAskOut" class="ai-out" style="display:none"></div>
+      </div>
+
+      <div id="aiReviewBox" class="ai-pane" style="display:none">
+        <p class="hint" style="margin-top:10px">从「题目质量看板」中取作答 ≥3 次且错误率最高的题目（最多 6 道），交给 AI 复核答案、题干、解析是否有问题。</p>
+        <div class="ad-tools">
+          <button class="ad-btn" type="button" id="aiReviewBtn">开始复核高错误率题目</button>
+          <span id="aiReviewTip" class="hint"></span>
+        </div>
+        <div id="aiReviewOut"></div>
+      </div>
+
+      <div id="aiAnnBox" class="ai-pane" style="display:none">
+        <textarea id="aiAnnTopic" class="ai-ta" rows="2" placeholder="公告主题或要点，例如：期末模拟卷上线，覆盖 12 个科目，免费刷题"></textarea>
+        <input id="aiAnnStyle" class="ad-search" style="max-width:300px;margin-bottom:6px" placeholder="补充要求（可选），如：面向大三、强调免费" autocomplete="off">
+        <div class="ad-tools">
+          <button class="ad-btn" type="button" id="aiAnnBtn">生成 3 个版本</button>
+          <span id="aiAnnTip" class="hint"></span>
+        </div>
+        <div id="aiAnnOut"></div>
+      </div>
+
+      <div id="aiModBox" class="ai-pane" style="display:none">
+        <p class="hint" style="margin-top:10px">读取最近的待审 / 高危评论，由 AI 标记风险并建议屏蔽词（不会自动处理，需人工确认）。</p>
+        <div class="ad-tools">
+          <button class="ad-btn" type="button" id="aiModBtn">审核待处理评论</button>
+          <span id="aiModTip" class="hint"></span>
+        </div>
+        <div id="aiModOut"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -784,6 +870,315 @@
       .catch(function () { box.innerHTML = '<p class="hint">尚未生成检测结果，运行 _tools/gen_health.py</p>'; });
   }
 
+  /* ---------- 管理员 AI：使用看板 / 数据问答 / 题目复核 / 公告文案 / 评论审核辅助 ---------- */
+  var AI_VARS = [];
+  var aiAskCtrl = null;
+
+  function qTypeName(t) {
+    return ({ single: '单选', multiple: '多选', judge: '判断', fill: '填空', term: '名词解释', short: '简答', essay: '论述' })[t] || (t || '');
+  }
+  function qFull(uid) {
+    var p = String(uid || '').split('|');
+    if (p.length < 3) return null;
+    var s = subjOf(p[0]);
+    if (!s || !s._kIndex) return null;
+    var k = s._kIndex[p[1]];
+    var q = k && (k.quiz || [])[+p[2]];
+    return q ? { q: q, k: k, s: s } : null;
+  }
+  function qPayload(qs) {
+    var f = qFull(qs.uid);
+    if (!f) return null;
+    var q = f.q;
+    var opts = (q.options || []).map(function (o) { return String(o == null ? '' : o).slice(0, 120); });
+    var ans = '';
+    if (q.type === 'single' && typeof q.answer === 'number') ans = 'ABCDEFGH'[q.answer] + '. ' + (opts[q.answer] || '');
+    else if (q.type === 'multiple' && Array.isArray(q.answer)) ans = q.answer.map(function (i) { return 'ABCDEFGH'[i] + '. ' + (opts[i] || ''); }).join('；');
+    else if (q.type === 'judge') ans = q.answer ? '正确' : '错误';
+    else if (q.type === 'fill') ans = (q.answer || []).join(' / ');
+    else if (Array.isArray(q.answerPoints) && q.answerPoints.length) ans = q.answerPoints.join('；');
+    else if (q.explainBrief) ans = String(q.explainBrief);
+    return {
+      uid: qs.uid, subject: (f.s && f.s.name) || qs.sid || '', type: qTypeName(q.type),
+      stem: String(q.stem || '').slice(0, 300), options: opts.slice(0, 8),
+      answer: String(ans || '').slice(0, 200), explain: String(q.explain || '').slice(0, 400),
+      n: qs.n, w: qs.w
+    };
+  }
+
+  function loadAiUsage() {
+    fetch('/api/admin/ai', { credentials: 'include', cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j || !j.ok) return;
+        var u = j.usage || {};
+        var t = u.today || {}, d7 = u.d7 || {}, d30 = u.d30 || {}, tot = u.total || {};
+        var box = document.getElementById('aiUseKpi');
+        if (box) {
+          var cell = function (label, val, sub) {
+            return '<div class="ai-kpi"><b>' + val + '</b><span>' + label + '</span>' + (sub ? '<em>' + sub + '</em>' : '') + '</div>';
+          };
+          box.innerHTML =
+            cell('今日调用', num(t.calls), (t.users || 0) + ' 人使用 · 输出 ' + num(t.tout) + ' tokens') +
+            cell('近 7 天调用', num(d7.calls), (d7.users || 0) + ' 人 · 成功率 ' + (d7.okRate || 0) + '%') +
+            cell('近 7 天缓存命中', (d7.cacheRate || 0) + '%', '实际调用模型 ' + num(d7.realCalls) + ' 次') +
+            cell('平均响应', (d7.avgMs || 0) + ' ms', '非缓存成功请求') +
+            cell('近 30 天调用', num(d30.calls), '输出 ' + num(d30.tout) + ' tokens') +
+            cell('累计', num(tot.calls), (tot.users || 0) + ' 人用过');
+        }
+        var sum = document.getElementById('aiUseSum');
+        if (sum) sum.textContent = '今日 ' + (t.calls || 0) + ' 次 · 近 7 天 ' + (d7.calls || 0) + ' 次 · 近 7 天 ' + (d7.users || 0) + ' 人使用';
+        var mb = document.getElementById('aiUseModes');
+        if (mb) {
+          var label = { 'study:qa': '答疑', 'study:explain': '讲题', 'study:mnemonic': '口诀', 'study:practice': '出题' };
+          var modes = u.modes || [];
+          var max = 1; modes.forEach(function (x) { max = Math.max(max, x.n || 0); });
+          mb.innerHTML = modes.length ? '<div class="hint" style="margin-bottom:4px">近 7 天各模式请求数</div>' + modes.map(function (x) {
+            var pct = Math.max(4, Math.round((x.n || 0) / max * 100));
+            return '<div style="display:flex;align-items:center;gap:10px;padding:3px 0">' +
+              '<span style="width:90px;font-size:13px">' + WB.esc(label[x.mode] || String(x.mode || '').replace(/^study:/, '')) + '</span>' +
+              '<span style="flex:1;min-width:80px"><span style="display:block;height:8px;border-radius:5px;background:var(--surface-3)"><span style="display:block;height:8px;border-radius:5px;width:' + pct + '%;background:linear-gradient(90deg,#5B84A8,#3E5F7D)"></span></span></span>' +
+              '<span style="width:56px;text-align:right;font-weight:700;font-size:13px">' + (x.n || 0) + '</span>' +
+              '<span style="width:64px;text-align:right;font-size:12px;color:var(--text-3)">缓存 ' + (x.cached || 0) + '</span>' +
+            '</div>';
+          }).join('') : '<span class="hint">近 7 天还没有使用记录</span>';
+        }
+        var tb = document.querySelector('#aiUseTbl tbody');
+        if (tb) {
+          var top = u.top || [];
+          tb.innerHTML = top.length ? top.map(function (r, i) {
+            return '<tr><td style="color:var(--text-3)">' + (i + 1) + '</td><td>' + WB.esc(r.nickname || r.email || '—') + '</td>' +
+              '<td style="font-weight:700">' + (r.n || 0) + '</td><td>' + num(r.tout) + '</td></tr>';
+          }).join('') : '<tr><td colspan="4" class="hint">近 7 天暂无使用记录</td></tr>';
+        }
+      }).catch(function () {});
+  }
+
+  function aiAsk(question) {
+    if (!question || aiAskCtrl) return;
+    var out = document.getElementById('aiAskOut');
+    var tip = document.getElementById('aiAskTip');
+    var btn = document.getElementById('aiAskBtn');
+    var stop = document.getElementById('aiAskStop');
+    out.style.display = 'block';
+    out.textContent = '正在分析站点数据…';
+    tip.textContent = '';
+    btn.disabled = true; stop.disabled = false;
+    var ctrl = new AbortController();
+    aiAskCtrl = ctrl;
+    var text = '';
+    fetch('/api/admin/ai', {
+      method: 'POST', credentials: 'include', cache: 'no-store', signal: ctrl.signal,
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ action: 'ask', question: question })
+    }).then(function (r) {
+      var ct = (r.headers.get('content-type') || '').toLowerCase();
+      if (ct.indexOf('application/x-ndjson') < 0) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (!j || !j.ok) throw new Error((j && j.error) || ('请求失败（' + r.status + '）'));
+          text = j.text || '';
+          out.textContent = text;
+        });
+      }
+      var reader = r.body.getReader();
+      var dec = new TextDecoder('utf-8');
+      var buf = '';
+      function onFrame(f) {
+        if (!f) return;
+        if (f.t) { text += f.t; out.textContent = text; out.scrollTop = out.scrollHeight; return; }
+        if (f.ok === false) throw new Error(f.error || 'AI 返回内容异常');
+        if (f.ok === true && f.text && !text) { text = f.text; out.textContent = text; }
+      }
+      function loop() {
+        return reader.read().then(function (x) {
+          if (x.done) return;
+          buf += dec.decode(x.value, { stream: true });
+          var nl;
+          while ((nl = buf.indexOf('\n')) >= 0) {
+            var line = buf.slice(0, nl).trim(); buf = buf.slice(nl + 1);
+            if (line) onFrame(JSON.parse(line));
+          }
+          return loop();
+        });
+      }
+      return loop().then(function () {
+        buf += dec.decode();
+        var tail = buf.trim();
+        if (tail) onFrame(JSON.parse(tail));
+      });
+    }).catch(function (e) {
+      if (ctrl.__stop) { tip.textContent = '已停止生成'; if (text) out.textContent = text; return; }
+      if (!text) out.textContent = '生成失败：' + ((e && e.message) || '请稍后重试');
+      else tip.textContent = '生成中断：' + ((e && e.message) || '');
+    }).then(function () {
+      btn.disabled = false; stop.disabled = true;
+      aiAskCtrl = null;
+      loadAiUsage();
+    });
+  }
+
+  function aiAnnounce() {
+    var topic = (document.getElementById('aiAnnTopic').value || '').trim();
+    var style = (document.getElementById('aiAnnStyle').value || '').trim();
+    var tip = document.getElementById('aiAnnTip');
+    var btn = document.getElementById('aiAnnBtn');
+    var out = document.getElementById('aiAnnOut');
+    if (!topic) { tip.textContent = '请先填写公告主题或要点'; return; }
+    btn.disabled = true; tip.textContent = '正在生成…'; out.innerHTML = '';
+    fetch('/api/admin/ai', {
+      method: 'POST', credentials: 'include',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ action: 'announce', topic: topic, style: style })
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      btn.disabled = false;
+      if (!j || !j.ok) { tip.textContent = (j && j.error) || '生成失败'; return; }
+      AI_VARS = j.variants || [];
+      tip.textContent = '选一个版本填入下方「公告推送」输入框，确认后再发布';
+      out.innerHTML = AI_VARS.map(function (v, i) {
+        return '<div class="ai-var"><div class="lb">' + WB.esc(v.label || ('版本 ' + (i + 1))) + ' · ' + (v.text || '').length + ' 字</div>' +
+          '<div class="tx">' + WB.esc(v.text) + '</div>' +
+          '<div class="ad-tools" style="margin-top:6px"><button class="ad-btn" type="button" data-aiann="' + i + '">填入公告框</button></div></div>';
+      }).join('');
+    }).catch(function () { btn.disabled = false; tip.textContent = '网络异常，请重试'; });
+  }
+
+  function aiReview() {
+    var tip = document.getElementById('aiReviewTip');
+    var btn = document.getElementById('aiReviewBtn');
+    var out = document.getElementById('aiReviewOut');
+    var qs = (LAST.qstats || []).filter(function (q) { return (q.n || 0) >= 3; })
+      .map(function (q) { return { q: q, rate: q.n ? q.w / q.n : 0 }; })
+      .filter(function (x) { return x.rate >= 0.4; })
+      .sort(function (a, b) { return b.rate - a.rate || b.q.n - a.q.n; })
+      .slice(0, 6).map(function (x) { return x.q; });
+    if (!qs.length) qs = (LAST.qstats || []).slice(0, 4);
+    if (!qs.length) { tip.textContent = '还没有足够的作答记录（每题至少 2 次）'; return; }
+    btn.disabled = true; tip.textContent = '正在读取题目并交给 AI 复核…'; out.innerHTML = '';
+    ensureSubjects(qs.map(function (x) { return x.sid; }).filter(Boolean), function () {
+      var items = qs.map(qPayload).filter(Boolean);
+      if (!items.length) { btn.disabled = false; tip.textContent = '题目内容读取失败，请刷新后重试'; return; }
+      fetch('/api/admin/ai', {
+        method: 'POST', credentials: 'include',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ action: 'review', items: items })
+      }).then(function (r) { return r.json(); }).then(function (j) {
+        btn.disabled = false;
+        if (!j || !j.ok) { tip.textContent = (j && j.error) || '复核失败'; return; }
+        tip.textContent = '已复核 ' + (j.reviews || []).length + ' 道题（仅供参考，修改前请人工核对教材）';
+        var byUid = {}; items.forEach(function (x) { byUid[x.uid] = x; });
+        var vlab = { ok: '未见明显问题', suspect: '疑似有问题', error: '明显错误' };
+        var html = j.summary ? '<div class="hint" style="margin:6px 0 4px">' + WB.esc(j.summary) + '</div>' : '';
+        html += (j.reviews || []).map(function (r) {
+          var it = byUid[r.uid] || {};
+          return '<div class="ai-rev">' +
+            '<div class="stem"><span class="v ' + r.verdict + '">' + (vlab[r.verdict] || r.verdict) + '</span>' + WB.esc(it.stem || r.uid) + '</div>' +
+            '<div class="hint" style="font-size:11.5px">' + WB.esc(it.subject || '') + ' · 作答 ' + (it.n || 0) + ' 次 · 错 ' + (it.w || 0) + ' 次' + (it.answer ? ' · 当前答案：' + WB.esc(it.answer) : '') + '</div>' +
+            (r.reason ? '<div class="why">判断：' + WB.esc(r.reason) + '</div>' : '') +
+            (r.suggestion ? '<div class="why">建议：' + WB.esc(r.suggestion) + '</div>' : '') +
+          '</div>';
+        }).join('');
+        out.innerHTML = html;
+      }).catch(function () { btn.disabled = false; tip.textContent = '网络异常，请重试'; });
+    });
+  }
+
+  function aiModerate() {
+    var tip = document.getElementById('aiModTip');
+    var btn = document.getElementById('aiModBtn');
+    var out = document.getElementById('aiModOut');
+    btn.disabled = true; tip.textContent = '正在审核待处理评论…'; out.innerHTML = '';
+    fetch('/api/admin/ai', {
+      method: 'POST', credentials: 'include',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ action: 'moderate' })
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      btn.disabled = false;
+      if (!j || !j.ok) { tip.textContent = (j && j.error) || '审核失败'; return; }
+      var items = j.items || [];
+      tip.textContent = '检查 ' + (j.checked || 0) + ' 条评论，标记 ' + items.length + ' 条风险';
+      var html = j.summary ? '<div class="hint" style="margin:6px 0 4px">' + WB.esc(j.summary) + '</div>' : '';
+      html += items.length ? items.map(function (c) {
+        return '<div class="ai-rev"><div class="stem"><span class="v ' + (c.risk >= 3 ? 'error' : (c.risk >= 2 ? 'suspect' : 'ok')) + '">风险 ' + c.risk + (c.label ? ' · ' + WB.esc(c.label) : '') + '</span>' +
+          WB.esc(c.nickname || '—') + ' <span class="hint" style="font-weight:400">#' + c.id + ' · ' + WB.esc(c.status) + '</span></div>' +
+          '<div class="why">' + WB.esc(c.body || '') + '</div>' +
+          (c.reason ? '<div class="why" style="color:var(--text-3)">原因：' + WB.esc(c.reason) + '</div>' : '') +
+          '<div class="ad-tools" style="margin-top:6px">' +
+          (c.status !== 'rejected' ? '<button class="ad-btn" type="button" data-aimodact="reject" data-id="' + c.id + '">驳回</button>' : '') +
+          '<button class="ad-btn" type="button" data-aimodact="delete" data-id="' + c.id + '">删除</button></div></div>';
+      }).join('') : '<p class="hint">AI 没有发现需要处理的评论。</p>';
+      if ((j.words || []).length) {
+        html += '<div style="margin-top:10px"><div class="hint" style="margin-bottom:4px">建议加入屏蔽词（点击直接添加）：</div>' +
+          j.words.map(function (w) { return '<span class="bw-chip" style="cursor:pointer;margin:0 6px 6px 0" data-aiword="' + WB.esc(w) + '">' + WB.esc(w) + ' ＋</span>'; }).join('') + '</div>';
+      }
+      out.innerHTML = html;
+    }).catch(function () { btn.disabled = false; tip.textContent = '网络异常，请重试'; });
+  }
+
+  function bindAi() {
+    var chips = document.querySelectorAll('.ad-chip[data-ai]');
+    chips.forEach(function (c) {
+      c.addEventListener('click', function () {
+        chips.forEach(function (x) { x.classList.remove('on'); });
+        c.classList.add('on');
+        var which = c.getAttribute('data-ai');
+        var map = { ask: 'aiAskBox', review: 'aiReviewBox', announce: 'aiAnnBox', moderate: 'aiModBox' };
+        Object.keys(map).forEach(function (k) {
+          var el = document.getElementById(map[k]);
+          if (el) el.style.display = k === which ? '' : 'none';
+        });
+      });
+    });
+    var askBtn = document.getElementById('aiAskBtn');
+    if (askBtn) askBtn.addEventListener('click', function () {
+      var q = (document.getElementById('aiAskQ').value || '').trim();
+      if (!q) { document.getElementById('aiAskTip').textContent = '请输入问题'; return; }
+      aiAsk(q);
+    });
+    document.querySelectorAll('.ai-quick').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var q = b.getAttribute('data-aiq') || '';
+        var ta = document.getElementById('aiAskQ');
+        if (ta) ta.value = q;
+        aiAsk(q);
+      });
+    });
+    var askStop = document.getElementById('aiAskStop');
+    if (askStop) askStop.addEventListener('click', function () {
+      if (!aiAskCtrl) return;
+      aiAskCtrl.__stop = true;
+      try { aiAskCtrl.abort(); } catch (e) {}
+    });
+    var revBtn = document.getElementById('aiReviewBtn');
+    if (revBtn) revBtn.addEventListener('click', aiReview);
+    var annBtn = document.getElementById('aiAnnBtn');
+    if (annBtn) annBtn.addEventListener('click', aiAnnounce);
+    var annOut = document.getElementById('aiAnnOut');
+    if (annOut) annOut.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-aiann]') : null;
+      if (!b) return;
+      var v = AI_VARS[parseInt(b.getAttribute('data-aiann'), 10)];
+      if (!v) return;
+      var box = document.getElementById('annBody');
+      if (box) { box.value = v.text || ''; try { box.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (er) {} }
+      if (WB.toast) WB.toast('已填入公告框，确认后点「发布公告」');
+    });
+    var modBtn = document.getElementById('aiModBtn');
+    if (modBtn) modBtn.addEventListener('click', aiModerate);
+    var modOut = document.getElementById('aiModOut');
+    if (modOut) modOut.addEventListener('click', function (e) {
+      var w = e.target.closest ? e.target.closest('[data-aiword]') : null;
+      if (w) {
+        var word = w.getAttribute('data-aiword');
+        wordAction(word, 'add', 'other');
+        w.style.opacity = '.45';
+        w.removeAttribute('data-aiword');
+        return;
+      }
+      var b = e.target.closest ? e.target.closest('[data-aimodact]') : null;
+      if (b) cmtAction(parseInt(b.getAttribute('data-id'), 10), b.getAttribute('data-aimodact'));
+    });
+  }
+
   function bindExtras() {
     var save = document.getElementById('annSave');
     var clear = document.getElementById('annClear');
@@ -888,6 +1283,7 @@
         ALL = res.j.users || [];
         document.getElementById('uq').value = '';
         renderUsers(ALL);
+        loadAiUsage();
       })
       .catch(function () {
         btn.disabled = false;
@@ -898,10 +1294,10 @@
   document.getElementById('refresh').addEventListener('click', load);
   document.getElementById('uq').addEventListener('input', applyFilter);
 
-  /* 状态筛选 */
-  document.querySelectorAll('.ad-chip').forEach(function (c) {
+  /* 状态筛选（只作用于用户列表的 data-st chips，避免误伤评论筛选 / AI 面板 chips） */
+  document.querySelectorAll('.ad-chip[data-st]').forEach(function (c) {
     c.addEventListener('click', function () {
-      document.querySelectorAll('.ad-chip').forEach(function (x) { x.classList.remove('on'); });
+      document.querySelectorAll('.ad-chip[data-st]').forEach(function (x) { x.classList.remove('on'); });
       c.classList.add('on');
       ST = c.getAttribute('data-st') || 'all';
       applyFilter();
@@ -1001,6 +1397,7 @@
     var eu = document.getElementById('expUsers'); if (eu) eu.addEventListener('click', exportCsv);
     var eq = document.getElementById('expQ'); if (eq) eq.addEventListener('click', exportQ);
     var ej = document.getElementById('expJson'); if (ej) ej.addEventListener('click', exportJson);
+  bindAi();
   bindExtras();
   renderHealth();
     })

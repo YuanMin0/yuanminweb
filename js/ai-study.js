@@ -222,6 +222,11 @@
     '#aistPanel .aist-dots i:nth-child(2){animation-delay:.15s}',
     '#aistPanel .aist-dots i:nth-child(3){animation-delay:.3s}',
     '@keyframes aistDot{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}',
+    /* 流式输出：逐字显示时的光标 + 中断/停止提示 */
+    '#aistPanel .aist-caret{display:inline-block;width:6px;height:1em;margin-left:2px;vertical-align:-2px;border-radius:1px;background:var(--aist-brand);animation:aistCaret 1s steps(2,start) infinite}',
+    '@keyframes aistCaret{0%,100%{opacity:1}50%{opacity:0}}',
+    '#aistPanel .aist-rem.err{color:var(--aist-bad)}',
+    '#aistPanel .aist-rem .aist-retry{margin-left:4px;border:1px solid currentColor;background:transparent;color:inherit;font:700 12px/1 inherit;padding:3px 9px;border-radius:999px;cursor:pointer}',
     '#aistPanel .aist-pq{border:1px solid var(--aist-bd);border-radius:12px;padding:9px 10px;margin-top:8px;background:var(--aist-bg)}',
     '#aistPanel .aist-pq:first-child{margin-top:0}',
     '#aistPanel .aist-pq-h{font-size:11px;font-weight:800;color:var(--aist-brand-ink);letter-spacing:.04em;margin-bottom:3px}',
@@ -1425,6 +1430,9 @@
     if (m.loading) {
       return '<div class="aist-row a"><div class="aist-ava">✦</div><div class="aist-bub a"><span class="aist-dots"><i></i><i></i><i></i></span>正在思考…</div></div>';
     }
+    if (m.streaming) {
+      return '<div class="aist-row a"><div class="aist-ava">✦</div><div class="aist-bub a"><div class="aist-stream" data-aist-stream="' + esc(m.rid) + '">' + mdLite(m.text || '') + '<span class="aist-caret" aria-hidden="true"></span></div></div></div>';
+    }
     if (m.err) {
       return '<div class="aist-row a"><div class="aist-ava">✦</div><div class="aist-bub a err">⚠️ ' + esc(m.error) +
         (m.retry && m.retry.req ? ' <button class="aist-retry" type="button" data-aist-retry="' + m.rid + '">重试</button>' : '') + '</div></div>';
@@ -1447,6 +1455,8 @@
       if (m.wrongbook) inner += '<div class="aist-rem">📕 错题重练：答对或自评「掌握了」后自动移出错题本</div>';
       inner += practiceHtml(m.items, m.rid);
     } else inner += mdLite(m.text || '');
+    if (m.stopped) inner += '<div class="aist-rem">已停止生成' + (m.retry && m.retry.req ? ' <button class="aist-retry" type="button" data-aist-retry="' + esc(m.rid) + '">重新生成</button>' : '') + '</div>';
+    if (m.errNote) inner += '<div class="aist-rem err">⚠️ ' + esc(m.errNote) + (m.retry && m.retry.req ? ' <button class="aist-retry" type="button" data-aist-retry="' + esc(m.rid) + '">重试</button>' : '') + '</div>';
     if (m.tips && m.tips.length) inner += '<ul class="aist-tips">' + m.tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
     if (m.refs && m.refs.length) inner += refsHtml(m.refs, m.rid);
     if (m.remembered && m.remembered.length) inner += '<div class="aist-rem">📝 已记住：' + esc(m.remembered.join('；')) + '</div>';
@@ -1470,7 +1480,7 @@
     var html = '';
     if (!state.msgs.length) html = welcomeHtml();
     else html = state.msgs.map(msgHtml).join('');
-    if (state.busy && !state.msgs.some(function (m) { return m.loading; })) {
+    if (state.busy && !state.msgs.some(function (m) { return m.loading || m.streaming; })) {
       html += msgHtml({ role: 'ai', loading: true });
     }
     msgsEl.innerHTML = html;
@@ -1602,32 +1612,176 @@
     var ctrl = new AbortController();
     state.ctrl = ctrl;
     updateSendBtn();
-    return request('POST', req, 60000, ctrl).then(function (j) {
-      state.quota = { enabled: true, limit: j.limit || state.quota.limit, used: j.used || 0, remaining: j.remaining == null ? 0 : j.remaining, unlimited: !!j.unlimited };
-      addMemory(j.remembered);
-      var i = state.msgs.indexOf(aiMsg);
+    /* 答疑 / 讲题 / 口诀走流式（逐字输出）；出题自测返回结构化题目，走一次性 JSON */
+    var streamMode = mode !== 'practice';
+    var body = {};
+    for (var k in req) if (Object.prototype.hasOwnProperty.call(req, k)) body[k] = req[k];
+    if (streamMode) body.stream = true;
+
+    var typer = null, lastFrame = null, idleTimer = null, started = false;
+    function armIdle(ms) {
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(function () { ctrl.__timeout = true; try { ctrl.abort(); } catch (e) {} }, ms);
+    }
+    function baseMsg(j, extra) {
       var msg = {
         role: 'ai', rid: rid, mode: mode,
-        text: j.answer || '', tips: j.tips || [], followups: j.followups || [],
-        refs: j.refs || [], remembered: j.remembered || [], cached: !!j.cached,
-        items: j.items || null,
+        text: (j && j.answer) || '',
+        tips: (j && j.tips) || [], followups: (j && j.followups) || [],
+        refs: (j && j.refs) || [], remembered: (j && j.remembered) || [], cached: !!(j && j.cached),
+        items: (j && j.items) || null,
         personal: !!(req && req.personal),
         sub: (req && req.ctx && req.ctx.subject) || '',
         sid: (req && req.ctx && req.ctx.subjectId) || '',
         q: (req && (req.question || (req.ctx && (req.ctx.kTitle || req.ctx.stem)))) || displayText || ''
       };
+      if (extra && extra.stopped) msg.stopped = true;
+      if (extra && extra.errNote) msg.errNote = extra.errNote;
+      if (extra && extra.retry) msg.retry = extra.retry;
+      return msg;
+    }
+    function applyFinal(j, extra) {
+      if (j) {
+        state.quota = { enabled: true, limit: j.limit || state.quota.limit, used: j.used || 0, remaining: j.remaining == null ? 0 : j.remaining, unlimited: !!j.unlimited };
+        addMemory(j.remembered);
+      }
+      var i = state.msgs.indexOf(aiMsg);
+      var msg = baseMsg(j || { answer: aiMsg.text || '' }, extra);
       if (i > -1) state.msgs[i] = msg; else state.msgs.push(msg);
-    }).catch(function (e) {
+    }
+    /* 打字机：把流式收到的增量按节奏逐字显示（每 ~16ms 输出 1–3 字，积压多时自动加快），避免整段突然出现 */
+    function makeTyper() {
+      var pend = '', timer = null, done = false, waiters = [];
+      function paint() {
+        var el = msgsEl && msgsEl.querySelector('[data-aist-stream="' + rid + '"]');
+        if (!el) return;
+        el.innerHTML = mdLite(aiMsg.text) + '<span class="aist-caret" aria-hidden="true"></span>';
+        if (msgsEl && msgsEl.scrollHeight - msgsEl.scrollTop - msgsEl.clientHeight < 180) msgsEl.scrollTop = msgsEl.scrollHeight;
+      }
+      function release() { var ws = waiters; waiters = []; ws.forEach(function (fn) { try { fn(); } catch (e) {} }); }
+      function step() {
+        timer = null;
+        if (pend) {
+          var n = pend.length > 90 ? Math.ceil(pend.length / 14) : (pend.length > 30 ? 3 : (pend.length > 10 ? 2 : 1));
+          aiMsg.text = (aiMsg.text || '') + pend.slice(0, n);
+          pend = pend.slice(n);
+          paint();
+          timer = setTimeout(step, 16);
+        } else if (done) release();
+      }
+      function kick() { if (!timer) timer = setTimeout(step, 16); }
+      return {
+        push: function (t) { if (!t) return; pend += t; kick(); },
+        end: function () { done = true; if (!timer && !pend) release(); else kick(); },
+        drain: function () {
+          return new Promise(function (res) {
+            if (done && !pend && !timer) { res(); return; }
+            waiters.push(res);
+            if (!timer) kick();
+          });
+        },
+        flush: function () { clearTimeout(timer); timer = null; if (pend) { aiMsg.text = (aiMsg.text || '') + pend; pend = ''; } }
+      };
+    }
+
+    function readStream(res) {
+      var reader = res.body.getReader();
+      var dec = new TextDecoder('utf-8');
+      var buf = '';
+      function onFrame(f) {
+        if (!f) return;
+        if (f.t) {
+          if (!started) {
+            started = true;
+            aiMsg.loading = false;
+            aiMsg.streaming = true;
+            aiMsg.text = '';
+            renderMsgs();
+          }
+          armIdle(45000);
+          typer.push(String(f.t));
+          return;
+        }
+        if (f.ok === false) throw apiErr(0, f.error || 'AI 返回内容异常，请重试');
+        if (f.ok === true) lastFrame = f;
+      }
+      function loop() {
+        return reader.read().then(function (r) {
+          if (r.done) return;
+          buf += dec.decode(r.value, { stream: true });
+          var nl;
+          while ((nl = buf.indexOf('\n')) >= 0) {
+            var line = buf.slice(0, nl).trim();
+            buf = buf.slice(nl + 1);
+            if (line) onFrame(JSON.parse(line));
+          }
+          return loop();
+        });
+      }
+      return loop().then(function () {
+        buf += dec.decode();
+        var tail = buf.trim();
+        if (tail) onFrame(JSON.parse(tail));
+      });
+    }
+
+    function send() {
+      if (!streamMode) return request('POST', body, 90000, ctrl).then(function (j) { applyFinal(j); });
+      armIdle(25000);
+      return fetch(API, {
+        method: 'POST', credentials: 'include', cache: 'no-store', signal: ctrl.signal,
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body)
+      }).then(function (r) {
+        var ct = (r.headers.get('content-type') || '').toLowerCase();
+        if (ct.indexOf('application/x-ndjson') < 0) {
+          /* 缓存命中 / 旧接口 / 报错：一次性 JSON */
+          return r.json().catch(function () { return {}; }).then(function (j) {
+            if (!r.ok || !j.ok) throw apiErr(r.status, j.error || ('请求失败（' + r.status + '）'));
+            applyFinal(j);
+          });
+        }
+        typer = makeTyper();
+        return readStream(r).then(function () {
+          clearTimeout(idleTimer);
+          typer.end();
+          return typer.drain().then(function () {
+            if (lastFrame) applyFinal(lastFrame);
+            else if (aiMsg.text) applyFinal({ answer: aiMsg.text }, { errNote: '连接提前结束', retry: { req: req, mode: mode } });
+            else throw apiErr(0, 'AI 返回内容为空，请重试');
+          });
+        });
+      });
+    }
+
+    return send().catch(function (e) {
+      clearTimeout(idleTimer);
+      if (ctrl.__userStop) {
+        if (typer) typer.flush();
+        var pt = aiMsg.text || '';
+        applyFinal({ answer: pt || '（已停止生成）', tips: [], followups: [], refs: [], remembered: [] }, { stopped: true, retry: { req: req, mode: mode } });
+        return;
+      }
+      if (typer) {
+        typer.flush();
+        var partial = aiMsg.text || '';
+        if (partial) {
+          applyFinal({ answer: partial, tips: [], followups: [], refs: [], remembered: [] }, { errNote: (e && e.message) || '生成中断', retry: { req: req, mode: mode } });
+          return;
+        }
+      }
       var text;
-      if (ctrl.__userStop) text = '已停止生成';
-      else if (e && e.status === 401) text = '请先登录账号后再使用 AI 学习助手';
+      if (e && e.status === 401) text = '请先登录账号后再使用 AI 学习助手';
       else if (e && e.status) text = e.message || '请求失败，请重试';
+      else if (ctrl.__timeout) text = '请求超时，请稍后重试';
       else if (e && e.name === 'AbortError') text = '请求超时，请稍后重试';
       else text = '网络异常，请检查网络后重试';
       var i = state.msgs.indexOf(aiMsg);
       var em = { role: 'ai', err: true, rid: rid, error: text, retry: { req: req, mode: mode } };
       if (i > -1) state.msgs[i] = em; else state.msgs.push(em);
     }).then(function () {
+      clearTimeout(idleTimer);
+      if (typer) typer.flush();
       state.busy = false;
       state.ctrl = null;
       updateSendBtn();

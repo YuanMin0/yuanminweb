@@ -8,9 +8,9 @@ WB.register({
   "order": 4,
   "cat": "yufang",
   "sem": "dasan1",
-  "desc": "从基本概念到多元回归与生存分析：资料类型、集中与离散趋势、正态分布与参考值范围、参数估计、t 检验、方差分析、χ² 检验、秩和检验、相关回归、Logistic 回归、生存分析与量表评价。",
-  "intro": "医学统计学是医学科研中最基本的定量研究工具。本专题按「描述—分布—推断—建模—评价」主线组织：先掌握基本概念与资料类型，再学会用频数表、平均数与变异指标描述数据，进入正态分布、参考值范围、参数估计与假设检验（t 检验、方差分析、χ² 检验、秩和检验），进一步学习直线相关与回归、多元线性回归、Logistic 回归、生存分析，并补充计数资料的相对数与标准化、二项分布与 Poisson 分布、医学量表研制和 SPSS 实习。每章配课件原页插图。",
-  "source": "《卫生统计学》《医学统计学》课件：绪论、第二章 计量资料的统计描述（1）（2）、第四章 计数资料的统计描述、第6章 几种离散型变量的分布、第10章 χ² 检验（一）（二）、第八章 总体均数的估计与假设检验（一）（二）（三）、第四章 多个样本均数比较的方差分析（1）（2）、第十三章 简单线性回归与相关、第十四章 非参数统计方法（一）（二）、第十六章 多元线性回归分析（1）（2）、Logistic 回归（1）（2）、生存分析、第三十四章 医学量表研制与应用、统计实习一/二",
+  "desc": "从基本概念到多元回归、生存分析与观察性研究设计：资料类型、集中与离散趋势、正态分布与参考值范围、参数估计、t 检验、方差分析、χ² 检验、秩和检验、相关回归、Logistic 回归、生存分析与 Cox 回归、观察性研究设计（横断面/病例对照/队列）、量表评价与 SPSS 实习。",
+  "intro": "医学统计学是医学科研中最基本的定量研究工具。本专题按「描述—分布—推断—建模—评价—设计」主线组织：先掌握基本概念与资料类型，再学会用频数表、平均数与变异指标描述数据，进入正态分布、参考值范围、参数估计与假设检验（t 检验、方差分析、χ² 检验、秩和检验），进一步学习直线相关与回归、多元线性回归、Logistic 回归、生存分析（含 log-rank/Breslow 检验、Cox 回归与比例风险假定）、观察性研究设计（横断面、病例对照、队列研究及三种设计的比较），并补充计数资料的相对数与标准化、二项分布与 Poisson 分布、医学量表研制和 SPSS 实习（一～七）。每章配课件原页插图与示意图。",
+  "source": "《卫生统计学》《医学统计学》课件：绪论、第二章 计量资料的统计描述（1）（2）、第四章 计数资料的统计描述、第6章 几种离散型变量的分布、第10章 χ² 检验（一）（二）、第八章 总体均数的估计与假设检验（一）（二）（三）、第四章 多个样本均数比较的方差分析（1）（2）、第十三章 简单线性回归与相关、第十四章 非参数统计方法（一）（二）、第十六章 多元线性回归分析（1）（2）、Logistic 回归（1）（2）、生存分析、第三十四章 医学量表研制与应用、统计实习一/二、生存分析（2）（第28讲）、观察性研究设计（第30讲）、AI辅助软件实习（三）（四）（五）（七）、SPSS软件实习（六）",
   "chapters": [
     {
       "title": "绪论：医学统计学基本概念",
@@ -8279,7 +8279,8 @@ WB.register({
             "逐步回归",
             "条件logistic回归",
             "有序logistic回归",
-            "多分类logistic回归"
+            "多分类logistic回归",
+            "条件 logistic 回归"
           ],
           "content": [
             {
@@ -8315,6 +8316,10 @@ WB.register({
               "title": "例16-3",
               "text": "喉癌 1:2 匹配病例-对照研究（25 个匹配组），逐步回归选入：吸烟量（OR=4.42）、声嘶史（6.80）、常食新鲜蔬菜（OR=0.023，保护因素）、癌症家族史（37.79）。",
               "variant": "key"
+            },
+            {
+              "type": "note",
+              "text": "SPSS 操作提示：条件 logistic 回归可用 Cox 回归拟合——给每条记录一个虚拟生存时间 T（病例较短、对照较长且为删失），把配对组作为分层因素（Strata），详见第 19 讲 SPSS 实习五。"
             },
             {
               "type": "h",
@@ -8395,7 +8400,7 @@ WB.register({
     },
     {
       "title": "生存分析",
-      "desc": "生存时间与删失、生存率与风险函数、K-M 法估计生存率与生存曲线、中位生存时间、寿命表法及生存曲线比较。",
+      "desc": "生存时间与删失、生存率与风险函数、K-M 法估计生存率与生存曲线、中位生存时间、寿命表法；log-rank 检验与 Breslow 检验（计算步骤与权重）；Cox 比例风险回归模型（偏似然、HR、预后指数、变量筛选）、比例风险假定与三种回归模型的比较。",
       "knowledge": [
         {
           "title": "生存分析的基本概念",
@@ -8546,35 +8551,442 @@ WB.register({
           ]
         },
         {
-          "title": "生存曲线的比较与 Cox 回归",
-          "summary": "生存曲线比较用 log-rank 检验（对远期差别敏感）与 Breslow 检验（对近期差别敏感）；多因素分析用 Cox 比例风险模型 h(t|X)=h0(t)exp(β1X1+…+βmXm)。",
+          "title": "生存曲线的比较：log-rank 检验与 Breslow 检验",
+          "summary": "log-rank 检验不指定生存时间分布，比较整个生存时间分布，按各时点实际与理论死亡数构造 χ² 统计量；Breslow 检验是加权 log-rank（wi=ni），对早期差别敏感；log-rank 各期权重均为 1，对后期差别敏感。",
           "tags": [
-            "log-rank检验",
-            "Cox回归",
-            "风险比"
+            "log-rank 检验",
+            "Breslow 检验",
+            "生存曲线比较"
           ],
           "content": [
             {
               "type": "h",
               "level": 3,
-              "text": "一、生存曲线的比较"
+              "text": "一、基本思想与适用条件"
             },
             {
               "type": "p",
-              "text": "两条或多条生存曲线的比较：log-rank 检验（对数秩检验，对远期差别较敏感）与 Breslow 检验（对近期差别较敏感）；H0：各总体生存曲线相同。计算时按各时点实际风险集人数加权比较实际死亡数与期望死亡数。"
+              "text": "两条或多条生存曲线的比较：H0 为各总体生存曲线相同（各总体生存率相等），H1 为各总体生存曲线不同（至少两组不同）；检验水准 α=0.05。"
+            },
+            {
+              "type": "p",
+              "text": "log-rank 检验（对数秩检验）由 Mantel 等人于 1966 年提出，属于非参数检验：不指定生存时间的具体分布，比较的是整个生存时间的分布，而不仅仅是特定时间点的生存率；可用于两组或多组生存率曲线的比较。"
+            },
+            {
+              "type": "p",
+              "text": "基本思想：在 H0 成立的前提下，根据各组不同生存时间的期初观察人数和合计理论死亡率计算出的理论死亡数，应与实际死亡数相差不大；若相差较大，则 H0 不成立，可认为两条（多条）生存曲线间的差异有统计学意义。"
             },
             {
               "type": "h",
               "level": 3,
-              "text": "二、Cox 回归"
+              "text": "二、log-rank 检验的计算步骤"
+            },
+            {
+              "type": "list",
+              "items": [
+                "建立检验假设，确定检验水准：H0 两组总体生存曲线相同，H1 不同，α=0.05",
+                "按生存时间将各组资料混合排序：死亡与删失的时点相同则分别安排",
+                "逐时点计算期初例数、死亡数与删失数：ni = n(i−1) − d(i−1) − c(i−1)",
+                "计算理论死亡率 di/ni（合计）与各组理论死亡人数 Ti = 各组期初例数 × 合计理论死亡率；如甲组时间点 1 理论死亡人数 T11 = 23×3/43 = 1.6047",
+                "构造统计量：χ² = (A − T)² / V，其中 A 为某组实际死亡人数合计、T 为其理论死亡人数合计，V 为方差估计量（软件完成）；两组时 ν=1",
+                "确定 P 值，作出结论"
+              ]
+            },
+            {
+              "type": "note",
+              "text": "例 19-2（43 例肾上腺肿瘤，甲组 23 例、乙组 20 例）：甲组实际死亡 16 例、理论死亡 23.8083 例，乙组实际死亡 20 例、理论死亡 12.1917 例，合计死亡 36 例；log-rank 检验精确 P=0.0031&lt;0.05，拒绝 H0，可认为两种手术方式的生存率有差别。用甲组或乙组计算检验统计量是等价的。"
+            },
+            {
+              "type": "h",
+              "level": 3,
+              "text": "三、Breslow 检验与加权 log-rank 检验"
             },
             {
               "type": "p",
-              "text": "Cox 回归（比例风险模型）：h(t|X) = h0(t)·exp(β1X1 + β2X2 + … + βmXm)，其中 h0(t) 为基准风险函数（不要求已知分布形式，故称半参数模型）；exp(βj) 为风险比（HR），表示其他因素不变时 Xj 每增加一个单位，风险变为原来的 exp(βj) 倍。"
+              "text": "加权 log-rank 检验的统计量为 χ² = Σ wi(Ai − Ti)² / Vi，不同检验的区别在于各时点权重 wi 的取法："
+            },
+            {
+              "type": "kv",
+              "items": [
+                {
+                  "k": "log-rank 检验",
+                  "v": "wi = 1，各时点权重相等，对后期差别更敏感"
+                },
+                {
+                  "k": "Breslow 检验",
+                  "v": "wi = ni（该时点合计期初观察例数），对早期差别更敏感"
+                },
+                {
+                  "k": "Tarone-Ware 检验",
+                  "v": "wi = √ni，介于两者之间（SPSS 中可选）"
+                }
+              ]
+            },
+            {
+              "type": "note",
+              "text": "例 19-2 的 Breslow 检验：χ² 与 P 值由 SPSS 同时输出，本例 Breslow P=0.024&lt;0.05，结论与 log-rank 检验一致（两种手术方式生存率有差别）。"
             },
             {
               "type": "p",
-              "text": "应用：生存资料的多因素分析，筛选影响生存时间的因素、校正混杂因素、估计生存概率。"
+              "text": "解读生存曲线时：曲线越高、下降越慢，生存率越高；两条曲线明显分离、无交叉时比较结果较可靠；若曲线交叉，需结合专业意义判断，必要时分段比较。"
+            }
+          ],
+          "quiz": [
+            {
+              "type": "single",
+              "stem": "关于 log-rank 检验，下列说法正确的是",
+              "options": [
+                "要求生存时间服从正态分布",
+                "比较的是特定时间点的生存率，而不是整个生存时间分布",
+                "不指定生存时间的分布，比较整个生存时间的分布",
+                "只能用于两组生存曲线的比较，不能用于多组"
+              ],
+              "answer": 2,
+              "explain": "log-rank 检验属于非参数检验，不指定生存时间的具体分布，比较的是整个生存时间的分布，可用于两组或多组生存曲线的比较。",
+              "source": "《卫生统计学》课件·生存分析（2）（第28讲）",
+              "tested": "未考过",
+              "freq": "中频"
+            },
+            {
+              "type": "single",
+              "stem": "log-rank 检验与 Breslow 检验的主要区别在于",
+              "options": [
+                "检验假设不同",
+                "各时间点所取权重不同",
+                "适用的资料类型不同",
+                "是否要求比例风险假定"
+              ],
+              "answer": 1,
+              "explain": "两者都是加权 log-rank 检验，区别在于权重：log-rank 各时点权重均为 1，对后期差别更敏感；Breslow 以各时点期初观察例数 ni 为权重，对早期差别更敏感。",
+              "source": "《卫生统计学》课件·生存分析（2）（第28讲）",
+              "tested": "未考过",
+              "freq": "中频"
+            },
+            {
+              "type": "judge",
+              "stem": "Breslow 检验对生存曲线早期的差别更敏感，log-rank 检验对后期的差别更敏感。",
+              "answer": true,
+              "explain": "Breslow 检验 wi=ni，早期观察例数多、权重更大，故对早期差别敏感；log-rank 检验 wi=1，各期权重相等，对后期差别更敏感。",
+              "source": "《卫生统计学》课件·生存分析（2）（第28讲）",
+              "tested": "未考过",
+              "freq": "中频"
+            }
+          ]
+        },
+        {
+          "title": "Cox 比例风险回归模型",
+          "summary": "Cox 模型 h(t|X)=h0(t)·exp(β1X1+…+βmXm) 是半参数模型；用偏似然估计参数，Wald、似然比、计分检验判断 β 是否为 0；HR=exp(β)，β>0 为危险因素；PI=ΣβjXj 越大预后越差；先单因素（log-rank）后多因素逐步筛选。",
+          "tags": [
+            "Cox 回归",
+            "HR",
+            "半参数模型",
+            "预后指数"
+          ],
+          "content": [
+            {
+              "type": "h",
+              "level": 3,
+              "text": "一、问题的提出"
+            },
+            {
+              "type": "p",
+              "text": "log-rank 检验一次只能分析一个因素，且不能同时校正多个混杂因素；生存时间 t 中含有删失值，不服从正态分布，不能直接用多元线性回归分析。需要一种能同时处理删失数据与多个影响因素的方法——Cox 比例风险回归模型。"
+            },
+            {
+              "type": "h",
+              "level": 3,
+              "text": "二、模型的基本形式"
+            },
+            {
+              "type": "p",
+              "text": "**Cox 回归模型**：h(t|X) = h0(t)·exp(β1X1 + β2X2 + … + βmXm)。其中 h(t|X) 是具有协变量 X 的个体在时刻 t 的风险函数；h0(t) 是所有协变量取值为 0 时的风险函数，称基线风险函数；β1…βm 为回归系数。"
+            },
+            {
+              "type": "p",
+              "text": "模型是**半参数模型**：h0(t) 不需要服从特定的分布形式（具有非参数的特点），而协变量部分具有参数模型的形式 exp(βX)。生存率形式：S(t|X) = [S0(t)]^exp(βX)。"
+            },
+            {
+              "type": "img",
+              "src": "img/stat/cox_model.webp",
+              "w": 1000,
+              "h": 620,
+              "caption": "Cox 比例风险模型：h(t|X)=h0(t)·exp(β1X1+…+βmXm)；HR=exp(β) 表示协变量每变化一个单位风险变为原来的 exp(β) 倍",
+              "alt": "Cox 比例风险回归模型结构与风险比解释示意图"
+            },
+            {
+              "type": "h",
+              "level": 3,
+              "text": "三、参数的估计与假设检验"
+            },
+            {
+              "type": "p",
+              "text": "**偏似然函数（partial likelihood）**：一般似然函数包含所有 n 个个体，而 Cox 的偏似然函数只包含 k 个死亡时点。第 i 个死亡时点的条件死亡概率 qi = 该死亡个体在 ti 时点的风险 h(ti) / 生存时间 T≥ti 的所有个体风险函数之和；分子分母中的 h0(t) 相互抵消，因此无需知道 h0(t) 的具体形式。对 lnL 关于 βj 求一阶偏导数并令其为 0，经 Newton-Raphson 迭代得到 βj 的估计值 bj。"
+            },
+            {
+              "type": "p",
+              "text": "**参数的假设检验**（H0：总体系数 βj=0）：①似然比检验；②Wald 检验；③计分检验（Score 检验）。三种检验在大样本时结论一般一致。"
+            },
+            {
+              "type": "h",
+              "level": 3,
+              "text": "四、参数的意义与解释"
+            },
+            {
+              "type": "kv",
+              "items": [
+                {
+                  "k": "回归系数的意义",
+                  "v": "βi=0：Xi 取值对 h(t,X) 没有影响；βi&gt;0：Xi 取值越大，h(t,X) 越大，死亡风险越高；βi&lt;0：Xi 取值越大，死亡风险越低"
+                },
+                {
+                  "k": "相对危险度 / 风险比 HR",
+                  "v": "两个分别具有协变量 Xi 与 Xj 的个体，其风险函数之比称为相对危险度（RR）或风险比（HR），RR/HR 与时间无关；HR = exp(β)"
+                },
+                {
+                  "k": "β 的含义",
+                  "v": "其他协变量不变时，xi 每变化一个单位，相对危险度的自然对数变化 βi 个单位；若 xi 取 0 或 1：β=0 时 RR=1（无关因素），β&gt;0 时 RR&gt;1（危险因素），β&lt;0 时 RR&lt;1（保护因素）"
+                },
+                {
+                  "k": "HR 的可信区间",
+                  "v": "exp(bj ± uα/2·Sbj)；当 HR 的 95%CI 不包含 1 时，P&lt;0.05"
+                }
+              ]
+            },
+            {
+              "type": "note",
+              "text": "例 19-5（胃癌预后）：是否手术 b1=−0.36、是否放疗 b2=−0.333，两种方法均治疗者的相对危险度 = exp(−0.36−0.333) ≈ 0.5，即经两种方法治疗的患者死亡风险约为未治疗患者的一半。"
+            },
+            {
+              "type": "note",
+              "text": "例 19-5（某恶性肿瘤 63 例，Cox 逐步回归 α入=0.05、α出=0.10）：选入治疗方法 X4（b=−1.76，Wald=10.33，P=0.0013，HR=0.17，95%CI 0.06～0.50）与淋巴结转移 X5（b=0.93，Wald=4.39，P=0.0362，HR=2.54，95%CI 1.06～6.07）。解释：新疗法的死亡风险是传统疗法的 17.1%；淋巴转移者的死亡风险是无转移患者的 2.54 倍。"
+            },
+            {
+              "type": "p",
+              "text": "**个体预后指数（prognosis index，PI）**：PI = β1X1 + β2X2 + … + βmXm（或标准化模型中的对应形式）。PI 越大，风险越大，预后越差；反之预后越好。PI=0 表示该患者死亡风险在平均水平；PI&gt;0 高于平均水平；PI&lt;0 低于平均水平。"
+            },
+            {
+              "type": "h",
+              "level": 3,
+              "text": "五、变量筛选与建模策略"
+            },
+            {
+              "type": "list",
+              "items": [
+                "专业优先，统计辅助：先从专业意义上对可能的关联因素初步筛选，再参照统计方法给出的系数及 P 值决定",
+                "先单变量，后多变量：先采用 log-rank 检验作单因素筛选，再建立多元 Cox 回归模型（前进、后退、逐步法）",
+                "注意事项：共线性问题、比例风险假定"
+              ]
+            }
+          ],
+          "quiz": [
+            {
+              "type": "single",
+              "stem": "Cox 回归模型 h(t|X)=h0(t)·exp(β1X1+…+βmXm) 被称为半参数模型，是因为",
+              "options": [
+                "回归系数 β 不需要估计",
+                "基线风险函数 h0(t) 不要求已知分布形式，而协变量部分为参数形式",
+                "模型中既有连续变量又有分类变量",
+                "参数检验既可用 Wald 检验又可用似然比检验"
+              ],
+              "answer": 1,
+              "explain": "Cox 模型中 h0(t) 不要求服从特定分布（非参数部分），exp(βX) 具有参数模型形式，故称半参数模型；参数用偏似然法估计。",
+              "source": "《卫生统计学》课件·生存分析（2）（第28讲）",
+              "tested": "未考过",
+              "freq": "中频"
+            },
+            {
+              "type": "fill",
+              "stem": "Cox 回归中，其他协变量不变时，Xj 每增加一个单位，风险比 HR = ____。",
+              "answer": [
+                "exp(bj)",
+                "e^bj",
+                "exp(βj)",
+                "e^βj",
+                "exp(b)",
+                "exp(β)"
+              ],
+              "explain": "Cox 回归的风险比（相对危险度）HR = exp(bj)；bj&gt;0 时 HR&gt;1 为危险因素，bj&lt;0 时 HR&lt;1 为保护因素，bj=0 时 HR=1 为无关因素。",
+              "source": "《卫生统计学》课件·生存分析（2）（第28讲）",
+              "tested": "未考过",
+              "freq": "中频"
+            },
+            {
+              "type": "multiple",
+              "stem": "关于 Cox 回归，下列说法正确的有",
+              "options": [
+                "模型允许生存资料存在删失",
+                "可用偏似然法估计回归系数",
+                "参数检验可用 Wald 检验、似然比检验和计分检验",
+                "HR 的大小随时间变化而变化"
+              ],
+              "answer": [
+                0,
+                1,
+                2
+              ],
+              "explain": "Cox 回归允许删失，用偏似然法估计参数，假设检验有 Wald、似然比、计分检验三种；在比例风险假定下 HR 与时间无关，故 D 错误。",
+              "source": "《卫生统计学》课件·生存分析（2）（第28讲）",
+              "tested": "未考过",
+              "freq": "中频"
+            },
+            {
+              "type": "single",
+              "stem": "某 Cox 回归模型中自变量 X4 的回归系数 b=−1.76，则 X4 的 HR 及意义为",
+              "options": [
+                "HR=1.76，X4 为危险因素",
+                "HR=0.17，X4 为保护因素",
+                "HR=−1.76，X4 为保护因素",
+                "HR=0.17，X4 为危险因素"
+              ],
+              "answer": 1,
+              "explain": "HR = exp(b) = exp(−1.76) ≈ 0.17，小于 1，说明其他协变量不变时 X4 每增加一个单位，风险变为原来的 0.17 倍，为保护因素。",
+              "source": "《卫生统计学》课件·生存分析（2）（第28讲）",
+              "tested": "未考过",
+              "freq": "中频"
+            }
+          ]
+        },
+        {
+          "title": "比例风险假定与三种回归模型的比较",
+          "summary": "Cox 模型的前提是比例风险假定：协变量对风险的作用不随时间变化；可用分组 K-M 曲线无交叉、ln(−ln S(t)) 曲线平行、X×ln t 交互项无统计学意义来检验；不满足时改用分层分析或参数模型。多元线性回归、logistic 回归、Cox 回归在反应变量、删失、估计与解释上各不相同。",
+          "tags": [
+            "比例风险假定",
+            "三种回归模型",
+            "Cox 回归"
+          ],
+          "content": [
+            {
+              "type": "h",
+              "level": 3,
+              "text": "一、比例风险假定（PH 假定）"
+            },
+            {
+              "type": "p",
+              "text": "Cox 比例风险模型的基本前提：h(t|X)/h0(t) 为固定值，即协变量对生存率的影响不随时间的变化而变化（任意两个个体的风险比与时间无关）。"
+            },
+            {
+              "type": "p",
+              "text": "**检验方法**：①K-M 曲线法——分组 K-M 曲线无交叉；②ln(−ln S(t)) 生存曲线法——各组 ln(−ln S(t)) 曲线平行；③连续性协变量——协变量与对数生存时间的交互作用项（X×ln t）无统计学意义。"
+            },
+            {
+              "type": "p",
+              "text": "**不满足比例风险假定的处理**：分层分析（按不满足假定的变量分层，层内满足假定）、参数回归模型（如 Weibull、指数模型）、引入时依协变量。"
+            },
+            {
+              "type": "h",
+              "level": 3,
+              "text": "二、三种回归模型的比较"
+            },
+            {
+              "type": "table",
+              "head": [
+                "比较",
+                "多元线性回归",
+                "logistic 回归",
+                "Cox 回归"
+              ],
+              "rows": [
+                [
+                  "反应变量",
+                  "连续变量",
+                  "分类变量（二分类/多分类）",
+                  "两分类结局变量和生存时间"
+                ],
+                [
+                  "删失",
+                  "不允许",
+                  "不允许",
+                  "允许"
+                ],
+                [
+                  "模型形式",
+                  "Y = β0 + β1X1 + … + ε",
+                  "logit(P) = β0 + β1X1 + …",
+                  "h(t|X) = h0(t)·exp(β1X1 + …)"
+                ],
+                [
+                  "参数估计",
+                  "最小二乘法",
+                  "最大似然法",
+                  "偏似然法"
+                ],
+                [
+                  "参数检验",
+                  "F 检验、t 检验",
+                  "似然比检验、计分检验、Wald 检验",
+                  "似然比检验、计分检验、Wald 检验"
+                ],
+                [
+                  "参数解释",
+                  "其他变量不变，Xj 每变化一个单位，Y 的平均变化单位数",
+                  "其他变量不变，Xj 每变化一个单位引起的 OR 的自然对数变化",
+                  "其他变量不变，Xj 每变化一个单位引起的 RR 的自然对数变化"
+                ],
+                [
+                  "预测指标",
+                  "Y 估计值（−∞，+∞）",
+                  "π 估计值（0，1）",
+                  "S(t) 估计值（0，1）"
+                ]
+              ]
+            },
+            {
+              "type": "note",
+              "text": "记忆：线性回归看「均数差」、logistic 回归看「OR」、Cox 回归看「HR」，三者参数解释都是「其他变量不变时 Xj 每变化一个单位」；只有 Cox 回归允许删失并同时利用生存时间。"
+            },
+            {
+              "type": "h",
+              "level": 3,
+              "text": "三、生存分析小结"
+            },
+            {
+              "type": "list",
+              "items": [
+                "描述分析：估计生存率、中位生存时间，绘制生存曲线（Kaplan-Meier 法、寿命表法）",
+                "比较分析：log-rank 检验（wi=1，对后期差别敏感）、Breslow 检验（wi=ni，对早期差别敏感）",
+                "影响因素分析：半参数模型 Cox 回归——模型的基本形式、回归系数的估计/检验/解释（HR、PI）、因素筛选与建模策略、比例风险假定的检验"
+              ]
+            }
+          ],
+          "quiz": [
+            {
+              "type": "single",
+              "stem": "下列不属于 Cox 比例风险假定检验方法的是",
+              "options": [
+                "分组 K-M 生存曲线无交叉",
+                "ln(−ln S(t)) 生存曲线平行",
+                "协变量与对数生存时间的交互项 X×ln t 无统计学意义",
+                "Levene 方差齐性检验"
+              ],
+              "answer": 3,
+              "explain": "Levene 检验用于方差齐性判断，与比例风险假定无关；比例风险假定可用 K-M 曲线法、ln(−ln S(t)) 曲线法、X×ln t 交互项检验。",
+              "source": "《卫生统计学》课件·生存分析（2）（第28讲）",
+              "tested": "未考过",
+              "freq": "中频"
+            },
+            {
+              "type": "single",
+              "stem": "多元线性回归、logistic 回归与 Cox 回归的参数估计方法依次是",
+              "options": [
+                "最小二乘法、最大似然法、偏似然法",
+                "最大似然法、最小二乘法、偏似然法",
+                "最小二乘法、偏似然法、最大似然法",
+                "偏似然法、最大似然法、最小二乘法"
+              ],
+              "answer": 0,
+              "explain": "多元线性回归用最小二乘法；logistic 回归用最大似然法（Newton 迭代）；Cox 回归用偏似然法。",
+              "source": "《卫生统计学》课件·生存分析（2）（第28讲）",
+              "tested": "未考过",
+              "freq": "中频"
+            },
+            {
+              "type": "judge",
+              "stem": "Cox 回归中若比例风险假定不满足，可考虑采用分层分析或参数回归模型。",
+              "answer": true,
+              "explain": "比例风险假定不满足时，可采用分层分析（按不满足假定的变量分层）、参数回归模型或引入时依协变量等方法处理。",
+              "source": "《卫生统计学》课件·生存分析（2）（第28讲）",
+              "tested": "未考过",
+              "freq": "中频"
             }
           ]
         }
@@ -8810,6 +9222,14 @@ WB.register({
                 "疾病与健康统计新指标：以生存质量评价为基础的质量调整寿命年（QALY）、以残疾率为基础的残疾调整寿命年（DALY），综合健康与死亡信息。",
                 "卫生管理学应用：患者满意度调查、医学科研成果评价等，推动卫生管理客观化、定量化。"
               ]
+            },
+            {
+              "type": "note",
+              "text": "SPSS 操作：Analyze → Scale → Reliability Analysis，Model 选 Alpha（Cronbach's α）或 Split-half（分半信度）；Statistics 勾 Scale if item deleted、Item-Total Statistics 可做条目敏感性分析（去掉该条目后 α 越大越应优先调整）。"
+            },
+            {
+              "type": "p",
+              "text": "条目敏感性分析（SPSS Item-Total Statistics）：①去掉当前条目后合计分的均数；②去掉后合计分的方差；③当前条目与去掉后合计分的 Pearson 相关系数；④以当前条目为因变量、其他条目为自变量的决定系数 R²；⑤去掉当前条目后的 Cronbach's α。相关矩阵中若两系数过大，提示条目内容重复。"
             }
           ]
         }
@@ -8817,7 +9237,7 @@ WB.register({
     },
     {
       "title": "SPSS 统计软件实习（AI 辅助）",
-      "desc": "SPSS 数据管理与描述统计（Frequencies / Descriptives / Explore）、t 检验与方差分析的 SPSS 操作与结果解读。",
+      "desc": "SPSS 实习一～七：数据管理与统计描述、t 检验与方差分析、χ² 检验与秩和检验、线性回归/相关/多元回归、二分类与条件 Logistic 回归、Kaplan-Meier 与 Cox 回归、OR/RR 分层分析与量表信度分析。",
       "knowledge": [
         {
           "title": "SPSS 数据管理与统计描述（实习一）",
@@ -9013,8 +9433,1785 @@ WB.register({
               "variant": "tip"
             }
           ]
+        },
+        {
+          "title": "SPSS 的 χ² 检验与秩和检验（实习三）",
+          "summary": "Crosstabs 做两独立样本率、配对四格表（McNemar）与行×列表 χ² 检验（频数资料先 Weight Cases）；四格表按 n 与理论频数 T 选择 Pearson χ²、连续性校正或 Fisher 确切概率；非参数检验用 2 Related Samples（Wilcoxon）、2 Independent Samples（Mann-Whitney U）与 Independent Samples（Kruskal-Wallis）。",
+          "tags": [
+            "SPSS",
+            "χ² 检验",
+            "秩和检验",
+            "实习三"
+          ],
+          "content": [
+            {
+              "type": "h",
+              "level": 3,
+              "text": "一、χ² 检验的 SPSS 操作与结果解读"
+            },
+            {
+              "type": "p",
+              "text": "两独立样本率比较：Analyze → Descriptive Statistics → Crosstabs；Statistics 勾 Chi-Square；Cells 可勾 Expected（理论频数）。频数表格式的数据先用 Data → Weight Cases 加权。"
+            },
+            {
+              "type": "table",
+              "head": [
+                "四格表条件",
+                "选用结果"
+              ],
+              "rows": [
+                [
+                  "n≥40 且所有 T≥5",
+                  "Pearson χ²（第一行）"
+                ],
+                [
+                  "n≥40 但有 1≤T&lt;5",
+                  "连续性校正 χ²（第二行）"
+                ],
+                [
+                  "n&lt;40 或 T&lt;1",
+                  "Fisher 确切概率法"
+                ]
+              ]
+            },
+            {
+              "type": "note",
+              "text": "例1 膳食干预（试验组）与普通健康教育（对照组）对糖尿病患者空腹血糖达标率的影响（171 例）：对照组 30/86=34.9%，试验组 43/85=50.6%；各格理论频数均&gt;5、最小理论频数 36.29，n&gt;40 且 T&gt;5，读第一行 χ²=4.309，P=0.038&lt;0.05，可认为两组空腹血糖达标率不同，试验组高于对照组。"
+            },
+            {
+              "type": "note",
+              "text": "例2 胞磷胆碱与神经节苷脂治疗脑血管疾病的有效率（78 例）：n&gt;40 但有一个格子理论频数 T&lt;5，读连续性校正结果 χ²=3.145，P=0.076，尚不能认为两种药物有效率不同。"
+            },
+            {
+              "type": "note",
+              "text": "例3 预防注射与非预防的新生儿 HBV 感染率（33 例）：n=33&lt;40，采用 Fisher 确切概率 P=0.121，尚不能认为两组感染率不同。"
+            },
+            {
+              "type": "p",
+              "text": "**配对四格表 χ² 检验（McNemar 检验）**：同一批对象用两种方法检测，行、列分别为两种方法的结果；Analyze → Descriptive Statistics → Crosstabs，Statistics 勾 McNemar（可同时勾 Kappa 评价一致性）。注意：配对四格表比较的是「两种方法结果不一致的情况是否具有统计学意义」，而不是比较两种方法的阳性率高低。"
+            },
+            {
+              "type": "note",
+              "text": "例4 乳胶凝集法与免疫荧光法检测 58 例可疑系统性红斑狼疮患者抗核抗体：配对设计；数据为两种方法的阳性/阴性配对结果，用 McNemar 检验判断两种检测方法的阳性率有无差别。"
+            },
+            {
+              "type": "p",
+              "text": "**行×列表 χ² 检验（R×C）**：例4 三种疗法（物理疗法 206 例、药物疗法 182 例、外用膏药 144 例，共 532 例）有效率比较：Data → Weight Cases 加权 → Analyze → Descriptive Statistics → Crosstabs；结果 χ²=21.038，ν=2，P&lt;0.0001，可认为 3 种疗法有效率有差别；进一步两两多重比较（下标字母法：相同下标字母表示差异无统计学意义，不同字母表示差异有统计学意义）。"
+            },
+            {
+              "type": "h",
+              "level": 3,
+              "text": "二、秩和检验的 SPSS 操作与结果解读"
+            },
+            {
+              "type": "p",
+              "text": "**配对设计符号秩检验**：①Transform → Compute Variable 计算差值；②Analyze → Descriptive Statistics → Explore，Plots 勾 Normality plots with tests 做正态性检验；③不服从正态分布时，Analyze → Nonparametric Tests → Legacy Dialogs → 2 Related Samples，勾 Wilcoxon。"
+            },
+            {
+              "type": "note",
+              "text": "例5 两种饲料喂 8 对大鼠后肝中维生素 A 含量：差值不服从正态分布，用 Wilcoxon 符号秩检验；秩号符号由「维生素 E 缺乏组−正常饲料组」决定，负秩 7 例、正秩 1 例，负秩平均秩次 5、正秩平均秩次 1，P=0.017（双侧），维生素 E 缺乏组维生素 A 含量低于正常饲料组。"
+            },
+            {
+              "type": "p",
+              "text": "**两独立样本比较的秩和检验**：Analyze → Nonparametric Tests → Legacy Dialogs → 2 Independent Samples，勾 Mann-Whitney U。"
+            },
+            {
+              "type": "note",
+              "text": "例6 有无淋巴细胞转移的胃癌患者生存时间比较：有转移组平均秩次 9.86、秩和 138；Mann-Whitney U=33.0，Wilcoxon W=138，Z=−2.172，P=0.031（双侧），可认为两组患者生存时间不同。"
+            },
+            {
+              "type": "p",
+              "text": "**多个独立样本比较的秩和检验**：Analyze → Nonparametric Tests → Independent Samples，系统自动选择 Kruskal-Wallis 检验；双击 Hypothesis Test Summary 启动 Model Viewer，View → Pairwise Comparisons 查看两两比较（Bonferroni 法调整 α：原 α 0.05 ÷ 比较次数）。"
+            },
+            {
+              "type": "note",
+              "text": "例7 三组裸鼠（无肝切除、30% 肝切除、70% 肝切除）肝种植瘤体积比较：Kruskal-Wallis 检验 P=0.008，拒绝 H0，三组效果不同；两两比较调整 α=0.05/3=0.017，Adj.Sig. 列可直接与原 α=0.05 比较。"
+            }
+          ],
+          "quiz": [
+            {
+              "type": "single",
+              "stem": "四格表资料 n&gt;40 但有 1 个格子的理论频数 1≤T&lt;5 时，SPSS 结果应读取",
+              "options": [
+                "Pearson χ²（第一行）",
+                "连续性校正 χ²（第二行）",
+                "Fisher 确切概率",
+                "McNemar 检验"
+              ],
+              "answer": 1,
+              "explain": "四格表 χ² 检验：n≥40 且 T≥5 读 Pearson χ²；n≥40 且有 1≤T&lt;5 读连续性校正 χ²；n&lt;40 或 T&lt;1 读 Fisher 确切概率。",
+              "source": "《卫生统计学》课件·AI辅助软件实习（三）～（七）",
+              "tested": "未考过",
+              "freq": "中频"
+            },
+            {
+              "type": "single",
+              "stem": "在 SPSS 中对频数表格式的行×列表资料做 χ² 检验，应先执行",
+              "options": [
+                "Data → Weight Cases 加权",
+                "Transform → Compute Variable",
+                "Analyze → Descriptive Statistics → Explore",
+                "Analyze → Nonparametric Tests → 2 Related Samples"
+              ],
+              "answer": 0,
+              "explain": "频数表格式资料需先用 Data → Weight Cases 按频数变量加权，再用 Crosstabs 做 χ² 检验。",
+              "source": "《卫生统计学》课件·AI辅助软件实习（三）～（七）",
+              "tested": "未考过",
+              "freq": "中频"
+            }
+          ]
+        },
+        {
+          "title": "SPSS 的线性回归、相关与多元线性回归（实习四）",
+          "summary": "Linear Regression 做简单线性回归（散点图→回归方程→F 检验与 t 检验→R²，可保存预测值与预测区间）；Bivariate Correlate 做 Pearson/Spearman 相关；多元线性回归用 Forward/Backward/Stepwise 筛选自变量并设 α入、α出。",
+          "tags": [
+            "SPSS",
+            "线性回归",
+            "相关",
+            "多元线性回归"
+          ],
+          "content": [
+            {
+              "type": "h",
+              "level": 3,
+              "text": "一、简单线性回归"
+            },
+            {
+              "type": "p",
+              "text": "步骤：①Graphs → Legacy Dialogs → Scatter/Dot 绘制散点图，判断两变量是否呈直线趋势；②Analyze → Regression → Linear，因变量选入 Dependent、自变量选入 Independent；③Statistics 勾 Estimates、Confidence intervals、Model fit；Save 可保存 Predicted values、Residuals 及 Mean/Individual prediction intervals。"
+            },
+            {
+              "type": "p",
+              "text": "结果解读：回归方程 Ŷ = a + bX；方差分析（F 检验）判断回归方程是否有统计学意义；t 检验判断回归系数 b 是否有统计学意义；决定系数 R² 表示回归中因变量变异被自变量解释的程度。"
+            },
+            {
+              "type": "note",
+              "text": "例1 某企业 9 名正常成年人年龄 X 与血清总胆固醇 Y 的直线回归：X0=30 岁时，血清总胆固醇总体均数的 95% 置信区间为（3.00724，3.74573）；个体值的 95% 预测区间为（2.45138，4.30159）。个体预测区间比总体均数置信区间更宽，因为它同时包含个体变异与抽样误差。"
+            },
+            {
+              "type": "h",
+              "level": 3,
+              "text": "二、简单线性相关"
+            },
+            {
+              "type": "p",
+              "text": "步骤：Analyze → Correlate → Bivariate，变量选入 Variables，Correlation Coefficients 勾 Pearson（双变量正态分布时）或 Spearman（不服从正态分布或等级资料）。先看散点图判断两变量是否有关联及方向、密切程度，再计算相关系数 r 并做假设检验。"
+            },
+            {
+              "type": "note",
+              "text": "例2 12 名新生儿黄疸患者血清总胆红素含量与胸骨正中部胆红素含量：散点图显示线性趋势，计算 Pearson 相关系数 r 并检验 H0：ρ=0。"
+            },
+            {
+              "type": "h",
+              "level": 3,
+              "text": "三、多元线性回归与自变量筛选"
+            },
+            {
+              "type": "p",
+              "text": "步骤：Analyze → Regression → Linear，多个自变量选入 Independent(s)；Method 可选 Enter（全部纳入）、Forward（前进法）、Backward（后退法）、Stepwise（逐步法）；Options 中设置纳入标准 α入与剔除标准 α出；Statistics 可勾 Collinearity diagnostics（容忍度、VIF）检查共线性。"
+            },
+            {
+              "type": "note",
+              "text": "例3 肺活量 Y 与体重 X1、胸围 X2、肩宽 X3、身高 X4：分别用 Forward 法（α入=0.05）、Backward 法（α出=0.10）、Stepwise 法（α入=0.05，α出=0.10）筛选自变量，比较不同方法选入的变量与回归方程。"
+            },
+            {
+              "type": "note",
+              "text": "练习：吸氧效率 Y 与年龄、体重、跑 3 公里时间、休息脉搏、跑步脉搏 5 个自变量，分别用前进法、后退法、逐步回归法筛选自变量，比较结果是否一致。"
+            },
+            {
+              "type": "p",
+              "text": "注意：前进法、后退法、逐步法的结果可能不一致，应结合专业意义与共线性诊断判断；报告需给出回归方程、各自变量的偏回归系数及其假设检验、R² 与模型诊断。"
+            }
+          ],
+          "quiz": [
+            {
+              "type": "single",
+              "stem": "简单线性回归中，X0 处个体值的 95% 预测区间与总体均数的 95% 置信区间相比",
+              "options": [
+                "预测区间更窄",
+                "预测区间更宽",
+                "两者相同",
+                "无法比较"
+              ],
+              "answer": 1,
+              "explain": "个体预测区间同时包含个体变异与抽样误差，而总体均数置信区间只反映抽样误差，因此预测区间更宽。",
+              "source": "《卫生统计学》课件·AI辅助软件实习（三）～（七）",
+              "tested": "未考过",
+              "freq": "中频"
+            },
+            {
+              "type": "single",
+              "stem": "在 SPSS 多元线性回归中，用逐步法（Stepwise）筛选自变量时，需要设置",
+              "options": [
+                "α入与 α出",
+                "Levene 统计量",
+                "McNemar 统计量",
+                "Cronbach's α"
+              ],
+              "answer": 0,
+              "explain": "Forward/Backward/Stepwise 法在 Options 中设置纳入标准 α入与剔除标准 α出（如 α入=0.05、α出=0.10）。",
+              "source": "《卫生统计学》课件·AI辅助软件实习（三）～（七）",
+              "tested": "未考过",
+              "freq": "中频"
+            }
+          ]
+        },
+        {
+          "title": "SPSS 的 Logistic 回归与条件 Logistic 回归（实习五）",
+          "summary": "Binary Logistic 回归：选入因变量与协变量，Method 可选 Enter/Forward LR/Forward Wald/Backward，多分类自变量在 Categorical 中定义哑变量；结果看模型检验、Exp(B)（OR）、分类表（灵敏度、特异度、判对率）；条件 logistic 回归可用 Cox 回归（虚拟生存时间、病例为事件、配对组为分层）拟合。",
+          "tags": [
+            "SPSS",
+            "Logistic 回归",
+            "条件 Logistic",
+            "实习五"
+          ],
+          "content": [
+            {
+              "type": "h",
+              "level": 3,
+              "text": "一、二分类 Logistic 回归的 SPSS 操作"
+            },
+            {
+              "type": "p",
+              "text": "菜单：Analyze → Regression → Binary Logistic。Dependent 选入二分类因变量；Covariates 选入自变量；Method 可选 Enter（全变量模型）、Forward: LR（基于偏最大似然估计的前进法）、Forward: Wald（基于 Wald 统计量的前进法）、Forward: Conditional、Backward（后退法）等。"
+            },
+            {
+              "type": "list",
+              "items": [
+                "Categorical（设置哑变量）：多分类自变量在此定义为 Categorical Variable，SPSS 自动生成哑变量且同时进出模型",
+                "Options：Classification plots、CI for exp(B)（95%）、α入=0.10、α出=0.15（可按需要调整）",
+                "Save：Probabilities（预测概率）、Group membership（预测分类）"
+              ]
+            },
+            {
+              "type": "p",
+              "text": "变量赋值：因变量 Y 一般为二分类 0/1（如对照=0、病例=1）；自变量可以是连续变量、分类变量或有序变量，建议尽量采用分类变量（二分类最佳），结果更有实际意义；多分类变量（如年龄、BMI 按 1/2/3 赋值）必须指定为分类变量。"
+            },
+            {
+              "type": "h",
+              "level": 3,
+              "text": "二、结果解读"
+            },
+            {
+              "type": "p",
+              "text": "模型检验（模型系数 Omnibus 检验）：判断回归模型是否有统计学意义；输出 −2 对数似然值、Cox &amp; Snell R²、Nagelkerke R²；分类表给出预测的灵敏度、特异度与判对率；方程中的变量表给出 b、Sb、Wald χ²、P、Exp(B)（即 OR）及其 95%CI。"
+            },
+            {
+              "type": "note",
+              "text": "例1 冠心病 26 例与对照 28 例、8 个候选危险因素（年龄、高血压史、高血压家族史、吸烟、高血脂史、动物脂肪摄入、BMI、A 型性格）：Enter 法最终纳入动物脂肪摄入与 A 型性格，灵敏度 89.3%、特异度 92.3%、判对率 90.7%；Forward: LR 法选入高血压史、高血脂史、动物脂肪摄入与 A 型性格，灵敏度 89.3%、特异度 84.6%、判对率 87.0%。Exp(B) 即 OR：&gt;1 为危险因素，&lt;1 为保护性因素。"
+            },
+            {
+              "type": "h",
+              "level": 3,
+              "text": "三、条件 Logistic 回归（用 Cox 回归拟合）"
+            },
+            {
+              "type": "p",
+              "text": "1:2 配对病例-对照研究等匹配资料可用条件 logistic 回归，SPSS 中常用 **Cox 回归** 拟合：给每条记录一个虚拟的生存时间 T（一般认为病例比对照的生存时间短，病例算事件、对照算删失），把配对因素（匹配组号）作为分层因素（Strata）。"
+            },
+            {
+              "type": "list",
+              "items": [
+                "菜单：Analyze → Survival → Cox Regression",
+                "Time 选虚拟生存时间 T；Status 选结局（病例=事件，对照=删失）；Strata 选配对组号；Covariates 选危险因素",
+                "Method 可选 Forward: LR / Forward: Wald / Backward 等；Options 设置 CI for exp(B)"
+              ]
+            },
+            {
+              "type": "note",
+              "text": "例2 喉癌 1:2 配对病例-对照研究（25 对）：用 Cox 回归逐步筛选，吸烟量、声嘶史、摄取新鲜蔬菜、癌症家族史均为喉癌的影响因素；吸烟量、声嘶史、癌症家族史 OR&gt;1 为危险因素，摄取新鲜蔬菜 OR&lt;1 为保护性因素。"
+            },
+            {
+              "type": "p",
+              "text": "练习：胃癌及癌前病变 AgNOR 颗粒数量与大小（129 例）的 logistic 回归；422 名肾衰竭患者死亡危险因素分析；糖尿病患病与高血压、肥胖的 logistic 回归（P151 二、3）。"
+            }
+          ],
+          "quiz": [
+            {
+              "type": "single",
+              "stem": "SPSS 中拟合条件 logistic 回归（1:2 配对病例对照资料）常用",
+              "options": [
+                "用 Cox 回归，设虚拟生存时间、病例为事件、配对组为分层因素",
+                "用 Kaplan-Meier 法直接比较生存曲线",
+                "用 One-Way ANOVA 比较各组均数",
+                "用 Crosstabs 的 McNemar 检验"
+              ],
+              "answer": 0,
+              "explain": "SPSS 无独立的条件 logistic 回归菜单，常用 Cox 回归拟合：给每条记录虚拟生存时间 T（病例短、对照删失），把配对组作为分层因素（Strata）。",
+              "source": "《卫生统计学》课件·AI辅助软件实习（三）～（七）",
+              "tested": "未考过",
+              "freq": "中频"
+            },
+            {
+              "type": "single",
+              "stem": "二分类 logistic 回归结果中 Exp(B)=0.17，说明该自变量",
+              "options": [
+                "是危险因素",
+                "是保护因素",
+                "与结局无关",
+                "无法判断"
+              ],
+              "answer": 1,
+              "explain": "Exp(B) 即 OR：OR&gt;1 为危险因素，OR&lt;1 为保护因素，OR=1 为无关因素；0.17&lt;1 为保护因素。",
+              "source": "《卫生统计学》课件·AI辅助软件实习（三）～（七）",
+              "tested": "未考过",
+              "freq": "中频"
+            }
+          ]
+        },
+        {
+          "title": "SPSS 的生存分析：Kaplan-Meier 与 Cox 回归（实习六）",
+          "summary": "Kaplan-Meier：Analyze→Survival→Kaplan-Meier，Status 定义事件值，Options 勾 Plots Survival、Compare Factor 的 log-rank/Breslow；Cox 回归：Analyze→Survival→Cox Regression，Options 勾 CI for exp(B) 并设 α入/α出，Categorical 与 Plots 设置分组曲线；结果看 HR 与生存曲线。",
+          "tags": [
+            "SPSS",
+            "生存分析",
+            "Kaplan-Meier",
+            "Cox 回归"
+          ],
+          "content": [
+            {
+              "type": "h",
+              "level": 3,
+              "text": "一、Kaplan-Meier 法与生存曲线比较"
+            },
+            {
+              "type": "p",
+              "text": "数据格式：一行一个观察对象，含生存时间、结局（0=删失、1=事件）、分组变量等。菜单：Analyze → Survival → Kaplan-Meier；Time 选生存时间，Status 选结局并定义事件值（如死亡=1），Factor 选分组变量。"
+            },
+            {
+              "type": "list",
+              "items": [
+                "Options：Plots 勾 Survival（生存曲线）；Statistics 可勾 Mean and median survival time；Compare Factor 勾 Log rank、Breslow（及 Tarone-Ware）；Pooled over strata 用于两两比较",
+                "结果解读：生存分析表给出各组平均生存时间、中位生存时间与各时点生存率；生存曲线图显示两组曲线的相对位置与下降快慢；Log Rank 与 Breslow 表给出检验统计量与 P 值"
+              ]
+            },
+            {
+              "type": "note",
+              "text": "例18-1 43 例肾上腺肿瘤（甲组 23 例、乙组 20 例）：生存时间带「+」者为删失；甲组死亡 16 例、删失 7 例，乙组死亡 20 例；K-M 曲线显示乙组下降更快、甲组曲线在乙组之上；log-rank 检验 P=0.003、Breslow 检验 P=0.024，均&lt;0.05，可认为两种手术方式的生存率有差别。Breslow 按各时间点观察例数赋权重，对早期差别敏感；log-rank 各期权重均为 1，对后期差别敏感。"
+            },
+            {
+              "type": "note",
+              "text": "例18-2 乳腺肿瘤直径≤2cm（15 例）与&gt;5cm（21 例）患者手术后到复发的时间：估计两组的复发率、绘制生存曲线并比较；思考：终止事件指「复发」，若无删失数据可用 χ² 检验或秩和检验比较。练习 1：100 名 HIV 阳性者随访资料——描述分析，并按性别、是否用药分组比较生存率。"
+            },
+            {
+              "type": "h",
+              "level": 3,
+              "text": "二、Cox 回归的 SPSS 操作"
+            },
+            {
+              "type": "p",
+              "text": "菜单：Analyze → Survival → Cox Regression；Time 选生存时间；Status 选结局并定义事件值；Covariates 选自变量；Method 可选 Forward: LR（前进法）等。"
+            },
+            {
+              "type": "list",
+              "items": [
+                "Options：勾 CI for exp(B)（95%）、Display: At last step，设置 α入=0.05、α出=0.10",
+                "Categorical：将多分类变量、需要分组绘制生存曲线的变量指定为分类变量",
+                "Plots：Type 选 Survival，Separate lines for 选分组变量（绘图时协变量取所有患者平均值）"
+              ]
+            },
+            {
+              "type": "h",
+              "level": 3,
+              "text": "三、结果解读"
+            },
+            {
+              "type": "note",
+              "text": "例18-3 63 例某恶性肿瘤患者：63 例纳入分析，26 例出现结局事件、37 例删失；模型系数的 Omnibus 检验 Score=17.594、似然比 χ²=19.217，P&lt;0.001，模型有统计学意义；逐步回归选入治疗方法（b=−1.76，HR=0.172，95%CI 0.059～0.503）与淋巴结转移（b=0.93，HR=2.538，95%CI 1.062～6.066）。解释：新疗法的死亡风险是传统疗法的 17.1%（0.172 倍）；淋巴结转移者的死亡风险为无转移者的 2.54 倍。"
+            },
+            {
+              "type": "p",
+              "text": "生存曲线：新型疗法生存率高于传统疗法；无淋巴结转移组生存率高于淋巴结转移组；分类协变量各组的生存曲线无交叉，提示满足比例风险假定。"
+            },
+            {
+              "type": "note",
+              "text": "例18-4 68 例乳腺癌患者术后预后（年龄、病理分型、淋巴结转移、肿瘤大小、化疗、绝经）：思考题——什么情况下可用 logistic 回归（只看是否复发、忽略时间与删失）？什么情况下可用多元线性回归（生存时间无删失且近似正态时）？实践要求：采用 log-rank 检验、调整纳入与排除标准、尝试不同自变量筛选方法。"
+            },
+            {
+              "type": "p",
+              "text": "建模策略：专业优先、统计辅助（先专业筛选，再参照系数与 P 值）；先单变量（log-rank 检验）后多变量（Cox 回归的前进、后退、逐步法）；注意共线性问题与比例风险假定。"
+            }
+          ],
+          "quiz": [
+            {
+              "type": "single",
+              "stem": "SPSS 中做 Kaplan-Meier 生存分析并比较两组生存率，应在 Kaplan-Meier 过程的哪一步设置",
+              "options": [
+                "在 Time 中选入分组变量",
+                "在 Status 中定义事件值，在 Compare Factor 中勾 Log rank/Breslow",
+                "在 Options 中勾 CI for exp(B)",
+                "在 Categorical 中定义哑变量"
+              ],
+              "answer": 1,
+              "explain": "Kaplan-Meier 过程需在 Status 中定义事件值；比较两组生存率在 Compare Factor 中勾 Log rank、Breslow 等检验。",
+              "source": "《卫生统计学》课件·AI辅助软件实习（三）～（七）",
+              "tested": "未考过",
+              "freq": "中频"
+            },
+            {
+              "type": "single",
+              "stem": "Cox 回归结果中某自变量 b=−1.76，HR=0.172，其含义是",
+              "options": [
+                "该因素使死亡风险增加 17.2%",
+                "该因素为保护因素，风险变为原来的 17.2%",
+                "该因素与生存无关",
+                "该因素的死亡风险是原来的 1.76 倍"
+              ],
+              "answer": 1,
+              "explain": "HR=exp(b)=exp(−1.76)≈0.172&lt;1，为保护因素；其他协变量不变时该因素每增加一个单位，死亡风险变为原来的 17.2%。",
+              "source": "《卫生统计学》课件·AI辅助软件实习（三）～（七）",
+              "tested": "未考过",
+              "freq": "中频"
+            }
+          ]
+        },
+        {
+          "title": "SPSS 的关联强度分析与量表信度分析（实习七）",
+          "summary": "Crosstabs 的 Risk 选项输出 OR/RR 及 95%CI，分层分析可算各层 OR 与 Mantel-Haenszel 公共 OR 并做 OR 齐性检验；队列资料读 Risk Estimate 的 RR 与风险差；Reliability Analysis 计算 Cronbach's α、分半信度，Item-Total Statistics 用于条目敏感性分析。",
+          "tags": [
+            "SPSS",
+            "OR",
+            "RR",
+            "分层分析",
+            "信度"
+          ],
+          "content": [
+            {
+              "type": "h",
+              "level": 3,
+              "text": "一、病例对照研究：OR 与分层分析"
+            },
+            {
+              "type": "p",
+              "text": "步骤：Analyze → Descriptive Statistics → Crosstabs，行、列分别为暴露与病例/对照；Statistics 勾 Chi-Square、Risk（输出 OR/RR 及 95%CI，并给出 Mantel-Haenszel 公共 OR 与 OR 齐性检验）；Cells 可勾 Row/Column percentages。"
+            },
+            {
+              "type": "note",
+              "text": "例1 饮酒与食管癌病例对照研究（病例 200、对照 775）：暴露为每日饮酒量≥80 g；a=96、b=104、c=109、d=666 → OR = 96×666/(104×109) ≈ 5.64（95%CI 4.00～7.95），χ² 检验 P&lt;0.05。解释：每日饮酒≥80 g 者患食管癌的风险是不足 80 g 者的 5.64 倍。"
+            },
+            {
+              "type": "p",
+              "text": "**分层分析**：当怀疑某因素（如吸烟）是混杂因素时，按该因素分层，在每层内分别计算饮酒与食管癌的 OR（Crosstabs → Risk）；用 OR 一致性检验（Breslow-Day、Tarone 法）判断各层 OR 是否齐同；若齐同可合并为 Mantel-Haenszel 公共 OR。"
+            },
+            {
+              "type": "note",
+              "text": "例2 饮酒与食管癌（粗分析 OR=6.11），按吸烟分层：吸烟组 OR=10.316（95%CI 5.024～21.181），不吸烟组 OR=3.704（95%CI 2.187～6.275）；两组 OR 一致性检验有统计学差异（吸烟组高于不吸烟组）；控制吸烟影响后，公共 OR=5.55（95%CI 3.65～8.43），说明剔除吸烟影响后饮酒与食管癌仍存在关联。"
+            },
+            {
+              "type": "h",
+              "level": 3,
+              "text": "二、队列研究：RR 与风险差"
+            },
+            {
+              "type": "p",
+              "text": "队列资料同样用 Crosstabs → Statistics 勾 Risk：输出的 Risk Estimate 表给出 RR（相对危险度）及 95%CI、Risk Difference（风险差）等。"
+            },
+            {
+              "type": "note",
+              "text": "例3 吸烟与心肌梗死队列研究（随访 10 年，吸烟 10000 人、非吸烟 10000 人）：吸烟组 180 例发病、非吸烟组 30 例发病 → RR=6.00（95%CI 4.08～8.82）；吸烟者患心肌梗死的危险性是不吸烟者的 6.00 倍，危险比不吸烟者高 5.00 倍（风险差 1.5%）。"
+            },
+            {
+              "type": "h",
+              "level": 3,
+              "text": "三、量表信度分析"
+            },
+            {
+              "type": "p",
+              "text": "菜单：Analyze → Scale → Reliability Analysis；Model 选 Alpha（Cronbach's α）或 Split-half（分半信度，输出 Spearman-Brown 等校正系数）；Statistics 勾 Scale if item deleted、Item-Total Statistics、Correlations、Hotelling's T² 等。"
+            },
+            {
+              "type": "note",
+              "text": "例4 癫痫患者生活质量评定量表 QOLIE-33（198 例，8 个因素 32 个条目，另 os33 为总体健康单条目）：总量表 Cronbach's α=0.939（α&gt;0.7 较好）；8 个因素的 α 除「cn」外均&gt;0.70，说明各因素内部一致性信度较高；分半信度 0.881（≥0.8 信度较好）。"
+            },
+            {
+              "type": "p",
+              "text": "**条目敏感性分析（Item-Total Statistics）**：①去掉当前条目后量表合计分的均数；②去掉当前条目后合计分的方差；③当前条目得分与去掉当前条目后合计分的 Pearson 相关系数；④以当前条目为因变量、其他条目为自变量求得的决定系数 R²；⑤去掉当前条目后量表的 Cronbach's α——该值越大，说明去掉该条目后内部一致性反而提高，该条目越应优先考虑调整。相关矩阵中若两条目相关系数过大，提示内容可能重复，可作为取舍依据。"
+            }
+          ],
+          "quiz": [
+            {
+              "type": "single",
+              "stem": "在 SPSS 量表信度分析的条目敏感性分析中，若去掉某条目后 Cronbach's α 明显升高，说明该条目",
+              "options": [
+                "内部一致性很好，应保留",
+                "应优先考虑调整或删除",
+                "与总分无关，可忽略",
+                "一定存在测量误差"
+              ],
+              "answer": 1,
+              "explain": "去掉当前条目后的 Cronbach's α 越大，说明去掉它后内部一致性反而提高，该条目越应优先考虑调整或删除。",
+              "source": "《卫生统计学》课件·AI辅助软件实习（三）～（七）",
+              "tested": "未考过",
+              "freq": "中频"
+            },
+            {
+              "type": "single",
+              "stem": "SPSS 中同时输出 OR（或 RR）及 95%CI、Mantel-Haenszel 公共 OR 的命令是",
+              "options": [
+                "Crosstabs → Statistics → Risk",
+                "Crosstabs → Statistics → McNemar",
+                "Analyze → Scale → Reliability Analysis",
+                "Analyze → Survival → Cox Regression"
+              ],
+              "answer": 0,
+              "explain": "Crosstabs 的 Statistics 勾选 Risk 后，会输出 OR/RR 及 95%CI、Mantel-Haenszel 公共 OR 与 OR 齐性检验。",
+              "source": "《卫生统计学》课件·AI辅助软件实习（三）～（七）",
+              "tested": "未考过",
+              "freq": "中频"
+            }
+          ]
         }
       ]
+    },
+    {
+      "title": "观察性研究设计：横断面、病例对照与队列研究",
+      "desc": "观察性研究的概念与分类、设计三原则、因果推断；横断面研究与普查/抽样调查（五种概率抽样、样本量）；病例对照研究（OR、偏倚）；队列研究（RR、失访偏倚）；三种设计的系统比较。",
+      "knowledge": [
+        {
+          "title": "观察性研究的基本概念、分类与设计原则",
+          "summary": "观察性研究不给研究对象施加干预，在自然状态下观察、记录并比较分析；按目的分描述性研究（横断面）与分析性研究（病例对照、队列）；设计三原则为重复、对照、均衡可比；关联不等于因果。",
+          "tags": [
+            "观察性研究",
+            "描述性研究",
+            "分析性研究",
+            "因果推断"
+          ],
+          "content": [
+            {
+              "type": "h",
+              "level": 3,
+              "text": "一、观察性研究的定义与特点"
+            },
+            {
+              "type": "p",
+              "text": "观察（observation）指研究者在非人工干预的自然条件下，有目的地采用检查、测量、调查问卷、面对面访谈等方法，收集阳性事件及影响因素的数据。**观察性研究（observational study）**指在不给研究对象施加任何干预、完全自然的状态下，对研究对象的特征进行观察、记录，并对结果进行描述和比较分析的一类研究。"
+            },
+            {
+              "type": "p",
+              "text": "医学研究按是否施加干预分为**实验性研究**与**观察性研究**两大类。观察性研究的三个特点：①观察因素一般不是人为施加的（如吸烟、饮酒）；②观察对象不能随机分配；③通过分析判断、逻辑推理获得关联性结论。"
+            },
+            {
+              "type": "kv",
+              "items": [
+                {
+                  "k": "优点",
+                  "v": "切合实际、便于开展、研究成本较小、伦理学问题不突出，能够反映事物的原貌"
+                },
+                {
+                  "k": "缺陷",
+                  "v": "①不能控制研究条件，有时会影响对结果的解释；②无法做到随机化（观察对象的随机抽样或干预措施的随机分组），不可避免地存在偏倚；③分析时逻辑推理稍有不慎就可能得出错误结论"
+                }
+              ]
+            },
+            {
+              "type": "h",
+              "level": 3,
+              "text": "二、观察性研究的分类"
+            },
+            {
+              "type": "table",
+              "head": [
+                "分类依据",
+                "类别",
+                "说明 / 举例"
+              ],
+              "rows": [
+                [
+                  "按调查范围",
+                  "普查、抽样调查",
+                  "普查是对特定人群的全面调查；抽样调查是抽取样本推断总体"
+                ],
+                [
+                  "按研究目的",
+                  "描述性研究、分析性研究",
+                  "描述性研究描述分布、提出假设；分析性研究检验病因假设"
+                ],
+                [
+                  "按时间连续性",
+                  "横断面研究、纵向研究",
+                  "纵向研究又分病例对照研究（回顾性）与队列研究（前瞻性）"
+                ]
+              ]
+            },
+            {
+              "type": "p",
+              "text": "**描述性研究（descriptive study）**：描述研究对象的观察指标测量值或阳性事件的发生强度及影响因素（人群、地区、时间分布）；研究对象可以是普通人群或特定人群；目的为了解群体健康水平、疾病的三间分布、疾病与危险因素的关联性；研究类型为横断面研究（流行病学）。例：某社区老年人慢病筛查（高血压、糖尿病）。"
+            },
+            {
+              "type": "p",
+              "text": "**分析性研究（analytical study）**：在描述性研究基础上，用前瞻性或回顾性研究方法，比较暴露组/病例组与对照组的组间差别，分析阳性事件与危险因素的关联；目的是探索和验证病因假设、估计危险因素对健康的危害程度、评价预防或干预措施的效果。研究类型：病例对照研究（如吸烟与肺癌）、队列研究（如辐射暴露与癌症）。"
+            },
+            {
+              "type": "h",
+              "level": 3,
+              "text": "三、设计原则与基本概念"
+            },
+            {
+              "type": "p",
+              "text": "观察性研究设计三原则：**重复、对照、均衡可比**。实现均衡可比的方法：配对设计、分层分析。观察性研究组间差别不可避免存在偏倚。"
+            },
+            {
+              "type": "kv",
+              "items": [
+                {
+                  "k": "暴露因素（exposure）",
+                  "v": "机体接触的外环境因素（化学、物理、生物、社会经济条件）及机体本身具有的特征（行为、社会角色、生理特征、精神心理因素）；通常有害或不易改变，可能有害的暴露因素又称危险因素（risk factor）"
+                },
+                {
+                  "k": "响应因素与结局",
+                  "v": "可能与暴露因素有关的因素（忧虑、疼痛、患病、死亡等）；对应的测量指标称响应变量（response variable）或结局（outcome）"
+                },
+                {
+                  "k": "混杂因素（confounding factor）",
+                  "v": "既与暴露有关、又与结局有关且不在因果通路上，可掩盖或夸大暴露与结局的真实关联；观察性研究不能随机分组，混杂偏倚尤其需要控制"
+                }
+              ]
+            },
+            {
+              "type": "h",
+              "level": 3,
+              "text": "四、关联与因果"
+            },
+            {
+              "type": "p",
+              "text": "观察性研究中由于混杂因素的影响，暴露组与非暴露组响应变量之间真正的关联可能被掩盖或夸大，因此**不能简单把关联关系（association）当作因果关系（causation）**。因果关系的确立准则：科赫法则（Koch postulates，传染病病因）与 Bradford Hill 准则（暴露与结局的因果推断）。"
+            },
+            {
+              "type": "p",
+              "text": "因果推断的逻辑步骤：暴露 E 与疾病 D →（提出假设）→ 有统计学关联吗？（排除偶然）→ 有偏倚吗？（排除虚假）→ 有时间先后、合理吗？（前因后果）。"
+            },
+            {
+              "type": "note",
+              "text": "医学研究证据的强度：随机对照试验（RCT）＞前瞻性队列研究＞回顾性队列研究＞病例对照研究＞横断面研究。"
+            },
+            {
+              "type": "h",
+              "level": 3,
+              "text": "五、研究设计要点"
+            },
+            {
+              "type": "list",
+              "items": [
+                "确定研究目的：描述三间分布（时间、地区、人群）、了解暴露与结局的关联、疾病监测、防治效果评价、卫生管理与决策",
+                "明确研究方法：普查、抽样调查；描述性还是分析性",
+                "确定研究对象和抽样方法：考虑代表性（样本量、抽样方法）",
+                "资料收集：调查问卷（纸质/网络、自填/代填）",
+                "资料整理与分析",
+                "误差与质量控制：选择偏倚、信息偏倚"
+              ]
+            },
+            {
+              "type": "note",
+              "text": "Fisher：统计学家与科学研究者的合作应该在实验设计阶段，而不是在需要数据处理的时候——事后请统计学家无异于「尸体解剖」。"
+            }
+          ],
+          "quiz": [
+            {
+              "type": "single",
+              "stem": "关于观察性研究，下列说法正确的是",
+              "options": [
+                "研究者可以随机分配观察对象的分组",
+                "研究因素一般不是人为施加的，观察对象不能随机分配",
+                "观察性研究能够完全控制研究条件，不存在偏倚",
+                "观察性研究可直接确定暴露与疾病的因果关系"
+              ],
+              "answer": 1,
+              "explain": "观察性研究是在不施加任何干预的自然状态下观察、记录并比较分析的一类研究，观察因素一般不是人为施加的，观察对象不能随机分配，也不能控制研究条件，存在偏倚，只能获得关联性结论而非直接确定因果关系。",
+              "source": "《卫生统计学》课件·观察性研究设计（第30讲）",
+              "tested": "未考过",
+              "freq": "中频"
+            },
+            {
+              "type": "multiple",
+              "stem": "下列属于观察性研究的有",
+              "options": [
+                "横断面研究",
+                "病例对照研究",
+                "队列研究",
+                "随机对照试验"
+              ],
+              "answer": [
+                0,
+                1,
+                2
+              ],
+              "explain": "横断面研究、病例对照研究、队列研究均属于观察性研究（不施加干预）；随机对照试验属于实验性研究，研究者主动施加干预并随机分组。",
+              "source": "《卫生统计学》课件·观察性研究设计（第30讲）",
+              "tested": "未考过",
+              "freq": "中频"
+            },
+            {
+              "type": "judge",
+              "stem": "观察性研究中发现暴露与疾病存在统计学关联，即可认为二者存在因果关系。",
+              "answer": false,
+              "explain": "观察性研究不能随机分组，存在混杂、选择偏倚和信息偏倚，统计学关联不等于因果关联；还需排除偶然与偏倚、确认时间先后并符合专业知识（Bradford Hill 准则等）。",
+              "source": "《卫生统计学》课件·观察性研究设计（第30讲）",
+              "tested": "未考过",
+              "freq": "中频"
+            },
+            {
+              "type": "fill",
+              "stem": "观察性研究设计的三原则是重复、对照和____。",
+              "answer": [
+                "均衡可比",
+                "均衡性",
+                "均衡"
+              ],
+              "explain": "观察性研究设计三原则为重复、对照、均衡可比；实现均衡可比的常用方法有配对设计和分层分析。",
+              "source": "《卫生统计学》课件·观察性研究设计（第30讲）",
+              "tested": "未考过",
+              "freq": "中频"
+            }
+          ]
+        },
+        {
+          "title": "横断面研究设计：普查、抽样调查与样本量估计",
+          "summary": "横断面研究在特定时间对特定人群同时收集暴露与结局资料，用于描述分布和提出假设；普查无抽样误差但成本高，抽样调查最常用；概率抽样五种方法，抽样误差 分层≤系统≤单纯随机≤整群；调查表制定与样本量估计。",
+          "tags": [
+            "横断面研究",
+            "普查",
+            "抽样调查",
+            "抽样方法"
+          ],
+          "content": [
+            {
+              "type": "h",
+              "level": 3,
+              "text": "一、横断面研究设计"
+            },
+            {
+              "type": "p",
+              "text": "**横断面研究（cross-sectional study）**：在特定时间内对特定人群进行的调查，同时收集暴露与疾病史资料，用于描述疾病或健康状态的三间分布，并建立现象之间关联关系的假设。"
+            },
+            {
+              "type": "img",
+              "src": "img/stat/obs_design.webp",
+              "w": 1000,
+              "h": 620,
+              "caption": "三种观察性研究设计的时间方向：横断面研究（现在同时查暴露与结局）、病例对照研究（由果及因，回顾暴露）、队列研究（由因寻果，前瞻随访）",
+              "alt": "观察性研究三种设计的时间方向对比示意图"
+            },
+            {
+              "type": "p",
+              "text": "横断面研究的设计模式：目标人群 → 随机抽样 → 研究样本 → 调查暴露与结局。典型应用：国家卫生服务调查（了解居民卫生服务需要与需求）、社区慢病筛查。横断面研究的作用是**描述分布、提出假设**，不能确定暴露与疾病的先后，一般不用于病因推断。"
+            },
+            {
+              "type": "table",
+              "head": [
+                "研究类型",
+                "时间方向",
+                "特点",
+                "常用指标"
+              ],
+              "rows": [
+                [
+                  "横断面研究",
+                  "现在（单点观察）",
+                  "同时收集暴露与结局，描述性研究",
+                  "患病率、OR"
+                ],
+                [
+                  "病例对照研究",
+                  "回顾过去（由果及因）",
+                  "选病例与对照，回忆暴露史",
+                  "OR"
+                ],
+                [
+                  "队列研究",
+                  "前瞻将来（由因寻果）",
+                  "按暴露分组，随访结局",
+                  "发病率、RR"
+                ]
+              ]
+            },
+            {
+              "type": "h",
+              "level": 3,
+              "text": "二、普查与抽样调查"
+            },
+            {
+              "type": "kv",
+              "items": [
+                {
+                  "k": "普查（overall survey）",
+                  "v": "在特定时间内对特定人群所作的全面调查；为特定目的专门组织的非经常性全面调查，通常一次性或周期性；需规定统一的标准调查时间。如全国人口普查"
+                },
+                {
+                  "k": "普查优缺点",
+                  "v": "优点：能获得总体参数且无抽样误差（存在系统误差）；可发现全部病例，早发现早治疗；了解人群健康水平、建立参考标准。缺点：工作量大、费时费力费钱、质量不好控制、应用范围窄，不适宜病程较短的疾病"
+                },
+                {
+                  "k": "抽样调查",
+                  "v": "从总体中用一定方法抽取一个样本作为调查对象，再把结果推及总体；目的是推断总体的未知特征。经济、时效性强、适应面广、准确性高，是最常用的调查方式；实施与分析较复杂，不适用于发病率很低的疾病。如国家卫生服务调查"
+                }
+              ]
+            },
+            {
+              "type": "h",
+              "level": 3,
+              "text": "三、抽样框架、抽样单位与抽样方法"
+            },
+            {
+              "type": "kv",
+              "items": [
+                {
+                  "k": "抽样框架（sample frame）",
+                  "v": "一份完整、可以用来抽样的名单，可对有限总体的每个观察对象编号（1～N），在总体内实现随机抽样"
+                },
+                {
+                  "k": "抽样单位（sampling unit）",
+                  "v": "组成目标总体的个体（individual）或群（cluster），又称抽样单元"
+                },
+                {
+                  "k": "概率抽样",
+                  "v": "每个对象都可能被抽中，且被抽中的概率已知或可计算；由随机样本计算的统计量可作为参数的估计值，并可计算抽样误差。概率抽样必须有抽样框架"
+                },
+                {
+                  "k": "非概率抽样",
+                  "v": "每个研究对象被抽中的概率未知或无法计算；不易计算抽样误差和推断总体，有局限性，但特定条件下仍有应用价值"
+                }
+              ]
+            },
+            {
+              "type": "p",
+              "text": "**常用的概率抽样方法**："
+            },
+            {
+              "type": "list",
+              "items": [
+                "单纯随机抽样（simple random sampling）：完全随机地抽取一部分个体组成样本。优点：简单易行；缺点：需要对总体全部观察单位统一编号，适用于总体观察单位不多的情况。例：N=105 抽 10 人，编号 1～105，从随机数表读 10 个三位随机数，除以 105 取余数确定入选序号",
+                "系统抽样（systematic sampling）：又称等距抽样、机械抽样，按一定间隔从名单中抽取个体。抽样间隔 k ≈ N/n（105/10=10.5 → k=10），在 1～k 中随机取起点（如 a=6），样本序号 6,16,26,…,96。优点：简便易行，易得到按比例分配的样本；缺点：当排列规律与间距重合时可能出现系统误差",
+                "整群抽样（cluster sampling）：将总体按与研究目的无关的特征（行政区划、团体等）划分为若干群，随机抽取部分群，对被抽中群内的全部观察单位进行调查。优点：便于操作；缺点：抽样误差较大",
+                "分层抽样（stratified sampling）：按与研究目的明显有关的因素（特征）将总体分成不同「层」，每层内按比例抽取一定数量观察单位。优点：不仅了解总体，还能了解各类别情况，可提高总体参数估计的精度",
+                "多阶段抽样：把抽样过程分阶段进行，是大型卫生调查常用的方式"
+              ]
+            },
+            {
+              "type": "note",
+              "text": "抽样误差大小：分层抽样 ≤ 系统抽样 ≤ 单纯随机抽样 ≤ 整群抽样。"
+            },
+            {
+              "type": "p",
+              "text": "**常用的非概率抽样方法**：配额抽样（样本属性分布与总体相近，样本有代表性但破坏随机性）、判断抽样（立意/经验/典型/主观抽样，由研究者主观选择，易有主观偏倚）、滚雪球抽样（无抽样框架时由首批对象推荐后续对象）、偶遇抽样（便利/随意抽样，按就近方便原则选择）。"
+            },
+            {
+              "type": "h",
+              "level": 3,
+              "text": "四、调查表的制定与考评"
+            },
+            {
+              "type": "list",
+              "items": [
+                "制定原则：紧扣研究目的；充分考虑统计分析需要；问题易于理解、不可过多、避免专业术语；条件允许时尽量采用成熟量表",
+                "调查表内容：封面信与知情同意书、调查表题目、分析项目（必须调查的项目）、备查项目（用于核查）、编码、作业证明记载、填写说明",
+                "制定步骤：成立专题工作组 → 提出内容纲要、确定调查项目 → 确定提问形式和类型（封闭性/开放性；直接性/间接性/假设性）→ 确定回答选项 → 安排项目顺序 → 设计草案并专家初审 → 预调查（可接受性）→ 信度效度检验"
+              ]
+            },
+            {
+              "type": "h",
+              "level": 3,
+              "text": "五、样本量估计"
+            },
+            {
+              "type": "p",
+              "text": "样本量估计的目的：在保证一定精度和检验效能的前提下，确定最少的观察单位数。样本量过小则指标不稳定、误差大；样本量过大则浪费、质量不好控制。"
+            },
+            {
+              "type": "p",
+              "text": "影响样本量的因素：①置信度 1−α；②总体的标准差 σ（或总体率 π）；③容许误差 δ。含义：当样本量为 n 时，用统计量估计总体参数，二者之差不超过 δ 的可能性为 1−α。"
+            },
+            {
+              "type": "list",
+              "items": [
+                "估计总体均数（无限总体）：n = (uα/2 · σ / δ)²",
+                "估计总体率（无限总体）：n = uα/2² · π(1−π) / δ²；π 未知时可用既往资料或 π=0.5 使样本量最大",
+                "有限总体校正：n_c = n / (1 + n/N)，当 n/N 很小时可不校正"
+              ]
+            },
+            {
+              "type": "note",
+              "text": "例 30-5：既往全国高血压患病率 π=19.6%，容许误差 δ=0.01，α=0.05，按单纯随机抽样估计样本量：n = 1.96²×0.196×0.804/0.01² ≈ 6055 人。该市总人口 30 万，n/N 很小，可不作有限总体校正。"
+            }
+          ],
+          "quiz": [
+            {
+              "type": "single",
+              "stem": "关于常用概率抽样方法的抽样误差，由小到大排列正确的是",
+              "options": [
+                "单纯随机抽样、系统抽样、分层抽样、整群抽样",
+                "分层抽样、系统抽样、单纯随机抽样、整群抽样",
+                "整群抽样、系统抽样、分层抽样、单纯随机抽样",
+                "系统抽样、分层抽样、整群抽样、单纯随机抽样"
+              ],
+              "answer": 1,
+              "explain": "抽样误差大小：分层抽样 ≤ 系统抽样 ≤ 单纯随机抽样 ≤ 整群抽样。分层抽样因层内同质性高、误差最小；整群抽样以群为单位、群间差异使误差最大。",
+              "source": "《卫生统计学》课件·观察性研究设计（第30讲）",
+              "tested": "未考过",
+              "freq": "中频"
+            },
+            {
+              "type": "single",
+              "stem": "某校有本科生 105 人，用系统抽样抽取 10 人，抽样间隔约为",
+              "options": [
+                "5",
+                "10",
+                "15",
+                "20"
+              ],
+              "answer": 1,
+              "explain": "系统抽样抽样间隔 k ≈ N/n = 105/10 = 10.5，取整数间隔 k=10；在 1～10 中随机取起点（如 6），样本序号为 6,16,26,…,96。",
+              "source": "《卫生统计学》课件·观察性研究设计（第30讲）",
+              "tested": "未考过",
+              "freq": "中频"
+            },
+            {
+              "type": "fill",
+              "stem": "抽样误差大小：分层抽样 ≤ 系统抽样 ≤ ____ ≤ 整群抽样。",
+              "answer": [
+                "单纯随机抽样",
+                "简单随机抽样"
+              ],
+              "explain": "四种常用概率抽样方法的抽样误差由小到大为：分层抽样 ≤ 系统抽样 ≤ 单纯随机抽样 ≤ 整群抽样。",
+              "source": "《卫生统计学》课件·观察性研究设计（第30讲）",
+              "tested": "未考过",
+              "freq": "中频"
+            },
+            {
+              "type": "judge",
+              "stem": "普查能够获得总体参数，不存在抽样误差，但存在系统误差。",
+              "answer": true,
+              "explain": "普查是对特定人群的全面调查，没有抽样误差，但调查质量受调查人员、测量工具等影响，存在系统误差；且工作量大、成本高，不适宜病程较短的疾病。",
+              "source": "《卫生统计学》课件·观察性研究设计（第30讲）",
+              "tested": "未考过",
+              "freq": "中频"
+            },
+            {
+              "type": "multiple",
+              "stem": "关于普查与抽样调查，下列说法正确的有",
+              "options": [
+                "普查工作量大、费时费力，质量不易控制",
+                "抽样调查最常用，但不适用于发病率很低的疾病",
+                "抽样调查的关键是样本具有代表性",
+                "普查适宜用于病程很短的急性病调查"
+              ],
+              "answer": [
+                0,
+                1,
+                2
+              ],
+              "explain": "普查需在较短时间内完成，不适宜病程较短的疾病，故 D 错误；普查成本高、质量不好控制；抽样调查经济、时效性强、最常用，但发病率很低的疾病需很大样本，不适用，关键是样本代表性。",
+              "source": "《卫生统计学》课件·观察性研究设计（第30讲）",
+              "tested": "未考过",
+              "freq": "中频"
+            },
+            {
+              "type": "single",
+              "stem": "估计总体率所需样本量时，若总体率 π 未知，为使样本量最保险通常取",
+              "options": [
+                "0.1",
+                "0.3",
+                "0.5",
+                "0.9"
+              ],
+              "answer": 2,
+              "explain": "n = uα/2²·π(1−π)/δ²，当 π=0.5 时 π(1−π) 最大，所需样本量最大，故 π 未知时取 0.5 最保险。",
+              "source": "《卫生统计学》课件·观察性研究设计（第30讲）",
+              "tested": "未考过",
+              "freq": "中频"
+            }
+          ]
+        },
+        {
+          "title": "病例对照研究设计",
+          "summary": "由果及因的回顾性研究：选病例组与对照组，比较发病前可疑危险因素的暴露率，用 OR 表示关联强度；分组成组设计与匹配设计；常见选择偏倚、信息偏倚与混杂偏倚；OR 的 95%CI 可直接由四格表计算。",
+          "tags": [
+            "病例对照研究",
+            "OR",
+            "选择偏倚",
+            "信息偏倚"
+          ],
+          "content": [
+            {
+              "type": "h",
+              "level": 3,
+              "text": "一、基本概念与特点"
+            },
+            {
+              "type": "p",
+              "text": "**病例对照研究（case-control study）**：选择一组患某病的病人（病例组），再选择一组不患该病的对象（对照组），比较两组人群在疾病发生之前有关可疑因素（危险因素）的暴露情况；如果两组的暴露率确有差别，可认为所研究疾病与暴露因素之间存在关联。"
+            },
+            {
+              "type": "p",
+              "text": "基本特点：①设立对照；②回顾性研究；③由果及因；④统计指标为 OR（比值比）。研究逻辑：病例组/对照组 → 回忆暴露史 → 分为暴露与未暴露 → 比较暴露比 → 计算 OR 并下结论。"
+            },
+            {
+              "type": "h",
+              "level": 3,
+              "text": "二、研究步骤与研究对象的选择"
+            },
+            {
+              "type": "list",
+              "items": [
+                "确定题目，形成假设",
+                "拟定研究设计：研究类型（成组设计或匹配设计）、研究对象、病例与对照的样本量、确定要调查的危险因素并设计调查表",
+                "执行研究计划",
+                "建立数据库",
+                "统计分析，撰写研究报告"
+              ]
+            },
+            {
+              "type": "p",
+              "text": "**病例的选择**：诊断标准明确，确定科学的纳入与排除标准；来源为医院或社区；病例类型有新发病例、现患病例、死亡病例（新发病例回忆偏倚较小，信息较可靠）。"
+            },
+            {
+              "type": "p",
+              "text": "**对照的选择**：可以是健康人，也可以是其他疾病的病人；除研究因素外，对照组与病例组应具有均衡性（可比性）。匹配（配对）设计：按年龄、性别等混杂因素为每个病例配 1 个或 M 个对照（1:M，M 不宜过大）。"
+            },
+            {
+              "type": "h",
+              "level": 3,
+              "text": "三、样本量的估计"
+            },
+            {
+              "type": "p",
+              "text": "影响病例对照研究样本量的因素：对照人群中该研究因素的暴露率 P0、估计与该因素有关的暴露优势比 OR、Ⅰ型错误概率 α、Ⅱ型错误概率 β。可用 PASS 等软件估计。"
+            },
+            {
+              "type": "h",
+              "level": 3,
+              "text": "四、统计分析"
+            },
+            {
+              "type": "p",
+              "text": "**统计描述**：研究对象的一般特征、均衡性检验（单因素分析，计量资料用 t 检验、计数资料用 χ² 检验）。"
+            },
+            {
+              "type": "table",
+              "head": [
+                "组别",
+                "有暴露",
+                "无暴露",
+                "合计"
+              ],
+              "rows": [
+                [
+                  "病例组",
+                  "a",
+                  "b",
+                  "a+b"
+                ],
+                [
+                  "对照组",
+                  "c",
+                  "d",
+                  "c+d"
+                ],
+                [
+                  "合计",
+                  "a+c",
+                  "b+d",
+                  "a+b+c+d"
+                ]
+              ]
+            },
+            {
+              "type": "p",
+              "text": "病例对照研究四格表：病例组的优势 odds1 = a/b，对照组的优势 odds0 = c/d，**优势比 OR = odds1/odds0 = ad/(bc)**。OR 是病例对照研究估计关联强度的指标：OR=1 暴露与疾病无关；OR&gt;1 暴露是危险因素；OR&lt;1 暴露是保护因素。"
+            },
+            {
+              "type": "p",
+              "text": "统计推断：①假设检验——四格表 χ² 检验；②参数估计——OR 的 95% 可信区间：exp(lnOR ± 1.96·√(1/a + 1/b + 1/c + 1/d))。"
+            },
+            {
+              "type": "note",
+              "text": "示例：60 岁以上老年人受教育程度与高血压患病的关系，a=42、b=31、c=323、d=114，OR = 42×114/(31×323) ≈ 0.48，提示受教育程度≥7 年者高血压患病风险较低（保护因素）。"
+            },
+            {
+              "type": "note",
+              "text": "示例（实习七例1）：饮酒与食管癌病例对照研究，a=96、b=104、c=109、d=666，OR = 96×666/(104×109) ≈ 5.64（95%CI 4.00～7.95），χ² 检验 P&lt;0.05，每日饮酒≥80 g 者患食管癌风险是不足 80 g 者的 5.64 倍。"
+            },
+            {
+              "type": "h",
+              "level": 3,
+              "text": "五、常见偏倚"
+            },
+            {
+              "type": "list",
+              "items": [
+                "选择偏倚（selection bias）：研究对象与非研究对象间特征存在系统差别，或选入与未选入对象间存在系统差别而产生的误差；包括 Berkson 偏倚、McNeyman 偏倚、无应答偏倚等；常发生于研究的设计阶段",
+                "信息偏倚（information bias）：收集资料阶段调查暴露史时两组标准不一或有缺陷，导致两组结果不一；包括调查对象偏倚（回忆偏倚）、调查者偏倚、测量偏倚；主要发生在研究实施阶段",
+                "混杂偏倚（confounding bias）：其他因素与暴露和疾病均有关，干扰或歪曲了欲研究因素对疾病的影响；这些其他因素称为混杂因素，可通过设计（限制、匹配）或分析（分层分析、多因素回归）控制"
+              ]
+            }
+          ],
+          "quiz": [
+            {
+              "type": "single",
+              "stem": "某病例对照研究资料：病例组暴露 42 例、非暴露 31 例，对照组暴露 323 例、非暴露 114 例，其 OR 约为",
+              "options": [
+                "0.48",
+                "1.00",
+                "2.08",
+                "5.64"
+              ],
+              "answer": 0,
+              "explain": "OR = ad/(bc) = 42×114/(31×323) ≈ 0.48，小于 1，提示该因素为保护因素。",
+              "source": "《卫生统计学》课件·观察性研究设计（第30讲）",
+              "tested": "未考过",
+              "freq": "中频"
+            },
+            {
+              "type": "fill",
+              "stem": "病例对照研究四格表资料（病例组暴露 a、非暴露 b；对照组暴露 c、非暴露 d）的比值比 OR = ____。",
+              "answer": [
+                "ad/bc",
+                "a*d/(b*c)",
+                "ad/(bc)"
+              ],
+              "explain": "病例组优势 = a/b，对照组优势 = c/d，OR = (a/b)/(c/d) = ad/(bc)。",
+              "source": "《卫生统计学》课件·观察性研究设计（第30讲）",
+              "tested": "未考过",
+              "freq": "中频"
+            },
+            {
+              "type": "multiple",
+              "stem": "下列属于病例对照研究常见偏倚的有",
+              "options": [
+                "选择偏倚",
+                "信息偏倚（含回忆偏倚）",
+                "混杂偏倚",
+                "失访偏倚"
+              ],
+              "answer": [
+                0,
+                1,
+                2
+              ],
+              "explain": "病例对照研究常见选择偏倚（Berkson 偏倚、无应答偏倚等）、信息偏倚（回忆偏倚、调查者偏倚等）和混杂偏倚；失访偏倚是队列研究随访过程中产生的偏倚。",
+              "source": "《卫生统计学》课件·观察性研究设计（第30讲）",
+              "tested": "未考过",
+              "freq": "中频"
+            },
+            {
+              "type": "single",
+              "stem": "关于病例对照研究，下列说法正确的是",
+              "options": [
+                "是由因寻果的前瞻性研究",
+                "可直接计算暴露组与非暴露组的发病率",
+                "是由果及因的回顾性研究，指标为 OR",
+                "最适合研究罕见暴露与疾病的关系"
+              ],
+              "answer": 2,
+              "explain": "病例对照研究由果及因、回顾性收集暴露史，不能直接计算发病率，指标为 OR，适合研究罕见病；队列研究才适合研究罕见暴露。",
+              "source": "《卫生统计学》课件·观察性研究设计（第30讲）",
+              "tested": "未考过",
+              "freq": "中频"
+            },
+            {
+              "type": "judge",
+              "stem": "病例对照研究中，对照组只能选择健康人，不能选择其他疾病的病人。",
+              "answer": false,
+              "explain": "对照组可以是健康人，也可以是其他疾病的病人，关键是除研究因素外与病例组均衡可比。",
+              "source": "《卫生统计学》课件·观察性研究设计（第30讲）",
+              "tested": "未考过",
+              "freq": "中频"
+            },
+            {
+              "type": "short",
+              "stem": "简述病例对照研究的基本特点与常见偏倚。",
+              "answerPoints": [
+                "设立对照：选择患某病的病例组和不患该病的对照组",
+                "回顾性研究：比较两组发病前可疑危险因素的暴露情况",
+                "由果及因：先知道结局再回顾暴露",
+                "统计指标为比值比 OR，OR>1 为危险因素、<1 为保护因素",
+                "选择偏倚：研究对象选择不当（Berkson 偏倚、无应答偏倚等），多见于设计阶段",
+                "信息偏倚：暴露史收集两组标准不一或回忆不准确（回忆偏倚），多见于实施阶段",
+                "混杂偏倚：混杂因素同时与暴露和疾病有关，歪曲真实关联"
+              ],
+              "explain": "病例对照研究以「设立对照、回顾性、由果及因、指标 OR」为特点，偏倚主要有选择偏倚、信息偏倚和混杂偏倚三类。",
+              "source": "《卫生统计学》课件·观察性研究设计（第30讲）",
+              "tested": "未考过",
+              "freq": "中频"
+            }
+          ]
+        },
+        {
+          "title": "队列研究设计及三种观察性研究的比较",
+          "summary": "队列研究按是否暴露分组、随访比较发病/死亡率，由因寻果；分前瞻性、回顾性、双向性；对照分内对照、特设对照与全人群比较；指标 RR、AR、AR%；主要偏倚为失访偏倚；三种观察性研究在设计、指标、优缺点上各有适用。",
+          "tags": [
+            "队列研究",
+            "RR",
+            "失访偏倚",
+            "观察性研究比较"
+          ],
+          "content": [
+            {
+              "type": "h",
+              "level": 3,
+              "text": "一、基本概念与类型"
+            },
+            {
+              "type": "p",
+              "text": "**队列研究（cohort study）**：将无研究结局的研究对象按是否暴露（expose）分组，经随访（follow-up）观察，比较两组人群中所研究疾病的发病率或死亡率的差别，从而判定暴露 E 与疾病 D 的关系。队列研究是「由因寻果」的前瞻性观察研究，可用于检验病因假设，也可用于评价防治措施或疾病预后。"
+            },
+            {
+              "type": "table",
+              "head": [
+                "类型",
+                "时间方向",
+                "特点"
+              ],
+              "rows": [
+                [
+                  "前瞻性队列研究",
+                  "现在 → 将来",
+                  "暴露与结局资料均为前瞻收集，证据强度最高，但费时、费人力"
+                ],
+                [
+                  "回顾性队列研究",
+                  "过去 → 现在",
+                  "从过去暴露记录出发，结局资料现已存在；较快得出结论、费用低，但需现成记录，资料完整性与准确性不如前瞻性"
+                ],
+                [
+                  "双向性队列研究",
+                  "过去 → 现在 → 将来",
+                  "又称历史前瞻性队列研究；适宜评价对人体健康同时具有短期效应和长期作用的暴露因素"
+                ]
+              ]
+            },
+            {
+              "type": "h",
+              "level": 3,
+              "text": "二、研究对象的选择"
+            },
+            {
+              "type": "p",
+              "text": "**暴露队列的选择**：①特别暴露人群——高度暴露于某种可疑病因的人群，暴露与患病之间的联系较易发现，是队列研究的首选（如职业暴露人群；医务人员、儿童、大学生也常作为特殊队列人群）；②某地区的全部人群——要求可疑病因有较高的人群暴露率，所研究疾病有较高的发病率或死亡率；③队列人群应暴露容易确定、随访较易、比较稳定。"
+            },
+            {
+              "type": "p",
+              "text": "**比较队列的选择**：①内对照——在研究对象人群中，将有暴露者分出作为暴露组，其余即为非暴露组，在同一人群中选择比较组；②特设对照——以特别暴露人群或特殊环境居民为暴露组时，另选暴露队列外具有相同人口与地理特征的人群作对照；③与全人群的发病率或死亡率作比较——需注意两个人群的可比性，一般采用标准化死亡比（SMR）或标准化发病比（SIR）作间接比较。"
+            },
+            {
+              "type": "h",
+              "level": 3,
+              "text": "三、资料的收集与统计分析"
+            },
+            {
+              "type": "p",
+              "text": "随访收集暴露资料与结局资料：主动随访（调查者直接与队列对象接触，通过通信、电话、要求到现场、医学检查和生物标本等获取资料，是常用方式）与被动随访（不直接接触对象，从与结局有关的数据库中获得资料）。"
+            },
+            {
+              "type": "table",
+              "head": [
+                "结局",
+                "暴露组",
+                "非暴露组",
+                "合计"
+              ],
+              "rows": [
+                [
+                  "发生",
+                  "a",
+                  "b",
+                  "a+b"
+                ],
+                [
+                  "未发生",
+                  "c",
+                  "d",
+                  "c+d"
+                ],
+                [
+                  "合计",
+                  "a+c",
+                  "b+d",
+                  "a+b+c+d"
+                ]
+              ]
+            },
+            {
+              "type": "p",
+              "text": "分析的主要指标：危险度比（risk ratio，RR）、归因危险度百分比（attributable risk percent，AR%）和率比（rate ratio）等。分析目的：判断暴露因素与结局是否有联系。"
+            },
+            {
+              "type": "kv",
+              "items": [
+                {
+                  "k": "相对危险度 RR",
+                  "v": "RR = Ie/I0 = [a/(a+c)] / [b/(b+d)]；RR=1 暴露与结局无关；RR&gt;1 暴露有害，为危险因素；RR&lt;1 暴露有益，为保护因素"
+                },
+                {
+                  "k": "归因危险度 AR",
+                  "v": "AR = Ie − I0，暴露组发病率与非暴露组发病率之差，表示暴露所致的超额危险"
+                },
+                {
+                  "k": "归因危险度百分比 AR%",
+                  "v": "AR% = (Ie − I0)/Ie × 100%，暴露人群中发病归因于暴露的部分占全部发病的比例"
+                }
+              ]
+            },
+            {
+              "type": "note",
+              "text": "示例（实习七例3）：吸烟与心肌梗死 10 年随访 20000 人，吸烟组 180/10000=1.8%，非吸烟组 30/10000=0.3%，RR = 1.8%/0.3% = 6.00（95%CI 4.08～8.82）；吸烟者患心肌梗死的危险性是不吸烟者的 6.00 倍，危险比不吸烟者高 5.00 倍（风险差 1.5%）。"
+            },
+            {
+              "type": "h",
+              "level": 3,
+              "text": "四、常见偏倚"
+            },
+            {
+              "type": "p",
+              "text": "**失访偏倚**：队列研究对象在随访期内因迁移、外出、死于非终点疾病或拒绝继续参加观察而退出队列所造成的偏倚；观察人数越多、时间越长，越容易发生失访。减少失访应尽量选择比较稳定的人群；失访率大于 5% 时，需对失访可能产生的偏倚影响作进一步分析；对于截尾数据可利用生存分析方法进行统计分析。"
+            },
+            {
+              "type": "h",
+              "level": 3,
+              "text": "五、三种观察性研究设计的比较"
+            },
+            {
+              "type": "table",
+              "head": [
+                "比较",
+                "横断面研究",
+                "病例对照研究",
+                "队列研究"
+              ],
+              "rows": [
+                [
+                  "方法类型",
+                  "描述性",
+                  "分析性",
+                  "分析性"
+                ],
+                [
+                  "研究目的",
+                  "描述分布状况",
+                  "分析病因或危险因素",
+                  "分析病因或危险因素"
+                ],
+                [
+                  "观察次数",
+                  "单点观察，同时收集暴露与疾病史资料",
+                  "单点观察",
+                  "基线确定暴露，前瞻确定结局"
+                ],
+                [
+                  "暴露方向信息",
+                  "不知道暴露与疾病的先后",
+                  "回顾性收集暴露信息",
+                  "基线收集暴露信息，前瞻收集结局信息"
+                ],
+                [
+                  "数据来源",
+                  "抽样调查数据、第二手数据（学校记录、全国调查）",
+                  "患者的原始数据、第二手数据（医院登记医学记录）",
+                  "暴露和结局的原始数据，某些设计用第二手数据"
+                ],
+                [
+                  "研究对象",
+                  "人群/代表人群",
+                  "病例/对照",
+                  "暴露/非暴露"
+                ],
+                [
+                  "危险度测量",
+                  "患病估计、OR",
+                  "OR",
+                  "RR"
+                ]
+              ]
+            },
+            {
+              "type": "table",
+              "head": [
+                "比较",
+                "横断面研究",
+                "病例对照研究",
+                "队列研究"
+              ],
+              "rows": [
+                [
+                  "优点",
+                  "能在短时间内完成，花费少",
+                  "通常比前瞻性研究样本小，快速、易操作、花费少，有利于罕见病研究",
+                  "允许直接确定危险，比其他观察性设计提供更强的暴露与疾病联系的证据，有利于研究罕见暴露"
+                ],
+                [
+                  "不足",
+                  "不应用于研究疾病病因，不用于低频率疾病，暴露与疾病时间先后不能确定",
+                  "不能确定暴露与疾病的因果联系，不能直接估计危险，不能用于罕见暴露，存在回忆偏倚",
+                  "研究费时、难度大，存在选择偏倚，难以用于罕见疾病"
+                ],
+                [
+                  "应用",
+                  "描述特殊疾病的发病与死亡、提出假设、计划干预、描述卫生问题的分布与严重性",
+                  "传染病暴发调查、病因未明慢性病调查、假设检验",
+                  "研究慢性疾病的病因、危险度估计、假设检验"
+                ]
+              ]
+            },
+            {
+              "type": "note",
+              "text": "记忆口诀：横断面「现在同查、提假设」；病例对照「由果及因、算 OR、怕回忆」；队列「由因寻果、算 RR、怕失访」。"
+            }
+          ],
+          "quiz": [
+            {
+              "type": "single",
+              "stem": "某队列研究随访 10 年，吸烟组 10000 人中 180 人发生心肌梗死，非吸烟组 10000 人中 30 人发生心肌梗死，则 RR 为",
+              "options": [
+                "3.0",
+                "5.0",
+                "6.0",
+                "60.0"
+              ],
+              "answer": 2,
+              "explain": "吸烟组发病率 180/10000=1.8%，非吸烟组 30/10000=0.3%，RR = 1.8%/0.3% = 6.0；危险差 AR = 1.5%，归因危险度百分比 AR% = 1.5/1.8 = 83.3%。",
+              "source": "《卫生统计学》课件·观察性研究设计（第30讲）",
+              "tested": "未考过",
+              "freq": "中频"
+            },
+            {
+              "type": "multiple",
+              "stem": "队列研究中比较队列（对照组）的选择方式包括",
+              "options": [
+                "内对照",
+                "特设对照",
+                "与全人群的发病率或死亡率作比较",
+                "以病例组自身作为对照"
+              ],
+              "answer": [
+                0,
+                1,
+                2
+              ],
+              "explain": "队列研究的比较队列有内对照（同一人群中的非暴露者）、特设对照（暴露队列外具有相同人口与地理特征的人群）以及与全人群发病率/死亡率比较（SMR、SIR）。病例组自身对照不是队列研究的对照形式。",
+              "source": "《卫生统计学》课件·观察性研究设计（第30讲）",
+              "tested": "未考过",
+              "freq": "中频"
+            },
+            {
+              "type": "single",
+              "stem": "队列研究中最常见的偏倚是",
+              "options": [
+                "回忆偏倚",
+                "失访偏倚",
+                "Berkson 偏倚",
+                "测量偏倚"
+              ],
+              "answer": 1,
+              "explain": "队列研究需随访观察，研究对象因迁移、外出、退出等失访造成的失访偏倚最常见；失访率大于 5% 时需进一步分析。",
+              "source": "《卫生统计学》课件·观察性研究设计（第30讲）",
+              "tested": "未考过",
+              "freq": "中频"
+            },
+            {
+              "type": "judge",
+              "stem": "队列研究是由因寻果的前瞻性观察研究，可用于检验病因假设。",
+              "answer": true,
+              "explain": "队列研究按是否暴露分组后随访比较结局，是由因寻果的前瞻性观察研究，可用于检验病因假设，也可评价防治措施或疾病预后。",
+              "source": "《卫生统计学》课件·观察性研究设计（第30讲）",
+              "tested": "未考过",
+              "freq": "中频"
+            },
+            {
+              "type": "single",
+              "stem": "关于三种观察性研究设计，下列说法错误的是",
+              "options": [
+                "横断面研究一般不能确定暴露与疾病的先后",
+                "病例对照研究适合研究罕见病，但存在回忆偏倚",
+                "队列研究可直接计算 RR，适合研究罕见暴露",
+                "病例对照研究可直接估计暴露人群的发病危险"
+              ],
+              "answer": 3,
+              "explain": "病例对照研究由果及因，不能直接计算发病率或暴露人群的发病危险，只能估计 OR；A、B、C 均正确。",
+              "source": "《卫生统计学》课件·观察性研究设计（第30讲）",
+              "tested": "未考过",
+              "freq": "中频"
+            },
+            {
+              "type": "short",
+              "stem": "比较横断面研究、病例对照研究与队列研究的主要区别。",
+              "answerPoints": [
+                "方法类型：横断面研究为描述性研究；病例对照研究与队列研究为分析性研究",
+                "研究目的：横断面描述分布状况；后两者分析病因或危险因素",
+                "时间方向：横断面为现在单点观察；病例对照为回顾性（由果及因）；队列为前瞻性（由因寻果）",
+                "研究对象：横断面为人群/代表人群；病例对照为病例与对照；队列为暴露与非暴露",
+                "危险度指标：横断面为患病率、OR；病例对照为 OR；队列为 RR（及 AR、AR%）",
+                "主要偏倚：横断面有选择偏倚、信息偏倚；病例对照有回忆偏倚等；队列有失访偏倚"
+              ],
+              "explain": "三种设计的核心区别在于时间方向与指标：横断面「现在同查、提假设」；病例对照「由果及因、算 OR」；队列「由因寻果、算 RR」。",
+              "source": "《卫生统计学》课件·观察性研究设计（第30讲）",
+              "tested": "未考过",
+              "freq": "中频"
+            }
+          ]
+        }
+      ],
+      "quiz": {
+        "0": [
+          [
+            "single",
+            "关于观察性研究，下列说法正确的是",
+            [
+              "研究者可以随机分配观察对象的分组",
+              "研究因素一般不是人为施加的，观察对象不能随机分配",
+              "观察性研究能够完全控制研究条件，不存在偏倚",
+              "观察性研究可直接确定暴露与疾病的因果关系"
+            ],
+            1,
+            "观察性研究是在不施加任何干预的自然状态下观察、记录并比较分析的一类研究，观察因素一般不是人为施加的，观察对象不能随机分配，也不能控制研究条件，存在偏倚，只能获得关联性结论而非直接确定因果关系。"
+          ],
+          [
+            "multiple",
+            "下列属于观察性研究的有",
+            [
+              "横断面研究",
+              "病例对照研究",
+              "队列研究",
+              "随机对照试验"
+            ],
+            [
+              0,
+              1,
+              2
+            ],
+            "横断面研究、病例对照研究、队列研究均属于观察性研究（不施加干预）；随机对照试验属于实验性研究，研究者主动施加干预并随机分组。"
+          ],
+          [
+            "judge",
+            "观察性研究中发现暴露与疾病存在统计学关联，即可认为二者存在因果关系。",
+            false,
+            "观察性研究不能随机分组，存在混杂、选择偏倚和信息偏倚，统计学关联不等于因果关联；还需排除偶然与偏倚、确认时间先后并符合专业知识（Bradford Hill 准则等）。"
+          ],
+          [
+            "fill",
+            "观察性研究设计的三原则是重复、对照和____。",
+            [
+              "均衡可比",
+              "均衡性",
+              "均衡"
+            ],
+            "观察性研究设计三原则为重复、对照、均衡可比；实现均衡可比的常用方法有配对设计和分层分析。"
+          ]
+        ],
+        "1": [
+          [
+            "single",
+            "关于常用概率抽样方法的抽样误差，由小到大排列正确的是",
+            [
+              "单纯随机抽样、系统抽样、分层抽样、整群抽样",
+              "分层抽样、系统抽样、单纯随机抽样、整群抽样",
+              "整群抽样、系统抽样、分层抽样、单纯随机抽样",
+              "系统抽样、分层抽样、整群抽样、单纯随机抽样"
+            ],
+            1,
+            "抽样误差大小：分层抽样 ≤ 系统抽样 ≤ 单纯随机抽样 ≤ 整群抽样。分层抽样因层内同质性高、误差最小；整群抽样以群为单位、群间差异使误差最大。"
+          ],
+          [
+            "single",
+            "某校有本科生 105 人，用系统抽样抽取 10 人，抽样间隔约为",
+            [
+              "5",
+              "10",
+              "15",
+              "20"
+            ],
+            1,
+            "系统抽样抽样间隔 k ≈ N/n = 105/10 = 10.5，取整数间隔 k=10；在 1～10 中随机取起点（如 6），样本序号为 6,16,26,…,96。"
+          ],
+          [
+            "fill",
+            "抽样误差大小：分层抽样 ≤ 系统抽样 ≤ ____ ≤ 整群抽样。",
+            [
+              "单纯随机抽样",
+              "简单随机抽样"
+            ],
+            "四种常用概率抽样方法的抽样误差由小到大为：分层抽样 ≤ 系统抽样 ≤ 单纯随机抽样 ≤ 整群抽样。"
+          ],
+          [
+            "judge",
+            "普查能够获得总体参数，不存在抽样误差，但存在系统误差。",
+            true,
+            "普查是对特定人群的全面调查，没有抽样误差，但调查质量受调查人员、测量工具等影响，存在系统误差；且工作量大、成本高，不适宜病程较短的疾病。"
+          ],
+          [
+            "multiple",
+            "关于普查与抽样调查，下列说法正确的有",
+            [
+              "普查工作量大、费时费力，质量不易控制",
+              "抽样调查最常用，但不适用于发病率很低的疾病",
+              "抽样调查的关键是样本具有代表性",
+              "普查适宜用于病程很短的急性病调查"
+            ],
+            [
+              0,
+              1,
+              2
+            ],
+            "普查需在较短时间内完成，不适宜病程较短的疾病，故 D 错误；普查成本高、质量不好控制；抽样调查经济、时效性强、最常用，但发病率很低的疾病需很大样本，不适用，关键是样本代表性。"
+          ],
+          [
+            "single",
+            "估计总体率所需样本量时，若总体率 π 未知，为使样本量最保险通常取",
+            [
+              "0.1",
+              "0.3",
+              "0.5",
+              "0.9"
+            ],
+            2,
+            "n = uα/2²·π(1−π)/δ²，当 π=0.5 时 π(1−π) 最大，所需样本量最大，故 π 未知时取 0.5 最保险。"
+          ]
+        ],
+        "2": [
+          [
+            "single",
+            "某病例对照研究资料：病例组暴露 42 例、非暴露 31 例，对照组暴露 323 例、非暴露 114 例，其 OR 约为",
+            [
+              "0.48",
+              "1.00",
+              "2.08",
+              "5.64"
+            ],
+            0,
+            "OR = ad/(bc) = 42×114/(31×323) ≈ 0.48，小于 1，提示该因素为保护因素。"
+          ],
+          [
+            "fill",
+            "病例对照研究四格表资料（病例组暴露 a、非暴露 b；对照组暴露 c、非暴露 d）的比值比 OR = ____。",
+            [
+              "ad/bc",
+              "a*d/(b*c)",
+              "ad/(bc)"
+            ],
+            "病例组优势 = a/b，对照组优势 = c/d，OR = (a/b)/(c/d) = ad/(bc)。"
+          ],
+          [
+            "multiple",
+            "下列属于病例对照研究常见偏倚的有",
+            [
+              "选择偏倚",
+              "信息偏倚（含回忆偏倚）",
+              "混杂偏倚",
+              "失访偏倚"
+            ],
+            [
+              0,
+              1,
+              2
+            ],
+            "病例对照研究常见选择偏倚（Berkson 偏倚、无应答偏倚等）、信息偏倚（回忆偏倚、调查者偏倚等）和混杂偏倚；失访偏倚是队列研究随访过程中产生的偏倚。"
+          ],
+          [
+            "single",
+            "关于病例对照研究，下列说法正确的是",
+            [
+              "是由因寻果的前瞻性研究",
+              "可直接计算暴露组与非暴露组的发病率",
+              "是由果及因的回顾性研究，指标为 OR",
+              "最适合研究罕见暴露与疾病的关系"
+            ],
+            2,
+            "病例对照研究由果及因、回顾性收集暴露史，不能直接计算发病率，指标为 OR，适合研究罕见病；队列研究才适合研究罕见暴露。"
+          ],
+          [
+            "judge",
+            "病例对照研究中，对照组只能选择健康人，不能选择其他疾病的病人。",
+            false,
+            "对照组可以是健康人，也可以是其他疾病的病人，关键是除研究因素外与病例组均衡可比。"
+          ],
+          [
+            "short",
+            "简述病例对照研究的基本特点与常见偏倚。",
+            [
+              "设立对照：选择患某病的病例组和不患该病的对照组",
+              "回顾性研究：比较两组发病前可疑危险因素的暴露情况",
+              "由果及因：先知道结局再回顾暴露",
+              "统计指标为比值比 OR，OR>1 为危险因素、<1 为保护因素",
+              "选择偏倚：研究对象选择不当（Berkson 偏倚、无应答偏倚等），多见于设计阶段",
+              "信息偏倚：暴露史收集两组标准不一或回忆不准确（回忆偏倚），多见于实施阶段",
+              "混杂偏倚：混杂因素同时与暴露和疾病有关，歪曲真实关联"
+            ],
+            "病例对照研究以「设立对照、回顾性、由果及因、指标 OR」为特点，偏倚主要有选择偏倚、信息偏倚和混杂偏倚三类。"
+          ]
+        ],
+        "3": [
+          [
+            "single",
+            "某队列研究随访 10 年，吸烟组 10000 人中 180 人发生心肌梗死，非吸烟组 10000 人中 30 人发生心肌梗死，则 RR 为",
+            [
+              "3.0",
+              "5.0",
+              "6.0",
+              "60.0"
+            ],
+            2,
+            "吸烟组发病率 180/10000=1.8%，非吸烟组 30/10000=0.3%，RR = 1.8%/0.3% = 6.0；危险差 AR = 1.5%，归因危险度百分比 AR% = 1.5/1.8 = 83.3%。"
+          ],
+          [
+            "multiple",
+            "队列研究中比较队列（对照组）的选择方式包括",
+            [
+              "内对照",
+              "特设对照",
+              "与全人群的发病率或死亡率作比较",
+              "以病例组自身作为对照"
+            ],
+            [
+              0,
+              1,
+              2
+            ],
+            "队列研究的比较队列有内对照（同一人群中的非暴露者）、特设对照（暴露队列外具有相同人口与地理特征的人群）以及与全人群发病率/死亡率比较（SMR、SIR）。病例组自身对照不是队列研究的对照形式。"
+          ],
+          [
+            "single",
+            "队列研究中最常见的偏倚是",
+            [
+              "回忆偏倚",
+              "失访偏倚",
+              "Berkson 偏倚",
+              "测量偏倚"
+            ],
+            1,
+            "队列研究需随访观察，研究对象因迁移、外出、退出等失访造成的失访偏倚最常见；失访率大于 5% 时需进一步分析。"
+          ],
+          [
+            "judge",
+            "队列研究是由因寻果的前瞻性观察研究，可用于检验病因假设。",
+            true,
+            "队列研究按是否暴露分组后随访比较结局，是由因寻果的前瞻性观察研究，可用于检验病因假设，也可评价防治措施或疾病预后。"
+          ],
+          [
+            "single",
+            "关于三种观察性研究设计，下列说法错误的是",
+            [
+              "横断面研究一般不能确定暴露与疾病的先后",
+              "病例对照研究适合研究罕见病，但存在回忆偏倚",
+              "队列研究可直接计算 RR，适合研究罕见暴露",
+              "病例对照研究可直接估计暴露人群的发病危险"
+            ],
+            3,
+            "病例对照研究由果及因，不能直接计算发病率或暴露人群的发病危险，只能估计 OR；A、B、C 均正确。"
+          ],
+          [
+            "short",
+            "比较横断面研究、病例对照研究与队列研究的主要区别。",
+            [
+              "方法类型：横断面研究为描述性研究；病例对照研究与队列研究为分析性研究",
+              "研究目的：横断面描述分布状况；后两者分析病因或危险因素",
+              "时间方向：横断面为现在单点观察；病例对照为回顾性（由果及因）；队列为前瞻性（由因寻果）",
+              "研究对象：横断面为人群/代表人群；病例对照为病例与对照；队列为暴露与非暴露",
+              "危险度指标：横断面为患病率、OR；病例对照为 OR；队列为 RR（及 AR、AR%）",
+              "主要偏倚：横断面有选择偏倚、信息偏倚；病例对照有回忆偏倚等；队列有失访偏倚"
+            ],
+            "三种设计的核心区别在于时间方向与指标：横断面「现在同查、提假设」；病例对照「由果及因、算 OR」；队列「由因寻果、算 RR」。"
+          ]
+        ]
+      },
+      "id": "statistics-cobs"
     },
     {
       "title": "历年考点与简答",
@@ -9150,9 +11347,11 @@ WB.register({
               "freq": "高频",
               "tested": "考过·原题（17级/21八年制）"
             }
-          ]
+          ],
+          "id": "statistics-c19-k1"
         }
-      ]
+      ],
+      "id": "statistics-c19"
     }
   ],
   "cheatsheet": [
@@ -9348,6 +11547,41 @@ WB.register({
         "条目筛选：离散趋势、相关系数、EFA、区分度、Cronbach’s α",
         "信度：重测（>0.70）、分半（Spearman-Brown）、Cronbach’s α",
         "效度：内容、标准关联、结构（CFA）；反应度：效应尺度"
+      ]
+    },
+    {
+      "title": "观察性研究设计",
+      "items": [
+        "观察性研究：不施加干预、自然状态下观察记录；观察对象不能随机分配；只能得关联，不能直接得因果",
+        "设计三原则：重复、对照、均衡可比（配对设计、分层分析）",
+        "按目的分：描述性研究（横断面）→ 提假设；分析性研究（病例对照、队列）→ 验假设",
+        "证据强度：RCT ＞ 前瞻性队列 ＞ 回顾性队列 ＞ 病例对照 ＞ 横断面",
+        "横断面：现在同时查暴露与结局；指标患病率、OR；不能定先后",
+        "普查：无抽样误差、有系统误差；成本高、不适宜病程短的疾病",
+        "抽样误差：分层 ≤ 系统 ≤ 单纯随机 ≤ 整群；非概率抽样有配额、判断、滚雪球、偶遇",
+        "样本量（率）：n = u²π(1−π)/δ²，π 未知取 0.5 最保险；有限总体校正 n_c = n/(1+n/N)",
+        "病例对照：由果及因；四格表 OR = ad/(bc)；OR>1 危险、<1 保护；偏倚：选择、信息（回忆）、混杂",
+        "队列：由因寻果；RR = Ie/I0；AR = Ie−I0；AR% = AR/Ie；对照：内对照、特设对照、全人群（SMR/SIR）",
+        "队列偏倚：失访偏倚（>5% 需分析）；截尾数据可用生存分析",
+        "三种设计指标：横断面患病率/OR；病例对照 OR；队列 RR（发病/死亡率）"
+      ]
+    },
+    {
+      "title": "生存分析（二）与 SPSS 实习速记",
+      "items": [
+        "log-rank 检验：非参数，比较整个生存时间分布；wi=1，对后期差别敏感；两组 χ²=(A−T)²/V，ν=1",
+        "Breslow 检验：wi=ni，对早期差别敏感；与 log-rank 的区别只在权重",
+        "Cox 模型：h(t|X)=h0(t)·exp(β1X1+…+βmXm)；h0(t) 不要求分布 → 半参数模型",
+        "Cox 参数估计：偏似然法；检验：似然比、Wald、计分检验",
+        "HR=exp(β)：>1 危险因素、<1 保护因素、=1 无关；95%CI=exp(b±1.96Sb)",
+        "预后指数 PI=ΣβjXj：PI>0 风险高于平均、预后差；PI<0 预后好",
+        "比例风险假定：分组 K-M 曲线无交叉、ln(−ln S(t)) 平行、X×ln t 无统计学意义；不满足→分层分析/参数模型",
+        "三种回归：线性回归最小二乘、logistic 最大似然（OR）、Cox 偏似然（HR）；只有 Cox 允许删失",
+        "SPSS 路径：Crosstabs（χ²、Risk→OR/RR/MH 公共 OR）；2 Related/Independent Samples（Wilcoxon、Mann-Whitney、Kruskal-Wallis）",
+        "SPSS 回归：Linear（Forward/Backward/Stepwise 设 α入/α出）；Binary Logistic（Categorical 哑变量、Exp(B)）",
+        "条件 logistic：Cox 回归拟合（虚拟生存时间，病例=事件、对照=删失，配对组=Strata）",
+        "生存分析：Survival→Kaplan-Meier（Status 定义事件值、Compare Factor 勾 log-rank/Breslow）；Cox Regression（CI for exp(B)、Plots Survival）",
+        "量表信度：Reliability Analysis→Alpha（>0.7 较好）/ Split-half；Item-Total Statistics 看「去掉该条目后的 α」"
       ]
     }
   ]

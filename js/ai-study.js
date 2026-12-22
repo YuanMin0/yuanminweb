@@ -20,6 +20,7 @@
     open: false, mode: 'qa', busy: false, loaded: false, loading: false,
     msgs: [], memory: [], subjects: [], selSubject: '', ctrl: null, lastPractice: '',
     profile: null, portrait: null, profDraft: null, profNotice: '', profErr: false, profBusy: false,
+    wrongSyncing: false, statTimer: null,
     quota: { enabled: true, limit: 20, used: 0, remaining: 20, unlimited: false },
     lastRetry: null, clearArm: 0, clearTimer: null, wbClearArm: 0, wbClearTimer: null, fbClearArm: 0, fbClearTimer: null,
     statClearArm: 0, statClearTimer: null,
@@ -36,7 +37,7 @@
   /* 本地记忆（模式 / 输入草稿）：隐私模式下可能抛错，统一吞掉 */
   function lsGet(k) { try { return window.localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function lsSet(k, v) { try { if (v) window.localStorage.setItem(k, v); else window.localStorage.removeItem(k); } catch (e) {} }
-  var LS_MODE = 'ml_aist_mode', LS_DRAFT = 'ml_aist_draft', LS_FB = 'ml_aist_fb', LS_WRONG = 'ml_aist_wrong', LS_STAT = 'ml_aist_stat';
+  var LS_MODE = 'ml_aist_mode', LS_DRAFT = 'ml_aist_draft', LS_FB = 'ml_aist_fb', LS_WRONG = 'ml_aist_wrong', LS_STAT = 'ml_aist_stat', LS_WOPS = 'ml_aist_wops';
   /* 回答反馈（👍/👎）本地记录：rid -> {v:'up'|'down', ts, mode, q, a, sub}，最多保留 60 条 */
   function fbMap() {
     try { var o = JSON.parse(lsGet(LS_FB) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; }
@@ -492,6 +493,96 @@
   function wrongSave(list) {
     try { lsSet(LS_WRONG, JSON.stringify((list || []).slice(0, 40))); } catch (e) {}
   }
+  /* 错题本 / 练习统计云端同步（登录后经 /api/ai/study 的 wsync / statput 接口，按账号跨设备）：
+     错题本每次增删先进本地待同步队列（upserts / dels / clear），再推云端并采用云端合并结果；
+     断网或未登录时留在队列，下次打开面板联网后自动补推 */
+  function wopsLoad() {
+    try {
+      var o = JSON.parse(lsGet(LS_WOPS) || '{}');
+      return { upserts: Array.isArray(o.upserts) ? o.upserts : [], dels: Array.isArray(o.dels) ? o.dels : [], clear: Number(o.clear) || 0 };
+    } catch (e) { return { upserts: [], dels: [], clear: 0 }; }
+  }
+  function wopsSave(q) {
+    try {
+      q.upserts = (q.upserts || []).slice(-80); q.dels = (q.dels || []).slice(-80);
+      if (!q.upserts.length && !q.dels.length && !q.clear) lsSet(LS_WOPS, '');
+      else lsSet(LS_WOPS, JSON.stringify(q));
+    } catch (e) {}
+  }
+  function wopsEmpty(q) { return !q.clear && !q.upserts.length && !q.dels.length; }
+  function wrongPush(op) {
+    if (!op) return;
+    var q = wopsLoad();
+    if (op.clear) q = { upserts: [], dels: [], clear: op.clear };
+    else if (op.upsert) {
+      var uk = op.upsert.k;
+      q.upserts = q.upserts.filter(function (x) { return x && x.k !== uk; });
+      q.dels = q.dels.filter(function (x) { return x && x.k !== uk; });
+      q.upserts.push(op.upsert);
+    } else if (op.del) {
+      var dk = op.del.k;
+      q.upserts = q.upserts.filter(function (x) { return x && x.k !== dk; });
+      q.dels = q.dels.filter(function (x) { return x && x.k !== dk; });
+      q.dels.push(op.del);
+    }
+    wopsSave(q);
+    if (state.loaded) syncWrongFlush();
+  }
+  function syncWrongFlush() {
+    var q = wopsLoad();
+    if (wopsEmpty(q) || !state.loaded || state.wrongSyncing) return;
+    state.wrongSyncing = true;
+    var snap = { upserts: q.upserts.slice(), dels: q.dels.slice(), clear: q.clear };
+    request('POST', { action: 'wsync', upserts: snap.upserts, dels: snap.dels, clear: snap.clear }, 20000).then(function (j) {
+      state.wrongSyncing = false;
+      /* 只移除已发出的操作，保留推送期间新产生的操作 */
+      var cur = wopsLoad();
+      var sentUps = {}, sentDel = {};
+      snap.upserts.forEach(function (x) { if (x && x.k) sentUps[x.k] = 1; });
+      snap.dels.forEach(function (x) { if (x && x.k) sentDel[x.k] = 1; });
+      var remain = {
+        upserts: cur.upserts.filter(function (x) { return x && x.k && !sentUps[x.k]; }),
+        dels: cur.dels.filter(function (x) { return x && x.k && !sentDel[x.k]; }),
+        clear: cur.clear && cur.clear !== snap.clear ? cur.clear : 0
+      };
+      if (snap.clear && !remain.clear) { remain.upserts = []; remain.dels = []; }
+      wopsSave(remain);
+      if (Array.isArray(j.wrong)) {
+        var list = j.wrong.slice();
+        remain.upserts.forEach(function (x) { if (!list.some(function (y) { return y.k === x.k; })) list.unshift(x); });
+        var delKeys = {};
+        remain.dels.forEach(function (x) { delKeys[x.k] = 1; });
+        list = list.filter(function (x) { return !delKeys[x.k]; });
+        list.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+        wrongSave(list);
+      }
+      if (!wopsEmpty(remain)) syncWrongFlush();
+      renderSugs();
+      if (state.msgs.some(function (m) { return m && m.wbview; })) renderMsgs();
+    }).catch(function () { state.wrongSyncing = false; });
+  }
+  /* 首次同步 / 打开面板时对账：错题本先补推队列，再采用云端；统计按 ts 新者胜 */
+  function syncCloud(j) {
+    var q = wopsLoad();
+    if (!wopsEmpty(q)) syncWrongFlush();
+    else if (Array.isArray(j.wrong)) {
+      var local = wrongList();
+      if (!j.wrongTotal && !j.wrongClearedAt && local.length) {
+        wopsSave({ upserts: local.slice(0, 40), dels: [], clear: 0 });
+        syncWrongFlush();
+      } else {
+        wrongSave(j.wrong);
+      }
+    }
+    if (j.stat && j.statTs) {
+      var lt = statLoad().ts || 0;
+      if (j.statTs > lt) lsSet(LS_STAT, JSON.stringify(Object.assign({}, j.stat, { ts: j.statTs })));
+      else if (lt > j.statTs) statPush(true);
+    } else {
+      var lo = statLoad();
+      if ((lo.qn || lo.sn) && lo.ts) statPush(true);
+    }
+  }
   function wrongAdd(it, meta) {
     if (!it || !it.stem) return;
     var k = wrongKey(it);
@@ -501,12 +592,14 @@
     var list = all.filter(function (x) { return x.k !== k; });
     var sub = (meta && meta.sub) ? String(meta.sub).slice(0, 30) : ((prev && prev.sub) || '');
     var sid = (meta && meta.sid) ? String(meta.sid).slice(0, 40) : ((prev && prev.sid) || '');
-    list.unshift({
+    var item = {
       k: k, type: it.type === 'short' ? 'short' : 'single', stem: String(it.stem),
       options: it.type === 'short' ? null : (it.options || []).slice(),
       answer: it.answer, explain: it.explain || '', sub: sub, sid: sid, ts: Date.now()
-    });
+    };
+    list.unshift(item);
     wrongSave(list);
+    wrongPush({ upsert: item });
   }
   /* 错题本里出现过的科目（按题数降序），用于按科目筛选与重练 */
   function wrongSubjects(list) {
@@ -524,7 +617,7 @@
     if (!it || !it.stem) return;
     var k = wrongKey(it), list = wrongList();
     var out = list.filter(function (x) { return x.k !== k; });
-    if (out.length !== list.length) wrongSave(out);
+    if (out.length !== list.length) { wrongSave(out); wrongPush({ del: { k: k, ts: Date.now() } }); }
   }
   function wrongCount() { return wrongList().length; }
   function wrongAnswerText(x) {
@@ -560,7 +653,8 @@
       }).join('') + '</ol>' +
       '<div class="aist-wb-acts"><button type="button" data-aist-wbretry="1">' + (flt ? '重练「' + esc(cut(flt, 8)) + '」（最多 6 道）' : '开始重练（最多 6 道）') + '</button>' +
       '<button type="button" data-aist-wbexport="1">' + (flt ? '复制本组错题' : '复制全部错题') + '</button>' +
-      '<button type="button" data-aist-wbclear="1">清空错题本</button></div></div>';
+      '<button type="button" data-aist-wbclear="1">清空错题本</button></div>' +
+      '<div class="aist-stat-note">登录后错题本自动云端同步（仅本人可见，按账号跨设备），未登录仅保存在本机。</div></div>';
   }
   /* 从错题本取最近 6 道题本地组卷重练（不发请求、不消耗每日额度）；flt 指定科目时只取该科错题 */
   function startWrongRetry(flt) {
@@ -723,12 +817,39 @@
     r.days = {}; r.subs = {};
     if (o && o.days && typeof o.days === 'object') Object.keys(o.days).forEach(function (k) { if (/^\d{4}-\d{2}-\d{2}$/.test(k)) r.days[k] = statBox(o.days[k]); });
     if (o && o.subs && typeof o.subs === 'object') Object.keys(o.subs).forEach(function (k) { var b = statBox(o.subs[k]); if (b.qn || b.sn) r.subs[String(k).slice(0, 30)] = b; });
+    r.ts = Number(o && o.ts) || 0;
     return r;
   }
   function statSave(o) {
     var days = Object.keys(o.days || {}).sort();
     while (days.length > 30) { delete o.days[days.shift()]; }
-    lsSet(LS_STAT, (o.qn || o.sn) ? JSON.stringify(o) : '');
+    var has = !!(o.qn || o.sn);
+    o.ts = Date.now();
+    lsSet(LS_STAT, has ? JSON.stringify(o) : '');
+    statPush(!has);
+  }
+  /* 统计推送云端（整块 last-write-wins）：正常改动 800ms 防抖；清空 / 首次补推传 force 立即发；
+     未登录或加载失败时只留本机，下次打开面板联网后由 syncCloud 对账 */
+  function statPush(force) {
+    if (!state.loaded) return;
+    clearTimeout(state.statTimer);
+    var send = function () {
+      var cur = statLoad();
+      if (!(cur.qn || cur.sn) && !force) return;
+      var ts = cur.ts || Date.now();
+      var payload = { qn: cur.qn, qr: cur.qr, sn: cur.sn, sok: cur.sok, days: cur.days, subs: cur.subs };
+      request('POST', { action: 'statput', stat: payload, ts: ts }, 20000).then(function (j) {
+        if (!j || !j.statTs) return;
+        var now = statLoad();
+        if (j.statTs > (now.ts || 0)) {
+          /* 云端更新（或清空）胜出：采用云端统计 */
+          var st = j.stat || {};
+          lsSet(LS_STAT, JSON.stringify({ qn: st.qn || 0, qr: st.qr || 0, sn: st.sn || 0, sok: st.sok || 0, days: st.days || {}, subs: st.subs || {}, ts: j.statTs }));
+          if (state.msgs.some(function (m) { return m && m.statview; })) renderMsgs();
+        }
+      }).catch(function () {});
+    };
+    if (force) send(); else state.statTimer = setTimeout(send, 800);
   }
   function statDayKey(ts) {
     var d = new Date(ts || Date.now());
@@ -790,7 +911,7 @@
       '<div class="aist-stat-today">📅 ' + esc(dayTxt) + '</div>' +
       subsHtml + daysHtml +
       '<div class="aist-wb-acts"><button type="button" data-aist-statclear="1">清空统计</button></div>' +
-      '<div class="aist-stat-note">只记录每道题的首次作答（重做不重复计数）；统计保存在本机浏览器，不上传服务器。</div></div>';
+      '<div class="aist-stat-note">只记录每道题的首次作答（重做不重复计数）；登录后自动云端同步（仅本人可见，按账号跨设备），未登录仅保存在本机。</div></div>';
   }
   function practiceScoreText(items) {
     var n = 0, done = 0, right = 0, sn = 0, sdone = 0, sok = 0;
@@ -988,6 +1109,7 @@
       state.profile = j.profile || null;
       state.portrait = j.portrait || null;
       state.subjects = j.subjects || [];
+      try { syncCloud(j); } catch (e) {}
       if (!state.msgs.length && j.history && j.history.length) {
         state.msgs = j.history.map(function (h) {
           return { role: h.role === 'user' ? 'user' : 'ai', text: h.text, tips: h.tips || [] };
@@ -1159,7 +1281,8 @@
     if (btn) btn.textContent = '清空对话与记忆';
     request('POST', { action: 'clear' }, 20000).then(function () {
       state.msgs = []; state.memory = [];
-      lsSet(LS_FB, ''); lsSet(LS_WRONG, ''); lsSet(LS_STAT, '');
+      lsSet(LS_FB, ''); lsSet(LS_WRONG, ''); lsSet(LS_STAT, ''); lsSet(LS_WOPS, '');
+      clearTimeout(state.statTimer);
       renderAll();
       if (state.subjects.length === 0) loadInfo();
     }).catch(function (e) {
@@ -1277,6 +1400,7 @@
         if (wdi < 0 || wdi >= wlist0.length) return;
         var wkey0 = wlist0[wdi].k;
         wrongSave(wlist0.filter(function (x) { return x.k !== wkey0; }));
+        wrongPush({ del: { k: wkey0, ts: Date.now() } });
         renderMsgs(); renderSugs();
         return;
       }
@@ -1301,6 +1425,7 @@
         }
         state.wbClearArm = 0;
         wrongSave([]);
+        wrongPush({ clear: Date.now() });
         renderMsgs(); renderSugs();
         return;
       }
@@ -1364,6 +1489,7 @@
         }
         state.statClearArm = 0;
         lsSet(LS_STAT, '');
+        statPush(true);
         renderMsgs(); renderSugs();
         return;
       }

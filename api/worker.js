@@ -3306,7 +3306,10 @@ async function ensureStudyAiSchema(env) {
       env.DB.prepare('CREATE TABLE IF NOT EXISTS sai_chat (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, role TEXT NOT NULL, text TEXT NOT NULL, tips TEXT, created_at INTEGER)'),
       env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_sai_chat_uid ON sai_chat(uid, id)'),
       env.DB.prepare('CREATE TABLE IF NOT EXISTS sai_memory (uid TEXT NOT NULL, note TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (uid, note))'),
-      env.DB.prepare('CREATE TABLE IF NOT EXISTS sai_profile (uid TEXT PRIMARY KEY, data TEXT, ts INTEGER)')
+      env.DB.prepare('CREATE TABLE IF NOT EXISTS sai_profile (uid TEXT PRIMARY KEY, data TEXT, ts INTEGER)'),
+      env.DB.prepare('CREATE TABLE IF NOT EXISTS sai_wrong (uid TEXT NOT NULL, k TEXT NOT NULL, data TEXT, ts INTEGER, removed INTEGER DEFAULT 0, PRIMARY KEY (uid, k))'),
+      env.DB.prepare('CREATE TABLE IF NOT EXISTS sai_stat (uid TEXT PRIMARY KEY, data TEXT, ts INTEGER)'),
+      env.DB.prepare('CREATE TABLE IF NOT EXISTS sai_sync (uid TEXT PRIMARY KEY, wrong_cleared_at INTEGER DEFAULT 0)')
     ]);
   } catch (e) { console.error('[sai] schema ' + e); }
   __saiReady = true;
@@ -3623,6 +3626,125 @@ function buildProfileBlock(profile, portrait) {
   return parts.join('\n\n');
 }
 
+/* ===== 错题本与练习统计云端同步（按 uid 存，跨设备；不耗 AI 次数） =====
+   错题本：逐条按 k 合并，条目带客户端 ts，删除写软删除墓碑（removed=1），清空记 wrong_cleared_at；
+   统计：整块按 ts 后写覆盖（last-write-wins），天数/科目做白名单清洗。 */
+const SAI_WRONG_MAX = 40;
+function sanitizeWrongItem(x) {
+  if (!x || typeof x !== 'object') return null;
+  const k = aiStr(x.k, 220);
+  const stem = aiStr(x.stem, 400);
+  if (!k || !stem) return null;
+  const type = x.type === 'short' ? 'short' : 'single';
+  let options = null, answer = 0;
+  if (type === 'single') {
+    options = aiStrList(x.options || [], 6, 160);
+    answer = Math.round(Number(x.answer));
+    if (options.length < 2 || !isFinite(answer) || answer < 0 || answer >= options.length) return null;
+  } else {
+    answer = aiText(x.answer || '', 500);
+    if (!answer) return null;
+  }
+  return {
+    k, type, stem, options, answer,
+    explain: aiText(x.explain || '', 600),
+    sub: aiStr(x.sub || '', 30), sid: aiStr(x.sid || '', 40),
+    ts: Math.max(0, Math.round(Number(x.ts) || 0))
+  };
+}
+function sanitizeStatBox(o, cap) {
+  const n = (v) => { v = Math.floor(Number(v) || 0); return v > 0 ? Math.min(cap || 99999, v) : 0; };
+  return { qn: n(o && o.qn), qr: n(o && o.qr), sn: n(o && o.sn), sok: n(o && o.sok) };
+}
+function sanitizeStudyStat(raw) {
+  raw = raw && typeof raw === 'object' ? raw : {};
+  const out = sanitizeStatBox(raw);
+  out.days = {};
+  if (raw.days && typeof raw.days === 'object') {
+    Object.keys(raw.days).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort().slice(-30)
+      .forEach((k) => { out.days[k] = sanitizeStatBox(raw.days[k]); });
+  }
+  out.subs = {};
+  if (raw.subs && typeof raw.subs === 'object') {
+    Object.keys(raw.subs).filter((k) => k && k !== '__proto__' && k !== 'constructor' && k !== 'prototype').slice(0, 80).forEach((k) => {
+      const b = sanitizeStatBox(raw.subs[k]);
+      const name = aiStr(k, 30);
+      if (name && (b.qn || b.sn)) out.subs[name] = b;
+    });
+  }
+  out.ts = Math.max(0, Math.round(Number(raw.ts) || 0));
+  return out;
+}
+async function aiLoadWrong(env, uid) {
+  try {
+    const r = await env.DB.prepare('SELECT data FROM sai_wrong WHERE uid = ? AND removed = 0 ORDER BY ts DESC LIMIT ?').bind(uid, SAI_WRONG_MAX).all();
+    const list = [];
+    ((r && r.results) || []).forEach((x) => { try { const it = sanitizeWrongItem(JSON.parse(x.data)); if (it) list.push(it); } catch (e) {} });
+    return list;
+  } catch (e) { return []; }
+}
+async function aiWrongMeta(env, uid) {
+  try {
+    const a = await env.DB.prepare('SELECT COUNT(*) AS n FROM sai_wrong WHERE uid = ?').bind(uid).first();
+    const b = await env.DB.prepare('SELECT wrong_cleared_at FROM sai_sync WHERE uid = ?').bind(uid).first();
+    return { total: (a && a.n) || 0, clearedAt: (b && b.wrong_cleared_at) || 0 };
+  } catch (e) { return { total: 0, clearedAt: 0 }; }
+}
+async function aiSyncWrong(env, uid, body) {
+  const now = Date.now();
+  try {
+    let clearedAt = 0;
+    try { const c = await env.DB.prepare('SELECT wrong_cleared_at FROM sai_sync WHERE uid = ?').bind(uid).first(); clearedAt = (c && c.wrong_cleared_at) || 0; } catch (e) {}
+    const clearTs = Math.max(0, Math.round(Number(body.clear) || 0));
+    if (clearTs) {
+      const ct = Math.max(clearTs, now);
+      await env.DB.batch([
+        env.DB.prepare('DELETE FROM sai_wrong WHERE uid = ?').bind(uid),
+        env.DB.prepare('INSERT INTO sai_sync (uid, wrong_cleared_at) VALUES (?, ?) ON CONFLICT(uid) DO UPDATE SET wrong_cleared_at = MAX(sai_sync.wrong_cleared_at, excluded.wrong_cleared_at)').bind(uid, ct)
+      ]);
+      clearedAt = Math.max(clearedAt, ct);
+    }
+    const dels = Array.isArray(body.dels) ? body.dels.slice(0, 80) : [];
+    for (const d of dels) {
+      const k = aiStr(d && d.k, 220);
+      const ts = Math.max(0, Math.round(Number(d && d.ts) || 0));
+      if (!k || !ts || ts < clearedAt) continue;
+      await env.DB.prepare("INSERT INTO sai_wrong (uid, k, data, ts, removed) VALUES (?, ?, '', ?, 1) ON CONFLICT(uid, k) DO UPDATE SET data = '', removed = 1, ts = excluded.ts WHERE excluded.ts >= sai_wrong.ts")
+        .bind(uid, k, ts).run();
+    }
+    const ups = Array.isArray(body.upserts) ? body.upserts.slice(0, 80) : [];
+    for (const u of ups) {
+      const it = sanitizeWrongItem(u);
+      if (!it || !it.ts || it.ts < clearedAt) continue;
+      await env.DB.prepare('INSERT INTO sai_wrong (uid, k, data, ts, removed) VALUES (?, ?, ?, ?, 0) ON CONFLICT(uid, k) DO UPDATE SET data = excluded.data, ts = excluded.ts, removed = 0 WHERE excluded.ts >= sai_wrong.ts')
+        .bind(uid, it.k, JSON.stringify(it), it.ts).run();
+    }
+    /* 清理 30 天前的墓碑，避免表膨胀 */
+    try { await env.DB.prepare('DELETE FROM sai_wrong WHERE uid = ? AND removed = 1 AND ts < ?').bind(uid, now - 30 * 86400000).run(); } catch (e) {}
+  } catch (e) { console.error('[sai] wrong sync ' + e); }
+  const meta = await aiWrongMeta(env, uid);
+  return { wrong: await aiLoadWrong(env, uid), wrongTotal: meta.total, wrongClearedAt: meta.clearedAt };
+}
+async function aiLoadStat(env, uid) {
+  try {
+    const r = await env.DB.prepare('SELECT data, ts FROM sai_stat WHERE uid = ?').bind(uid).first();
+    if (!r || !r.data) return { stat: null, ts: 0 };
+    return { stat: sanitizeStudyStat(JSON.parse(r.data)), ts: r.ts || 0 };
+  } catch (e) { return { stat: null, ts: 0 }; }
+}
+async function aiPutStat(env, uid, raw, ts) {
+  const stat = sanitizeStudyStat(raw);
+  const now = Date.now();
+  let t = Math.max(0, Math.round(Number(ts) || 0)) || now;
+  if (t > now + 60000) t = now + 60000; /* 客户端时钟超前时限幅，避免长期压制其他设备的更新 */
+  stat.ts = t;
+  try {
+    await env.DB.prepare('INSERT INTO sai_stat (uid, data, ts) VALUES (?, ?, ?) ON CONFLICT(uid) DO UPDATE SET data = excluded.data, ts = excluded.ts WHERE excluded.ts >= sai_stat.ts')
+      .bind(uid, JSON.stringify(stat), t).run();
+  } catch (e) { console.error('[sai] stat put ' + e); }
+  return await aiLoadStat(env, uid);
+}
+
 function studyCtxLine(ctx) {
   const parts = [];
   if (ctx.subject) parts.push('科目：' + ctx.subject);
@@ -3774,10 +3896,14 @@ async function apiAiStudy(request, env) {
     const mem = await aiLoadMemory(env, me.user.id, T.m);
     const profile = await aiLoadProfile(env, me.user.id);
     const portrait = await aiLoadPortrait(env, me.user.id);
+    const wmeta = await aiWrongMeta(env, me.user.id);
+    const statRow = await aiLoadStat(env, me.user.id);
     return okRes(request, env, {
       enabled: !!env.AI_API_KEY, limit, used,
       remaining: isAdmin ? -1 : Math.max(0, limit - used), unlimited: isAdmin,
-      history: hist, memory: mem, profile, portrait, subjects: STUDY_KB_SUBJECTS
+      history: hist, memory: mem, profile, portrait, subjects: STUDY_KB_SUBJECTS,
+      wrong: await aiLoadWrong(env, me.user.id), wrongTotal: wmeta.total, wrongClearedAt: wmeta.clearedAt,
+      stat: statRow.stat, statTs: statRow.ts
     });
   }
 
@@ -3785,6 +3911,18 @@ async function apiAiStudy(request, env) {
   if (!body || typeof body !== 'object') return failRes(request, env, '请求格式错误');
   if (body.action === 'clear') {
     await aiClearMemory(env, me.user.id, T.ch, T.m);
+    /* 一并清空云端错题本与练习统计（清空标记 + 空统计，避免旧设备把旧数据推回来） */
+    try {
+      const now = Date.now();
+      const prevStat = await aiLoadStat(env, me.user.id);
+      const stTs = Math.max(now, (prevStat.ts || 0) + 1);
+      const emptyStat = JSON.stringify({ qn: 0, qr: 0, sn: 0, sok: 0, days: {}, subs: {}, ts: stTs });
+      await env.DB.batch([
+        env.DB.prepare('DELETE FROM sai_wrong WHERE uid = ?').bind(me.user.id),
+        env.DB.prepare('INSERT INTO sai_sync (uid, wrong_cleared_at) VALUES (?, ?) ON CONFLICT(uid) DO UPDATE SET wrong_cleared_at = MAX(sai_sync.wrong_cleared_at, excluded.wrong_cleared_at)').bind(me.user.id, now),
+        env.DB.prepare('INSERT INTO sai_stat (uid, data, ts) VALUES (?, ?, ?) ON CONFLICT(uid) DO UPDATE SET data = excluded.data, ts = excluded.ts WHERE excluded.ts >= sai_stat.ts').bind(me.user.id, emptyStat, stTs)
+      ]);
+    } catch (e) {}
     return okRes(request, env, { cleared: true });
   }
   if (body.action === 'reset') {
@@ -3807,6 +3945,15 @@ async function apiAiStudy(request, env) {
     const note = aiStr(body.note, 40);
     if (note) { try { await env.DB.prepare('DELETE FROM ' + T.m + ' WHERE uid = ? AND note = ?').bind(me.user.id, note).run(); } catch (e) {} }
     return okRes(request, env, { memory: await aiLoadMemory(env, me.user.id, T.m), removed: note });
+  }
+  /* 错题本增量同步：upserts / dels / clear 批量提交，返回合并后的错题本（≤40 条） */
+  if (body.action === 'wsync') {
+    return okRes(request, env, await aiSyncWrong(env, me.user.id, body));
+  }
+  /* 练习统计同步：整块按 ts 后写覆盖，返回服务端当前统计 */
+  if (body.action === 'statput') {
+    const r = await aiPutStat(env, me.user.id, body.stat, body.ts);
+    return okRes(request, env, { stat: r.stat, statTs: r.ts });
   }
   if (!env.AI_API_KEY) return failRes(request, env, 'AI 学习助手尚未启用，请稍后再试', 503);
 
@@ -3921,7 +4068,7 @@ async function apiAiStudy(request, env) {
 }
 
 /* 测试钩子（不影响线上路由） */
-export const __aiTest = { sanitizeFacts, buildCoachMessages, parseCoachReply, aiCallUpstream, sanitizePrevResult, buildFollowupMessages, parseFollowupReply, buildAdjustMessages, parseAdjustReply, validateAdjust, sanitizeHistory, retrieveKb, buildKbBlock, buildMemoryBlock, cleanNote, kbTokens, withExtras, AI_KB, sanitizeImage, buildAnalyzeMessages, parseAnalyzeReply, aiCallVision, AI_ANALYZE_KINDS, retrieveStudyKb, buildStudyKbBlock, parseStudyReply, parseStudyPractice, buildStudyMessages, sanitizeStudyCtx, studyTokens, studyTokWeight, studyQueryCore, STUDY_STOP, STUDY_INTENTS, aiText, STUDY_KB, STUDY_KB_SUBJECTS, SAI_MODES, normalizeStudyCitations, sanitizeStudyProfile, profileFilled, buildPortrait, buildProfileBlock, signToken };
+export const __aiTest = { sanitizeFacts, buildCoachMessages, parseCoachReply, aiCallUpstream, sanitizePrevResult, buildFollowupMessages, parseFollowupReply, buildAdjustMessages, parseAdjustReply, validateAdjust, sanitizeHistory, retrieveKb, buildKbBlock, buildMemoryBlock, cleanNote, kbTokens, withExtras, AI_KB, sanitizeImage, buildAnalyzeMessages, parseAnalyzeReply, aiCallVision, AI_ANALYZE_KINDS, retrieveStudyKb, buildStudyKbBlock, parseStudyReply, parseStudyPractice, buildStudyMessages, sanitizeStudyCtx, studyTokens, studyTokWeight, studyQueryCore, STUDY_STOP, STUDY_INTENTS, aiText, STUDY_KB, STUDY_KB_SUBJECTS, SAI_MODES, normalizeStudyCitations, sanitizeStudyProfile, profileFilled, buildPortrait, buildProfileBlock, sanitizeWrongItem, sanitizeStudyStat, signToken };
 
 const ROUTES = {
   '/api/auth/register': { POST: apiRegister },

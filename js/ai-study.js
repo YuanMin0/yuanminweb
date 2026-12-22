@@ -246,6 +246,8 @@
     '#aistPanel .aist-pq-score{margin-top:9px;padding-top:7px;border-top:1px dashed var(--aist-bd);font-size:11.5px;font-weight:700;color:var(--aist-mut);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}',
     '#aistPanel .aist-redo{border:1px solid var(--aist-bd);background:var(--aist-bg);color:var(--aist-mut);font:600 11px/1 inherit;padding:4px 9px;border-radius:999px;cursor:pointer}',
     '#aistPanel .aist-redo:hover{border-color:var(--aist-bd2);color:var(--aist-ink)}',
+    /* 个性化出题：结果气泡顶部「薄弱点专项」标注（按画像/近期错题生成的变式题） */
+    '#aistPanel .aist-pbadge{display:inline-flex;align-items:center;gap:4px;margin:0 0 8px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;line-height:1.4;background:color-mix(in srgb,var(--aist-brand) 12%,transparent);color:var(--aist-brand-ink);border:1px solid color-mix(in srgb,var(--aist-brand) 30%,var(--aist-bd))}',
     '#aistPanel .aist-why{margin-top:6px;border:1px solid color-mix(in srgb,var(--aist-bad) 32%,var(--aist-bd));background:var(--aist-bg);color:var(--aist-ink);font:700 11.5px/1.2 inherit;padding:5px 10px;border-radius:999px;cursor:pointer}',
     '#aistPanel .aist-why:hover{border-color:var(--aist-bad)}',
     /* 简答题看完参考答案后自评：掌握了 / 还没掌握（没掌握可让 AI 再讲一遍） */
@@ -1201,6 +1203,7 @@
     }
     var inner = '';
     if (m.items && m.items.length) {
+      if (m.personal) inner += '<div class="aist-pbadge" title="由 AI 根据你的学习画像（薄弱科目 / 高频错题知识点）与近期错题生成的变式题">🎯 薄弱点专项 · 按你的薄弱点生成</div>';
       if (m.wrongbook) inner += '<div class="aist-rem">📕 错题重练：答对或自评「掌握了」后自动移出错题本</div>';
       inner += practiceHtml(m.items, m.rid);
     } else inner += mdLite(m.text || '');
@@ -1212,7 +1215,7 @@
       var mfb = m.fb != null ? m.fb : (m.text && m.mode !== 'practice' ? fbOf(m.rid) : '');
       if (mfb) m.fb = mfb;
       inner += '<div class="aist-acts"><button type="button" class="aist-act" data-aist-copy="' + esc(m.rid) + '">复制</button>' +
-        (m.mode === 'practice' && state.lastPractice && !m.wrongbook ? '<button type="button" class="aist-act" data-aist-again="1">再出一组同类题</button>' : '') +
+        (m.mode === 'practice' && (m.personal || state.lastPractice) && !m.wrongbook ? '<button type="button" class="aist-act" data-aist-again="' + (m.personal ? 'p' : 'n') + '" title="' + (m.personal ? '按当前学习画像与错题本再出 3 道薄弱点变式题（消耗 1 次每日额度）' : '按同一主题再出 3 道同类题（消耗 1 次每日额度）') + '">' + (m.personal ? '再出一组薄弱点题' : '再出一组同类题') + '</button>' : '') +
         (m.text && m.mode !== 'practice' ? fbHtml(m, mfb) : '') +
         '</div>';
       if (mfb === 'down' && m.text && m.mode !== 'practice') inner += rexHtml(m);
@@ -1368,6 +1371,7 @@
         text: j.answer || '', tips: j.tips || [], followups: j.followups || [],
         refs: j.refs || [], remembered: j.remembered || [], cached: !!j.cached,
         items: j.items || null,
+        personal: !!(req && req.personal),
         sub: (req && req.ctx && req.ctx.subject) || '',
         sid: (req && req.ctx && req.ctx.subjectId) || '',
         q: (req && (req.question || (req.ctx && (req.ctx.kTitle || req.ctx.stem)))) || displayText || ''
@@ -1498,6 +1502,7 @@
   function copyTextOf(m) {
     var out = [];
     if (m.items && m.items.length) {
+      if (m.personal) out.push('【薄弱点专项 · 按你的薄弱点生成】');
       m.items.forEach(function (it, i) {
         out.push('第 ' + (i + 1) + ' 题（' + (it.type === 'short' ? '简答' : '单选') + '）' + it.stem);
         if (it.options && it.options.length) out.push(it.options.map(function (o, k) { return 'ABCDEF'[k] + '. ' + o; }).join('\n'));
@@ -1933,7 +1938,13 @@
         return;
       }
       if (t.hasAttribute('data-aist-again')) {
-        if (state.busy || !state.lastPractice) return;
+        if (state.busy) return;
+        if (t.getAttribute('data-aist-again') === 'p') {
+          /* 薄弱点专项结果：再出一组同样带 personal 标记，由服务端重新读取画像与错题本出题 */
+          finishSend({ action: 'ask', mode: 'practice', question: '薄弱点专项练习', personal: true, ctx: detectCtx() }, 'practice', '🎯 按我的薄弱点出 3 道题');
+          return;
+        }
+        if (!state.lastPractice) return;
         finishSend({ action: 'ask', mode: 'practice', question: state.lastPractice, ctx: detectCtx() }, 'practice');
         return;
       }

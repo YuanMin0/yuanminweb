@@ -146,7 +146,7 @@ main{min-width:0}
 .hotbox{margin-bottom:30px;padding:20px 22px;background:var(--redL);border:1px solid #EBC3BB;border-radius:14px}
 .hotbox h2{font-size:1.35rem;color:var(--red);margin-bottom:4px}
 .hotbox p{margin:0 0 14px;font:13px var(--font-kai);color:#8A4A42}
-.hot-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:9px}
+.hot-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:9px}
 .hot-link{display:flex;align-items:baseline;gap:8px;padding:8px 11px;border-radius:8px;
   background:#FFF9F7;border:1px solid #EFD3CD;text-decoration:none;color:var(--ink);font-size:13.5px}
 .hot-link:hover{border-color:var(--red)}
@@ -186,7 +186,7 @@ main{min-width:0}
 .eb-head h2{font-size:1.25rem;color:#8A5B18}
 .eb-icon{font-size:1.05em}
 .eb-src{margin-left:auto;font:11.5px var(--font-kai);color:var(--sub)}
-.eb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px}
+.eb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:10px}
 .eb-cell{padding:10px 12px;border-radius:9px;background:#fff;border:1px solid #EFE2C6}
 .eb-cell b{display:block;margin-bottom:3px;color:var(--red);font:700 12.5px var(--font-head)}
 .eb-cell p{margin:0;font:13px/1.65 var(--font-body);color:#4A4234}
@@ -201,7 +201,7 @@ main{min-width:0}
 .rb-body{margin-top:12px}
 .rb-lead{margin:0 0 12px;font:13px/1.7 var(--font-body);color:#3C4A57}
 .rb-lead strong{color:var(--blueD)}
-.rb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:9px}
+.rb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:9px}
 .rb-cell{padding:9px 11px;border-radius:8px;background:#fff;border:1px solid #D5E1EC}
 .rb-cell b{display:block;margin-bottom:2px;color:var(--blueD);font:700 12px var(--font-head)}
 .rb-cell p{margin:0;font:12.5px/1.6 var(--font-body);color:#46525E}
@@ -214,7 +214,7 @@ main{min-width:0}
 .mustbox{margin-bottom:28px;padding:18px 22px;border-radius:14px;background:#FFF4F0;border:1px solid #EBC3BB}
 .mb-head h2{font-size:1.25rem;color:var(--red)}
 .mb-head p{margin:3px 0 13px;font:12.5px var(--font-kai);color:#8A4A42}
-.must-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.must-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:8px}
 .must-link{display:flex;align-items:baseline;gap:8px;padding:8px 11px;border-radius:8px;
   background:#fff;border:1px solid #EFD3CD;text-decoration:none;color:var(--ink);font-size:13.5px}
 .must-link:hover{border-color:var(--red)}
@@ -283,7 +283,7 @@ main{min-width:0}
 .to-top.show{opacity:1;transform:none;pointer-events:auto}
 .footer{padding:30px 20px 50px;text-align:center;color:var(--sub);font:13px var(--font-kai)}
 @media (max-width:900px){
-  .layout{grid-template-columns:1fr;width:calc(100% - 24px)}
+  .layout{grid-template-columns:minmax(0,1fr);width:calc(100% - 24px)}
   .sidebar{position:static;max-height:none;order:-1}
   .nav-cat{display:inline-flex;margin:2px 4px 2px 0;padding:6px 10px;background:var(--blueL)}
   .side-search{max-width:100%}
@@ -420,7 +420,7 @@ body.focus-mode .layout{display:block;width:100%;max-width:min(1180px,calc(100% 
 body.focus-mode .cat,body.focus-mode .qcard{content-visibility:visible}
 body.focus-mode .qcard{padding:22px 24px}
 body.focus-mode .cat-head{margin-top:14px}
-body.focus-mode .eb-grid{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+body.focus-mode .eb-grid{grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))}
 body.focus-mode .ans{font-size:1.06em;line-height:1.92}
 body.focus-mode .qcard{box-shadow:0 12px 34px -22px rgba(62,95,125,.5)}
 body.focus-mode .ans{font-size:1.06em}
@@ -922,6 +922,6 @@ body.focus-mode .cat-head{margin-top:8px}
 </script>
 <script src="js/sidebar-toggle.js"></script>
 <script>window.__AISTUDY_CTX = {subjectId: "hangwei", subject: "航空航天卫生学"};</script>
-<script src="js/ai-study.js?v=15"></script>
+<script src="js/ai-study.js?v=16"></script>
 </body>
 </html>

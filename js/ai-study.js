@@ -19,6 +19,7 @@
   var state = {
     open: false, mode: 'qa', busy: false, loaded: false, loading: false,
     msgs: [], memory: [], subjects: [], selSubject: '', ctrl: null, lastPractice: '',
+    profile: null, portrait: null, profDraft: null, profNotice: '', profErr: false, profBusy: false,
     quota: { enabled: true, limit: 20, used: 0, remaining: 20, unlimited: false },
     lastRetry: null, clearArm: 0, clearTimer: null, wbClearArm: 0, wbClearTimer: null, fbClearArm: 0, fbClearTimer: null,
     statClearArm: 0, statClearTimer: null,
@@ -138,6 +139,34 @@
     '#aistPanel .aist-ctxchip{display:inline-flex;align-items:center;gap:5px;max-width:100%;font-size:11.5px;font-weight:700;color:var(--aist-mut);background:var(--aist-bg2);border:1px solid var(--aist-bd);padding:3px 9px;border-radius:999px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '#aistPanel .aist-bar select{font:600 12px/1.2 inherit;color:var(--aist-ink);background:var(--aist-bg2);border:1px solid var(--aist-bd);border-radius:8px;padding:4px 6px;max-width:170px}',
     '#aistPanel .aist-mem{font-size:11.5px;font-weight:700;color:var(--aist-ok);background:color-mix(in srgb,var(--aist-ok) 10%,transparent);border:1px solid color-mix(in srgb,var(--aist-ok) 22%,transparent);padding:3px 9px;border-radius:999px;cursor:pointer;white-space:nowrap}',
+    /* 专属设定入口与面板（称呼 / 阶段 / 目标 / 讲解偏好 + 学习画像 + 长期记忆管理） */
+    '#aistPanel .aist-prof{font-size:11.5px;font-weight:700;color:var(--aist-brand-ink);background:var(--aist-soft);border:1px solid color-mix(in srgb,var(--aist-brand) 24%,transparent);padding:3px 9px;border-radius:999px;cursor:pointer;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}',
+    '#aistPanel .aist-prof:hover{border-color:var(--aist-brand)}',
+    '#aistPanel .aist-pf-h{font-weight:800;font-size:13.5px;margin-bottom:2px}',
+    '#aistPanel .aist-pf-sub{font-size:11px;color:var(--aist-dim);margin-bottom:8px;line-height:1.5}',
+    '#aistPanel .aist-pf-row{display:flex;align-items:center;gap:8px;margin:0 0 6px}',
+    '#aistPanel .aist-pf-row label{flex:none;width:64px;font-size:12px;font-weight:700;color:var(--aist-mut)}',
+    '#aistPanel .aist-pf-in{flex:1;min-width:0;font:600 12.5px/1.4 inherit;color:var(--aist-ink);background:var(--aist-bg);border:1px solid var(--aist-bd2);border-radius:8px;padding:5px 8px;outline:none}',
+    '#aistPanel .aist-pf-in:focus{border-color:var(--aist-brand)}',
+    '#aistPanel .aist-pf-chks{display:flex;flex-wrap:wrap;gap:6px 12px;margin:2px 0 8px}',
+    '#aistPanel .aist-pf-chk{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--aist-mut);cursor:pointer}',
+    '#aistPanel .aist-pf-chk input{accent-color:var(--aist-brand);margin:0}',
+    '#aistPanel .aist-pf-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px}',
+    '#aistPanel .aist-pf-save{border:0;background:linear-gradient(135deg,#2563eb,#0d9488);color:#fff;font:800 12px/1 inherit;padding:7px 13px;border-radius:999px;cursor:pointer}',
+    '#aistPanel .aist-pf-save:disabled{opacity:.6;cursor:not-allowed}',
+    '#aistPanel .aist-pf-note{font-size:11.5px;font-weight:700;color:var(--aist-ok)}',
+    '#aistPanel .aist-pf-note.bad{color:var(--aist-bad)}',
+    '#aistPanel .aist-pf-sec{margin-top:10px;padding-top:8px;border-top:1px dashed var(--aist-bd)}',
+    '#aistPanel .aist-pf-sech{font-size:12px;font-weight:800;color:var(--aist-ink);margin-bottom:4px}',
+    '#aistPanel .aist-pf-empty{font-size:11.5px;color:var(--aist-dim);line-height:1.55}',
+    '#aistPanel .aist-pf-pills{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:4px}',
+    '#aistPanel .aist-pf-pill{font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--aist-bg3);color:var(--aist-mut)}',
+    '#aistPanel .aist-pf-line{font-size:11.5px;color:var(--aist-mut);line-height:1.55;margin-top:2px;word-break:break-word}',
+    '#aistPanel .aist-pf-mem{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px dotted var(--aist-bd)}',
+    '#aistPanel .aist-pf-memt{flex:1;min-width:0;font-size:12px;color:var(--aist-ink);line-height:1.45;word-break:break-word}',
+    '#aistPanel .aist-pf-memadd{display:flex;gap:6px;margin-top:6px}',
+    '#aistPanel .aist-pf-add{border:1px solid color-mix(in srgb,var(--aist-brand) 30%,var(--aist-bd));background:var(--aist-bg);color:var(--aist-brand-ink);font:700 11.5px/1.2 inherit;padding:5px 10px;border-radius:999px;cursor:pointer;flex:none}',
+    '#aistPanel .aist-pf-add:hover{background:var(--aist-soft)}',
     '#aistPanel .aist-bar-sp{flex:1}',
     '#aistPanel .aist-msgs{flex:1;min-height:0;overflow-y:auto;padding:14px 14px 8px;display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain;background:var(--aist-bg)}',
     '#aistPanel .aist-row{display:flex;gap:8px;align-items:flex-start}',
@@ -406,6 +435,8 @@
     if (ctx.subject || ctx.kTitle) {
       html += '<span class="aist-ctxchip" title="AI 会优先参考当前科目 / 知识点的内容">📍 ' + esc(ctx.kTitle ? ctx.subject + ' · ' + ctx.kTitle : ctx.subject) + '</span>';
     }
+    var pfn = (state.profile && state.profile.nick) || '';
+    html += '<button type="button" class="aist-prof" data-aist="profile" title="专属设定：称呼、阶段、目标、讲解偏好与长期记忆（按账号保存，仅本人可见）">' + (pfn ? '🎯 ' + esc(cut(pfn, 6)) + ' 的专属' : '🎯 专属设定') + '</button>';
     if (state.memory.length) {
       html += '<button type="button" class="aist-mem" data-aist="mem" title="' + esc(state.memory.join('；')) + '">🧠 已记住 ' + state.memory.length + ' 条</button>';
     }
@@ -423,11 +454,20 @@
         : state.mode === 'explain' ? '在刷题页点「AI 讲解」，或输入题目'
           : '问一个知识点，如：心衰怎么分度？';
   }
+  function hasProfile() {
+    var p = state.profile || {};
+    return !!(p.nick || p.stage || p.goal || p.focus || p.mnemonic || p.example || (p.style && p.style !== 'std'));
+  }
   function welcomeHtml() {
     var ctx = detectCtx();
-    var s = '你好，我是 AI 学习助手 ✦ 可以问我医学知识点、考试重点与易错点，回答会参考站内知识点讲义与题库解析。';
+    var p = state.profile || {};
+    var s = p.nick
+      ? '你好，' + p.nick + '！我是你的专属 AI 学习助手 ✦ 可以问我医学知识点、考试重点与易错点，回答会参考站内知识点讲义与题库解析。'
+      : '你好，我是 AI 学习助手 ✦ 可以问我医学知识点、考试重点与易错点，回答会参考站内知识点讲义与题库解析。';
+    if (p.goal) s += '\n已按你的目标「' + p.goal + '」与讲解偏好来回答。';
     if (ctx.subject) s += '\n当前页面：' + ctx.subject + (ctx.kTitle ? ' · ' + ctx.kTitle : '') + '，我会优先参考这一科的内容。';
     s += '\n试试上方「讲题 / 口诀 / 出题」模式，或在刷题页直接点「✦ AI 讲解这道题」。';
+    if (state.loaded && !hasProfile()) s += '\n想让我更懂你？点上方「🎯 专属设定」填一下称呼、阶段、目标与讲解偏好（仅本人可见）。';
     return '<div class="aist-row a"><div class="aist-ava">✦</div><div class="aist-bub a welcome">' + mdLite(s) + '</div></div>';
   }
   function refsHtml(refs, rid) {
@@ -561,6 +601,66 @@
       if (x.explain) lines.push('解析：' + plain(x.explain));
       return lines.join('\n');
     }).join('\n\n');
+  }
+  /* ---------------- 专属设定（称呼 / 阶段 / 目标 / 讲解偏好 + 学习画像 + 长期记忆管理） ---------------- */
+  function portraitHtml(pt) {
+    var pills = [];
+    if (pt.learned) pills.push('已学知识点 ' + pt.learned + ' 个');
+    if (pt.wrong) pills.push('待复习错题 ' + pt.wrong + ' 道');
+    if (!pills.length && !(pt.weakSubjects || []).length) {
+      return '<div class="aist-pf-empty">还没有可用的刷题数据。完成一些刷题、把错题同步到云端后，这里会自动汇总你的薄弱科目与高频错题知识点，AI 回答时也会参考。</div>';
+    }
+    var html = '<div class="aist-pf-pills">' + pills.map(function (x) { return '<span class="aist-pf-pill">' + esc(x) + '</span>'; }).join('') + '</div>';
+    if (pt.weakSubjects && pt.weakSubjects.length) html += '<div class="aist-pf-line">错题较多科目：' + pt.weakSubjects.map(function (s) { return esc(s.name) + '（' + s.n + '）'; }).join('、') + '</div>';
+    if (pt.weakPoints && pt.weakPoints.length) html += '<div class="aist-pf-line">高频错题知识点：' + pt.weakPoints.map(function (s) { return esc(s.name) + (s.n > 1 ? '（' + s.n + ' 次）' : ''); }).join('、') + '</div>';
+    return html;
+  }
+  function profileHtml() {
+    if (!state.loaded) {
+      return '<div class="aist-wb" data-aist-profwrap="1"><div class="aist-pf-h">🎯 我的专属 AI 设定</div>' +
+        '<div class="aist-pf-empty">' + (state.loading ? '正在读取你的专属设定…' : '请先登录账号后再设置专属 AI（专属设定按账号保存，跨设备生效，仅本人可见）。') + '</div></div>';
+    }
+    var p = state.profDraft || state.profile || {};
+    var pt = state.portrait || {};
+    var goal = p.goal || '';
+    var style = p.style || 'std';
+    var goalOpts = [['', '不指定'], ['期末复习', '期末复习'], ['考研', '考研'], ['执业医师', '执业医师'], ['日常学习', '日常学习']];
+    var styleOpts = [['std', '标准（按知识点展开）'], ['brief', '简洁精炼（先给结论）'], ['detail', '详细展开（机制与推理）']];
+    var mem = state.memory || [];
+    var notice = state.profNotice ? '<span class="aist-pf-note' + (state.profErr ? ' bad' : '') + '">' + esc(state.profNotice) + '</span>' : '';
+    return '<div class="aist-wb" data-aist-profwrap="1">' +
+      '<div class="aist-pf-h">🎯 我的专属 AI 设定</div>' +
+      '<div class="aist-pf-sub">仅本人可见，按账号跨设备保存；保存后下一次回答即按你的设定调整语气、例子与详略。</div>' +
+      '<div class="aist-pf-row"><label for="aistProfNick">称呼</label><input class="aist-pf-in" id="aistProfNick" maxlength="12" placeholder="例如：小姚（可不填）" value="' + esc(p.nick || '') + '"></div>' +
+      '<div class="aist-pf-row"><label for="aistProfStage">阶段</label><input class="aist-pf-in" id="aistProfStage" maxlength="16" placeholder="例如：大三上 / 考研冲刺" value="' + esc(p.stage || '') + '"></div>' +
+      '<div class="aist-pf-row"><label for="aistProfGoal">目标</label><select class="aist-pf-in" id="aistProfGoal">' + goalOpts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (goal === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="aist-pf-row"><label for="aistProfStyle">讲解风格</label><select class="aist-pf-in" id="aistProfStyle">' + styleOpts.map(function (o) { return '<option value="' + o[0] + '"' + (style === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="aist-pf-chks">' +
+        '<label class="aist-pf-chk"><input type="checkbox" id="aistProfMnem"' + (p.mnemonic ? ' checked' : '') + '> 多编口诀与联想记忆</label>' +
+        '<label class="aist-pf-chk"><input type="checkbox" id="aistProfEx"' + (p.example ? ' checked' : '') + '> 多举临床例子</label>' +
+      '</div>' +
+      '<div class="aist-pf-row"><label for="aistProfFocus">重点/薄弱</label><input class="aist-pf-in" id="aistProfFocus" maxlength="40" placeholder="例如：呼吸系统、心电图（可不填）" value="' + esc(p.focus || '') + '"></div>' +
+      '<div class="aist-pf-acts"><button type="button" class="aist-pf-save" data-aist-profsave="1"' + (state.profBusy ? ' disabled' : '') + '>' + (state.profBusy ? '保存中…' : '保存设定') + '</button>' + notice + '</div>' +
+      '<div class="aist-pf-sec"><div class="aist-pf-sech">📊 学习画像（自动汇总）</div>' + portraitHtml(pt) + '</div>' +
+      '<div class="aist-pf-sec"><div class="aist-pf-sech">🧠 长期记忆（' + mem.length + '/12）</div>' +
+        (mem.length ? mem.map(function (x, i) {
+          return '<div class="aist-pf-mem"><span class="aist-pf-memt">· ' + esc(x) + '</span><button type="button" class="aist-wb-del" data-aist-memdel="' + i + '" aria-label="删除这条记忆">删除</button></div>';
+        }).join('') : '<div class="aist-pf-empty">还没有长期记忆。对话中说出你的学习情况或偏好时 AI 会自动记住，也可以在下面手动添加。</div>') +
+        '<div class="aist-pf-memadd"><input class="aist-pf-in" id="aistMemNew" maxlength="40" placeholder="手动添加一条，如：容易混 ARDS 和心衰" aria-label="手动添加一条长期记忆"><button type="button" class="aist-pf-add" data-aist-memadd="1">添加</button></div>' +
+      '</div></div>';
+  }
+  function readProfForm() {
+    var g = function (id) { var el = panel.querySelector('#' + id); return el ? el.value : ''; };
+    var c = function (id) { var el = panel.querySelector('#' + id); return !!(el && el.checked); };
+    return { nick: g('aistProfNick'), stage: g('aistProfStage'), goal: g('aistProfGoal'), style: g('aistProfStyle'), mnemonic: c('aistProfMnem'), example: c('aistProfEx'), focus: g('aistProfFocus') };
+  }
+  function openProfile() {
+    if (!state.open) openPanel();
+    state.profDraft = null; state.profNotice = ''; state.profErr = false;
+    state.msgs.push({ role: 'ai', rid: 'pf' + Date.now(), profview: true, text: '' });
+    renderMsgs();
+    var pv = msgsEl ? msgsEl.lastElementChild : null;
+    if (pv && pv.scrollIntoView) { try { pv.scrollIntoView({ block: 'start' }); } catch (e) {} }
   }
   /* 我的反馈（localStorage ml_aist_fb）：答疑 / 讲题回答下的 👍 有用 / 👎 没讲清 记录，
      可查看、单条移除、复制全部、清空（全部本地，不发请求） */
@@ -794,6 +894,9 @@
     if (m.statview) {
       return '<div class="aist-row a"><div class="aist-ava">✦</div><div class="aist-bub a">' + statHtml() + '</div></div>';
     }
+    if (m.profview) {
+      return '<div class="aist-row a"><div class="aist-ava">✦</div><div class="aist-bub a">' + profileHtml() + '</div></div>';
+    }
     var inner = '';
     if (m.items && m.items.length) {
       if (m.wrongbook) inner += '<div class="aist-rem">📕 错题重练：答对或自评「掌握了」后自动移出错题本</div>';
@@ -882,6 +985,8 @@
       state.loaded = true;
       state.quota = { enabled: !!j.enabled, limit: j.limit || 20, used: j.used || 0, remaining: j.remaining == null ? 20 : j.remaining, unlimited: !!j.unlimited };
       state.memory = (j.memory || []).slice(0, 12);
+      state.profile = j.profile || null;
+      state.portrait = j.portrait || null;
       state.subjects = j.subjects || [];
       if (!state.msgs.length && j.history && j.history.length) {
         state.msgs = j.history.map(function (h) {
@@ -1140,7 +1245,7 @@
   function bind() {
     if (ball) ball.addEventListener('click', function () { openPanel(); });
     panel.addEventListener('click', function (e) {
-      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex],[data-aist-self],[data-aist-shortask],[data-aist-wrongretry],[data-aist-wrongbook],[data-aist-wbfilter],[data-aist-wbdel],[data-aist-wbexport],[data-aist-wbclear],[data-aist-wbretry],[data-aist-fbview],[data-aist-fbdel],[data-aist-fbexport],[data-aist-fbclear],[data-aist-fbask],[data-aist-fbrex],[data-aist-statview],[data-aist-statclear]') : null;
+      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex],[data-aist-self],[data-aist-shortask],[data-aist-wrongretry],[data-aist-wrongbook],[data-aist-wbfilter],[data-aist-wbdel],[data-aist-wbexport],[data-aist-wbclear],[data-aist-wbretry],[data-aist-fbview],[data-aist-fbdel],[data-aist-fbexport],[data-aist-fbclear],[data-aist-fbask],[data-aist-fbrex],[data-aist-statview],[data-aist-statclear],[data-aist-profsave],[data-aist-memadd],[data-aist-memdel]') : null;
       if (!t || !panel.contains(t)) return;
       /* 错题重练 / 错题本：查看管理、按科目筛选、单条移除、复制全部、清空、开始重练（全部本地，不发请求） */
       if (t.hasAttribute('data-aist-wrongretry')) {
@@ -1492,10 +1597,68 @@
         }
         return;
       }
+      /* 专属设定：保存称呼 / 阶段 / 目标 / 讲解偏好；长期记忆手动添加或删除（按账号存，不消耗每日次数） */
+      if (t.hasAttribute('data-aist-profsave')) {
+        if (state.profBusy) return;
+        var prof = readProfForm();
+        state.profBusy = true; state.profNotice = ''; state.profErr = false;
+        t.disabled = true; t.textContent = '保存中…';
+        request('POST', { action: 'profile', profile: prof }, 20000).then(function (j) {
+          state.profBusy = false;
+          state.profile = j.profile || prof;
+          state.portrait = j.portrait || state.portrait;
+          state.profDraft = null;
+          state.profNotice = '已保存，下一次回答起按你的专属设定来 ✓';
+          renderBar(); renderMsgs();
+        }).catch(function (e) {
+          state.profBusy = false;
+          state.profDraft = prof;
+          state.profErr = true;
+          state.profNotice = '保存失败：' + ((e && e.message) || '请稍后重试');
+          renderBar(); renderMsgs();
+        });
+        return;
+      }
+      if (t.hasAttribute('data-aist-memadd')) {
+        var mEl = panel.querySelector('#aistMemNew');
+        var mNote = mEl ? mEl.value.trim() : '';
+        if (!mNote) { if (mEl) mEl.focus(); return; }
+        state.profDraft = readProfForm();
+        request('POST', { action: 'memadd', note: mNote }, 20000).then(function (j) {
+          state.memory = (j.memory || []).slice(0, 12);
+          state.profErr = false;
+          state.profNotice = '已添加 1 条长期记忆 ✓';
+          renderBar(); renderMsgs();
+        }).catch(function (e) {
+          state.profErr = true;
+          state.profNotice = (e && e.message) || '添加失败，请稍后重试';
+          renderBar(); renderMsgs();
+        });
+        return;
+      }
+      if (t.hasAttribute('data-aist-memdel')) {
+        var mdi = Number(t.getAttribute('data-aist-memdel'));
+        var mlist = state.memory || [];
+        if (mdi < 0 || mdi >= mlist.length) return;
+        var mdel = mlist[mdi];
+        state.profDraft = readProfForm();
+        request('POST', { action: 'memdel', note: mdel }, 20000).then(function (j) {
+          state.memory = (j.memory || []).slice(0, 12);
+          state.profErr = false;
+          state.profNotice = '已删除这条记忆';
+          renderBar(); renderMsgs();
+        }).catch(function (e) {
+          state.profErr = true;
+          state.profNotice = (e && e.message) || '删除失败，请稍后重试';
+          renderBar(); renderMsgs();
+        });
+        return;
+      }
       var act = t.getAttribute('data-aist');
       if (act === 'close') closePanel();
       else if (act === 'new') doNewChat();
       else if (act === 'clear') doClear();
+      else if (act === 'profile') openProfile();
       else if (act === 'mem' && state.memory.length) {
         state.msgs.push({ role: 'ai', rid: 'm' + Date.now(), text: '我记住的偏好：\n' + state.memory.map(function (x) { return '· ' + x; }).join('\n') });
         renderMsgs();

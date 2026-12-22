@@ -49,17 +49,48 @@
     return { theme: 'auto', lang: 'zh-CN', tz: 'Asia/Shanghai' };
   }
 
+  /* 偏好改动先写本机并标记「待同步」：立刻刷新/断网时也不会被服务端旧值覆盖，
+     下次打开页面继续补推；同步成功后清掉标记并让 WB.me 的 60 秒缓存失效 */
+  var DIRTY_KEY = 'medilearn.prefs.dirty';
+
+  function isDirty() {
+    try { return localStorage.getItem(DIRTY_KEY) === '1'; } catch (e) { return false; }
+  }
+  function setDirty(on) {
+    try {
+      if (on) localStorage.setItem(DIRTY_KEY, '1');
+      else localStorage.removeItem(DIRTY_KEY);
+    } catch (e) {}
+  }
+
+  function pushPrefs(p) {
+    if (!me) return Promise.resolve(null);
+    return fetch(API + '/profile', {
+      method: 'PATCH',
+      credentials: 'include',
+      keepalive: true,
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ prefs: p })
+    }).then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j || !j.ok) throw new Error((j && j.error) || 'save failed');
+        if (j.user) me = j.user;
+        /* 只有本机偏好仍是这次提交的值时才清标记，避免覆盖随后更新的改动 */
+        var cur = prefs();
+        if (cur.theme === p.theme && cur.lang === p.lang && cur.tz === p.tz) setDirty(false);
+        /* 关键：WB.me 有 60 秒缓存，不清掉的话刷新后会用旧 prefs 把刚选的主题覆盖回去 */
+        if (WB.me && WB.me.clear) WB.me.clear();
+        return j;
+      });
+  }
+
   function savePrefs(patch) {
     var p = prefs();
     Object.keys(patch).forEach(function (k) { p[k] = patch[k]; });
     try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch (e) {}
     if (me) {
-      fetch(API + '/profile', {
-        method: 'PATCH',
-        credentials: 'include',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ prefs: p })
-      }).catch(function () {});
+      setDirty(true);
+      pushPrefs(p).catch(function () { /* 失败保留待同步标记，下次挂载时重试 */ });
     }
     return p;
   }
@@ -82,7 +113,11 @@
       if (v === 'auto') mql.addEventListener('change', onSchemeChange);
     }
     var b = document.querySelector('[data-theme-btn]');
-    if (b) b.textContent = t === 'dark' ? '☀' : '◑';
+    if (b) {
+      b.textContent = t === 'dark' ? '☀' : '◑';
+      b.title = t === 'dark' ? '切换到浅色' : '切换到深色';
+      b.setAttribute('aria-label', b.title);
+    }
   }
 
   function onSchemeChange() {
@@ -308,14 +343,8 @@
       np.lang = code;
       try { localStorage.setItem(PREFS_KEY, JSON.stringify(np)); } catch (e) {}
       if (!me) { location.reload(); return; }
-      fetch(API + '/profile', {
-        method: 'PATCH', credentials: 'include',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ prefs: np })
-      }).then(function (r) { return r.json(); })
-        .then(function (j) { if (j && j.user) me = j.user; })
-        .catch(function () {})
-        .then(function () { location.reload(); });
+      setDirty(true);
+      pushPrefs(np).catch(function () {}).then(function () { location.reload(); });
       return;
     }
     if (b.hasAttribute('data-tz')) {
@@ -449,8 +478,15 @@
         me = (j && j.user) ? j.user : null;
         betaClaimed = !!(j && j.beta && j.beta.claimed);
         if (me && me.prefs) {
-          try { localStorage.setItem(PREFS_KEY, JSON.stringify(me.prefs)); } catch (e) {}
-          if (me.prefs.theme) applyTheme(me.prefs.theme);
+          if (isDirty()) {
+            /* 本机有尚未同步到账号的偏好改动（如选完主题立刻刷新 / 当时断网）：
+               以本机为准并补推，避免被服务端旧值覆盖回去 */
+            applyTheme(prefs().theme);
+            pushPrefs(prefs()).catch(function () {});
+          } else {
+            try { localStorage.setItem(PREFS_KEY, JSON.stringify(me.prefs)); } catch (e) {}
+            if (me.prefs.theme) applyTheme(me.prefs.theme);
+          }
         } else {
           applyTheme(prefs().theme);
         }

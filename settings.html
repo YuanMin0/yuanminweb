@@ -724,6 +724,13 @@ setTimeout(function () { if (WB.i18n) WB.i18n.apply(); }, 350);
       }).then(function (j) {
         if (!j.ok) return toast(j.error || '保存失败', true);
         me = j.user;
+        /* 清掉 WB.me 的 60 秒缓存并同步本机偏好，避免刷新/跳页后被旧 prefs 覆盖 */
+        if (WB.me && WB.me.clear) WB.me.clear();
+        try {
+          var lp = JSON.parse(localStorage.getItem('medilearn.prefs.v1') || '{}') || {};
+          lp[key] = v;
+          localStorage.setItem('medilearn.prefs.v1', JSON.stringify(lp));
+        } catch (e) {}
         if (key === 'theme' && WB.userMenu) WB.userMenu.applyTheme(v);
         if (key === 'lang') { location.reload(); return; }
         toast('偏好已保存');

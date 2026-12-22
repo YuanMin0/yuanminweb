@@ -384,7 +384,14 @@
     WB.applyTheme(t);
     var b = document.querySelector('[data-theme-btn]');
     if (b) b.addEventListener('click', function () {
-      WB.applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+      var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      /* 走用户偏好的保存逻辑：同步写入 medilearn.prefs.v1 与账号，刷新后不再回到旧主题 */
+      if (WB.userMenu && WB.userMenu.savePrefs) {
+        WB.userMenu.savePrefs({ theme: next });
+        WB.userMenu.applyTheme(next);
+      } else {
+        WB.applyTheme(next);
+      }
     });
   };
   // 首屏防闪：尽早设置

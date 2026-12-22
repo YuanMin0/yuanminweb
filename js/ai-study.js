@@ -25,7 +25,7 @@
     quota: { enabled: true, limit: 20, used: 0, remaining: 20, unlimited: false },
     lastRetry: null, clearArm: 0, clearTimer: null, wbClearArm: 0, wbClearTimer: null, fbClearArm: 0, fbClearTimer: null,
     statClearArm: 0, statClearTimer: null,
-    wbFilter: ''
+    wbFilter: '', wbType: ''
   };
 
   function esc(s) {
@@ -272,6 +272,8 @@
     '#aistPanel .aist-wb-tag{display:inline-block;margin-right:5px;padding:1px 6px;border-radius:999px;font-size:10.5px;font-weight:700;background:var(--aist-soft);color:var(--aist-mut)}',
     '#aistPanel .aist-wb-tag.sub{background:color-mix(in srgb,var(--aist-brand) 12%,transparent);color:var(--aist-brand-ink)}',
     '#aistPanel .aist-wb-filters{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 7px}',
+    '#aistPanel .aist-wb-filters.types{margin-top:-2px}',
+    '#aistPanel .aist-wb-filters.types .aist-wbf{border-style:dashed}',
     '#aistPanel .aist-wbf{border:1px solid var(--aist-bd);background:var(--aist-bg);color:var(--aist-mut);font:600 11px/1.2 inherit;padding:4px 9px;border-radius:999px;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
     '#aistPanel .aist-wbf:hover{border-color:var(--aist-bd2);color:var(--aist-ink)}',
     '#aistPanel .aist-wbf.on{background:var(--aist-brand);border-color:var(--aist-brand);color:#fff}',
@@ -717,6 +719,26 @@
     var opts = x.options || [];
     return '答案：' + ('ABCDEF'[x.answer] || '') + (opts[x.answer] ? '. ' + cut(plain(opts[x.answer]), 30) : '');
   }
+  /* 按科目 + 题型筛选错题：返回 [{x, i}]，i 为在原始错题列表中的下标（移除时按原下标定位） */
+  function wrongFilterList(list, flt, typ) {
+    var out = [];
+    (list || []).forEach(function (x, i) {
+      if (!x) return;
+      if (flt && x.sub !== flt) return;
+      if (typ && (x.type === 'short' ? 'short' : 'single') !== typ) return;
+      out.push({ x: x, i: i });
+    });
+    return out;
+  }
+  /* 错题本里出现过的题型（单选 / 简答）及题数，用于按题型筛选与分题型重练 */
+  function wrongTypes(list) {
+    var c = { single: 0, short: 0 };
+    (list || []).forEach(function (x) { if (x) c[x.type === 'short' ? 'short' : 'single']++; });
+    var out = [];
+    if (c.single) out.push({ name: 'single', label: '单选', n: c.single });
+    if (c.short) out.push({ name: 'short', label: '简答', n: c.short });
+    return out;
+  }
   function wrongbookHtml() {
     var list = wrongList();
     if (!list.length) {
@@ -726,15 +748,29 @@
     var subs = wrongSubjects(list);
     var flt = '';
     for (var si = 0; si < subs.length; si++) if (subs[si].name === state.wbFilter) flt = subs[si].name;
-    var rows = [];
-    list.forEach(function (x, i) { if (!flt || x.sub === flt) rows.push({ x: x, i: i }); });
+    var typs = wrongTypes(list);
+    var typ = '';
+    for (var ti = 0; ti < typs.length; ti++) if (typs[ti].name === state.wbType) typ = typs[ti].name;
+    if (typs.length < 2) typ = '';
+    var tl = typ === 'short' ? '简答' : (typ === 'single' ? '单选' : '');
+    var rows = wrongFilterList(list, flt, typ);
     var filters = subs.length > 1 ? '<div class="aist-wb-filters" role="group" aria-label="按科目筛选错题">' +
       '<button type="button" class="aist-wbf' + (flt ? '' : ' on') + '" data-aist-wbfilter="*" aria-pressed="' + (flt ? 'false' : 'true') + '">全部 ' + list.length + '</button>' +
       subs.map(function (s) {
         return '<button type="button" class="aist-wbf' + (flt === s.name ? ' on' : '') + '" data-aist-wbfilter="' + esc(s.name) + '" aria-pressed="' + (flt === s.name ? 'true' : 'false') + '" title="只看「' + esc(s.name) + '」的错题">' + esc(cut(s.name, 12)) + ' ' + s.n + '</button>';
       }).join('') + '</div>' : '';
-    var hdr = '📕 错题本（' + (flt ? '「' + esc(cut(flt, 12)) + '」' + rows.length + ' 道 · 共 ' + list.length + ' 道' : list.length + ' 道 · 保留最近 40 道') + '）';
-    return '<div class="aist-wb" data-aist-wbwrap="1"><div class="aist-wb-h">' + hdr + '</div>' + filters +
+    var typeFilters = typs.length > 1 ? '<div class="aist-wb-filters types" role="group" aria-label="按题型筛选错题">' +
+      '<button type="button" class="aist-wbf' + (typ ? '' : ' on') + '" data-aist-wbtype="*" aria-pressed="' + (typ ? 'false' : 'true') + '">全部题型 ' + list.length + '</button>' +
+      typs.map(function (s) {
+        return '<button type="button" class="aist-wbf' + (typ === s.name ? ' on' : '') + '" data-aist-wbtype="' + s.name + '" aria-pressed="' + (typ === s.name ? 'true' : 'false') + '" title="只看「' + s.label + '」错题">' + s.label + ' ' + s.n + '</button>';
+      }).join('') + '</div>' : '';
+    var hdr;
+    if (flt || typ) {
+      var scope = (flt ? '「' + esc(cut(flt, 12)) + '」' : '') + tl;
+      hdr = '📕 错题本（' + scope + ' ' + rows.length + ' 道 · 共 ' + list.length + ' 道）';
+    } else hdr = '📕 错题本（' + list.length + ' 道 · 保留最近 40 道）';
+    var rscope = (flt ? '「' + esc(cut(flt, 8)) + '」' : '') + tl;
+    return '<div class="aist-wb" data-aist-wbwrap="1"><div class="aist-wb-h">' + hdr + '</div>' + filters + typeFilters +
       '<ol class="aist-wb-list">' + rows.map(function (r, k) {
         var x = r.x;
         return '<li class="aist-wb-item"><div class="aist-wb-q">' +
@@ -743,19 +779,19 @@
           esc(cut(plain(x.stem), 56)) + '<div class="aist-wb-a">' + esc(wrongAnswerText(x)) + '</div></div>' +
           '<button type="button" class="aist-wb-del" data-aist-wbdel="' + r.i + '" aria-label="从错题本移除第 ' + (k + 1) + ' 题">移除</button></li>';
       }).join('') + '</ol>' +
-      '<div class="aist-wb-acts"><button type="button" data-aist-wbretry="1">' + (flt ? '重练「' + esc(cut(flt, 8)) + '」（最多 6 道）' : '开始重练（最多 6 道）') + '</button>' +
-      '<button type="button" data-aist-wbexport="1">' + (flt ? '复制本组错题' : '复制全部错题') + '</button>' +
+      '<div class="aist-wb-acts"><button type="button" data-aist-wbretry="1">' + ((flt || typ) ? '重练' + rscope + '（最多 6 道）' : '开始重练（最多 6 道）') + '</button>' +
+      '<button type="button" data-aist-wbexport="1">' + ((flt || typ) ? '复制本组错题' : '复制全部错题') + '</button>' +
       '<button type="button" data-aist-wbclear="1">清空错题本</button></div>' +
       syncStatusHtml() +
       '<div class="aist-stat-note">登录后错题本自动云端同步（仅本人可见，按账号跨设备）；未登录或断网时先保存在本机，联网后自动补推。</div></div>';
   }
-  /* 从错题本取最近 6 道题本地组卷重练（不发请求、不消耗每日额度）；flt 指定科目时只取该科错题 */
-  function startWrongRetry(flt) {
+  /* 从错题本取最近 6 道题本地组卷重练（不发请求、不消耗每日额度）；flt 指定科目、typ 指定题型（single/short）时只取对应错题 */
+  function startWrongRetry(flt, typ) {
     if (state.busy) return;
     var wl = wrongList();
-    if (flt) {
-      var f2 = wl.filter(function (x) { return x.sub === flt; });
-      if (f2.length) wl = f2; else flt = '';
+    if (flt || typ) {
+      var f2 = wrongFilterList(wl, flt || '', typ || '').map(function (r) { return r.x; });
+      if (f2.length) wl = f2; else { flt = ''; typ = ''; }
     }
     if (!wl.length) { renderSugs(); return; }
     var witems = wl.slice(0, 6).map(function (x) {
@@ -767,7 +803,9 @@
     state.mode = 'practice';
     lsSet(LS_MODE, 'practice');
     if (!state.open) openPanel();
-    state.msgs.push({ role: 'user', text: '只练错题：' + (flt ? '「' + flt + '」' : '从错题本') + '取 ' + witems.length + ' 道重练' });
+    var wtl = typ === 'short' ? '简答' : (typ === 'single' ? '单选' : '');
+    var wscope = (flt ? '「' + flt + '」' : '') + wtl;
+    state.msgs.push({ role: 'user', text: '只练错题：' + (wscope || '从错题本') + '取 ' + witems.length + ' 道重练' });
     state.msgs.push({
       role: 'ai', rid: wrid3, mode: 'practice', wrongbook: true, q: '错题重练',
       text: '', tips: [], followups: [], refs: [], items: witems
@@ -1478,7 +1516,7 @@
   function bind() {
     if (ball) ball.addEventListener('click', function () { openPanel(); });
     panel.addEventListener('click', function (e) {
-      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex],[data-aist-self],[data-aist-shortask],[data-aist-wrongretry],[data-aist-wrongbook],[data-aist-wbfilter],[data-aist-wbdel],[data-aist-wbexport],[data-aist-wbclear],[data-aist-wbretry],[data-aist-fbview],[data-aist-fbdel],[data-aist-fbexport],[data-aist-fbclear],[data-aist-fbask],[data-aist-fbrex],[data-aist-statview],[data-aist-statclear],[data-aist-personal],[data-aist-profsave],[data-aist-memadd],[data-aist-memdel],[data-aist-syncnow]') : null;
+      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex],[data-aist-self],[data-aist-shortask],[data-aist-wrongretry],[data-aist-wrongbook],[data-aist-wbfilter],[data-aist-wbtype],[data-aist-wbdel],[data-aist-wbexport],[data-aist-wbclear],[data-aist-wbretry],[data-aist-fbview],[data-aist-fbdel],[data-aist-fbexport],[data-aist-fbclear],[data-aist-fbask],[data-aist-fbrex],[data-aist-statview],[data-aist-statclear],[data-aist-personal],[data-aist-profsave],[data-aist-memadd],[data-aist-memdel],[data-aist-syncnow]') : null;
       if (!t || !panel.contains(t)) return;
       /* 同步状态提示里的「立即同步 / 立即重试」：补推本地队列并拉云端对账 */
       if (t.hasAttribute('data-aist-syncnow')) {
@@ -1491,7 +1529,7 @@
         return;
       }
       if (t.hasAttribute('data-aist-wbretry')) {
-        startWrongRetry(state.wbFilter || '');
+        startWrongRetry(state.wbFilter || '', state.wbType || '');
         return;
       }
       if (t.hasAttribute('data-aist-wbfilter')) {
@@ -1500,9 +1538,16 @@
         renderMsgs();
         return;
       }
+      /* 按题型筛选（单选 / 简答），可与科目筛选叠加 */
+      if (t.hasAttribute('data-aist-wbtype')) {
+        var wtv = t.getAttribute('data-aist-wbtype');
+        state.wbType = (!wtv || wtv === '*') ? '' : (wtv === 'short' ? 'short' : 'single');
+        renderMsgs();
+        return;
+      }
       if (t.hasAttribute('data-aist-wrongbook')) {
         if (!state.open) openPanel();
-        state.wbFilter = '';
+        state.wbFilter = ''; state.wbType = '';
         state.msgs.push({ role: 'ai', rid: 'wb' + Date.now(), wbview: true, text: '' });
         renderMsgs(); renderSugs();
         var wbv = msgsEl ? msgsEl.lastElementChild : null;
@@ -1521,8 +1566,8 @@
       }
       if (t.hasAttribute('data-aist-wbexport')) {
         var wexp = wrongList();
-        if (state.wbFilter) {
-          var wexp2 = wexp.filter(function (x) { return x.sub === state.wbFilter; });
+        if (state.wbFilter || state.wbType) {
+          var wexp2 = wrongFilterList(wexp, state.wbFilter || '', state.wbType || '').map(function (r) { return r.x; });
           if (wexp2.length) wexp = wexp2;
         }
         if (!wexp.length) return;

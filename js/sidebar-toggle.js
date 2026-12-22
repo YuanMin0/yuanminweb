@@ -32,8 +32,8 @@
     css.id = 'sb-toggle-css';
     css.textContent =
       '@property --sbw{syntax:"<length>";inherits:false;initial-value:290px}' +
-      '.layout{grid-template-columns:var(--sbw,290px) minmax(0,1fr)!important;' +
-      'transition:--sbw .34s cubic-bezier(.4,0,.2,1),gap .34s cubic-bezier(.4,0,.2,1)}' +
+      '@media(min-width:901px){.layout{grid-template-columns:var(--sbw,290px) minmax(0,1fr)!important;' +
+      'transition:--sbw .34s cubic-bezier(.4,0,.2,1),gap .34s cubic-bezier(.4,0,.2,1)}}' +
       'html.sb-collapsed .layout,body.side-collapsed .layout{--sbw:0px!important;gap:0!important}' +
       '.sidebar{transition:opacity .22s ease,transform .3s cubic-bezier(.4,0,.2,1)}' +
       'html.sb-collapsed .sidebar{opacity:0;transform:translateX(-14px);pointer-events:none;overflow:hidden}' +

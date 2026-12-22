@@ -20,7 +20,8 @@
     open: false, mode: 'qa', busy: false, loaded: false, loading: false,
     msgs: [], memory: [], subjects: [], selSubject: '', ctrl: null, lastPractice: '',
     profile: null, portrait: null, profDraft: null, profNotice: '', profErr: false, profBusy: false,
-    wrongSyncing: false, statTimer: null,
+    wrongSyncing: false, statTimer: null, syncRetrying: false, cloudStatTs: 0,
+    sync: { ok: 0, fail: 0, msg: '' },
     quota: { enabled: true, limit: 20, used: 0, remaining: 20, unlimited: false },
     lastRetry: null, clearArm: 0, clearTimer: null, wbClearArm: 0, wbClearTimer: null, fbClearArm: 0, fbClearTimer: null,
     statClearArm: 0, statClearTimer: null,
@@ -37,7 +38,7 @@
   /* 本地记忆（模式 / 输入草稿）：隐私模式下可能抛错，统一吞掉 */
   function lsGet(k) { try { return window.localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function lsSet(k, v) { try { if (v) window.localStorage.setItem(k, v); else window.localStorage.removeItem(k); } catch (e) {} }
-  var LS_MODE = 'ml_aist_mode', LS_DRAFT = 'ml_aist_draft', LS_FB = 'ml_aist_fb', LS_WRONG = 'ml_aist_wrong', LS_STAT = 'ml_aist_stat', LS_WOPS = 'ml_aist_wops';
+  var LS_MODE = 'ml_aist_mode', LS_DRAFT = 'ml_aist_draft', LS_FB = 'ml_aist_fb', LS_WRONG = 'ml_aist_wrong', LS_STAT = 'ml_aist_stat', LS_WOPS = 'ml_aist_wops', LS_SYNC = 'ml_aist_sync';
   /* 回答反馈（👍/👎）本地记录：rid -> {v:'up'|'down', ts, mode, q, a, sub}，最多保留 60 条 */
   function fbMap() {
     try { var o = JSON.parse(lsGet(LS_FB) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; }
@@ -305,6 +306,13 @@
     '#aistPanel .aist-stat-k{flex:none;min-width:44px;max-width:104px;font-weight:700;color:var(--aist-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
     '#aistPanel .aist-stat-v{color:var(--aist-mut);min-width:0;word-break:break-word}',
     '#aistPanel .aist-stat-note{margin-top:7px;font-size:11px;color:var(--aist-dim);line-height:1.5}',
+    /* 同步状态提示：已同步时间 / 待同步项 / 失败重试 */
+    '#aistPanel .aist-sync{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:11.5px;line-height:1.5;color:var(--aist-mut)}',
+    '#aistPanel .aist-sync.ok{color:var(--aist-ok)}',
+    '#aistPanel .aist-sync.bad{color:var(--aist-bad)}',
+    '#aistPanel .aist-sync-t{min-width:0;word-break:break-word}',
+    '#aistPanel .aist-sync button{flex:none;border:1px solid currentColor;background:var(--aist-bg);color:inherit;font:600 11px/1.2 inherit;padding:3px 9px;border-radius:999px;cursor:pointer}',
+    '#aistPanel .aist-sync button:hover{background:var(--aist-soft)}',
     '#aistPanel .aist-sug{border:1px dashed var(--aist-bd2);background:transparent;color:var(--aist-mut);font:600 12px/1.3 inherit;padding:5px 9px;border-radius:999px;cursor:pointer}',
     '#aistPanel .aist-sug:hover{border-style:solid;border-color:var(--aist-brand);color:var(--aist-brand-ink);background:var(--aist-soft)}',
     '#aistPanel .aist-in{display:flex;gap:8px;align-items:flex-end;padding:9px 12px 10px;border-top:1px solid var(--aist-bd);background:var(--aist-bg)}',
@@ -510,6 +518,89 @@
     } catch (e) {}
   }
   function wopsEmpty(q) { return !q.clear && !q.upserts.length && !q.dels.length; }
+  /* 同步状态（localStorage ml_aist_sync：{ok, fail, msg}）：让用户看得见错题本 / 统计是否已同步到账号，
+     失败时保留本机改动并给出「立即重试」；待同步项取自本地队列 ml_aist_wops */
+  function syncLoad() {
+    try {
+      var o = JSON.parse(lsGet(LS_SYNC) || '{}');
+      return { ok: Number(o.ok) || 0, fail: Number(o.fail) || 0, msg: String(o.msg || '') };
+    } catch (e) { return { ok: 0, fail: 0, msg: '' }; }
+  }
+  function syncSave(s) { try { lsSet(LS_SYNC, (s && (s.ok || s.fail)) ? JSON.stringify(s) : ''); } catch (e) {} }
+  function syncMarkOk() {
+    state.sync = { ok: Date.now(), fail: 0, msg: '' };
+    syncSave(state.sync);
+    syncRefresh();
+  }
+  function syncMarkFail(msg) {
+    var prev = state.sync && (state.sync.ok || state.sync.fail) ? state.sync : syncLoad();
+    state.sync = { ok: prev.ok || 0, fail: Date.now(), msg: String(msg || '').slice(0, 60) };
+    syncSave(state.sync);
+    syncRefresh();
+  }
+  function syncRefresh() {
+    if (!msgsEl || state.busy) return;
+    if (!state.msgs.some(function (m) { return m && (m.wbview || m.statview); })) return;
+    renderMsgs();
+  }
+  function syncAgo(ts) {
+    var d = Date.now() - (ts || 0);
+    if (d < 60000) return '刚刚';
+    if (d < 3600000) return Math.max(1, Math.floor(d / 60000)) + ' 分钟前';
+    if (d < 86400000) return Math.floor(d / 3600000) + ' 小时前';
+    var dt = new Date(ts);
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return (dt.getMonth() + 1) + '月' + dt.getDate() + '日 ' + p(dt.getHours()) + ':' + p(dt.getMinutes());
+  }
+  function syncStatusHtml() {
+    var q = wopsLoad();
+    var pend = (q.clear ? 1 : 0) + q.upserts.length + q.dels.length;
+    var s = state.sync && (state.sync.ok || state.sync.fail) ? state.sync : syncLoad();
+    var busy = state.wrongSyncing || state.syncRetrying || state.loading;
+    if (busy) return '<div class="aist-sync" data-aist-sync="busy"><span class="aist-sync-t">☁ 正在同步…</span></div>';
+    if (!state.loaded) {
+      if ((s.fail || 0) > (s.ok || 0)) {
+        return '<div class="aist-sync bad" data-aist-sync="fail" role="status"><span class="aist-sync-t">⚠ 无法连接账号服务（' + syncAgo(s.fail) + '），改动仅保存在本机' + (pend ? '（' + pend + ' 项待同步）' : '') + '</span><button type="button" data-aist-syncnow="1">重试</button></div>';
+      }
+      return '<div class="aist-sync" data-aist-sync="unauth"><span class="aist-sync-t">☁ 未登录：改动仅保存在本机，登录后自动同步到账号</span></div>';
+    }
+    if ((s.fail || 0) > (s.ok || 0)) {
+      return '<div class="aist-sync bad" data-aist-sync="fail" role="status"><span class="aist-sync-t">⚠ 上次同步失败（' + syncAgo(s.fail) + '），改动已保存在本机' + (pend ? '（' + pend + ' 项待同步）' : '') + '</span><button type="button" data-aist-syncnow="1">立即重试</button></div>';
+    }
+    if (pend > 0) {
+      return '<div class="aist-sync" data-aist-sync="pending" role="status"><span class="aist-sync-t">☁ 有 ' + pend + ' 项改动待同步到账号</span><button type="button" data-aist-syncnow="1">立即同步</button></div>';
+    }
+    if (s.ok) {
+      return '<div class="aist-sync ok" data-aist-sync="ok" role="status"><span class="aist-sync-t" title="上次同步：' + esc(new Date(s.ok).toLocaleString()) + '">☁ 已同步到账号 · ' + syncAgo(s.ok) + '</span><button type="button" data-aist-syncnow="1">立即同步</button></div>';
+    }
+    return '<div class="aist-sync" data-aist-sync="idle" role="status"><span class="aist-sync-t">☁ 云端同步已开启</span><button type="button" data-aist-syncnow="1">立即同步</button></div>';
+  }
+  /* 手动重试：已登录时先补推本地队列再拉云端对账；未登录 / 首次加载失败时重新拉取账号信息 */
+  function retrySync() {
+    if (state.loading || state.syncRetrying) return;
+    state.syncRetrying = true;
+    syncRefresh();
+    var done = function () { state.syncRetrying = false; syncRefresh(); };
+    if (!state.loaded) {
+      state.sync = { ok: (state.sync && state.sync.ok) || 0, fail: 0, msg: '' };
+      loadInfo().then(done, done);
+      return;
+    }
+    var q = wopsLoad();
+    if (!wopsEmpty(q) && !state.wrongSyncing) syncWrongFlush();
+    var lo = statLoad();
+    if (lo.ts && lo.ts > (state.cloudStatTs || 0)) statPush(true);
+    request('GET', null, 20000).then(function (j) {
+      try { syncCloud(j); } catch (e) {}
+      state.sync = { ok: Date.now(), fail: 0, msg: '' };
+      syncSave(state.sync);
+      done();
+    }).catch(function (e) {
+      state.sync = { ok: (state.sync && state.sync.ok) || 0, fail: Date.now(), msg: (e && e.message) || '网络异常' };
+      syncSave(state.sync);
+      done();
+    });
+  }
   function wrongPush(op) {
     if (!op) return;
     var q = wopsLoad();
@@ -557,9 +648,10 @@
         wrongSave(list);
       }
       if (!wopsEmpty(remain)) syncWrongFlush();
+      syncMarkOk();
       renderSugs();
       if (state.msgs.some(function (m) { return m && m.wbview; })) renderMsgs();
-    }).catch(function () { state.wrongSyncing = false; });
+    }).catch(function (e) { state.wrongSyncing = false; syncMarkFail(e && e.message); });
   }
   /* 首次同步 / 打开面板时对账：错题本先补推队列，再采用云端；统计按 ts 新者胜 */
   function syncCloud(j) {
@@ -629,7 +721,7 @@
     var list = wrongList();
     if (!list.length) {
       return '<div class="aist-wb" data-aist-wbwrap="1"><div class="aist-wb-h">📕 错题本</div>' +
-        '<div class="aist-wb-empty">错题本已清空。出题时单选答错或简答自评「还没掌握」会自动收入这里。</div></div>';
+        '<div class="aist-wb-empty">错题本已清空。出题时单选答错或简答自评「还没掌握」会自动收入这里。</div>' + syncStatusHtml() + '</div>';
     }
     var subs = wrongSubjects(list);
     var flt = '';
@@ -654,7 +746,8 @@
       '<div class="aist-wb-acts"><button type="button" data-aist-wbretry="1">' + (flt ? '重练「' + esc(cut(flt, 8)) + '」（最多 6 道）' : '开始重练（最多 6 道）') + '</button>' +
       '<button type="button" data-aist-wbexport="1">' + (flt ? '复制本组错题' : '复制全部错题') + '</button>' +
       '<button type="button" data-aist-wbclear="1">清空错题本</button></div>' +
-      '<div class="aist-stat-note">登录后错题本自动云端同步（仅本人可见，按账号跨设备），未登录仅保存在本机。</div></div>';
+      syncStatusHtml() +
+      '<div class="aist-stat-note">登录后错题本自动云端同步（仅本人可见，按账号跨设备）；未登录或断网时先保存在本机，联网后自动补推。</div></div>';
   }
   /* 从错题本取最近 6 道题本地组卷重练（不发请求、不消耗每日额度）；flt 指定科目时只取该科错题 */
   function startWrongRetry(flt) {
@@ -839,6 +932,7 @@
       var ts = cur.ts || Date.now();
       var payload = { qn: cur.qn, qr: cur.qr, sn: cur.sn, sok: cur.sok, days: cur.days, subs: cur.subs };
       request('POST', { action: 'statput', stat: payload, ts: ts }, 20000).then(function (j) {
+        syncMarkOk();
         if (!j || !j.statTs) return;
         var now = statLoad();
         if (j.statTs > (now.ts || 0)) {
@@ -847,7 +941,7 @@
           lsSet(LS_STAT, JSON.stringify({ qn: st.qn || 0, qr: st.qr || 0, sn: st.sn || 0, sok: st.sok || 0, days: st.days || {}, subs: st.subs || {}, ts: j.statTs }));
           if (state.msgs.some(function (m) { return m && m.statview; })) renderMsgs();
         }
-      }).catch(function () {});
+      }).catch(function (e) { syncMarkFail(e && e.message); });
     };
     if (force) send(); else state.statTimer = setTimeout(send, 800);
   }
@@ -885,7 +979,7 @@
     var total = statTotal(o);
     if (!total) {
       return '<div class="aist-wb" data-aist-statwrap="1"><div class="aist-wb-h">📊 练习统计</div>' +
-        '<div class="aist-wb-empty">还没有练习记录。在「✎ 出题」模式做自测题（单选作答、简答自评）后，这里会汇总累计题数、正确率、今日进度与各科情况。</div></div>';
+        '<div class="aist-wb-empty">还没有练习记录。在「✎ 出题」模式做自测题（单选作答、简答自评）后，这里会汇总累计题数、正确率、今日进度与各科情况。</div>' + syncStatusHtml() + '</div>';
     }
     var right = statRight(o);
     var day = o.days[statDayKey()] || null;
@@ -911,6 +1005,7 @@
       '<div class="aist-stat-today">📅 ' + esc(dayTxt) + '</div>' +
       subsHtml + daysHtml +
       '<div class="aist-wb-acts"><button type="button" data-aist-statclear="1">清空统计</button></div>' +
+      syncStatusHtml() +
       '<div class="aist-stat-note">只记录每道题的首次作答（重做不重复计数）；登录后自动云端同步（仅本人可见，按账号跨设备），未登录仅保存在本机。</div></div>';
   }
   function practiceScoreText(items) {
@@ -1107,6 +1202,9 @@
     state.loading = true;
     return request('GET', null, 20000).then(function (j) {
       state.loaded = true;
+      state.cloudStatTs = (j && j.statTs) || 0;
+      state.sync = { ok: Date.now(), fail: 0, msg: '' };
+      syncSave(state.sync);
       state.quota = { enabled: !!j.enabled, limit: j.limit || 20, used: j.used || 0, remaining: j.remaining == null ? 20 : j.remaining, unlimited: !!j.unlimited };
       state.memory = (j.memory || []).slice(0, 12);
       state.profile = j.profile || null;
@@ -1122,12 +1220,18 @@
     }).catch(function (e) {
       state.loading = false;
       if (e && e.status === 401) {
+        state.sync = { ok: (state.sync && state.sync.ok) || 0, fail: 0, msg: '' };
+        syncSave(state.sync);
         state.quota = { enabled: false, limit: 0, used: 0, remaining: 0, unlimited: false };
         updateQuota();
         if (!state.msgs.length) {
           state.msgs.push({ role: 'ai', err: true, rid: 0, error: '请先登录账号后再使用 AI 学习助手（当前仅输入了访问密钥）', retry: { req: null } });
           renderMsgs();
         }
+      } else {
+        state.sync = { ok: (state.sync && state.sync.ok) || 0, fail: Date.now(), msg: (e && e.message) || '网络异常' };
+        syncSave(state.sync);
+        syncRefresh();
       }
       throw e;
     }).catch(function () {}).then(function () { state.loading = false; });
@@ -1286,6 +1390,8 @@
     request('POST', { action: 'clear' }, 20000).then(function () {
       state.msgs = []; state.memory = [];
       lsSet(LS_FB, ''); lsSet(LS_WRONG, ''); lsSet(LS_STAT, ''); lsSet(LS_WOPS, '');
+      state.sync = { ok: Date.now(), fail: 0, msg: '' };
+      syncSave(state.sync);
       clearTimeout(state.statTimer);
       renderAll();
       if (state.subjects.length === 0) loadInfo();
@@ -1372,8 +1478,13 @@
   function bind() {
     if (ball) ball.addEventListener('click', function () { openPanel(); });
     panel.addEventListener('click', function (e) {
-      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex],[data-aist-self],[data-aist-shortask],[data-aist-wrongretry],[data-aist-wrongbook],[data-aist-wbfilter],[data-aist-wbdel],[data-aist-wbexport],[data-aist-wbclear],[data-aist-wbretry],[data-aist-fbview],[data-aist-fbdel],[data-aist-fbexport],[data-aist-fbclear],[data-aist-fbask],[data-aist-fbrex],[data-aist-statview],[data-aist-statclear],[data-aist-personal],[data-aist-profsave],[data-aist-memadd],[data-aist-memdel]') : null;
+      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex],[data-aist-self],[data-aist-shortask],[data-aist-wrongretry],[data-aist-wrongbook],[data-aist-wbfilter],[data-aist-wbdel],[data-aist-wbexport],[data-aist-wbclear],[data-aist-wbretry],[data-aist-fbview],[data-aist-fbdel],[data-aist-fbexport],[data-aist-fbclear],[data-aist-fbask],[data-aist-fbrex],[data-aist-statview],[data-aist-statclear],[data-aist-personal],[data-aist-profsave],[data-aist-memadd],[data-aist-memdel],[data-aist-syncnow]') : null;
       if (!t || !panel.contains(t)) return;
+      /* 同步状态提示里的「立即同步 / 立即重试」：补推本地队列并拉云端对账 */
+      if (t.hasAttribute('data-aist-syncnow')) {
+        retrySync();
+        return;
+      }
       /* 错题重练 / 错题本：查看管理、按科目筛选、单条移除、复制全部、清空、开始重练（全部本地，不发请求） */
       if (t.hasAttribute('data-aist-wrongretry')) {
         startWrongRetry();

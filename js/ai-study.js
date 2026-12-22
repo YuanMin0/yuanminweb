@@ -24,7 +24,7 @@
     sync: { ok: 0, fail: 0, msg: '' },
     quota: { enabled: true, limit: 20, used: 0, remaining: 20, unlimited: false },
     lastRetry: null, clearArm: 0, clearTimer: null, wbClearArm: 0, wbClearTimer: null, fbClearArm: 0, fbClearTimer: null,
-    statClearArm: 0, statClearTimer: null,
+    statClearArm: 0, statClearTimer: null, statDay: '',
     wbFilter: '', wbType: '', fbFilter: '', fbMode: '', fbVote: ''
   };
 
@@ -356,6 +356,15 @@
     '#aistPanel .aist-stat-bar.zero .aist-stat-bar-n{visibility:hidden}',
     '#aistPanel .aist-stat-bar-d{font-size:10px;font-weight:700;line-height:1.2;color:var(--aist-dim)}',
     '#aistPanel .aist-stat-bar.today .aist-stat-bar-d{color:var(--aist-brand-ink)}',
+    /* 柱子可点击查看当天明细：悬停/选中/聚焦反馈 */
+    '#aistPanel button.aist-stat-bar{appearance:none;-webkit-appearance:none;border:0;background:transparent;padding:2px 0;margin:0;font:inherit;color:inherit;cursor:pointer;border-radius:8px}',
+    '#aistPanel button.aist-stat-bar:hover .aist-stat-bar-track{background:var(--aist-soft)}',
+    '#aistPanel button.aist-stat-bar:focus-visible{outline:2px solid var(--aist-brand);outline-offset:1px}',
+    '#aistPanel .aist-stat-bar.sel .aist-stat-bar-track{outline:2px solid var(--aist-brand);outline-offset:1px;background:var(--aist-soft)}',
+    '#aistPanel .aist-stat-bar.sel .aist-stat-bar-d{color:var(--aist-brand-ink)}',
+    '#aistPanel .aist-stat-daydet{margin:2px 0 4px;padding:5px 9px;border-radius:8px;background:var(--aist-bg3);font-size:11.5px;font-weight:600;color:var(--aist-ink);line-height:1.5;word-break:break-word}',
+    '#aistPanel .aist-stat-daydet.hint{background:transparent;padding:0 2px;color:var(--aist-dim);font-weight:500}',
+    '#aistPanel .aist-stat-daydet.zero{color:var(--aist-mut);font-weight:500}',
     '#aistPanel .aist-stat-note{margin-top:7px;font-size:11px;color:var(--aist-dim);line-height:1.5}',
     /* 同步状态提示：已同步时间 / 待同步项 / 失败重试 */
     '#aistPanel .aist-sync{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:11.5px;line-height:1.5;color:var(--aist-mut)}',
@@ -1212,23 +1221,40 @@
       var r = b ? statRight(b) : 0;
       if (n > max) max = n;
       sum += n; if (n > 0) active++;
-      out.push({ k: k, n: n, r: r, today: i === 0, wd: wd[d.getDay()] });
+      out.push({ k: k, n: n, r: r, today: i === 0, wd: wd[d.getDay()], b: b });
     }
     return { list: out, max: max, sum: sum, active: active };
   }
+  /* 近 7 天柱状图：柱子为按钮，点击查看/收起当天明细（单选/简答分项），再次点击取消选中 */
   function statWeekHtml(days) {
     var w = statWeek(days);
     if (!w.sum) return '';
+    var sel = state.statDay || '', selRow = null;
+    w.list.forEach(function (x) { if (x.k === sel) selRow = x; });
+    if (!selRow) sel = '';
     var bars = w.list.map(function (x) {
       var h = w.max ? Math.round(x.n / w.max * 100) : 0;
       var tip = x.k.slice(5) + '（周' + x.wd + '）' + (x.n ? '：' + x.n + ' 题 · 正确率 ' + statPct(x.r, x.n) + '%' : '：未练习');
-      return '<div class="aist-stat-bar' + (x.today ? ' today' : '') + (x.n ? '' : ' zero') + '" data-aist-bar="' + x.k + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '">' +
+      var on = sel === x.k;
+      return '<button type="button" class="aist-stat-bar' + (x.today ? ' today' : '') + (x.n ? '' : ' zero') + (on ? ' sel' : '') + '" data-aist-bar="' + x.k + '" aria-pressed="' + (on ? 'true' : 'false') + '" title="' + esc(tip) + '（点击查看当天明细）" aria-label="' + esc(tip) + '">' +
         '<span class="aist-stat-bar-n">' + (x.n || '') + '</span>' +
         '<span class="aist-stat-bar-track"><span class="aist-stat-bar-fill" style="height:' + (x.n ? Math.max(10, h) : 0) + '%"></span></span>' +
-        '<span class="aist-stat-bar-d">' + (x.today ? '今' : x.wd) + '</span></div>';
+        '<span class="aist-stat-bar-d">' + (x.today ? '今' : x.wd) + '</span></button>';
     }).join('');
+    var det;
+    if (selRow) {
+      var dt = selRow.k.slice(5) + '（周' + selRow.wd + '）' + (selRow.today ? ' 今天' : '');
+      if (selRow.n) {
+        var sd = selRow.b ? statDetail(selRow.b) : '';
+        det = '<div class="aist-stat-daydet" data-aist-daydet="' + selRow.k + '">📅 ' + esc(dt) + ' · 共 ' + selRow.n + ' 题 · 正确率 ' + statPct(selRow.r, selRow.n) + '%' + (sd ? ' · ' + esc(sd) : '') + '</div>';
+      } else {
+        det = '<div class="aist-stat-daydet zero" data-aist-daydet="' + selRow.k + '">📅 ' + esc(dt) + ' · 当天没有练习记录</div>';
+      }
+    } else {
+      det = '<div class="aist-stat-daydet hint" data-aist-daydet="">点击某一天的柱子查看当天明细</div>';
+    }
     return '<div class="aist-stat-sec">近 7 天练习<span class="aist-stat-sec-n">共 ' + w.sum + ' 题 · 练了 ' + w.active + ' 天</span></div>' +
-      '<div class="aist-stat-week" data-aist-statweek="' + w.sum + '" data-aist-statactive="' + w.active + '">' + bars + '</div>';
+      '<div class="aist-stat-week" data-aist-statweek="' + w.sum + '" data-aist-statactive="' + w.active + '">' + bars + '</div>' + det;
   }
   function statHtml() {
     var o = statLoad();
@@ -1774,7 +1800,7 @@
   function bind() {
     if (ball) ball.addEventListener('click', function () { openPanel(); });
     panel.addEventListener('click', function (e) {
-      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex],[data-aist-self],[data-aist-shortask],[data-aist-wrongretry],[data-aist-wrongbook],[data-aist-wbfilter],[data-aist-wbtype],[data-aist-wbdel],[data-aist-wbexport],[data-aist-wbclear],[data-aist-wbretry],[data-aist-wbsumretry],[data-aist-fbview],[data-aist-fbfilter],[data-aist-fbmode],[data-aist-fbv],[data-aist-fbdel],[data-aist-fbexport],[data-aist-fbclear],[data-aist-fbask],[data-aist-fbrex],[data-aist-statview],[data-aist-statclear],[data-aist-statretry],[data-aist-stattype],[data-aist-statgen],[data-aist-personal],[data-aist-profsave],[data-aist-memadd],[data-aist-memdel],[data-aist-syncnow]') : null;
+      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex],[data-aist-self],[data-aist-shortask],[data-aist-wrongretry],[data-aist-wrongbook],[data-aist-wbfilter],[data-aist-wbtype],[data-aist-wbdel],[data-aist-wbexport],[data-aist-wbclear],[data-aist-wbretry],[data-aist-wbsumretry],[data-aist-fbview],[data-aist-fbfilter],[data-aist-fbmode],[data-aist-fbv],[data-aist-fbdel],[data-aist-fbexport],[data-aist-fbclear],[data-aist-fbask],[data-aist-fbrex],[data-aist-statview],[data-aist-statclear],[data-aist-statretry],[data-aist-stattype],[data-aist-statgen],[data-aist-bar],[data-aist-personal],[data-aist-profsave],[data-aist-memadd],[data-aist-memdel],[data-aist-syncnow]') : null;
       if (!t || !panel.contains(t)) return;
       /* 同步状态提示里的「立即同步 / 立即重试」：补推本地队列并拉云端对账 */
       if (t.hasAttribute('data-aist-syncnow')) {
@@ -1916,6 +1942,7 @@
       /* 练习统计：查看汇总（累计 / 今日 / 按科目 / 最近 7 次）与清空（全部本地，不发请求） */
       if (t.hasAttribute('data-aist-statview')) {
         if (!state.open) openPanel();
+        state.statDay = '';
         state.msgs.push({ role: 'ai', rid: 'st' + Date.now(), statview: true, text: '' });
         renderMsgs();
         var stv = msgsEl ? msgsEl.lastElementChild : null;
@@ -1942,6 +1969,15 @@
         ask('出 3 道「' + sgs + '」自测题', { mode: 'practice', display: '出 3 道「' + sgs + '」自测题' });
         return;
       }
+      /* 近 7 天柱状图：点柱子查看/收起当天明细（纯本地，不发请求；保留滚动位置避免跳动） */
+      if (t.hasAttribute('data-aist-bar')) {
+        var sbk = t.getAttribute('data-aist-bar') || '';
+        state.statDay = state.statDay === sbk ? '' : sbk;
+        var keepTop = msgsEl ? msgsEl.scrollTop : 0;
+        renderMsgs();
+        if (msgsEl) msgsEl.scrollTop = keepTop;
+        return;
+      }
       if (t.hasAttribute('data-aist-statclear')) {
         var snow = Date.now();
         if (snow - state.statClearArm > 4000) {
@@ -1952,6 +1988,7 @@
           return;
         }
         state.statClearArm = 0;
+        state.statDay = '';
         lsSet(LS_STAT, '');
         statPush(true);
         renderMsgs(); renderSugs();

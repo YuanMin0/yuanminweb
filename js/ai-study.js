@@ -277,6 +277,27 @@
     '#aistPanel .aist-wb-q{flex:1;min-width:0;font-size:12.5px;line-height:1.45;color:var(--aist-ink)}',
     '#aistPanel .aist-wb-tag{display:inline-block;margin-right:5px;padding:1px 6px;border-radius:999px;font-size:10.5px;font-weight:700;background:var(--aist-soft);color:var(--aist-mut)}',
     '#aistPanel .aist-wb-tag.sub{background:color-mix(in srgb,var(--aist-brand) 12%,transparent);color:var(--aist-brand-ink)}',
+    /* 错题本顶部统计汇总：题型构成分段条 + 科目分布横条 + 优先重练建议 */
+    '#aistPanel .aist-wb-sum{margin:0 0 8px;padding:8px 10px;border:1px solid var(--aist-bd);border-radius:10px;background:var(--aist-bg3);display:flex;flex-direction:column;gap:5px}',
+    '#aistPanel .aist-wb-sum-l{font-size:10.5px;font-weight:800;color:var(--aist-dim);letter-spacing:.04em}',
+    '#aistPanel .aist-wb-segbar{display:flex;height:8px;border-radius:999px;overflow:hidden;background:var(--aist-bg);gap:1px}',
+    '#aistPanel .aist-wb-seg{display:block;height:100%;min-width:2px}',
+    '#aistPanel .aist-wb-seg.single,#aistPanel .aist-wb-dot.single{background:var(--aist-brand)}',
+    '#aistPanel .aist-wb-seg.short,#aistPanel .aist-wb-dot.short{background:var(--aist-amber)}',
+    '#aistPanel .aist-wb-legend{display:flex;flex-wrap:wrap;gap:3px 10px;font-size:11px;font-weight:700;color:var(--aist-mut)}',
+    '#aistPanel .aist-wb-lg{display:inline-flex;align-items:center;gap:4px;min-width:0}',
+    '#aistPanel .aist-wb-dot{display:inline-block;flex:none;width:7px;height:7px;border-radius:2px}',
+    '#aistPanel .aist-wb-sum-sub{display:flex;flex-direction:column;gap:3px;margin-top:1px}',
+    '#aistPanel .aist-wb-brow{display:flex;align-items:center;gap:6px;font-size:11px;line-height:1.4;color:var(--aist-ink);min-width:0}',
+    '#aistPanel .aist-wb-bn{flex:none;width:72px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '#aistPanel .aist-wb-bt{flex:1;min-width:24px;height:6px;border-radius:999px;background:var(--aist-bg);overflow:hidden}',
+    '#aistPanel .aist-wb-bf{display:block;height:100%;border-radius:999px;background:var(--aist-brand);opacity:.82}',
+    '#aistPanel .aist-wb-bv{flex:none;font-weight:700;color:var(--aist-mut);font-size:10.5px;white-space:nowrap}',
+    '#aistPanel .aist-wb-bmore{font-size:10.5px;color:var(--aist-dim);line-height:1.45}',
+    '#aistPanel .aist-wb-sum-tip{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:1px;padding-top:6px;border-top:1px dashed var(--aist-bd);font-size:11.5px;line-height:1.5;color:var(--aist-mut)}',
+    '#aistPanel .aist-wb-sum-tip b{color:var(--aist-ink)}',
+    '#aistPanel .aist-wb-sum-go{flex:none;border:1px solid color-mix(in srgb,var(--aist-bad) 38%,var(--aist-bd));background:var(--aist-bg);color:var(--aist-bad);font:700 11px/1.2 inherit;padding:4px 9px;border-radius:999px;cursor:pointer;white-space:nowrap}',
+    '#aistPanel .aist-wb-sum-go:hover{background:color-mix(in srgb,var(--aist-bad) 8%,transparent)}',
     '#aistPanel .aist-wb-filters{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 7px}',
     '#aistPanel .aist-wb-filters.types{margin-top:-2px}',
     '#aistPanel .aist-wb-filters.types .aist-wbf{border-style:dashed}',
@@ -767,6 +788,49 @@
     if (c.short) out.push({ name: 'short', label: '简答', n: c.short });
     return out;
   }
+  /* 错题本顶部统计汇总（基于当前筛选范围 list）：题型构成分段条 + 科目分布横条（≥2 科时）+ 优先重练建议（overall 为总览时） */
+  function wrongSummaryHtml(list, overall) {
+    if (!list || !list.length) return '';
+    var total = list.length;
+    var single = 0, short = 0;
+    list.forEach(function (x) { if (!x) return; if (x.type === 'short') short++; else single++; });
+    function pct(n) { return Math.round(n * 100 / total); }
+    var seg = '';
+    if (single) seg += '<span class="aist-wb-seg single" style="width:' + (single * 100 / total).toFixed(2) + '%" title="单选 ' + single + ' 道（' + pct(single) + '%）"></span>';
+    if (short) seg += '<span class="aist-wb-seg short" style="width:' + (short * 100 / total).toFixed(2) + '%" title="简答 ' + short + ' 道（' + pct(short) + '%）"></span>';
+    var legend = '';
+    if (single) legend += '<span class="aist-wb-lg"><i class="aist-wb-dot single"></i>单选 ' + single + ' · ' + pct(single) + '%</span>';
+    if (short) legend += '<span class="aist-wb-lg"><i class="aist-wb-dot short"></i>简答 ' + short + ' · ' + pct(short) + '%</span>';
+    var subs = wrongSubjects(list);
+    var noSub = 0;
+    list.forEach(function (x) { if (x && !x.sub) noSub++; });
+    var subHtml = '';
+    if (subs.length >= 2) {
+      var maxN = subs[0].n || 1;
+      var rest = subs.slice(3);
+      var restN = 0;
+      rest.forEach(function (s) { restN += s.n; });
+      var more = [];
+      if (rest.length) more.push('另有 ' + rest.length + ' 科共 ' + restN + ' 道');
+      if (noSub) more.push('未标注科目 ' + noSub + ' 道');
+      subHtml = '<div class="aist-wb-sum-sub"><div class="aist-wb-sum-l">科目分布</div>' + subs.slice(0, 3).map(function (s) {
+        var w = Math.max(8, Math.round(s.n * 100 / maxN));
+        return '<div class="aist-wb-brow" title="' + esc(s.name) + '：' + s.n + ' 道（占 ' + pct(s.n) + '%）"><span class="aist-wb-bn">' + esc(cut(s.name, 10)) + '</span><span class="aist-wb-bt"><span class="aist-wb-bf" style="width:' + w + '%"></span></span><span class="aist-wb-bv">' + s.n + ' 道 · ' + pct(s.n) + '%</span></div>';
+      }).join('') + (more.length ? '<div class="aist-wb-bmore">' + more.join(' · ') + '</div>' : '') + '</div>';
+    } else if (subs.length === 1 && noSub) {
+      subHtml = '<div class="aist-wb-bmore">另有未标注科目 ' + noSub + ' 道</div>';
+    }
+    var tip = '';
+    if (overall && subs.length && subs[0].n >= 2) {
+      var topS = subs[0];
+      tip = '<div class="aist-wb-sum-tip" data-aist-wbsumtip="1">📌 ' + (subs.length === 1 ? '错题全部来自' : '错题最多') + '：<b>' + esc(cut(topS.name, 12)) + '</b>（' + topS.n + ' 道，占 ' + pct(topS.n) + '%）' +
+        '<button type="button" class="aist-wb-sum-go" data-aist-wbsumretry="' + esc(topS.name) + '" title="只重练「' + esc(topS.name) + '」的错题（最多 6 道），不消耗每日额度">优先重练该科</button></div>';
+    }
+    return '<div class="aist-wb-sum" data-aist-wbsum="' + total + '" data-aist-wbsingle="' + single + '" data-aist-wbshort="' + short + '">' +
+      '<div class="aist-wb-sum-l">题型构成</div>' +
+      '<div class="aist-wb-segbar" role="img" aria-label="' + esc('单选 ' + single + ' 道，简答 ' + short + ' 道') + '">' + seg + '</div>' +
+      '<div class="aist-wb-legend">' + legend + '</div>' + subHtml + tip + '</div>';
+  }
   function wrongbookHtml() {
     var list = wrongList();
     if (!list.length) {
@@ -798,7 +862,8 @@
       hdr = '📕 错题本（' + scope + ' ' + rows.length + ' 道 · 共 ' + list.length + ' 道）';
     } else hdr = '📕 错题本（' + list.length + ' 道 · 保留最近 40 道）';
     var rscope = (flt ? '「' + esc(cut(flt, 8)) + '」' : '') + tl;
-    return '<div class="aist-wb" data-aist-wbwrap="1"><div class="aist-wb-h">' + hdr + '</div>' + filters + typeFilters +
+    var sumHtml = wrongSummaryHtml(rows.map(function (r) { return r.x; }), !flt && !typ);
+    return '<div class="aist-wb" data-aist-wbwrap="1"><div class="aist-wb-h">' + hdr + '</div>' + sumHtml + filters + typeFilters +
       '<ol class="aist-wb-list">' + rows.map(function (r, k) {
         var x = r.x;
         return '<li class="aist-wb-item"><div class="aist-wb-q">' +
@@ -1709,7 +1774,7 @@
   function bind() {
     if (ball) ball.addEventListener('click', function () { openPanel(); });
     panel.addEventListener('click', function (e) {
-      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex],[data-aist-self],[data-aist-shortask],[data-aist-wrongretry],[data-aist-wrongbook],[data-aist-wbfilter],[data-aist-wbtype],[data-aist-wbdel],[data-aist-wbexport],[data-aist-wbclear],[data-aist-wbretry],[data-aist-fbview],[data-aist-fbfilter],[data-aist-fbmode],[data-aist-fbv],[data-aist-fbdel],[data-aist-fbexport],[data-aist-fbclear],[data-aist-fbask],[data-aist-fbrex],[data-aist-statview],[data-aist-statclear],[data-aist-statretry],[data-aist-stattype],[data-aist-statgen],[data-aist-personal],[data-aist-profsave],[data-aist-memadd],[data-aist-memdel],[data-aist-syncnow]') : null;
+      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex],[data-aist-self],[data-aist-shortask],[data-aist-wrongretry],[data-aist-wrongbook],[data-aist-wbfilter],[data-aist-wbtype],[data-aist-wbdel],[data-aist-wbexport],[data-aist-wbclear],[data-aist-wbretry],[data-aist-wbsumretry],[data-aist-fbview],[data-aist-fbfilter],[data-aist-fbmode],[data-aist-fbv],[data-aist-fbdel],[data-aist-fbexport],[data-aist-fbclear],[data-aist-fbask],[data-aist-fbrex],[data-aist-statview],[data-aist-statclear],[data-aist-statretry],[data-aist-stattype],[data-aist-statgen],[data-aist-personal],[data-aist-profsave],[data-aist-memadd],[data-aist-memdel],[data-aist-syncnow]') : null;
       if (!t || !panel.contains(t)) return;
       /* 同步状态提示里的「立即同步 / 立即重试」：补推本地队列并拉云端对账 */
       if (t.hasAttribute('data-aist-syncnow')) {
@@ -1723,6 +1788,11 @@
       }
       if (t.hasAttribute('data-aist-wbretry')) {
         startWrongRetry(state.wbFilter || '', state.wbType || '');
+        return;
+      }
+      /* 汇总条「优先重练该科」：只取该科错题本地组卷重练（不发请求不耗额度） */
+      if (t.hasAttribute('data-aist-wbsumretry')) {
+        startWrongRetry(t.getAttribute('data-aist-wbsumretry') || '', '');
         return;
       }
       if (t.hasAttribute('data-aist-wbfilter')) {

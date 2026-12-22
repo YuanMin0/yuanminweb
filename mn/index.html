@@ -139,6 +139,10 @@
 .sidebar .nav-section{font-size:15px;font-weight:500;letter-spacing:.015em;line-height:1.62}
 .sidebar .nav-section.active{font-weight:700}
 </style>
+<style id="mn-cv-css">
+/* 长速记页章节多（数百张卡片）：首屏只渲染视口附近的章节，避免一次布局上万节点造成长任务卡顿 */
+@media screen{.chapter{content-visibility:auto;contain-intrinsic-size:auto 900px}}
+</style>
 </head>
 <body>
 <header class="hdr" data-hdr></header>
@@ -240,5 +244,6 @@
 </script>
 <script src="../js/ai-study.js?v=34"></script>
 <script src="../js/figzoom.js" defer></script>
+<script src="../js/mn-anchor.js?v=1"></script>
 </body>
 </html>

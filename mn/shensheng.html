@@ -1422,6 +1422,10 @@ main p, main li, main td, main th, main dd, main dt,
   .hero-ctas:has(.hero-cta-mind) .hero-cta{padding:9px 14px;font-size:13.5px}
 }
 </style>
+<style id="mn-cv-css">
+/* 长速记页章节多（数百张卡片）：首屏只渲染视口附近的章节，避免一次布局上万节点造成长任务卡顿 */
+@media screen{.chapter{content-visibility:auto;contain-intrinsic-size:auto 900px}}
+</style>
 </head>
 <body><script>window.DOCNAV={subject:"神经生物学",subjectId:"shensheng",page:"考前速记",base:"../",active:"mn",theme:{bg:"rgba(255,255,255,.86)",ink:"#232A16",accent:"#E91379"}};</script><script src="../js/docnav.js"></script>
 <header class="hero"><div class="hero-inner">
@@ -1621,4 +1625,5 @@ main p, main li, main td, main th, main dd, main dt,
 </script>
 <script src="../js/ai-study.js?v=34"></script>
 <script src="../js/figzoom.js" defer></script>
+<script src="../js/mn-anchor.js?v=1"></script>
 </body></html>

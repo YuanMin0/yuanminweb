@@ -99,7 +99,10 @@ body{
 .topbar .back:hover{color:var(--text-2)}
 
 /* ---------- 容器 ---------- */
-.shell{max-width:1080px;margin:0 auto;padding:28px 22px 90px}
+.shell{max-width:1080px;margin:0 auto;padding:28px 22px 90px;min-height:calc(100vh - 60px)}
+/* 模块异步渲染前先隐藏正文（fitness/js/shell-boot.js），避免空容器先绘制再撑开的布局跳动 */
+html.fit-boot main.shell{visibility:hidden}
+@media (max-width:760px){.shell{min-height:calc(100vh - 52px)}}
 
 h1,h2,h3{font-weight:900;letter-spacing:.01em;margin:0;color:var(--text)}
 h1{font-size:27px;letter-spacing:.02em}

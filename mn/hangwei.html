@@ -1433,6 +1433,10 @@ main p, main li, main td, main th, main dd, main dt,
   .hero-ctas:has(.hero-cta-mind) .hero-cta{padding:9px 14px;font-size:13.5px}
 }
 </style>
+<style id="mn-cv-css">
+/* 长速记页章节多（数百张卡片）：首屏只渲染视口附近的章节，避免一次布局上万节点造成长任务卡顿 */
+@media screen{.chapter{content-visibility:auto;contain-intrinsic-size:auto 900px}}
+</style>
 </head>
 <body><script>window.DOCNAV={subject:"航空航天卫生学",subjectId:"hangwei",page:"考前速记",base:"../",active:"mn",theme:{bg:"rgba(255,255,255,.86)",ink:"#232A16",accent:"#E91379"}};</script><script src="../js/docnav.js"></script>
 <header class="hero"><div class="hero-inner">
@@ -1594,7 +1598,7 @@ main p, main li, main td, main th, main dd, main dt,
       if(href.charAt(0)!=='#' || href==='#question-bank') return;
       var el=document.getElementById(href.slice(1));
       if(!el) return;
-      marks.push({ y: el.getBoundingClientRect().top + window.scrollY, s: a.offsetTop });
+      var _r=el.getBoundingClientRect(); if(_r.width||_r.height) marks.push({ y: _r.top + window.scrollY, s: a.offsetTop });
     });
     marks.sort(function(p,q){ return p.y-q.y; });
     marksH = document.documentElement.scrollHeight;
@@ -1709,4 +1713,5 @@ main p, main li, main td, main th, main dd, main dt,
 </script>
 <script src="../js/ai-study.js?v=34"></script>
 <script src="../js/figzoom.js" defer></script>
+<script src="../js/mn-anchor.js?v=1"></script>
 </body></html>

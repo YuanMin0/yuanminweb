@@ -24,7 +24,7 @@
     sync: { ok: 0, fail: 0, msg: '' },
     quota: { enabled: true, limit: 20, used: 0, remaining: 20, unlimited: false },
     lastRetry: null, clearArm: 0, clearTimer: null, wbClearArm: 0, wbClearTimer: null, fbClearArm: 0, fbClearTimer: null,
-    statClearArm: 0, statClearTimer: null, statDay: '',
+    statClearArm: 0, statClearTimer: null, statDay: '', diagClearArm: 0, diagClearTimer: null,
     wbFilter: '', wbType: '', fbFilter: '', fbMode: '', fbVote: ''
   };
 
@@ -38,8 +38,8 @@
   /* 本地记忆（模式 / 输入草稿）：隐私模式下可能抛错，统一吞掉 */
   function lsGet(k) { try { return window.localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function lsSet(k, v) { try { if (v) window.localStorage.setItem(k, v); else window.localStorage.removeItem(k); } catch (e) {} }
-  var LS_MODE = 'ml_aist_mode', LS_DRAFT = 'ml_aist_draft', LS_FB = 'ml_aist_fb', LS_WRONG = 'ml_aist_wrong', LS_STAT = 'ml_aist_stat', LS_WOPS = 'ml_aist_wops', LS_SYNC = 'ml_aist_sync';
-  var MEM_MAX = 20;
+  var LS_MODE = 'ml_aist_mode', LS_DRAFT = 'ml_aist_draft', LS_FB = 'ml_aist_fb', LS_WRONG = 'ml_aist_wrong', LS_STAT = 'ml_aist_stat', LS_WOPS = 'ml_aist_wops', LS_SYNC = 'ml_aist_sync', LS_DIAG = 'ml_aist_diag';
+  var MEM_MAX = 20, DIAG_MAX = 20;
   /* 回答反馈（👍/👎）本地记录：rid -> {v:'up'|'down', ts, mode, q, a, sub}，最多保留 60 条 */
   function fbMap() {
     try { var o = JSON.parse(lsGet(LS_FB) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; }
@@ -104,13 +104,14 @@
 
   /* ---------------- 样式（自包含，适配学习站浅色 / 深色主题与速记页配色） ---------------- */
   var CSS = [
-    '#aistBall{position:fixed;right:20px;bottom:24px;z-index:1200;display:inline-flex;align-items:center;gap:8px;height:50px;padding:0 18px 0 14px;border:0;border-radius:999px;cursor:pointer;font:700 14.5px/1 var(--font,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif);color:#fff;background:linear-gradient(135deg,#2563eb,#0d9488);box-shadow:0 10px 26px -6px rgba(37,99,235,.55),0 3px 10px rgba(15,23,42,.18);transition:transform .2s ease,box-shadow .2s ease,bottom .22s ease;letter-spacing:.02em}',
+    '#aistBall{position:fixed;right:20px;bottom:24px;z-index:1200;display:inline-flex;align-items:center;gap:8px;height:50px;padding:0 18px 0 14px;border:0;border-radius:999px;cursor:pointer;font:700 14.5px/1 var(--font,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif);color:#fff;background:linear-gradient(135deg,#2563eb,#0d9488);box-shadow:0 10px 26px -6px rgba(37,99,235,.55),0 3px 10px rgba(15,23,42,.18);transition:transform .2s ease,box-shadow .2s ease,bottom .22s ease,opacity .2s ease;letter-spacing:.02em;-webkit-tap-highlight-color:transparent;touch-action:manipulation}',
     '#aistBall:hover{transform:translateY(-2px);box-shadow:0 14px 32px -6px rgba(37,99,235,.6),0 4px 12px rgba(15,23,42,.2)}',
+    '#aistBall:active{transform:scale(.96)}',
     '#aistBall .aist-ball-ico{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.22);font-size:15px}',
     '#aistBall.on{opacity:0;pointer-events:none;transform:scale(.8)}',
-    '@media(max-width:760px){#aistBall{right:14px;bottom:80px;height:46px;padding:0 14px 0 11px;font-size:13.5px}}',
-    'body:not(.has-tabbar) #aistBall{bottom:24px}',
-    '@media(max-width:760px){body:not(.has-tabbar) #aistBall{bottom:24px}}',
+    '@media(max-width:760px){#aistBall{right:14px;bottom:calc(80px + env(safe-area-inset-bottom,0px));height:46px;padding:0 14px 0 11px;font-size:13.5px}}',
+    'body:not(.has-tabbar) #aistBall{bottom:calc(24px + env(safe-area-inset-bottom,0px))}',
+    '@media(max-width:760px){body:not(.has-tabbar) #aistBall{bottom:calc(24px + env(safe-area-inset-bottom,0px))}}',
     /* 速记页右下角有「回到顶部」圆钮：悬浮球与面板整体上移，避免重叠 */
     'body.has-totop #aistBall{bottom:90px}',
     'body.has-totop #aistPanel:not(.embed){bottom:152px;height:min(620px,calc(100vh - 184px))}',
@@ -118,8 +119,11 @@
     /* 主页面由 fx.js 动态注入「回到顶部」圆钮 #mlTop（滚动 >520px 才出现，z-index 8999）：出现时把悬浮球上移，避免被遮挡 */
     'body.has-mltop #aistBall{bottom:90px}',
     '@media(max-width:720px){body.has-mltop #aistBall{bottom:calc(128px + env(safe-area-inset-bottom,0px))}}',
-    '#aistPanel{--aist-bg:var(--surface,#ffffff);--aist-bg2:var(--surface-2,#f7f9fc);--aist-bg3:var(--surface-3,#f1f4f9);--aist-ink:var(--text,#0f172a);--aist-mut:var(--text-2,#475569);--aist-dim:var(--text-3,#7c8aa0);--aist-bd:var(--border,#e3e8f0);--aist-bd2:var(--border-2,#d3dbe8);--aist-brand:var(--brand,#2563eb);--aist-brand-ink:var(--brand-ink,#1d4ed8);--aist-soft:var(--brand-soft,#e8f0ff);--aist-ok:var(--ok,#0f7350);--aist-bad:var(--bad,#c01f31);--aist-amber:#b45309;position:fixed;right:20px;bottom:88px;z-index:1210;width:404px;max-width:calc(100vw - 24px);height:min(640px,calc(100vh - 116px));display:flex;flex-direction:column;background:var(--aist-bg);color:var(--aist-ink);border:1px solid var(--aist-bd);border-radius:20px;box-shadow:0 24px 64px -16px rgba(15,23,42,.32),0 6px 18px rgba(15,23,42,.1);overflow:hidden;font-family:var(--font,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif);font-size:14px;line-height:1.6;opacity:0;visibility:hidden;transform:translateY(14px) scale(.98);transition:opacity .2s ease,transform .22s cubic-bezier(.16,1,.3,1),visibility .2s}',
-    '#aistPanel.open{opacity:1;visibility:visible;transform:none}',
+    /* PWA 安装提示条（pwa.js 注入的 .pwa-bar.on）在移动端贴底显示，出现时把悬浮球抬到提示条上方 */
+    '@media(max-width:760px){body.has-pwabar #aistBall{bottom:calc(150px + env(safe-area-inset-bottom,0px))}body.has-pwabar #aistPanel:not(.embed){bottom:calc(144px + env(safe-area-inset-bottom,0px));height:min(72vh,580px);height:min(72dvh,580px)}}',
+    '#aistPanel{--aist-bg:var(--surface,#ffffff);--aist-bg2:var(--surface-2,#f7f9fc);--aist-bg3:var(--surface-3,#f1f4f9);--aist-ink:var(--text,#0f172a);--aist-mut:var(--text-2,#475569);--aist-dim:var(--text-3,#7c8aa0);--aist-bd:var(--border,#e3e8f0);--aist-bd2:var(--border-2,#d3dbe8);--aist-brand:var(--brand,#2563eb);--aist-brand-ink:var(--brand-ink,#1d4ed8);--aist-soft:var(--brand-soft,#e8f0ff);--aist-ok:var(--ok,#0f7350);--aist-bad:var(--bad,#c01f31);--aist-amber:#b45309;position:fixed;right:20px;bottom:88px;z-index:1210;width:404px;max-width:calc(100vw - 24px);height:min(640px,calc(100vh - 116px));display:flex;flex-direction:column;background:var(--aist-bg);color:var(--aist-ink);border:1px solid var(--aist-bd);border-radius:20px;box-shadow:0 24px 64px -16px rgba(15,23,42,.32),0 6px 18px rgba(15,23,42,.1);overflow:hidden;font-family:var(--font,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif);font-size:14px;line-height:1.6;opacity:0;visibility:hidden;transform:translateY(14px) scale(.98);transition:opacity .2s ease,transform .22s cubic-bezier(.16,1,.3,1),visibility 0s linear .22s}',
+    '#aistPanel.open{opacity:1;visibility:visible;transform:none;transition:opacity .2s ease,transform .22s cubic-bezier(.16,1,.3,1),visibility 0s}',
+    '#aistPanel button,#aistPanel [role="tab"],#aistPanel [data-aist-diagkp]{-webkit-tap-highlight-color:transparent;touch-action:manipulation}',
     '#aistPanel *{box-sizing:border-box}',
     '#aistPanel.embed{position:static;width:100%;max-width:none;height:clamp(460px,68vh,660px);opacity:1;visibility:visible;transform:none;border-radius:16px;box-shadow:none;border:1px solid var(--aist-bd)}',
     '#aistPanel .aist-head{display:flex;align-items:center;gap:10px;padding:13px 14px 11px;border-bottom:1px solid var(--aist-bd);background:linear-gradient(135deg,color-mix(in srgb,var(--aist-brand) 9%,var(--aist-bg)),var(--aist-bg) 62%)}',
@@ -388,6 +392,20 @@
     '#aistPanel .aist-stat-daydet.hint{background:transparent;padding:0 2px;color:var(--aist-dim);font-weight:500}',
     '#aistPanel .aist-stat-daydet.zero{color:var(--aist-mut);font-weight:500}',
     '#aistPanel .aist-stat-note{margin-top:7px;font-size:11px;color:var(--aist-dim);line-height:1.5}',
+    /* 诊断档案（历次学习诊断：正确率走势、与上次对比、薄弱点与计划） */
+    '#aistPanel .aist-dg-trend{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;font-size:11.5px;font-weight:600;color:var(--aist-mut);background:var(--aist-bg2);border:1px solid var(--aist-bd);border-radius:9px;padding:5px 9px;margin-bottom:6px;line-height:1.55;word-break:break-word}',
+    '#aistPanel .aist-dg-trend-l{font-size:10.5px;font-weight:800;color:var(--aist-dim)}',
+    '#aistPanel .aist-dg-trend b{color:var(--aist-brand-ink);font-weight:800}',
+    '#aistPanel .aist-dg-list{display:flex;flex-direction:column;gap:6px}',
+    '#aistPanel .aist-dg-item{border:1px solid var(--aist-bd);border-radius:10px;padding:7px 9px;background:var(--aist-bg)}',
+    '#aistPanel .aist-dg-top{display:flex;align-items:center;gap:6px;margin-bottom:5px}',
+    '#aistPanel .aist-dg-time{font-size:12px;font-weight:800;color:var(--aist-ink)}',
+    '#aistPanel .aist-dg-now{font-size:10px;font-weight:800;padding:1px 6px;border-radius:999px;background:var(--aist-soft);color:var(--aist-brand-ink)}',
+    '#aistPanel .aist-dg-del{margin-left:auto;border:1px solid var(--aist-bd);background:var(--aist-bg);color:var(--aist-mut);font:600 10.5px/1.2 inherit;padding:2px 7px;border-radius:999px;cursor:pointer}',
+    '#aistPanel .aist-dg-del:hover{color:var(--aist-bad);border-color:color-mix(in srgb,var(--aist-bad) 40%,var(--aist-bd))}',
+    '#aistPanel .aist-dg-delta{font-size:11px;font-weight:600;color:var(--aist-mut);margin-top:2px;line-height:1.5;word-break:break-word}',
+    '#aistPanel .aist-dg-det{margin-top:5px;font-size:12px}',
+    '#aistPanel .aist-dg-det summary{cursor:pointer;font-size:11.5px;font-weight:700;color:var(--aist-brand-ink)}',
     /* 同步状态提示：已同步时间 / 待同步项 / 失败重试 */
     '#aistPanel .aist-sync{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:11.5px;line-height:1.5;color:var(--aist-mut)}',
     '#aistPanel .aist-sync.ok{color:var(--aist-ok)}',
@@ -408,7 +426,16 @@
     '#aistPanel .aist-foot-btns{display:inline-flex;gap:10px;white-space:nowrap}',
     '#aistPanel .aist-foot button{border:0;background:transparent;color:var(--aist-dim);font:600 11px/1.4 inherit;cursor:pointer;text-decoration:underline;text-underline-offset:2px;padding:0}',
     '#aistPanel .aist-foot button:hover{color:var(--aist-bad)}',
-    '@media(max-width:640px){#aistPanel:not(.embed){left:8px;right:8px;bottom:72px;width:auto;max-width:none;height:min(78vh,640px);border-radius:18px}body:not(.has-tabbar) #aistPanel:not(.embed){bottom:12px}}'
+    '@media(max-width:640px){#aistPanel:not(.embed){left:8px;right:8px;bottom:calc(72px + env(safe-area-inset-bottom,0px));width:auto;max-width:none;height:min(78vh,640px);height:min(78dvh,640px);border-radius:18px}body:not(.has-tabbar) #aistPanel:not(.embed){bottom:calc(12px + env(safe-area-inset-bottom,0px))}}',
+    /* 软键盘弹出（JS 给面板加 .kb 并写入 --aist-kb / --aist-kbh）：面板贴到可视区底部、按可视高度收缩，收起推荐条与页脚给消息区让位 */
+    'body #aistPanel.kb:not(.embed){bottom:calc(var(--aist-kb,0px) + 8px);height:var(--aist-kbh,min(60vh,560px));transition:opacity .2s ease,transform .22s cubic-bezier(.16,1,.3,1),visibility 0s,height .16s ease,bottom .16s ease}',
+    'body #aistPanel.kb:not(.embed) .aist-sugs,body #aistPanel.kb:not(.embed) .aist-foot{display:none}',
+    'body #aistPanel.kb:not(.embed) .aist-head{padding:9px 12px 8px}',
+    'body #aistPanel.kb:not(.embed) .aist-head .aist-tt small{display:none}',
+    'body #aistPanel.kb:not(.embed) .aist-modes{padding:7px 12px 0}',
+    'body #aistPanel.kb:not(.embed) .aist-in{padding:7px 10px calc(7px + env(safe-area-inset-bottom,0px))}',
+    '@media(max-width:640px){#aistPanel:not(.embed) .aist-x{width:36px;height:36px}}',
+    '@media(prefers-reduced-motion:reduce){#aistBall,#aistPanel,#aistPanel.open{transition:none!important}}'
   ].join('\n');
 
   function injectCss() {
@@ -1438,6 +1465,127 @@
     return '<button type="button" class="aist-fb up' + (fb === 'up' ? ' on' : '') + '" data-aist-fb="up" data-aist-fbrid="' + rid + '" aria-pressed="' + (fb === 'up' ? 'true' : 'false') + '" title="这个回答有帮助">👍 有用</button>' +
       '<button type="button" class="aist-fb down' + (fb === 'down' ? ' on' : '') + '" data-aist-fb="down" data-aist-fbrid="' + rid + '" aria-pressed="' + (fb === 'down' ? 'true' : 'false') + '" title="没讲清？点这里让 AI 换个方式再讲">👎 没讲清</button>';
   }
+  /* ---------------- 诊断档案（本地保存历次学习诊断，回看正确率与薄弱点变化；不上传服务器） ---------------- */
+  function diagLoad() {
+    var a = null;
+    try { a = JSON.parse(lsGet(LS_DIAG) || '[]'); } catch (e) {}
+    if (!Array.isArray(a)) a = [];
+    function pct(v) {
+      if (v === null || v === undefined || v === '') return null;
+      var n = Number(v); if (!isFinite(n)) return null;
+      return Math.max(0, Math.min(100, Math.round(n)));
+    }
+    function strs(v, n, len) {
+      return Array.isArray(v) ? v.map(function (x) { return cut(String(x == null ? '' : x), len); }).filter(Boolean).slice(0, n) : [];
+    }
+    return a.filter(function (r) { return r && typeof r === 'object' && Number(r.ts) > 0; }).map(function (r) {
+      return {
+        id: String(r.id || r.ts), ts: Number(r.ts) || 0,
+        wrong: statNum(r.wrong), qn: statNum(r.qn), qr: statNum(r.qr), sn: statNum(r.sn), sok: statNum(r.sok),
+        rate: pct(r.rate), master: pct(r.master), days7: statNum(r.days7), learned: statNum(r.learned),
+        weakPoints: strs(r.weakPoints, 6, 40), causes: strs(r.causes, 4, 160), plan: strs(r.plan, 5, 160)
+      };
+    }).sort(function (x, y) { return x.ts - y.ts; }).slice(-DIAG_MAX);
+  }
+  function diagSave(list) {
+    var a = (list || []).slice().sort(function (x, y) { return (x.ts || 0) - (y.ts || 0); });
+    if (a.length > DIAG_MAX) a = a.slice(-DIAG_MAX);
+    lsSet(LS_DIAG, a.length ? JSON.stringify(a) : '');
+  }
+  function diagCount() { return diagLoad().length; }
+  /* 诊断完成时自动存档：只保留展示与对比所需字段；没有任何云端数据时不存档，避免无效记录 */
+  function diagAdd(m) {
+    if (!m || m.mode !== 'diagnose') return;
+    var d = m.diag || {};
+    if (!(d.wrong || d.qn || d.sn || d.learned)) return;
+    var list = diagLoad();
+    list.push({
+      id: 'd' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), ts: Date.now(),
+      wrong: statNum(d.wrong), qn: statNum(d.qn), qr: statNum(d.qr), sn: statNum(d.sn), sok: statNum(d.sok),
+      rate: d.rate == null ? null : Number(d.rate), master: d.master == null ? null : Number(d.master),
+      days7: statNum(d.days7), learned: statNum(d.learned),
+      weakPoints: (m.weakPoints || []).slice(0, 6), causes: (m.causes || []).slice(0, 4), plan: (m.plan || []).slice(0, 5)
+    });
+    diagSave(list);
+  }
+  function diagTime(ts) {
+    var d = new Date(ts || 0);
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  function diagDelta(cur, prev, unit) {
+    if (cur == null || prev == null) return '';
+    var d = cur - prev;
+    if (!d) return '持平';
+    return (d > 0 ? '+' : '') + d + (unit || '') + (d > 0 ? ' ↑' : ' ↓');
+  }
+  function diagTrendHtml(list, key, label, attr) {
+    var arr = list.filter(function (r) { return r[key] != null; });
+    if (arr.length < 2) return '';
+    var seq = arr.slice(-6).map(function (r) { return r[key] + '%'; }).join(' → ');
+    var diff = arr[arr.length - 1][key] - arr[0][key];
+    var txt = diff > 0 ? '↑' + diff + ' 个百分点' : (diff < 0 ? '↓' + Math.abs(diff) + ' 个百分点' : '持平');
+    return '<div class="aist-dg-trend" ' + attr + '="' + diff + '"><span class="aist-dg-trend-l">' + label + '</span>' + esc(seq) + ' <b>' + txt + '</b></div>';
+  }
+  function diagbookHtml() {
+    var list = diagLoad();
+    var head = '<div class="aist-wb" data-aist-diagwrap="1"><div class="aist-wb-h">🗂 诊断档案' + (list.length ? '（共 ' + list.length + ' 次）' : '') + '</div>';
+    if (!list.length) {
+      return head + '<div class="aist-wb-empty">还没有诊断记录。在「🩺 诊断」模式生成一次学习诊断后会自动存到这里（仅保存在本机，最多 ' + DIAG_MAX + ' 次），方便对比每次的正确率、错题数与薄弱点变化。</div></div>';
+    }
+    var trend = diagTrendHtml(list, 'rate', '单选正确率走势', 'data-aist-dgtrend') + diagTrendHtml(list, 'master', '简答掌握率走势', 'data-aist-dgtrendm');
+    var cards = '';
+    for (var i = list.length - 1; i >= 0; i--) {
+      var r = list[i], prev = i > 0 ? list[i - 1] : null;
+      var pills = ['错题本 ' + r.wrong + ' 道'];
+      if (r.qn) pills.push('单选 ' + r.qn + ' 题' + (r.rate != null ? ' · 正确率 ' + r.rate + '%' : ''));
+      if (r.sn) pills.push('简答 ' + r.sn + ' 题' + (r.master != null ? ' · 掌握率 ' + r.master + '%' : ''));
+      if (r.days7) pills.push('近 7 天 ' + r.days7 + ' 天');
+      if (r.learned) pills.push('已学 ' + r.learned + ' 个');
+      var dl = [];
+      if (prev) {
+        var dw = r.wrong - prev.wrong;
+        if (dw) dl.push('错题 ' + (dw > 0 ? '+' : '') + dw);
+        var dr = diagDelta(r.rate, prev.rate, '%'); if (dr) dl.push('正确率 ' + dr);
+        var dm = diagDelta(r.master, prev.master, '%'); if (dm) dl.push('掌握率 ' + dm);
+        var dd = diagDelta(r.days7, prev.days7, ' 天'); if (dd) dl.push('近 7 天 ' + dd);
+      }
+      cards += '<div class="aist-dg-item" data-aist-dgid="' + esc(r.id) + '">' +
+        '<div class="aist-dg-top"><span class="aist-dg-time">' + esc(diagTime(r.ts)) + '</span>' +
+        (i === list.length - 1 ? '<span class="aist-dg-now">最新</span>' : '') +
+        '<button type="button" class="aist-dg-del" data-aist-diagdel="' + esc(r.id) + '" title="从档案中移除这次诊断（仅本地）">移除</button></div>' +
+        '<div class="aist-stat-sum">' + pills.map(function (p) { return '<span class="aist-stat-pill">' + esc(p) + '</span>'; }).join('') + '</div>' +
+        (dl.length ? '<div class="aist-dg-delta">较上次（' + esc(diagTime(prev.ts)) + '）：' + esc(dl.join(' · ')) + '</div>' : '') +
+        (r.weakPoints.length ? '<div class="aist-diag-lab">优先补强</div><div class="aist-diag-chips">' + r.weakPoints.map(function (w) {
+          return '<button type="button" class="aist-diag-chip" data-aist-diagkp="' + esc(w) + '" title="点一下问 AI：这个知识点怎么考、有什么易错点">' + esc(w) + '</button>';
+        }).join('') + '</div>' : '') +
+        ((r.causes.length || r.plan.length) ? '<details class="aist-dg-det"><summary>查看失分原因与行动计划</summary>' +
+          (r.causes.length ? '<div class="aist-diag-lab">主要失分原因</div><ul class="aist-causes">' + r.causes.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul>' : '') +
+          (r.plan.length ? '<div class="aist-diag-lab">行动计划</div><ol class="aist-plan">' + r.plan.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ol>' : '') +
+          '</details>' : '') +
+        '</div>';
+    }
+    return head + trend + '<div class="aist-dg-list">' + cards + '</div>' +
+      '<div class="aist-wb-acts"><button type="button" data-aist-diagexport="1">复制全部档案</button><button type="button" data-aist-diagclear="1">清空档案</button></div>' +
+      '<div class="aist-stat-note">每次生成学习诊断后自动保存在本机（最多 ' + DIAG_MAX + ' 次），不上传服务器；「清空对话与记忆」会一并清空档案。</div></div>';
+  }
+  function diagArchiveText(list) {
+    var out = ['【学习诊断档案】共 ' + list.length + ' 次'];
+    for (var i = list.length - 1; i >= 0; i--) {
+      var r = list[i], parts = ['错题本 ' + r.wrong + ' 道'];
+      if (r.qn) parts.push('单选 ' + r.qn + ' 题' + (r.rate != null ? '（正确率 ' + r.rate + '%）' : ''));
+      if (r.sn) parts.push('简答 ' + r.sn + ' 题' + (r.master != null ? '（掌握率 ' + r.master + '%）' : ''));
+      if (r.days7) parts.push('近 7 天练习 ' + r.days7 + ' 天');
+      if (r.learned) parts.push('已学知识点 ' + r.learned + ' 个');
+      out.push('');
+      out.push('第 ' + (list.length - i) + ' 次 · ' + diagTime(r.ts));
+      out.push('依据：' + parts.join(' · '));
+      if (r.weakPoints.length) out.push('优先补强：' + r.weakPoints.join('、'));
+      if (r.causes.length) out.push('主要失分原因：\n' + r.causes.map(function (c) { return '· ' + c; }).join('\n'));
+      if (r.plan.length) out.push('行动计划：\n' + r.plan.map(function (p, k) { return (k + 1) + '. ' + p; }).join('\n'));
+    }
+    return out.join('\n');
+  }
   /* 学习诊断卡片：依据（服务端统计）+ 优先补强知识点（可点问）+ 失分原因 + 3 天计划 + 快捷操作 */
   function diagHtml(m) {
     var d = m.diag || {};
@@ -1488,6 +1636,9 @@
     }
     if (m.statview) {
       return '<div class="aist-row a"><div class="aist-ava">✦</div><div class="aist-bub a">' + statHtml() + '</div></div>';
+    }
+    if (m.diagview) {
+      return '<div class="aist-row a"><div class="aist-ava">✦</div><div class="aist-bub a">' + diagbookHtml() + '</div></div>';
     }
     if (m.profview) {
       return '<div class="aist-row a"><div class="aist-ava">✦</div><div class="aist-bub a">' + profileHtml() + '</div></div>';
@@ -1556,9 +1707,11 @@
     var st = state.mode === 'practice' ? statLoad() : null;
     var stn = st ? statTotal(st) : 0;
     var fc = fbCount();
+    var dgc = state.mode === 'diagnose' ? diagCount() : 0;
     var pt0 = state.portrait || {};
     var canPersonal = state.mode === 'practice' && state.loaded && (wc > 0 || (pt0.weakPoints && pt0.weakPoints.length) || (pt0.weakSubjects && pt0.weakSubjects.length));
-    sugsEl.innerHTML = (state.mode === 'diagnose' ? '<button type="button" class="aist-sug aist-sug-personal" data-aist-diagstart="1" title="根据你的云端错题本、练习统计与学习画像生成诊断报告和 3 天提升计划（消耗 1 次每日额度）">🩺 生成我的学习诊断</button>' : '') +
+    sugsEl.innerHTML = (state.mode === 'diagnose' ? '<button type="button" class="aist-sug aist-sug-personal" data-aist-diagstart="1" title="根据你的云端错题本、练习统计与学习画像生成诊断报告和 3 天提升计划（消耗 1 次每日额度）">🩺 生成我的学习诊断</button>' +
+      (dgc ? '<button type="button" class="aist-sug" data-aist-diagview="1" title="查看历次学习诊断，对比正确率、错题数与薄弱点变化（本地保存，不消耗每日额度）">🗂 诊断档案（' + dgc + '）</button>' : '') : '') +
       (canPersonal ? '<button type="button" class="aist-sug aist-sug-personal" data-aist-personal="1" title="根据你的学习画像与近期错题，AI 出 3 道针对薄弱知识点的变式题（消耗 1 次每日额度）">🎯 针对薄弱点出题</button>' : '') +
       (wc ? '<button type="button" class="aist-sug aist-sug-wrong" data-aist-wrongretry="1" title="从错题本取最近答错或没掌握的题重练，不消耗每日额度">✗ 错题重练（' + wc + '）</button>' +
       '<button type="button" class="aist-sug" data-aist-wrongbook="1" title="查看 / 移除 / 复制 / 清空错题本">📕 错题本</button>' : '') +
@@ -1696,6 +1849,7 @@
       }
       var i = state.msgs.indexOf(aiMsg);
       var msg = baseMsg(j || { answer: aiMsg.text || '' }, extra);
+      if (msg.mode === 'diagnose' && msg.diag) diagAdd(msg);
       if (i > -1) state.msgs[i] = msg; else state.msgs.push(msg);
     }
     /* 打字机：把流式收到的增量按节奏逐字显示（每 ~16ms 输出 1–3 字，积压多时自动加快），避免整段突然出现 */
@@ -1835,7 +1989,7 @@
       state.ctrl = null;
       updateSendBtn();
       renderAll();
-      if (!EMBED && state.open) setTimeout(function () { if (inputEl) inputEl.focus(); }, 30);
+      if (!EMBED && state.open && !isSmallView()) setTimeout(function () { if (inputEl) inputEl.focus(); }, 30);
     });
   }
   function ask(text, opts) {
@@ -1856,7 +2010,7 @@
     else if (mode === 'practice') display = '出 3 道自测题：' + text;
     else if (mode === 'diagnose') display = '🩺 生成我的学习诊断' + (text ? '：' + cut(text, 120) : '');
     if (mode === 'qa') req.history = historyForReq();
-    if (!state.open) openPanel();
+    if (!state.open) openPanel({ focus: false });
     state.msgs.push({ role: 'user', text: display });
     renderModes(); renderSugs();
     if (mode === 'diagnose') {
@@ -1893,30 +2047,87 @@
     };
     state.mode = 'explain';
     state.msgs.push({ role: 'user', text: '请讲解这道题：' + cut(ctx.stem, 60) });
-    openPanel();
+    openPanel({ focus: false });
     renderModes(); renderSugs();
     return finishSend({ action: 'ask', mode: 'explain', ctx: ctx }, 'explain');
   }
 
-  /* ---------------- 面板开关 / 事件 ---------------- */
-  function openPanel() {
+  /* ---------------- 面板开关 / 移动端软键盘适配 / 事件 ---------------- */
+  function isSmallView() {
+    if (window.matchMedia) { try { return window.matchMedia('(max-width:640px)').matches; } catch (e) {} }
+    return (window.innerWidth || 0) <= 640;
+  }
+  /* 立即聚焦输入框（必须在用户点击手势的同步调用栈里调用，iOS / Android 才会唤起输入法） */
+  function focusInputNow() {
+    if (EMBED || !inputEl || !state.open) return false;
+    if (document.activeElement === inputEl) return true;
+    try { inputEl.focus({ preventScroll: true }); } catch (e) { try { inputEl.focus(); } catch (e2) { return false; } }
+    return document.activeElement === inputEl;
+  }
+  var vvRaf = 0;
+  function clearKb() {
+    if (!panel || !panel.classList.contains('kb')) return;
+    panel.classList.remove('kb');
+    panel.style.removeProperty('--aist-kb');
+    panel.style.removeProperty('--aist-kbh');
+  }
+  /* 根据 visualViewport 判断软键盘占用的高度：弹出时把面板抬到键盘上方并按可视高度收缩 */
+  function syncViewport() {
+    if (EMBED || !panel) return;
+    var vv = window.visualViewport;
+    if (!state.open || !vv || !isSmallView() || (vv.scale && vv.scale > 1.05)) { clearKb(); return; }
+    var ih = window.innerHeight || document.documentElement.clientHeight || 0;
+    var vh = vv.height || ih;
+    var top = vv.offsetTop || 0;
+    var kb = Math.max(0, ih - vh - top);
+    if (kb > 80) {
+      panel.style.setProperty('--aist-kb', Math.round(kb) + 'px');
+      panel.style.setProperty('--aist-kbh', Math.round(Math.max(220, Math.min(vh - 16, 640))) + 'px');
+      if (!panel.classList.contains('kb')) panel.classList.add('kb');
+      if (msgsEl) msgsEl.scrollTop = msgsEl.scrollHeight;
+    } else clearKb();
+  }
+  function scheduleViewport() {
+    if (vvRaf) return;
+    var raf = window.requestAnimationFrame || function (f) { return setTimeout(f, 16); };
+    vvRaf = raf(function () { vvRaf = 0; syncViewport(); });
+  }
+  function bindViewport() {
+    if (EMBED) return;
+    if (window.visualViewport) {
+      try {
+        window.visualViewport.addEventListener('resize', scheduleViewport);
+        window.visualViewport.addEventListener('scroll', scheduleViewport);
+      } catch (e) {}
+    }
+    window.addEventListener('resize', scheduleViewport);
+    window.addEventListener('orientationchange', function () { setTimeout(scheduleViewport, 220); });
+  }
+  function openPanel(opts) {
     state.open = true;
     if (panel) panel.classList.add('open');
     if (ball) { ball.classList.add('on'); ball.setAttribute('aria-expanded', 'true'); }
     if (!state.loaded && !state.loading) loadInfo();
     renderAll();
-    if (!EMBED) setTimeout(function () {
-      if (!state.open || !inputEl || state.busy) return;
-      if (window.innerWidth > 640 && document.activeElement !== inputEl) {
-        try { inputEl.focus({ preventScroll: true }); } catch (e) { inputEl.focus(); }
-      }
-    }, 80);
+    if (!EMBED && !(opts && opts.focus === false)) {
+      /* 点击悬浮球 → 同步聚焦输入框，移动端直接弹出输入法；稍后再兜底一次，防止面板过渡 / 样式重算吞掉焦点 */
+      focusInputNow();
+      setTimeout(function () {
+        if (!state.open || !inputEl) return;
+        focusInputNow();
+        scheduleViewport();
+        if (msgsEl) msgsEl.scrollTop = msgsEl.scrollHeight;
+      }, 80);
+      setTimeout(function () { if (state.open) { focusInputNow(); scheduleViewport(); } }, 320);
+    }
   }
   function closePanel() {
     if (EMBED) return;
     state.open = false;
     if (panel) panel.classList.remove('open');
     if (ball) { ball.classList.remove('on'); ball.setAttribute('aria-expanded', 'false'); }
+    clearKb();
+    if (inputEl && document.activeElement === inputEl) { try { inputEl.blur(); } catch (e) {} }
   }
   function toggle() { if (state.open) closePanel(); else openPanel(); }
 
@@ -1934,7 +2145,8 @@
     if (btn) btn.textContent = '清空对话与记忆';
     request('POST', { action: 'clear' }, 20000).then(function () {
       state.msgs = []; state.memory = [];
-      lsSet(LS_FB, ''); lsSet(LS_WRONG, ''); lsSet(LS_STAT, ''); lsSet(LS_WOPS, '');
+      lsSet(LS_FB, ''); lsSet(LS_WRONG, ''); lsSet(LS_STAT, ''); lsSet(LS_WOPS, ''); lsSet(LS_DIAG, '');
+      state.diagClearArm = 0;
       state.sync = { ok: Date.now(), fail: 0, msg: '' };
       syncSave(state.sync);
       clearTimeout(state.statTimer);
@@ -2030,7 +2242,7 @@
   function bind() {
     if (ball) ball.addEventListener('click', function () { openPanel(); });
     panel.addEventListener('click', function (e) {
-      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex],[data-aist-self],[data-aist-shortask],[data-aist-wrongretry],[data-aist-wrongbook],[data-aist-wbfilter],[data-aist-wbtype],[data-aist-wbdel],[data-aist-wbexport],[data-aist-wbclear],[data-aist-wbretry],[data-aist-wbsumretry],[data-aist-fbview],[data-aist-fbfilter],[data-aist-fbmode],[data-aist-fbv],[data-aist-fbdel],[data-aist-fbexport],[data-aist-fbclear],[data-aist-fbask],[data-aist-fbrex],[data-aist-fbdone],[data-aist-statview],[data-aist-statclear],[data-aist-statretry],[data-aist-stattype],[data-aist-statgen],[data-aist-bar],[data-aist-personal],[data-aist-profsave],[data-aist-memadd],[data-aist-memdel],[data-aist-syncnow],[data-aist-diagstart],[data-aist-diagagain],[data-aist-diagkp],[data-aist-diagpractice]') : null;
+      var t = e.target.closest ? e.target.closest('[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex],[data-aist-self],[data-aist-shortask],[data-aist-wrongretry],[data-aist-wrongbook],[data-aist-wbfilter],[data-aist-wbtype],[data-aist-wbdel],[data-aist-wbexport],[data-aist-wbclear],[data-aist-wbretry],[data-aist-wbsumretry],[data-aist-fbview],[data-aist-fbfilter],[data-aist-fbmode],[data-aist-fbv],[data-aist-fbdel],[data-aist-fbexport],[data-aist-fbclear],[data-aist-fbask],[data-aist-fbrex],[data-aist-fbdone],[data-aist-statview],[data-aist-statclear],[data-aist-statretry],[data-aist-stattype],[data-aist-statgen],[data-aist-bar],[data-aist-personal],[data-aist-profsave],[data-aist-memadd],[data-aist-memdel],[data-aist-syncnow],[data-aist-diagstart],[data-aist-diagagain],[data-aist-diagkp],[data-aist-diagpractice],[data-aist-diagview],[data-aist-diagdel],[data-aist-diagexport],[data-aist-diagclear]') : null;
       if (!t || !panel.contains(t)) return;
       /* 学习诊断：开始 / 重新诊断（空问题也发）；点薄弱点直接问怎么考；按诊断薄弱点出题 */
       if (t.hasAttribute('data-aist-diagstart') || t.hasAttribute('data-aist-diagagain')) {
@@ -2049,6 +2261,47 @@
         var dctx = detectCtx();
         if (dkps.length) dctx.note = cut('重点练：' + dkps.join('、'), 150);
         finishSend({ action: 'ask', mode: 'practice', question: '薄弱点专项练习', personal: true, ctx: dctx }, 'practice', '🎯 按诊断薄弱点出 3 道题');
+        return;
+      }
+      /* 诊断档案：查看历次诊断（本地）、单条移除、复制全部、二次确认清空 */
+      if (t.hasAttribute('data-aist-diagview')) {
+        if (!state.open) openPanel();
+        state.msgs.push({ role: 'ai', rid: 'dg' + Date.now(), diagview: true, text: '' });
+        renderMsgs();
+        var dgv = msgsEl ? msgsEl.lastElementChild : null;
+        if (dgv && dgv.scrollIntoView) { try { dgv.scrollIntoView({ block: 'start' }); } catch (e) {} }
+        return;
+      }
+      if (t.hasAttribute('data-aist-diagdel')) {
+        var dgid = t.getAttribute('data-aist-diagdel') || '';
+        var dgl = diagLoad();
+        var dgn = dgl.filter(function (r) { return String(r.id) !== dgid; });
+        if (dgn.length !== dgl.length) {
+          diagSave(dgn);
+          var dgk = msgsEl ? msgsEl.scrollTop : 0;
+          renderMsgs();
+          if (msgsEl) msgsEl.scrollTop = dgk;
+          renderSugs();
+        }
+        return;
+      }
+      if (t.hasAttribute('data-aist-diagexport')) {
+        var dgx = diagLoad();
+        if (dgx.length) copyText(diagArchiveText(dgx), t);
+        return;
+      }
+      if (t.hasAttribute('data-aist-diagclear')) {
+        var dnow = Date.now();
+        if (dnow - state.diagClearArm > 4000) {
+          state.diagClearArm = dnow;
+          t.textContent = '再点一次确认清空';
+          clearTimeout(state.diagClearTimer);
+          state.diagClearTimer = setTimeout(function () { if (t && t.parentNode) t.textContent = '清空档案'; }, 4000);
+          return;
+        }
+        state.diagClearArm = 0;
+        lsSet(LS_DIAG, '');
+        renderMsgs(); renderSugs();
         return;
       }
       /* 同步状态提示里的「立即同步 / 立即重试」：补推本地队列并拉云端对账 */
@@ -2581,6 +2834,15 @@
       t.click();
     });
     inputEl.addEventListener('input', function () { autoGrow(); lsSet(LS_DRAFT, inputEl.value); });
+    /* 软键盘弹出 / 收起时（focus / blur / visualViewport 变化）同步面板位置，保证输入框始终在键盘上方 */
+    inputEl.addEventListener('focus', function () {
+      if (EMBED) return;
+      scheduleViewport();
+      setTimeout(scheduleViewport, 260);
+      setTimeout(scheduleViewport, 520);
+      if (msgsEl) msgsEl.scrollTop = msgsEl.scrollHeight;
+    });
+    inputEl.addEventListener('blur', function () { if (!EMBED) setTimeout(scheduleViewport, 140); });
     inputEl.addEventListener('keydown', function (e) {
       if (e.key !== 'Enter' || e.isComposing) return;
       if (e.ctrlKey || e.metaKey) { e.preventDefault(); submitInput(); return; }
@@ -2619,6 +2881,22 @@
     syncMlTop();
     return true;
   }
+  /* ---------------- 与 pwa.js 的安装提示条 .pwa-bar 协同（移动端避免遮挡悬浮球） ---------------- */
+  function syncPwaBar() {
+    if (!document.body) return;
+    var bar = document.querySelector('.pwa-bar');
+    if (bar && !bar.__aistBound && window.MutationObserver) {
+      bar.__aistBound = true;
+      try { new MutationObserver(syncPwaBar).observe(bar, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}
+    }
+    document.body.classList.toggle('has-pwabar', !!(bar && bar.classList.contains('on')));
+  }
+  function watchPwaBar() {
+    syncPwaBar();
+    if (window.MutationObserver && document.body) {
+      try { new MutationObserver(syncPwaBar).observe(document.body, { childList: true }); } catch (e) {}
+    }
+  }
 
   /* ---------------- 启动 ---------------- */
   function init() {
@@ -2634,9 +2912,11 @@
         window.addEventListener('load', function () { if (watchMlTop() && mo) mo.disconnect(); });
         setTimeout(function () { if (watchMlTop() && mo) mo.disconnect(); }, 1500);
       }
+      watchPwaBar();
     }
     buildUi();
     bind();
+    bindViewport();
     /* 恢复上次使用的模式（讲题模式依赖具体题目，不恢复）与未发送的草稿 */
     var savedMode = lsGet(LS_MODE);
     if (savedMode && savedMode !== 'explain' && MODE_LABEL[savedMode]) state.mode = savedMode;

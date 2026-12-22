@@ -209,10 +209,10 @@ function renderMeals() {
         ${items || '<p style="color:var(--muted);font-size:13px;font-weight:600;padding:4px 0">还没加食物</p>'}
         <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center">
           <input class="input" id="q-${si}" type="search" placeholder="搜索食物，如 鸡胸 / 燕麦 / 牛奶" style="flex:1;min-width:150px;padding:7px 9px;font-size:13px">
-          <select class="input" id="sel-${si}" style="flex:1;min-width:150px;padding:7px 9px;font-size:13px">
+          <select class="input" id="sel-${si}" aria-label="选择食物" style="flex:1;min-width:150px;padding:7px 9px;font-size:13px">
             ${foodOptionsHtml(foods)}
           </select>
-          <select class="input" id="srv-${si}" style="width:88px;padding:7px 9px;font-size:13px">
+          <select class="input" id="srv-${si}" aria-label="份数" style="width:88px;padding:7px 9px;font-size:13px">
             ${[0.5, 1, 1.5, 2, 2.5, 3].map((v) => `<option value="${v}" ${v === 1 ? 'selected' : ''}>${v} 份</option>`).join('')}
           </select>
           <button class="btn sm green" data-add="${si}" type="button">＋ 添加</button>

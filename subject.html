@@ -17,6 +17,7 @@
 <!-- 访问门禁：未登录直接跳转登录页（置于 head 内，避免内容闪现） -->
 <script src="js/auth.js"></script>
 <script>if(window.WB&&WB.auth)WB.auth.guard();</script>
+<style>/* 内容由脚本异步渲染：先给主体留出视口高度，避免页脚先出现再被内容顶下去（CLS） */main.page{min-height:calc(100vh - var(--hdr,64px))}</style>
 </head>
 <body>
 <noscript>

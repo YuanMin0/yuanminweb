@@ -1,5 +1,41 @@
 window.CHANGELOG = [
   {
+    "v": "v1.5.225",
+    "date": "2026-12-23",
+    "title": "移动端 AI 助手点开即弹输入法 + 全站多轮体检：修复首页底部内容不显示、科目页页脚跳动、PWA 提示条遮挡悬浮球，交互更跟手",
+    "sub": "① 手机端点击「AI 助手」悬浮球后自动聚焦输入框并唤起输入法，不用再点一下对话框；软键盘弹出时面板自动抬到键盘上方并按可视高度收缩，收起后复原；关闭面板自动收起键盘。② 全站多轮检查修复：首页底部部分科目卡片与底部区块因滚动揭示观察区设置不当一直不显示；科目详情页页脚先出现在首屏再被内容顶下去造成明显跳动；移动端 PWA 安装提示条出现时会盖住 AI 悬浮球。③ 触摸设备去掉系统蓝色点击高亮、消除双击缩放延迟并加入按下回弹反馈，设置页与健身页 17 个无名称输入控件补齐无障碍标签。",
+    "items": [
+      {
+        "t": "fix",
+        "text": "js/ai-study.js（移动端输入唤起）：打开面板时在用户点击手势内同步聚焦 #aistInput，移动端直接弹出输入法（不再需要再点一次对话框），80ms / 320ms 兜底再聚焦一次；监听 visualViewport 的 resize / scroll 与 input 的 focus / blur，软键盘弹出（键盘高度 > 80px）时给面板加 .kb，把底边抬到键盘上方并按可视高度收缩、隐藏推荐条与页脚给消息区让位，收起后自动恢复；面板关闭时主动 blur 收起键盘；移动端回答流式结束后不再强制重新聚焦输入框（避免读完答案又被弹起键盘）；嵌入 ai.html 的聊天框不抢焦点；面板 / 悬浮球补 env(safe-area-inset-bottom) 与 100dvh 兜底；减少动效模式关闭面板过渡。"
+      },
+      {
+        "t": "fix",
+        "text": "js/ai-study.js（PWA 提示条避让）：pwa.js 的安装提示条 .pwa-bar 在移动端贴底显示（bottom 70px），会盖住 AI 悬浮球与面板底边。新增 MutationObserver 同步 body.has-pwabar，提示条出现时悬浮球抬到 150px、面板底边上移到 144px 并按 72dvh 收缩，关闭提示条后自动落回。"
+      },
+      {
+        "t": "fix",
+        "text": "js/fx.js（滚动揭示）：IntersectionObserver 之前用 rootMargin 0 0 -8% 0，把视口底部 8% 排除在观察区外，页面滚到最底时落在这一条带里的 .rv 元素永远无法触发、一直停在 opacity:0（首页最底部的科目卡片与底部区块受影响）。改为整视口 + threshold 0.02，并用待显现队列 + rAF 节流的滚动兜底，保证观察器漏回调时也能显现；滚动揭示测试 8 页 × 桌面/移动 100% 显现。"
+      },
+      {
+        "t": "fix",
+        "text": "subject.html（CLS）：科目详情内容由脚本异步渲染，页脚 .ftr 先在首屏出现、内容渲染后被顶到下方，桌面端 CLS 达 0.39。给 main.page 预留 calc(100vh - 页头高)，页脚初始即在视口外，CLS 降至 0.002。"
+      },
+      {
+        "t": "opt",
+        "text": "css/style.css（触摸交互）：@media (hover:none) and (pointer:coarse) 下为链接、按钮、选项、标签去掉系统点击蓝框（-webkit-tap-highlight-color: transparent）并设置 touch-action: manipulation 消除双击缩放的 300ms 延迟；按钮 / 图标按钮 / 胶囊 / 选项 / 题号 / 卡片按下时轻微缩放回弹，点按更跟手。"
+      },
+      {
+        "t": "opt",
+        "text": "可访问性：settings.html 的入学年级 / 外观主题 / 语言 / 时区下拉，fitness/onboarding.html 的年龄 / 身高 / 体重输入，fitness/nutrition.html 的食物选择 / 份数下拉补充 aria-label；22 个主要页面审计无名称按钮 0、无名称链接 0、重复 id 0、无标签输入控件 0；深色主题对比与 prefers-reduced-motion（内容立即可见、无运行中动画）均通过。"
+      },
+      {
+        "t": "opt",
+        "text": "测试与发布：新增 _tmp/_mobile_ai_shot.js（16 项，真实触摸事件 + visualViewport 模拟软键盘）、_tmp/_site_audit.js（34 页 × 桌面/移动共 68 次加载，0 控制台报错 / 0 404 / 0 横向溢出 / 0 破图）、_tmp/_ux_audit.js（95 项：滚动揭示、长任务、CLS、主题切换、菜单、刷题作答、速记目录与图片放大、搜索）、_tmp/_a11y_audit.js；既有单测 193 + 49 + 55 项与 UI 回归 17 + 21 + 50 项全过；sw.js 版本 v1.5.224 → v1.5.225，version.json 与 data/ksearch.js 同步重建。"
+      }
+    ]
+  },
+  {
     "v": "v1.5.224",
     "date": "2026-12-23",
     "title": "AI 学习助手新增「🗂 诊断档案」：自动保存历次学习诊断，对比正确率走势与薄弱点变化",

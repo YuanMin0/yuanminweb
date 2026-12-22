@@ -1431,6 +1431,9 @@ html[data-theme="dark"] .vz-kv { background: var(--surface-2); }
   /* 触摸屏没有 hover，光斑跟随无意义且耗电 */
   .spot::before { display: none !important; }
   .qdot:hover, .dl-opt:hover, .pager a:hover { transform: none; }
+  /* 触摸反馈：去掉系统蓝色点击高亮、消除双击缩放的 300ms 延迟，按下时轻微回弹更跟手 */
+  a, button, summary, label, [role="button"], .opt, .tool, .pill, .tab, .cat-tab { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .btn:active, .icon-btn:active, .pill:active, .tool:active, .cat-tab:active, .opt:active, .qdot:active, .tile:active, .chip:active { transform: scale(.96); transition-duration: .08s; }
 }
 
 /* ---------- 18.3 头部与抽屉导航 ---------- */

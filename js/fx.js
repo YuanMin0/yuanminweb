@@ -48,17 +48,25 @@
   /* ---------------- 2. 滚动揭示 ---------------- */
   var io = null;
   var revealFailsafe = 0;
+  var rvQueue = [];   /* 尚未显现的 .rv 元素（只保留还在 DOM 里的） */
 
   /* 安全兜底：把当前位于视口内却仍未显现的元素强制显现，
      避免因观察器未回调（隐藏标签页 / 打印 / 老引擎）导致内容永久不可见。
      视口外的元素保持原样，滚动动画不受影响。 */
   function revealVisible() {
-    var left = document.querySelectorAll('.rv:not(.rv-in)');
+    if (!rvQueue.length) return;
     var vh = window.innerHeight || document.documentElement.clientHeight || 0;
-    for (var i = 0; i < left.length; i++) {
-      var r = left[i].getBoundingClientRect();
-      if (r.top < vh && r.bottom > 0) left[i].classList.add('rv-in');
+    for (var i = rvQueue.length - 1; i >= 0; i--) {
+      var el = rvQueue[i];
+      if (!el.isConnected) { rvQueue.splice(i, 1); continue; }
+      if (el.classList.contains('rv-in')) { rvQueue.splice(i, 1); continue; }
+      var r = el.getBoundingClientRect();
+      if (r.top < vh && r.bottom > 0) { el.classList.add('rv-in'); rvQueue.splice(i, 1); }
     }
+  }
+  function dropRv(el) {
+    var k = rvQueue.indexOf(el);
+    if (k > -1) rvQueue.splice(k, 1);
   }
 
   fx.reveal = function (root) {
@@ -67,16 +75,26 @@
     if (!els.length) return;
     if (reduce || !('IntersectionObserver' in window)) {
       for (var i = 0; i < els.length; i++) els[i].classList.add('rv-in');
+      rvQueue.length = 0;
       return;
     }
     if (!io) {
+      /* 不能用负的底部 rootMargin：页面滚到最底时，落在视口底部那一条带里的元素
+         永远进不了观察区，会一直停在 opacity:0。改为整视口 + 低阈值。 */
       io = new IntersectionObserver(function (entries) {
         entries.forEach(function (en) {
-          if (en.isIntersecting) { en.target.classList.add('rv-in'); io.unobserve(en.target); }
+          if (en.isIntersecting) {
+            en.target.classList.add('rv-in');
+            io.unobserve(en.target);
+            dropRv(en.target);
+          }
         });
-      }, { rootMargin: '0px 0px -8% 0px', threshold: .06 });
+      }, { rootMargin: '0px', threshold: .02 });
     }
-    for (var j = 0; j < els.length; j++) io.observe(els[j]);
+    for (var j = 0; j < els.length; j++) {
+      io.observe(els[j]);
+      if (rvQueue.indexOf(els[j]) < 0) rvQueue.push(els[j]);
+    }
 
     /* 先同步把「已经在视口内」的元素显示出来：
        观察器回调是异步的，页面加载很快时首屏会短暂空白 */
@@ -89,6 +107,12 @@
       fx._revealOnLoad = true;
       window.addEventListener('load', function () { revealVisible(); });
       window.addEventListener('resize', function () { revealVisible(); }, { passive: true });
+      /* 滚动兜底：个别引擎观察器延迟/漏回调时，滚到附近也保证内容显现（每帧最多一次，只读几何） */
+      var rvRaf = 0;
+      window.addEventListener('scroll', function () {
+        if (rvRaf || !rvQueue.length) return;
+        rvRaf = requestAnimationFrame(function () { rvRaf = 0; revealVisible(); });
+      }, { passive: true });
     }
   };
 

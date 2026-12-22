@@ -39,6 +39,7 @@
   function lsGet(k) { try { return window.localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function lsSet(k, v) { try { if (v) window.localStorage.setItem(k, v); else window.localStorage.removeItem(k); } catch (e) {} }
   var LS_MODE = 'ml_aist_mode', LS_DRAFT = 'ml_aist_draft', LS_FB = 'ml_aist_fb', LS_WRONG = 'ml_aist_wrong', LS_STAT = 'ml_aist_stat', LS_WOPS = 'ml_aist_wops', LS_SYNC = 'ml_aist_sync';
+  var MEM_MAX = 20;
   /* 回答反馈（👍/👎）本地记录：rid -> {v:'up'|'down', ts, mode, q, a, sub}，最多保留 60 条 */
   function fbMap() {
     try { var o = JSON.parse(lsGet(LS_FB) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; }
@@ -164,6 +165,9 @@
     '#aistPanel .aist-pf-pills{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:4px}',
     '#aistPanel .aist-pf-pill{font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--aist-bg3);color:var(--aist-mut)}',
     '#aistPanel .aist-pf-line{font-size:11.5px;color:var(--aist-mut);line-height:1.55;margin-top:2px;word-break:break-word}',
+    '#aistPanel .aist-pf-memg{font-size:10.5px;font-weight:800;color:var(--aist-dim);letter-spacing:.04em;margin:6px 0 1px}',
+    '#aistPanel .aist-pf-memg:first-child{margin-top:0}',
+    '#aistPanel .aist-pf-memfull{margin-left:6px;font-size:10.5px;font-weight:700;color:var(--aist-mut)}',
     '#aistPanel .aist-pf-mem{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px dotted var(--aist-bd)}',
     '#aistPanel .aist-pf-memt{flex:1;min-width:0;font-size:12px;color:var(--aist-ink);line-height:1.45;word-break:break-word}',
     '#aistPanel .aist-pf-memadd{display:flex;gap:6px;margin-top:6px}',
@@ -851,6 +855,26 @@
     if (pt.weakPoints && pt.weakPoints.length) html += '<div class="aist-pf-line">高频错题知识点：' + pt.weakPoints.map(function (s) { return esc(s.name) + (s.n > 1 ? '（' + s.n + ' 次）' : ''); }).join('、') + '</div>';
     return html;
   }
+  /* 长期记忆按类型分组展示（只影响显示，不改存储）：身份/阶段 · 目标 · 薄弱/重点 · 偏好 · 其他；i 为原数组下标，删除按原下标定位 */
+  function memGroup(x) {
+    var s = String(x || '');
+    if (/喜欢|偏好|希望|口诀|例子|举例|通俗|简洁|详细|多讲|多举|不要|别用|风格/.test(s)) return { k: 'pref', label: '偏好' };
+    if (/薄弱|重点|难点|易错|易混|容易混|记不住|不熟|掌握不好|复习|错题|考点|主攻/.test(s)) return { k: 'weak', label: '薄弱 / 重点' };
+    if (/考研|执医|执业医师|期末|考试|四六级|雅思|目标|冲刺|备考/.test(s)) return { k: 'goal', label: '目标' };
+    if (/大一|大二|大三|大四|大五|研一|研二|研三|本科|研究生|临床|护理|药学|预防|专业|年级|学期|实习/.test(s)) return { k: 'id', label: '身份 / 阶段' };
+    return { k: 'other', label: '其他' };
+  }
+  var MEM_ORDER = ['id', 'goal', 'weak', 'pref', 'other'];
+  function memGrouped(list) {
+    var map = {}, out = [];
+    (list || []).forEach(function (x, i) {
+      var g = memGroup(x);
+      if (!map[g.k]) { map[g.k] = { k: g.k, label: g.label, items: [] }; out.push(map[g.k]); }
+      map[g.k].items.push({ i: i, text: x });
+    });
+    out.sort(function (a, b) { return MEM_ORDER.indexOf(a.k) - MEM_ORDER.indexOf(b.k); });
+    return out;
+  }
   function profileHtml() {
     if (!state.loaded) {
       return '<div class="aist-wb" data-aist-profwrap="1"><div class="aist-pf-h">🎯 我的专属 AI 设定</div>' +
@@ -878,10 +902,15 @@
       '<div class="aist-pf-row"><label for="aistProfFocus">重点/薄弱</label><input class="aist-pf-in" id="aistProfFocus" maxlength="40" placeholder="例如：呼吸系统、心电图（可不填）" value="' + esc(p.focus || '') + '"></div>' +
       '<div class="aist-pf-acts"><button type="button" class="aist-pf-save" data-aist-profsave="1"' + (state.profBusy ? ' disabled' : '') + '>' + (state.profBusy ? '保存中…' : '保存设定') + '</button>' + notice + '</div>' +
       '<div class="aist-pf-sec"><div class="aist-pf-sech">📊 学习画像（自动汇总）</div>' + portraitHtml(pt) + '</div>' +
-      '<div class="aist-pf-sec"><div class="aist-pf-sech">🧠 长期记忆（' + mem.length + '/12）</div>' +
-        (mem.length ? mem.map(function (x, i) {
-          return '<div class="aist-pf-mem"><span class="aist-pf-memt">· ' + esc(x) + '</span><button type="button" class="aist-wb-del" data-aist-memdel="' + i + '" aria-label="删除这条记忆">删除</button></div>';
-        }).join('') : '<div class="aist-pf-empty">还没有长期记忆。对话中说出你的学习情况或偏好时 AI 会自动记住，也可以在下面手动添加。</div>') +
+      '<div class="aist-pf-sec"><div class="aist-pf-sech">🧠 长期记忆（' + mem.length + '/' + MEM_MAX + '）' + (mem.length >= MEM_MAX ? '<span class="aist-pf-memfull">已满 · 新增会移除最早的一条</span>' : '') + '</div>' +
+        (mem.length ? (function () {
+          var mgs = memGrouped(mem), multi = mgs.length > 1;
+          return mgs.map(function (g) {
+            return (multi ? '<div class="aist-pf-memg">' + esc(g.label) + ' · ' + g.items.length + '</div>' : '') + g.items.map(function (it) {
+              return '<div class="aist-pf-mem"><span class="aist-pf-memt">· ' + esc(it.text) + '</span><button type="button" class="aist-wb-del" data-aist-memdel="' + it.i + '" aria-label="删除这条记忆">删除</button></div>';
+            }).join('');
+          }).join('');
+        })() : '<div class="aist-pf-empty">还没有长期记忆。对话中说出你的学习情况或偏好时 AI 会自动记住，也可以在下面手动添加。</div>') +
         '<div class="aist-pf-memadd"><input class="aist-pf-in" id="aistMemNew" maxlength="40" placeholder="手动添加一条，如：容易混 ARDS 和心衰" aria-label="手动添加一条长期记忆"><button type="button" class="aist-pf-add" data-aist-memadd="1">添加</button></div>' +
       '</div></div>';
   }
@@ -1338,7 +1367,7 @@
       state.sync = { ok: Date.now(), fail: 0, msg: '' };
       syncSave(state.sync);
       state.quota = { enabled: !!j.enabled, limit: j.limit || 20, used: j.used || 0, remaining: j.remaining == null ? 20 : j.remaining, unlimited: !!j.unlimited };
-      state.memory = (j.memory || []).slice(0, 12);
+      state.memory = (j.memory || []).slice(0, MEM_MAX);
       state.profile = j.profile || null;
       state.portrait = j.portrait || null;
       state.subjects = j.subjects || [];
@@ -1383,7 +1412,7 @@
     (list || []).forEach(function (n) {
       if (n && state.memory.indexOf(n) < 0) state.memory.push(n);
     });
-    if (state.memory.length > 12) state.memory = state.memory.slice(-12);
+    if (state.memory.length > MEM_MAX) state.memory = state.memory.slice(-MEM_MAX);
   }
   function updateSendBtn() {
     if (!sendBtn) return;
@@ -2053,7 +2082,7 @@
         if (!mNote) { if (mEl) mEl.focus(); return; }
         state.profDraft = readProfForm();
         request('POST', { action: 'memadd', note: mNote }, 20000).then(function (j) {
-          state.memory = (j.memory || []).slice(0, 12);
+          state.memory = (j.memory || []).slice(0, MEM_MAX);
           state.profErr = false;
           state.profNotice = '已添加 1 条长期记忆 ✓';
           renderBar(); renderMsgs();
@@ -2071,7 +2100,7 @@
         var mdel = mlist[mdi];
         state.profDraft = readProfForm();
         request('POST', { action: 'memdel', note: mdel }, 20000).then(function (j) {
-          state.memory = (j.memory || []).slice(0, 12);
+          state.memory = (j.memory || []).slice(0, MEM_MAX);
           state.profErr = false;
           state.profNotice = '已删除这条记忆';
           renderBar(); renderMsgs();
@@ -2088,7 +2117,11 @@
       else if (act === 'clear') doClear();
       else if (act === 'profile') openProfile();
       else if (act === 'mem' && state.memory.length) {
-        state.msgs.push({ role: 'ai', rid: 'm' + Date.now(), text: '我记住的偏好：\n' + state.memory.map(function (x) { return '· ' + x; }).join('\n') });
+        var memGs = memGrouped(state.memory);
+        var memBody = memGs.length > 1
+          ? memGs.map(function (g) { return '【' + g.label + '】\n' + g.items.map(function (it) { return '· ' + it.text; }).join('\n'); }).join('\n')
+          : state.memory.map(function (x) { return '· ' + x; }).join('\n');
+        state.msgs.push({ role: 'ai', rid: 'm' + Date.now(), text: '我记住的偏好与情况（' + state.memory.length + '/' + MEM_MAX + '）：\n' + memBody });
         renderMsgs();
       }
     });

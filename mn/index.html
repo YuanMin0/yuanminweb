@@ -122,6 +122,61 @@
     background: rgba(44,52,24,.08); color: #6B7048; font-size: 11px; vertical-align: 1px; }
   .mn-empty { padding: 44px 0; text-align: center; color: #8A9068; font-size: 14px; }
 
+  /* ---------- 深色主题：沿用莫奈配色，底色 / 卡片 / 输入框换成深色系 ---------- */
+  html[data-theme="dark"] {
+    color-scheme: dark;
+    --monet-cream: #0f1420;
+    --monet-ink: #e9eefb;
+    --monet-blue: #7fa8cc;
+    --monet-deep: #a9c6dc;
+    --monet-iris: #b3a3cf;
+    --monet-red: #f08d80;
+    --monet-gold: #e6bd7f;
+    --monet-green: #a8c98a;
+  }
+  html[data-theme="dark"] body {
+    background:
+      radial-gradient(ellipse 62% 52% at 10% 6%, rgba(91,132,168,.22), transparent 62%),
+      radial-gradient(ellipse 52% 46% at 90% 4%, rgba(142,123,168,.20), transparent 64%),
+      radial-gradient(ellipse 58% 52% at 80% 90%, rgba(143,169,107,.14), transparent 62%),
+      radial-gradient(ellipse 46% 42% at 6% 94%, rgba(192,85,74,.12), transparent 62%),
+      var(--monet-cream);
+  }
+  html[data-theme="dark"] .hdr {
+    background: rgba(15,20,32,.82) !important;
+    border-bottom-color: rgba(233,238,251,.12);
+  }
+  html[data-theme="dark"] .mn-hero p { color: #a9b8d4; }
+  html[data-theme="dark"] .mn-search {
+    background: #141c2e; color: var(--monet-ink);
+    border-color: rgba(233,238,251,.42);
+    box-shadow: 3px 3px 0 rgba(0,0,0,.35);
+  }
+  html[data-theme="dark"] .mn-search::placeholder { color: #7d8ead; }
+  html[data-theme="dark"] .mn-search:focus {
+    border-color: var(--monet-blue);
+    box-shadow: 4px 4px 0 rgba(96,165,250,.25);
+  }
+  html[data-theme="dark"] .mn-cat::after {
+    background: repeating-linear-gradient(90deg, rgba(233,238,251,.20) 0 6px, transparent 6px 12px);
+  }
+  html[data-theme="dark"] .mn-card {
+    background: #141c2e;
+    border-color: rgba(233,238,251,.26);
+    box-shadow: 4px 4px 0 rgba(0,0,0,.35);
+  }
+  html[data-theme="dark"] .mn-card:hover { box-shadow: 7px 7px 0 rgba(0,0,0,.5); }
+  html[data-theme="dark"] .mn-card-ico { border-color: rgba(233,238,251,.22); }
+  html[data-theme="dark"] .mn-card-d { color: #9aa9c4; }
+  html[data-theme="dark"] .mn-card.is-locked .mn-card-d { color: #7d8ead; }
+  html[data-theme="dark"] .mn-lock-note {
+    background: rgba(20,28,46,.86);
+    border-color: rgba(233,238,251,.22);
+    color: #a9b8d4;
+  }
+  html[data-theme="dark"] .mn-badge { background: rgba(233,238,251,.12); color: #a9b8d4; }
+  html[data-theme="dark"] .mn-empty { color: #8b9cbb; }
+
   @media (max-width: 560px) {
     .mn-hero { padding: 26px 0 18px; }
     .mn-grid { grid-template-columns: 1fr; gap: 12px; }

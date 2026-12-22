@@ -1,5 +1,25 @@
 window.CHANGELOG = [
   {
+    "v": "v1.5.230",
+    "date": "2026-12-23",
+    "title": "修复深色模式下「考前速记」首页顶栏文字看不清：速记首页新增深色配色，与全站深色模式一致",
+    "sub": "「考前速记」首页此前固定使用浅色奶油底，但顶栏文字会跟随全站深色模式变成浅色，导致深色模式下「MediLearn」标志与导航几乎看不见、页面仍是一整块亮色。现在为速记首页补上深色配色：背景、顶栏、搜索框、科目卡片、锁定提示与徽标在深色模式下切换为深蓝底浅色字，浅色模式保持原来的莫奈奶油风格不变。",
+    "items": [
+      {
+        "t": "fix",
+        "text": "mn/index.html（考前速记首页）：新增 html[data-theme=\"dark\"] 深色配色（背景渐变、顶栏底色与描边、搜索框、分类标题虚线、科目卡片及阴影、卡片描述/锁定态、未开放提示框、暂未开放徽标、空状态文字），并同步调整莫奈色板变量在深色下的亮度；顶栏 MediLearn 标志与导航链接恢复清晰可读。"
+      },
+      {
+        "t": "opt",
+        "text": "深色模式巡检：新增 _tmp/_dark_scan.js（在深色模式下扫描页面可见元素的背景 / 文字对比度，排查亮底浅字与大面积亮色块），并新增 _tmp/_shot_dark.js 深色截图；复查 index / subjects / subject / drill / bank / materials / wrongbook / settings / ai / knowledge / quiz / favorites / download / about / exam5 / fitness 等页面均 0 问题，mn/index.html 修复后 0 问题，桌面与 390px 移动端截图复核深色、浅色两套外观正常。"
+      },
+      {
+        "t": "opt",
+        "text": "测试与发布：回归 _site_audit 68 页 0 问题、_a11y_audit 6 项全过；sw.js 版本 v1.5.229 → v1.5.230，version.json 与 data/ksearch.js 同步重建。"
+      }
+    ]
+  },
+  {
     "v": "v1.5.229",
     "date": "2026-12-23",
     "title": "修复「外观选深色、刷新又变回浅色」：主题偏好即时保存并在刷新后保持，顶栏切换按钮与设置页同步生效",

@@ -204,13 +204,13 @@ def main():
   <p class="pc-kind">考前大题速背 · 2026 秋</p>
   <div class="pc-rule"></div>
   <p class="pc-src">来源：MediLearn 医学学习站 · 儿童少年卫生学 · 2026 秋课件</p>
-  <p class="pc-src">整理：元泯　导出日期：<span class="pc-date"></span></p>
+  <p class="pc-src">整理：MediLearn　导出日期：<span class="pc-date"></span></p>
   <p class="pc-src pc-dim">本资料由 MediLearn 整理 · 仅供个人学习</p>
 </div>
 <div class="pdf-wm" aria-hidden="true"></div>
 <div class="pdf-src" aria-hidden="true">
   <div>来源：MediLearn 医学学习站 · 儿童少年卫生学 · 2026 秋课件</div>
-  <div>整理：元泯　导出日期：<span class="pc-date"></span></div>
+  <div>整理：MediLearn　导出日期：<span class="pc-date"></span></div>
 </div>
 <script>document.querySelectorAll('.pc-date').forEach(function(e){var d=new Date();e.textContent=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');});</script>
 '''

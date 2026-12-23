@@ -20,7 +20,7 @@ const VER = process.argv[2] || '1.4.4';
 const ROOT_FILES = ['404.html', 'about.html', 'ai.html', 'bank.html', 'download.html', 'index.html',
   'knowledge.html', 'login.html', 'materials.html', 'offline.html', 'quiz.html', 'subject.html',
   'subjects.html', 'wrongbook.html', 'drill.html', 'huanjingweisheng.html', 'huanjingweisheng-quiz.html',
-  'laoweisheng.html', 'mind.html', 'guide.html', 'start.html', 'search.html', 'privacy.html', 'favorites.html', 'manifest.webmanifest', 'robots.txt', 'sw.js',
+  'laoweisheng.html', 'mind.html', 'guide.html', 'start.html', 'search.html', 'privacy.html', 'favorites.html', 'contact.html', 'manifest.webmanifest', 'robots.txt', 'sw.js',
   /* 39 个「考前大题速背」页 */
   'bigdata-dati.html', 'cardiology-dati.html', 'dermatology-dati.html', 'diagnostics-dati.html', 'digestive-dati.html',
   'endocrinology-dati.html', 'ent-dati.html', 'ertong-dati.html', 'ethics-dati.html', 'fenzi-dati.html',

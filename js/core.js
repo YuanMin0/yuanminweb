@@ -584,14 +584,14 @@
               ['关于本站', 'about.html']
             ]) +
             '<div class="ftr-col"><h4>联系</h4>' +
-              '<span class="ftr-author">作者 <b>元泯</b></span>' +
-              '<a href="mailto:1959940664@qq.com" title="给作者发邮件">1959940664@qq.com</a>' +
+              '<a href="contact.html" title="给管理员留言">联系管理员</a>' +
+              '<span class="ftr-note">问题反馈 · 内容纠错 · 功能建议</span>' +
               '<span class="ftr-note">本站仅作学习交流使用</span>' +
             '</div>' +
           '</div>' +
           '<div class="ftr-bottom">' +
             '<span>© ' + new Date().getFullYear() + ' MediLearn · 医学学习站</span>' +
-            '<span>知识点整理自个人课程资料，仅供复习参考</span>' +
+            '<span>知识点整理自课程资料，仅供复习参考</span>' +
           '</div>' +
         '</div>';
     }

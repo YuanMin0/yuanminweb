@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>联系管理员 · MediLearn</title>
+<meta name="description" content="给 MediLearn 管理员留言：问题反馈、内容纠错、账号与登录问题、功能建议，直接送达管理后台。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M14 7h4v7h7v4h-7v7h-4v-7H7v-4h7z' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2563eb">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="MediLearn">
+<link rel="stylesheet" href="css/changelog.css">
+<style>
+  .ct-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  @media (max-width: 860px) { .ct-grid { grid-template-columns: minmax(0, 1fr); } }
+  .ct-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); padding: 22px 24px; }
+  .ct-card h2 { font-size: 18px; margin: 0 0 4px; }
+  .ct-sub { color: var(--text-2); font-size: 13.5px; margin: 0 0 16px; }
+  .ct-field { margin-bottom: 16px; }
+  .ct-field label { display: block; font-size: 13.5px; font-weight: 650; color: var(--text); margin-bottom: 7px; }
+  .ct-field .ct-hint { font-weight: 400; color: var(--text-3); font-size: 12.5px; margin-left: 6px; }
+  .ct-inp, .ct-sel, .ct-ta {
+    width: 100%; box-sizing: border-box; font: inherit; font-size: 14.5px; color: var(--text);
+    background: var(--surface-2); border: 1px solid var(--border-2); border-radius: var(--r-sm);
+    padding: 10px 12px; outline: none; transition: border-color .15s, box-shadow .15s;
+  }
+  .ct-ta { min-height: 150px; resize: vertical; line-height: 1.7; }
+  .ct-inp:focus, .ct-sel:focus, .ct-ta:focus { border-color: var(--brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 18%, transparent); background: var(--surface); }
+  .ct-row { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-top: 6px; }
+  .ct-count { color: var(--text-3); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .ct-count.over { color: var(--bad); font-weight: 650; }
+  .ct-msg { display: none; margin: 12px 0 0; padding: 10px 13px; border-radius: var(--r-sm); font-size: 13.5px; line-height: 1.65; border: 1px solid; }
+  .ct-msg.on { display: block; }
+  .ct-msg.warn { background: var(--amber-soft); border-color: color-mix(in srgb, var(--amber) 34%, transparent); color: var(--text); }
+  .ct-msg.ok { background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 32%, transparent); color: var(--text); }
+  .ct-done { display: none; text-align: center; padding: 18px 8px 8px; }
+  .ct-done.on { display: block; }
+  .ct-done-ico { width: 52px; height: 52px; margin: 0 auto 12px; border-radius: 50%; display: grid; place-items: center; font-size: 24px; background: var(--ok-soft); color: var(--ok); }
+  .ct-done h3 { margin: 0 0 6px; font-size: 18px; }
+  .ct-done p { margin: 0 0 14px; color: var(--text-2); font-size: 14px; line-height: 1.75; }
+  .ct-ticket { display: inline-block; font-family: var(--font-mono); font-size: 13px; background: var(--surface-3); border: 1px solid var(--border); border-radius: var(--r-full); padding: 3px 11px; color: var(--text-2); margin-bottom: 14px; }
+  .ct-side { display: grid; gap: 14px; }
+  .ct-step { display: flex; gap: 11px; align-items: flex-start; padding: 9px 0; border-bottom: 1px dashed var(--border); }
+  .ct-step:last-child { border-bottom: 0; padding-bottom: 0; }
+  .ct-step-n { flex: 0 0 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12.5px; font-weight: 700; background: var(--brand-soft); color: var(--brand-ink); }
+  .ct-step b { display: block; font-size: 14px; margin-bottom: 2px; }
+  .ct-step span { color: var(--text-2); font-size: 13px; line-height: 1.65; }
+  .ct-links { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ct-links a { font-size: 13px; padding: 6px 11px; border-radius: var(--r-full); border: 1px solid var(--border); background: var(--surface-2); color: var(--text-2); text-decoration: none; }
+  .ct-links a:hover { border-color: var(--brand); color: var(--brand-ink); }
+  .ct-mine { list-style: none; margin: 10px 0 0; padding: 0; }
+  .ct-mine li { padding: 9px 0; border-bottom: 1px dashed var(--border); font-size: 13px; color: var(--text-2); line-height: 1.6; }
+  .ct-mine li:last-child { border-bottom: 0; }
+  .ct-mine .t { color: var(--text); font-weight: 600; }
+  .ct-mine .meta { color: var(--text-3); font-size: 12px; }
+  .ct-empty { color: var(--text-3); font-size: 13px; margin: 8px 0 0; }
+</style>
+</head>
+<body>
+<noscript>
+<div style="max-width:600px;margin:64px auto;padding:24px 26px;border:1px solid #e3e8f0;border-radius:16px;background:#fff;color:#0f172a;font:15px/1.85 -apple-system,'PingFang SC','Microsoft YaHei',sans-serif">
+  <b style="font-size:17px">需要启用 JavaScript</b>
+  <p style="margin:8px 0 0;color:#475569">本站是纯前端站点，留言功能需要浏览器脚本支持。请在浏览器设置中开启 JavaScript 后刷新页面。</p>
+</div>
+</noscript>
+
+<header class="hdr" data-hdr></header>
+
+<main class="page">
+  <div class="wrap">
+
+    <section class="hero hero-fx rv">
+      <span class="orb o1"></span><span class="orb o2"></span><span class="orb o3"></span>
+      <div class="hero-tag"><span class="badge-dot"></span> 站内直达 · 无需邮箱客户端</div>
+      <h1>联系<span class="grad-anim">管理员</span></h1>
+      <p class="lead">
+        发现知识点或答案有误、使用中遇到问题、账号登录异常，或者有想加的功能与科目，
+        都可以直接在这里留言。提交后会送达管理后台，由管理员逐条查看处理。
+      </p>
+      <div class="hero-actions">
+        <a class="gbtn gbtn-primary" href="#fbForm">写留言</a>
+        <a class="gbtn" href="about.html">关于本站</a>
+      </div>
+    </section>
+
+    <section class="mt-4">
+      <div class="ct-grid">
+        <div class="ct-card spot rv" id="fbForm">
+          <h2>给管理员留言</h2>
+          <p class="ct-sub" id="fbWho">正在确认登录状态…</p>
+
+          <form id="fbReal" novalidate>
+            <div class="ct-field">
+              <label for="fbCat">留言类型</label>
+              <select class="ct-sel" id="fbCat" aria-label="留言类型">
+                <option value="bug">故障 / 使用问题</option>
+                <option value="content">内容纠错（知识点、答案、来源）</option>
+                <option value="account">账号与登录</option>
+                <option value="suggestion">功能建议 / 想加的科目</option>
+                <option value="other">其他</option>
+              </select>
+            </div>
+
+            <div class="ct-field">
+              <label for="fbBody">具体内容<span class="ct-hint">越具体越好：科目 / 章节 / 题号或页面，方便定位</span></label>
+              <textarea class="ct-ta" id="fbBody" maxlength="1200" placeholder="例如：卫生统计学「χ² 检验」第 3 题的解析里 P 值与题干对不上，来源标注为……；或：手机上打开 mn 页时图片显示不全。" aria-label="留言内容"></textarea>
+              <div class="ct-row">
+                <span class="ct-count" id="fbCount">0 / 1200</span>
+                <span class="ct-count">Ctrl / ⌘ + Enter 快速发送</span>
+              </div>
+            </div>
+
+            <div class="ct-field">
+              <label for="fbContact">联系方式<span class="ct-hint" id="fbContactHint">选填，方便管理员回复你</span></label>
+              <input class="ct-inp" id="fbContact" maxlength="80" autocomplete="email" placeholder="邮箱 / QQ / 微信" aria-label="联系方式">
+            </div>
+
+            <div class="ct-row">
+              <button type="submit" class="gbtn gbtn-primary gbtn-lg" id="fbSubmit"><span class="gbtn-ico">✉</span> 发送给管理员</button>
+              <span class="ct-count" id="fbPage"></span>
+            </div>
+            <div class="ct-msg" id="fbMsg" role="status" aria-live="polite"></div>
+          </form>
+
+          <div class="ct-done" id="fbDone" role="status" aria-live="polite">
+            <div class="ct-done-ico">✓</div>
+            <h3>已发送给管理员</h3>
+            <p>留言已进入管理后台，管理员会逐条查看处理。如果是内容纠错，核对后会更新对应知识点或题目。</p>
+            <div class="ct-ticket" id="fbTicket"></div>
+            <div class="ct-row" style="justify-content:center">
+              <button type="button" class="gbtn gbtn-primary" id="fbAgain">再写一条</button>
+              <a class="gbtn" href="index.html">返回首页</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="ct-side">
+          <div class="ct-card rv">
+            <h2>提交之后</h2>
+            <p class="ct-sub">留言只对管理员可见，不会公开展示。</p>
+            <div class="ct-step"><div class="ct-step-n">1</div><div><b>写入后台</b><span>留言连同类型、当前页面与账号（已登录时）一起保存到管理后台的反馈列表。</span></div></div>
+            <div class="ct-step"><div class="ct-step-n">2</div><div><b>管理员查看</b><span>管理员在后台按「待处理 / 已处理」查看，内容纠错会对照课件与教材核对。</span></div></div>
+            <div class="ct-step"><div class="ct-step-n">3</div><div><b>处理与更新</b><span>确认需要修改的会在后续版本更新，并在「更新日志」里说明；需要回复的通过你留下的联系方式联系。</span></div></div>
+          </div>
+
+          <div class="ct-card rv">
+            <h2>也许这里已有答案</h2>
+            <p class="ct-sub">常见问题可以先看这几页，节省等待时间。</p>
+            <div class="ct-links">
+              <a href="guide.html">使用教程</a>
+              <a href="about.html">关于本站 / 资料来源</a>
+              <a href="privacy.html">隐私政策</a>
+              <a href="account.html">账号设置</a>
+              <a href="#changelog">更新日志</a>
+            </div>
+          </div>
+
+          <div class="ct-card rv">
+            <h2>本机提交记录</h2>
+            <p class="ct-sub">只保存在当前浏览器，最多保留最近 5 条，便于对照。</p>
+            <ul class="ct-mine" id="fbMine"></ul>
+            <p class="ct-empty" id="fbMineEmpty">还没有在本机提交过留言。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<footer class="ftr" data-ftr></footer>
+
+<script src="js/core.js"></script>
+<script src="js/fx.js"></script>
+<script>
+(function () {
+  WB.mountChrome('contact');
+
+  var CATS = { bug: '故障/使用问题', content: '内容纠错', account: '账号与登录', suggestion: '功能建议', other: '其他' };
+  var MINE_KEY = 'ml_fb_mine';
+  var form = document.getElementById('fbReal');
+  var catEl = document.getElementById('fbCat');
+  var ta = document.getElementById('fbBody');
+  var contactEl = document.getElementById('fbContact');
+  var contactHint = document.getElementById('fbContactHint');
+  var countEl = document.getElementById('fbCount');
+  var msgEl = document.getElementById('fbMsg');
+  var doneEl = document.getElementById('fbDone');
+  var ticketEl = document.getElementById('fbTicket');
+  var btn = document.getElementById('fbSubmit');
+  var whoEl = document.getElementById('fbWho');
+  var pageEl = document.getElementById('fbPage');
+  var mineEl = document.getElementById('fbMine');
+  var mineEmpty = document.getElementById('fbMineEmpty');
+  var logged = false;
+  var pageLabel = '';
+
+  /* 来源页面：优先取站内上一页，否则记当前页 */
+  (function () {
+    var src = '';
+    try {
+      if (document.referrer) {
+        var u = new URL(document.referrer);
+        if (u.origin === location.origin) src = u.pathname.replace(/^\//, '') + (u.search || '');
+      }
+    } catch (e) {}
+    if (!src) src = location.pathname.replace(/^\//, '') + (location.search || '');
+    pageLabel = src.slice(0, 120);
+    pageEl.textContent = pageLabel ? '来源：' + pageLabel : '';
+  })();
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function showMsg(text, kind) {
+    msgEl.className = 'ct-msg on ' + (kind || 'warn');
+    msgEl.textContent = text;
+  }
+  function clearMsg() { msgEl.className = 'ct-msg'; msgEl.textContent = ''; }
+
+  function updateCount() {
+    var n = ta.value.length;
+    countEl.textContent = n + ' / 1200';
+    countEl.classList.toggle('over', n >= 1200);
+  }
+  ta.addEventListener('input', function () { updateCount(); if (msgEl.classList.contains('on')) clearMsg(); });
+  updateCount();
+
+  /* 读取登录状态：已登录自动带账号邮箱，联系方式选填；未登录必填 */
+  WB.me().then(function (j) {
+    var u = j && j.user;
+    if (u && u.email) {
+      logged = true;
+      whoEl.innerHTML = '当前账号：<b>' + esc(u.nickname || u.email) + '</b>（' + esc(u.email) + '）· 留言会带上该账号，联系方式选填。';
+      contactEl.placeholder = '选填（默认用账号邮箱 ' + u.email + ' 回复）';
+      contactHint.textContent = '选填，默认回复到账号邮箱';
+    } else {
+      logged = false;
+      whoEl.textContent = '当前未登录：请留下联系方式，方便管理员回复；登录后留言会自动带上账号。';
+      contactHint.textContent = '必填，方便管理员回复你';
+      contactEl.placeholder = '邮箱 / QQ / 微信';
+    }
+  }).catch(function () {
+    whoEl.textContent = '请填写留言内容；未登录时请留下联系方式。';
+    contactHint.textContent = '未登录时必填';
+  });
+
+  function loadMine() {
+    var arr = [];
+    try { arr = JSON.parse(localStorage.getItem(MINE_KEY) || '[]'); } catch (e) {}
+    if (!Array.isArray(arr)) arr = [];
+    mineEl.innerHTML = arr.map(function (x) {
+      var d = new Date(x.ts || 0);
+      var ds = (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      return '<li><div class="t">' + esc(CATS[x.category] || CATS.other) + ' · ' + esc(ds) + '</div>' +
+        '<div>' + esc(String(x.body || '').slice(0, 70)) + (String(x.body || '').length > 70 ? '…' : '') + '</div>' +
+        '<div class="meta">' + (x.id ? '编号 #' + esc(x.id) + ' · ' : '') + '已提交</div></li>';
+    }).join('');
+    mineEmpty.style.display = arr.length ? 'none' : '';
+  }
+  function saveMine(rec) {
+    var arr = [];
+    try { arr = JSON.parse(localStorage.getItem(MINE_KEY) || '[]'); } catch (e) {}
+    if (!Array.isArray(arr)) arr = [];
+    arr.unshift(rec);
+    arr = arr.slice(0, 5);
+    try { localStorage.setItem(MINE_KEY, JSON.stringify(arr)); } catch (e) {}
+    loadMine();
+  }
+  loadMine();
+
+  var sending = false;
+  function submit() {
+    if (sending) return;
+    var text = ta.value.trim();
+    var contact = contactEl.value.trim();
+    if (text.length < 5) { showMsg('请把问题描述得具体一些（至少 5 个字），方便管理员定位。', 'warn'); ta.focus(); return; }
+    if (!logged && !contact) { showMsg('未登录时请留下联系方式（邮箱 / QQ / 微信），方便管理员回复。', 'warn'); contactEl.focus(); return; }
+    sending = true;
+    btn.disabled = true;
+    var oldHtml = btn.innerHTML;
+    btn.textContent = '提交中…';
+    clearMsg();
+    fetch('/api/feedback', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ category: catEl.value, body: text, contact: contact, page: pageLabel })
+    }).then(function (r) {
+      return r.json().catch(function () { return { ok: false, error: '服务器返回异常（HTTP ' + r.status + '）' }; });
+    }).then(function (j) {
+      if (j && j.ok) {
+        form.style.display = 'none';
+        doneEl.classList.add('on');
+        ticketEl.textContent = '留言编号 #' + (j.id || '—') + ' · ' + (CATS[j.category] || CATS[catEl.value] || '其他');
+        saveMine({ id: j.id || 0, category: j.category || catEl.value, body: text, ts: j.ts || Date.now() });
+        if (WB.toast) WB.toast('已发送给管理员');
+      } else {
+        showMsg((j && j.error) || '提交失败，请稍后再试。', 'warn');
+      }
+    }).catch(function () {
+      showMsg('网络异常，未能提交，请检查网络后重试。', 'warn');
+    }).then(function () {
+      sending = false;
+      btn.disabled = false;
+      btn.innerHTML = oldHtml;
+    });
+  }
+
+  form.addEventListener('submit', function (e) { e.preventDefault(); submit(); });
+  ta.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); submit(); }
+  });
+  document.getElementById('fbAgain').addEventListener('click', function () {
+    ta.value = '';
+    updateCount();
+    clearMsg();
+    doneEl.classList.remove('on');
+    form.style.display = '';
+    ta.focus();
+  });
+
+  WB.fx.init();
+})();
+</script>
+<script src="data/changelog.js"></script>
+<script src="js/changelog.js"></script>
+<script src="js/pwa.js"></script>
+<script src="js/figzoom.js" defer></script>
+</body>
+</html>

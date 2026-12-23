@@ -16,6 +16,6 @@ CREATE INDEX IF NOT EXISTS idx_activity_day ON activity(day);
 -- 2) 对外展示的账户 ID
 ALTER TABLE users ADD COLUMN public_id TEXT;
 
--- 3) 管理员账户 ID 设为 superadmin
+-- 3) 管理员账户 ID 设为 superadmin（把下方邮箱替换为实际管理员邮箱后再执行）
 UPDATE users SET public_id = 'superadmin'
-WHERE lower(email) = '1959940664@qq.com';
+WHERE lower(email) = 'admin@example.com';

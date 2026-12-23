@@ -248,6 +248,17 @@
       <div id="cmtList" style="margin-top:6px;max-height:520px;overflow:auto"></div>
     </div>
 
+    <div class="panel" style="margin-top:18px" id="fbPanel">
+      <h2>管理员留言 <span class="hint" style="font-weight:400" id="fbSum"></span></h2>
+      <p class="hint">来自「联系管理员」页面的站内留言；处理完点「标为已处理」，可回退或删除。</p>
+      <div class="ad-tools" style="margin-bottom:6px">
+        <button class="ad-chip on" type="button" data-fbs="open">待处理 <b id="fbsO">0</b></button>
+        <button class="ad-chip" type="button" data-fbs="done">已处理 <b id="fbsD">0</b></button>
+        <button class="ad-chip" type="button" data-fbs="all">全部 <b id="fbsA">0</b></button>
+      </div>
+      <div id="fbList" style="margin-top:6px;max-height:520px;overflow:auto"></div>
+    </div>
+
     <div class="panel" style="margin-top:18px">
       <h2>屏蔽词 <span class="hint" style="font-weight:400" id="bwSum"></span></h2>
       <p class="hint">命中即判高危：评论先隐藏、进「高危待审」。已处理空格、全角、标点插字的变体。</p>
@@ -398,7 +409,6 @@
   'use strict';
   WB.mountChrome('');
 
-  var ADMIN = '1959940664@qq.com';
   var gate = document.getElementById('gate');
   var main = document.getElementById('main');
 
@@ -829,6 +839,60 @@
     }).catch(function () {});
   }
 
+
+  /* ---------- 管理员留言（联系管理员入口） ---------- */
+  var FBS = 'open';
+  function loadFeedback() {
+    fetch('/api/admin/feedback?status=' + FBS, { credentials: 'include', cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j || !j.ok) return;
+        var c = j.counts || {};
+        var set = function (id, v) { var el = document.getElementById(id); if (el) el.textContent = v || 0; };
+        set('fbsO', c.open); set('fbsD', c.done); set('fbsA', (c.open || 0) + (c.done || 0));
+        var sum = document.getElementById('fbSum');
+        if (sum) sum.textContent = '待处理 ' + (c.open || 0) + ' 条 · 已处理 ' + (c.done || 0) + ' 条';
+        renderFeedback(j.items || []);
+      })
+      .catch(function () {});
+  }
+  function renderFeedback(items) {
+    var box = document.getElementById('fbList');
+    if (!box) return;
+    if (!items.length) {
+      box.innerHTML = '<p class="hint">' + (FBS === 'open' ? '没有待处理的留言。' : '这个分类下没有留言。') + '</p>';
+      return;
+    }
+    box.innerHTML = items.map(function (f) {
+      var who = f.email || f.contact || '未留联系方式';
+      var contact = (f.email && f.contact && f.contact !== f.email) ? ' · 联系：' + WB.esc(f.contact) : '';
+      var acts = [];
+      if (f.status === 'open') acts.push('<button class="ad-btn" data-fbact="done" data-id="' + f.id + '">标为已处理</button>');
+      else acts.push('<button class="ad-btn" data-fbact="open" data-id="' + f.id + '">重新打开</button>');
+      acts.push('<button class="ad-btn" data-fbact="delete" data-id="' + f.id + '">删除</button>');
+      return '<div class="cmt-row">' +
+        '<div class="cmt-row-head">' +
+          '<b>#' + f.id + ' ' + WB.esc(f.categoryLabel || f.category) + '</b>' +
+          '<span class="cmt-badge' + (f.status === 'open' ? ' risk' : ' feat') + '">' + (f.status === 'open' ? '待处理' : '已处理') + '</span>' +
+          '<span class="hint">' + fmt(f.createdAt) + (f.handledAt ? ' · 处理于 ' + fmt(f.handledAt) : '') + '</span>' +
+        '</div>' +
+        '<div class="cmt-body" style="white-space:pre-wrap">' + WB.esc(f.body) + '</div>' +
+        '<div class="hint" style="font-size:11.5px;margin-top:4px">' + WB.esc(who) + contact + (f.page ? ' · 来源：' + WB.esc(f.page) : '') + '</div>' +
+        '<div class="ad-tools" style="margin-top:6px">' + acts.join('') + '</div>' +
+      '</div>';
+    }).join('');
+  }
+  function fbAction(id, action) {
+    fetch('/api/admin/feedback', {
+      method: 'POST', credentials: 'include',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ id: id, action: action })
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.ok) { if (WB.toast) WB.toast((j && j.error) || '操作失败'); return; }
+      if (WB.toast) WB.toast('已' + ({ done: '标为已处理', open: '重新打开', delete: '删除' }[action] || '处理'));
+      loadFeedback();
+    }).catch(function () {});
+  }
 
   /* ---------- 屏蔽词 ---------- */
   var BW_CAT = { abuse: '辱骂', secret: '涉密涉军', ad: '广告', porn: '低俗', other: '其他' };
@@ -1397,7 +1461,7 @@
     .then(function (j) {
       var u = j && j.user;
       if (!u) return showGate('请先登录', '这个页面只对管理员开放。', { href: 'account.html', text: '去登录' });
-      if (String(u.email || '').toLowerCase() !== ADMIN) {
+      if (!(u && u.isAdmin)) {
         return showGate('无权访问', '当前账号（' + WB.esc(u.email) + '）不是管理员。', { href: 'index.html', text: '返回首页' });
       }
       load();
@@ -1445,6 +1509,22 @@
       cmtAction(parseInt(b.getAttribute('data-id'), 10), b.getAttribute('data-act'));
     });
     loadComments();
+
+    document.querySelectorAll('[data-fbs]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        document.querySelectorAll('[data-fbs]').forEach(function (x) { x.classList.remove('on'); });
+        b.classList.add('on');
+        FBS = b.getAttribute('data-fbs') || 'open';
+        loadFeedback();
+      });
+    });
+    var fbl = document.getElementById('fbList');
+    if (fbl) fbl.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-fbact]') : null;
+      if (!b) return;
+      fbAction(parseInt(b.getAttribute('data-id'), 10), b.getAttribute('data-fbact'));
+    });
+    loadFeedback();
 
     var bwAdd = document.getElementById('bwAdd');
     var bwIn = document.getElementById('bwInput');

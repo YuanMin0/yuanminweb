@@ -149,7 +149,7 @@ const PRINT_CSS = `
     '<div style="width:100%;padding:0 12mm;font:7.4pt/1.5 SimSun,serif;color:#8C8579;text-align:center;' +
     '-webkit-print-color-adjust:exact">' +
     '<div>来源：MediLearn 医学学习站 · 器官系统基础IV · 2026 秋课件</div>' +
-    '<div style="margin-top:1pt">整理：元泯　导出日期：' + dateStr + '</div>' +
+    '<div style="margin-top:1pt">整理：MediLearn　导出日期：' + dateStr + '</div>' +
     '</div>';
   const pdfOpts = { printBackground: true, paperWidth: 8.27, paperHeight: 11.69,
     marginTop: 0.4, marginBottom: 0.62, marginLeft: 0.42, marginRight: 0.42,

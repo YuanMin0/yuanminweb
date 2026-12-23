@@ -198,7 +198,7 @@
     return '<!doctype html>\n<html lang="zh-CN">\n<head>\n' +
       '<meta charset="utf-8">\n' +
       '<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
-      '<meta name="author" content="元泯">\n' +
+      '<meta name="author" content="MediLearn">\n' +
       '<meta name="description" content="' + esc(s.name + ' · ' + k.title) + '（离线导出版）">\n' +
       '<title>' + esc(k.title) + ' · ' + esc(s.name) + '</title>\n' +
       '<style>\n' + CSS + '\n</style>\n</head>\n<body>\n' +

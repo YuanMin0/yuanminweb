@@ -13,8 +13,13 @@ SEM_MAP = {'dayi1':'大一上','dayi2':'大一下','daer1':'大二上','daer2':'
            'dasan1':'大三上','dasan2':'大三下','other':'其他','':'—'}
 
 TPL = Path(r'G:\学习资料\大三上\习思想\习思想PPT-莫奈版.html')
-tpl = TPL.read_text(encoding='utf-8')
-CSS = tpl[tpl.find('<style>') + 7: tpl.find('</style>')]
+try:
+    tpl = TPL.read_text(encoding='utf-8')
+    CSS = tpl[tpl.find('<style>') + 7: tpl.find('</style>')]
+except OSError:
+    # 模板不在本机（如外置盘未挂载）时仍允许 parse / render_content 被其他脚本复用
+    tpl = ''
+    CSS = ''
 EXTRA_CSS = '''
     /* 目录可读性：仿宋小字在屏幕上发虚，改黑体、略放大、加半档字重 */
     .sidebar .nav-chapter, .sidebar .nav-section, .sidebar-title, .side-search{
@@ -59,6 +64,10 @@ def render_content(items):
             rows = ''.join('<tr>' + ''.join('<td>%s</td>' % md(str(c)) for c in r) + '</tr>'
                            for r in it.get('rows', []))
             out.append('<div class="table-wrap"><table><thead><tr>%s</tr></thead><tbody>%s</tbody></table></div>' % (head, rows))
+        elif ty == 'kv':
+            rows = ''.join('<tr><td>%s</td><td>%s</td></tr>' % (md(str(i.get('k', ''))), md(str(i.get('v', ''))))
+                           for i in it.get('items', []))
+            out.append('<div class="table-wrap"><table><thead><tr><th>要点</th><th>内容</th></tr></thead><tbody>%s</tbody></table></div>' % rows)
         elif ty in ('ol', 'ul', 'list'):
             tag = 'ol' if ty == 'ol' else 'ul'
             out.append('<%s>%s</%s>' % (tag, ''.join('<li>%s</li>' % md(str(x)) for x in it.get('items', [])), tag))

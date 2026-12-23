@@ -270,7 +270,9 @@ function userView(u, env) {
     realNameAt: u.real_name_at || 0,
     lbNote: u.lb_note || '',
     /* 是否愿意在排行榜以真实姓名出现 */
-    showRealName: !!u.show_real_name
+    showRealName: !!u.show_real_name,
+    /* 是否管理员（前端只用于控制入口显示，服务端接口另有校验） */
+    isAdmin: isAdminEmail(env, u.email)
   };
 }
 
@@ -661,6 +663,7 @@ async function apiMe(request, env) {
   return jsonRes({
     ok: true,
     user: me ? userView(me.user, env) : null,
+    isAdmin: me ? isAdminEmail(env, me.user.email) : false,
     entitlement,
     beta
   }, 200, request, env);
@@ -919,6 +922,13 @@ async function apiDownload(request, env) {
 /* ========================= 活跃统计 / 管理后台 ========================= */
 
 const ADMIN_DEFAULT = '1959940664@qq.com';
+
+function adminEmails(env) {
+  return String((env && env.ADMIN_EMAILS) || ADMIN_DEFAULT).split(',').map((x) => normEmail(x)).filter(Boolean);
+}
+function isAdminEmail(env, email) {
+  return adminEmails(env).includes(normEmail(email));
+}
 
 /* ========================= 实名规则 =========================
    只能中文、2–4 个汉字、姓氏必须在常见姓氏表中（用于限定本校人员）
@@ -2163,6 +2173,88 @@ async function apiAdminComments(request, env) {
     await env.DB.prepare('UPDATE comments SET is_featured = 0 WHERE id = ?').bind(id).run();
   } else if (action === 'delete') {
     await env.DB.prepare('DELETE FROM comments WHERE id = ?').bind(id).run();
+  } else {
+    return failRes(request, env, '未知操作');
+  }
+  return okRes(request, env, { id, action });
+}
+
+/* ========================= 联系管理员（站内留言） =========================
+   用户提交 → feedback 表；管理员在后台查看 / 标记已处理 / 删除。
+   未登录也可提交（需留联系方式），登录用户自动带上账号邮箱。 */
+const FB_CATS = { bug: '故障/使用问题', content: '内容纠错', account: '账号与登录', suggestion: '功能建议', other: '其他' };
+let __fbReady = false;
+async function ensureFeedbackSchema(env) {
+  if (__fbReady) return;
+  try {
+    await env.DB.prepare('CREATE TABLE IF NOT EXISTS feedback (' +
+      'id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT, email TEXT, contact TEXT, category TEXT, ' +
+      'body TEXT, page TEXT, status TEXT DEFAULT "open", created_at INTEGER, handled_at INTEGER)').run();
+    await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_fb_status ON feedback (status, created_at DESC)').run();
+  } catch (e) { console.error('[fb] schema ' + e); }
+  __fbReady = true;
+}
+
+function cleanFeedbackBody(s) {
+  return String(s || '').replace(/\r\n/g, '\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim();
+}
+
+async function apiFeedbackCreate(request, env) {
+  const body = await readBody(request);
+  if (!body) return failRes(request, env, '请求格式错误');
+  const me = await currentUser(request, env);
+  const cat = FB_CATS[body.category] ? body.category : 'other';
+  const text = cleanFeedbackBody(body.body).slice(0, 1200);
+  if (text.length < 5) return failRes(request, env, '请把问题描述得具体一些（至少 5 个字）');
+  const contact = String(body.contact || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 80);
+  if (!me && !contact) return failRes(request, env, '未登录时请留下联系方式（邮箱 / QQ / 微信），方便管理员回复');
+  const page = String(body.page || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 120);
+  const rl = await rateLimit(env.DB, 'fb:' + clientIp(request), 6, 600);
+  if (!rl.allowed) return failRes(request, env, '提交过于频繁，请 10 分钟后再试', 429);
+  await ensureFeedbackSchema(env);
+  const now = Date.now();
+  const res = await env.DB.prepare(
+    'INSERT INTO feedback (uid, email, contact, category, body, page, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+  ).bind(me ? me.user.id : '', me ? normEmail(me.user.email) : '', contact, cat, text, page, 'open', now).run();
+  const id = (res && res.meta && res.meta.last_row_id) || 0;
+  return okRes(request, env, { id, ts: now, category: cat, categoryLabel: FB_CATS[cat] });
+}
+
+async function apiAdminFeedback(request, env) {
+  const me = await currentUser(request, env);
+  if (!me) return failRes(request, env, '未登录', 401);
+  if (!isAdminEmail(env, me.user.email)) return failRes(request, env, '无权访问', 403);
+  await ensureFeedbackSchema(env);
+  if (request.method === 'GET') {
+    const url = new URL(request.url);
+    const want = url.searchParams.get('status');
+    const st = ['open', 'done', 'all'].indexOf(want) > -1 ? want : 'open';
+    const sql = 'SELECT id, uid, email, contact, category, body, page, status, created_at, handled_at FROM feedback' +
+      (st === 'all' ? '' : ' WHERE status = ?') + ' ORDER BY created_at DESC LIMIT 200';
+    const stmt = env.DB.prepare(sql);
+    const rows = st === 'all' ? await stmt.all() : await stmt.bind(st).all();
+    const counts = await env.DB.prepare('SELECT status, COUNT(*) AS n FROM feedback GROUP BY status').all();
+    const c = { open: 0, done: 0 };
+    ((counts && counts.results) || []).forEach((x) => { c[x.status] = x.n; });
+    const items = ((rows && rows.results) || []).map((r) => ({
+      id: r.id, uid: r.uid || '', email: r.email || '', contact: r.contact || '',
+      category: r.category || 'other', categoryLabel: FB_CATS[r.category] || FB_CATS.other,
+      body: r.body || '', page: r.page || '', status: r.status || 'open',
+      createdAt: r.created_at || 0, handledAt: r.handled_at || 0
+    }));
+    return jsonRes({ ok: true, status: st, counts: c, items }, 200, request, env);
+  }
+  const b = await readBody(request);
+  if (!b) return failRes(request, env, '请求格式错误');
+  const id = parseInt(b.id, 10);
+  const action = b.action;
+  if (!id || !action) return failRes(request, env, '参数不完整');
+  if (action === 'done') {
+    await env.DB.prepare("UPDATE feedback SET status = 'done', handled_at = ? WHERE id = ?").bind(Date.now(), id).run();
+  } else if (action === 'open') {
+    await env.DB.prepare("UPDATE feedback SET status = 'open', handled_at = 0 WHERE id = ?").bind(id).run();
+  } else if (action === 'delete') {
+    await env.DB.prepare('DELETE FROM feedback WHERE id = ?').bind(id).run();
   } else {
     return failRes(request, env, '未知操作');
   }
@@ -5113,6 +5205,8 @@ const ROUTES = {
   '/api/comment/delete': { POST: apiCommentDelete },
   '/api/admin/comments': { GET: apiAdminComments, POST: apiAdminComments },
   '/api/admin/words': { GET: apiAdminWords, POST: apiAdminWords },
+  '/api/feedback': { POST: apiFeedbackCreate },
+  '/api/admin/feedback': { GET: apiAdminFeedback, POST: apiAdminFeedback },
   '/api/beta/status': { GET: apiBetaStatus },
   '/api/beta/redeem': { POST: apiBetaRedeem },
   '/api/ai/coach': { GET: apiAiCoach, POST: apiAiCoach },

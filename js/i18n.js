@@ -40,7 +40,7 @@
     '验证码': 'Verification code',
     '6 位数字': '6-digit code',
     '昵称（可留空）': 'Nickname (optional)',
-    '比如：元泯': 'e.g. Yuan Min',
+    '比如：小张': 'e.g. Xiao Zhang',
     '邮箱（用于绑定与找回密码）': 'Email (for verification and recovery)',
     '密码（至少 8 位，不能纯数字/纯字母）': 'Password (8+ chars, not all digits/letters)',
     '至少 8 位': 'At least 8 characters',

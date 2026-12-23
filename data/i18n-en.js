@@ -87,7 +87,7 @@ window.I18N_EN = {
   "图 5": "Fig. 5", "图 6": "Fig. 6", "图 7": "Fig. 7", "图 8": "Fig. 8",
   "图 9": "Fig. 9",
   "元": "Yuan",
-  "元泯": "Yuan Min",
+  "小张": "Xiao Zhang",
   "大三上": "Year 3 · Term 1",
 
   /* ---------- 首页 ---------- */
@@ -219,7 +219,7 @@ window.I18N_EN = {
   "验证码": "Verification code",
   "6 位数字": "6-digit code",
   "昵称（可留空）": "Nickname (optional)",
-  "比如：元泯": "e.g. Yuan Min",
+  "比如：小张": "e.g. Xiao Zhang",
   "邮箱（用于绑定与找回密码）": "Email (for verification and recovery)",
   "密码（至少 8 位，不能纯数字/纯字母）": "Password (8+ chars, not all digits or letters)",
   "至少 8 位": "At least 8 characters",
@@ -602,7 +602,7 @@ window.I18N_EN = {
   "访问验证 · MediLearn 医学学习站": "Access · MediLearn",
   "访问验证": "Access verification",
   "密钥仅保存在你的浏览器本地 · 本站不收集任何信息": "The key stays in your browser · Nothing is collected",
-  "作者 元泯 ·": "By Yuan Min ·",
+  "作者 MediLearn ·": "By MediLearn ·",
   "正在进入学习站…": "Entering the study site…",
   "进入学习站": "Enter the site",
   "尝试次数过多，已暂时锁定。": "Too many attempts. Temporarily locked.",

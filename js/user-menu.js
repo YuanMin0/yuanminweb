@@ -153,10 +153,9 @@
       '</button>';
   }
 
-  /* 仅管理员账号可见的入口（服务端另有校验，这里只控制显示） */
-  var ADMIN_EMAIL = '1959940664@qq.com';
+  /* 仅管理员账号可见的入口（服务端 /api/auth/me 返回 isAdmin，接口另有校验） */
   function isAdmin() {
-    return !!(me && String(me.email || '').toLowerCase() === ADMIN_EMAIL);
+    return !!(me && me.isAdmin);
   }
 
   function buildMenu() {
@@ -181,6 +180,8 @@
         item('个人资料', '', { action: 'settings' }) +
         item('复制帐户 ID', '', { action: 'copyid' }) +
       '</div>' +
+      '<div class="um-group"><a class="um-item" href="' + (WB.BASE || '') + 'contact.html">' +
+        '<span>联系管理员</span><span class="um-arrow">›</span></a></div>' +
       '<div class="um-group"><a class="um-item um-beta" href="' + (WB.BASE || '') + 'beta.html">' +
         '<span>' + (betaClaimed ? '内测人员' : '申请内测资格') + '</span>' +
         '<span class="um-arrow">›</span></a></div>' +

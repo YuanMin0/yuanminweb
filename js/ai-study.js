@@ -1116,7 +1116,7 @@
     return '<div class="aist-wb" data-aist-profwrap="1">' +
       '<div class="aist-pf-h">🎯 我的专属 AI 设定</div>' +
       '<div class="aist-pf-sub">仅本人可见，按账号跨设备保存；保存后下一次回答即按你的设定调整语气、例子与详略。</div>' +
-      '<div class="aist-pf-row"><label for="aistProfNick">称呼</label><input class="aist-pf-in" id="aistProfNick" maxlength="12" placeholder="例如：元泯（可不填）" value="' + esc(p.nick || '') + '"></div>' +
+      '<div class="aist-pf-row"><label for="aistProfNick">称呼</label><input class="aist-pf-in" id="aistProfNick" maxlength="12" placeholder="例如：小张（可不填）" value="' + esc(p.nick || '') + '"></div>' +
       '<div class="aist-pf-row"><label for="aistProfStage">阶段</label><input class="aist-pf-in" id="aistProfStage" maxlength="16" placeholder="例如：大三上 / 考研冲刺" value="' + esc(p.stage || '') + '"></div>' +
       '<div class="aist-pf-row"><label for="aistProfGoal">目标</label><select class="aist-pf-in" id="aistProfGoal">' + goalOpts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (goal === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></div>' +
       '<div class="aist-pf-row"><label for="aistProfStyle">讲解风格</label><select class="aist-pf-in" id="aistProfStyle">' + styleOpts.map(function (o) { return '<option value="' + o[0] + '"' + (style === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></div>' +

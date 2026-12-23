@@ -79,7 +79,7 @@ def cover_page(doc, sub, kind='考前速记'):
 
     # 来源说明
     text = ('来源：MediLearn 医学学习站 · %s · 2026 秋课件\n'
-            '整理：元泯　导出日期：%s\n'
+            '整理：MediLearn　导出日期：%s\n'
             '本资料由 MediLearn 整理 · 仅供个人学习' % (sub, DATE))
     page.insert_textbox(fitz.Rect(60, h * 0.72, w - 60, h * 0.82), text,
                         fontsize=9, fontname='china-s', color=(0.42, 0.40, 0.36),
@@ -106,7 +106,7 @@ def main():
             continue
         sub = ALIAS.get(sid) or names.get(sid, sid)
         l1 = '来源：MediLearn 医学学习站 · %s · 2026 秋课件' % sub
-        l2 = '整理：元泯　导出日期：%s' % DATE
+        l2 = '整理：MediLearn　导出日期：%s' % DATE
         has_wm = doc.page_count and 'yuanminstudy' in doc[0].get_text()
         for page in doc:
             if not has_wm:

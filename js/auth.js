@@ -197,23 +197,43 @@
     drop(CFG.KEY_FAIL);
   };
 
+  /** 站内相对路径白名单：允许子目录（如 mn/health-stats.html），禁止外链与 .. 回退 */
+  function safeNext(t) {
+    if (!t || /^[\/\\]/.test(t) || /[\\#]/.test(t)) return '';
+    if (/(^|\/)\.\.(\/|$)/.test(t)) return '';
+    if (!/^[A-Za-z0-9._\-\/]+(\?[^#]*)?$/.test(t)) return '';
+    return t;
+  }
+
+  /** auth.js 所在目录相对当前页的前缀（根目录 ''，mn/ 等子目录 '../'） */
+  function siteBase() {
+    var ss = document.getElementsByTagName('script');
+    for (var i = 0; i < ss.length; i++) {
+      var src = ss[i].getAttribute('src') || '';
+      var m = /^(.*?)js\/auth\.js(?:\?|$)/.exec(src);
+      if (m) return m[1] || '';
+    }
+    return '';
+  }
+
   /** 登录成功后跳回目标页 */
   auth.nextTarget = function () {
     var m = /[?&]next=([^&]*)/.exec(location.search);
     if (!m) return 'index.html';
-    var t = decodeURIComponent(m[1] || '');
+    var t = safeNext(decodeURIComponent(m[1] || ''));
     /* 只允许站内相对页面，防止跳到外部地址 */
-    if (!/^[A-Za-z0-9._-]+\.html(\?[^#]*)?$/.test(t)) return 'index.html';
-    return t;
+    return t || 'index.html';
   };
 
   /** 页面守卫：未登录则跳转到登录页（用 replace，避免回退绕过） */
   auth.guard = function () {
     if (auth.isAuthed()) return true;
-    var here = location.pathname.split('/').pop() || 'index.html';
+    var path = location.pathname.replace(/^\/+/, '');
+    var base = siteBase();
+    var here = path.split('/').pop() || 'index.html';
     if (here === CFG.LOGIN_PAGE || here === 'login.html' || here === 'account.html') return true;
-    var next = here + (location.search || '');
-    location.replace(CFG.LOGIN_PAGE + '?next=' + encodeURIComponent(next));
+    var next = path + (location.search || '');
+    location.replace(base + CFG.LOGIN_PAGE + '?next=' + encodeURIComponent(next));
     return false;
   };
 })();

@@ -1256,6 +1256,26 @@ main p, main li, main td, main th, main dd, main dt,
 @media (max-width:600px){.hero-ctas{gap:8px 10px}}
 @media print{.hero-cta-pdf,.to-top{display:none!important}}
 </style>
+<style id="doc-dark-vars">
+/* 深色主题：页面调色变量映射（组件级覆盖见 css/doc-dark.css） */
+html[data-theme="dark"]{
+  --dk-accent:#f472b6; --dk-accent-2:#b7cf6a; --dk-accent-ink:#1a0a14; --dk-accent-soft:#2a1622;
+  --dk-hot:#f9a8d4; --dk-hot-bg:rgba(244,114,182,.24);
+  --dk-badge-bg:#2b1626; --dk-badge-ink:#f9a8d4; --dk-badge-line:#5a2947;
+  --dk-ch1:#1a2a12; --dk-ch2:#3b1730;
+  --gray-050:#0a0f18; --gray-100:#162032; --gray-200:#243149; --gray-500:#b9c6db;
+  --ink:#e6ecf7; --paper:#101826;
+  --navy:#b7cf6a; --navy-deep:#070c14; --blue:#f472b6; --blue-soft:#2a1622; --gold:#b7cf6a;
+  --line:rgba(244,114,182,.30); --hair:rgba(255,255,255,.06); --sheen:rgba(255,255,255,.05);
+  --shadow:0 18px 54px rgba(0,0,0,.5);
+  --brass:#b7cf6a; --brass-lt:#d3e59a; --brass-dk:#8fa93f; --ice:#f472b6; --oxblood:#f472b6;
+  --rose-ink:#f9a8d4; --rose-wash:#2a1622; --water-ink:#93c5fd; --water-wash:#10203a; --violet-wash:#151a2b;
+  --ref-violet:#c4b5fd; --ref-electric:#c084fc; --ref-cyan:#67e8f9; --ref-ocean:#60a5fa; --ref-rose:#f472b6;
+  --ref-fluoro:#b7cf6a; --ref-lemon:#d3e59a; --ref-citron:#c8dd5a;
+}
+</style>
+<link rel="stylesheet" href="css/doc-dark.css">
+<script>(function(){try{var t=localStorage.getItem('medilearn.theme');if(t!=='dark'&&t!=='light'){var p=JSON.parse(localStorage.getItem('medilearn.prefs.v1')||'null');var v=p&&p.theme;if(v==='dark')t='dark';else if(v==='auto')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';else t='light';}if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
 </head>
 <body>
   <a class="skip-link" href="#overview">跳到正文</a>

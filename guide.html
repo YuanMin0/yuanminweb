@@ -161,6 +161,42 @@
     a{color:inherit;text-decoration:none}
   }
 </style>
+<style id="guide-dark-css">
+/* 深色主题：html[data-theme="dark"] 由下方脚本按本机主题偏好写入，浅色模式不命中任何规则 */
+html[data-theme="dark"]{
+  color-scheme:dark;
+  --cream:#0a0f1c; --paper:#131b2c; --ink:#e9eefb; --ink-2:#b3c0d8; --ink-3:#8395b3;
+  --line:#22304c; --blue:#60a5fa; --blue-d:#93c5fd; --red:#f87171; --gold:#fbbf24;
+  --green:#34d399; --violet:#a78bfa;
+  --shadow:0 10px 30px -18px rgba(0,0,0,.65);
+}
+html[data-theme="dark"] body{
+  background:
+    radial-gradient(ellipse 52% 42% at 88% 4%, rgba(96,165,250,.10), transparent 62%),
+    radial-gradient(ellipse 46% 38% at 4% 96%, rgba(248,113,113,.08), transparent 62%),
+    var(--cream);
+}
+html[data-theme="dark"] .top{border-bottom-color:rgba(255,255,255,.08)}
+html[data-theme="dark"] .toc{background:rgba(19,27,44,.82)}
+html[data-theme="dark"] .toc a:hover{background:rgba(96,165,250,.14)}
+html[data-theme="dark"] .sec-no{background:rgba(96,165,250,.16);color:#93c5fd}
+html[data-theme="dark"] code{background:rgba(255,255,255,.08)}
+html[data-theme="dark"] .steps li{box-shadow:0 4px 14px -12px rgba(0,0,0,.6)}
+html[data-theme="dark"] .steps li::before{color:#07101c}
+html[data-theme="dark"] figure img{border-color:rgba(255,255,255,.08)}
+html[data-theme="dark"] .tip{background:rgba(52,211,153,.12)}
+html[data-theme="dark"] .warn{background:rgba(248,113,113,.12)}
+html[data-theme="dark"] .tip b{color:#6ee7b7}
+html[data-theme="dark"] .warn b{color:var(--red)}
+html[data-theme="dark"] th{background:rgba(96,165,250,.12)}
+html[data-theme="dark"] details[open]{box-shadow:0 6px 18px -14px rgba(0,0,0,.6)}
+html[data-theme="dark"] .foot{border-top-color:rgba(255,255,255,.10)}
+@media print{
+  html[data-theme="dark"]{--cream:#fff;--paper:#fff;--ink:#1a1a1a;--ink-2:#333;--ink-3:#555;--line:#ccc;--blue:#2b6cb0;--blue-d:#2b6cb0;--red:#b91c1c;--green:#15803d;--gold:#a16207;--violet:#6d28d9;--shadow:none}
+  html[data-theme="dark"] body{background:#fff}
+}
+</style>
+<script>(function(){try{var t=localStorage.getItem('medilearn.theme');if(t!=='dark'&&t!=='light'){var p=JSON.parse(localStorage.getItem('medilearn.prefs.v1')||'null');var v=p&&p.theme;if(v==='dark')t='dark';else if(v==='auto')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';else t='light';}if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
 </head>
 <body>
 <div class="wrap">

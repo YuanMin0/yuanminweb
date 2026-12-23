@@ -1295,6 +1295,26 @@ main p, main li, main td, main th, main dd, main dt,
 <!--wb-entry-boot-->
   <script>document.documentElement.className += " entry-locked";</script>
   <noscript><style>.entry-gate{display:none!important}html.entry-locked{overflow:auto!important}</style></noscript>
+<style id="doc-dark-vars">
+/* 深色主题：页面调色变量映射（组件级覆盖见 css/doc-dark.css） */
+html[data-theme="dark"]{
+  --dk-accent:#2dd4bf; --dk-accent-2:#e3c88f; --dk-accent-ink:#04201f; --dk-accent-soft:#0f2b2c;
+  --dk-hot:#f0b27a; --dk-hot-bg:rgba(232,166,106,.26);
+  --dk-badge-bg:#2e1e12; --dk-badge-ink:#f0b27a; --dk-badge-line:#5a3a22;
+  --dk-ch1:#0a2426; --dk-ch2:#143c40;
+  --gray-050:#0a1214; --gray-100:#14212a; --gray-200:#22323a; --gray-500:#a9bcc2;
+  --ink:#e6f0f0; --paper:#101b1f;
+  --navy:#5eead4; --navy-deep:#07161a; --blue:#2dd4bf; --blue-soft:#0f2b2c; --gold:#e3c88f;
+  --line:rgba(45,212,191,.28); --hair:rgba(255,255,255,.06); --sheen:rgba(255,255,255,.05);
+  --shadow:0 18px 54px rgba(0,0,0,.5);
+  --brass:#e3c88f; --brass-lt:#f0dcb0; --brass-dk:#b08f52; --ice:#9ed8d4; --oxblood:#e8a06a;
+  --rose-ink:#f0b27a; --rose-wash:#2e1e12; --water-ink:#9ed8d4; --water-wash:#0f2b2c; --violet-wash:#151a2b;
+  --ref-violet:#c4b5fd; --ref-electric:#c084fc; --ref-cyan:#67e8f9; --ref-ocean:#60a5fa; --ref-rose:#f472b6;
+  --ref-fluoro:#e3c88f; --ref-lemon:#f0dcb0; --ref-citron:#d8b56a;
+}
+</style>
+<link rel="stylesheet" href="css/doc-dark.css">
+<script>(function(){try{var t=localStorage.getItem('medilearn.theme');if(t!=='dark'&&t!=='light'){var p=JSON.parse(localStorage.getItem('medilearn.prefs.v1')||'null');var v=p&&p.theme;if(v==='dark')t='dark';else if(v==='auto')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';else t='light';}if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
 </head>
 
 <body>

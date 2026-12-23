@@ -165,3 +165,42 @@ a{color:var(--ink)}
   .exam-head h1{ font-size:18pt; }
   a{ text-decoration:none; }
 }
+
+/* ==========================================================================
+   深色主题：跟随站点偏好（medilearn.theme / prefs.v1.theme）
+   仅在屏幕媒体生效，打印始终回退为白底黑字试卷版式
+   ========================================================================== */
+@media screen{
+  html[data-theme="dark"]{
+    --ink:#e9eefb;
+    --paper:#131b2c;
+    --desk:#0a0f1c;
+    --ans:#ff9b9b;
+    --exp:#93c5fd;
+    --src:#a9b8d4;
+    --rule:#7d8ead;
+    --soft:#1c2740;
+  }
+  html[data-theme="dark"] .page{ box-shadow:0 3px 16px rgba(0,0,0,.55); }
+  html[data-theme="dark"] .exam-head .meta-line{ color:var(--ink); }
+  html[data-theme="dark"] .q-tag{ border-color:#7d8ead; color:var(--ink); }
+  html[data-theme="dark"] .ans > summary{ border-color:#5b6c8c; color:#c7d3ea; background:#172033; }
+  html[data-theme="dark"] .ans-body{ border-left-color:#3a4a6a; }
+  html[data-theme="dark"] .tools button,
+  html[data-theme="dark"] .tools a{ background:#1c2740; color:var(--ink); border-color:#5b6c8c; }
+  html[data-theme="dark"] .tools button:hover,
+  html[data-theme="dark"] .tools a:hover{ background:var(--ink); color:#0a0f1c; }
+  html[data-theme="dark"] .index-head{ background:var(--paper); box-shadow:0 3px 16px rgba(0,0,0,.55); }
+  html[data-theme="dark"] .card{
+    background:var(--paper); color:var(--ink); border-color:#5b6c8c;
+    box-shadow:0 3px 14px rgba(0,0,0,.45);
+  }
+  html[data-theme="dark"] .card:hover{ border-color:#93c5fd; }
+  html[data-theme="dark"] .foot-note{ color:var(--src); }
+  @media (max-width:760px){
+    html[data-theme="dark"] .page{ box-shadow:none; }
+    html[data-theme="dark"] .index-head,
+    html[data-theme="dark"] .card{ box-shadow:none; }
+    html[data-theme="dark"] .tools{ background:#0e1524; border-bottom-color:#2e3f60; }
+  }
+}

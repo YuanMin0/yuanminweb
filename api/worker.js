@@ -2281,7 +2281,7 @@ async function apiAdminFeedback(request, env) {
         → 调上游 /chat/completions（JSON 模式，失败降级普通模式）→ 解析校验 → 记账 + 写缓存
    密钥只放 Worker Secret：AI_API_KEY；可用 AI_BASE_URL / AI_MODEL / AI_DAILY_LIMIT 切换供应商与额度 */
 const AI_DEFAULT_BASE = 'https://api.deepseek.com';
-const AI_DEFAULT_MODEL = 'deepseek-chat';
+const AI_DEFAULT_MODEL = 'deepseek-flash';
 const AI_PAYLOAD_MAX = 20000;
 const AI_CACHE_TTL = 12 * 3600 * 1000;
 
@@ -2798,6 +2798,20 @@ async function sha256Hex(str) {
   return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+/* ---------- 思考强度（DeepSeek 思考模式，v1.5.251 新增） ----------
+   off 关闭思考（最快）/ low 轻度 / high 标准 / max 深度。
+   DeepSeek Chat Completions 参数：thinking:{type:'enabled'|'disabled'} + reasoning_effort:'low'|'high'|'max'；
+   思考模式下 temperature 被忽略，思维链通过 reasoning_content 返回（与 content 同级，不计入最终回答）。
+   未指定 effort 的调用（健身教练 / 管理后台等）统一按 off 处理，保持原有非思考行为；
+   上游不认识 thinking 字段返回 400 时，调用方会自动去掉该字段重试。 */
+function aiApplyThinking(body, effort) {
+  const e = effort === 'low' || effort === 'high' || effort === 'max' ? effort : 'off';
+  if (e === 'off') { body.thinking = { type: 'disabled' }; return body; }
+  body.thinking = { type: 'enabled' };
+  body.reasoning_effort = e;
+  return body;
+}
+
 async function aiCallUpstream(env, messages, opts) {
   const key = env.AI_API_KEY;
   if (!key) throw new Error('AI_API_KEY 未配置');
@@ -2805,11 +2819,13 @@ async function aiCallUpstream(env, messages, opts) {
   const url = /\/chat\/completions$/.test(base) ? base : base + '/chat/completions';
   const model = env.AI_MODEL || AI_DEFAULT_MODEL;
   const maxTok = (opts && opts.maxTokens) || 900;
+  const effort = (opts && opts.effort) || 'off';
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), (opts && opts.timeoutMs) || 30000);
-  const call = async (useJson) => {
+  const call = async (useJson, useThink) => {
     const body = { model, messages, temperature: 0.4, max_tokens: maxTok, stream: false };
     if (useJson) body.response_format = { type: 'json_object' };
+    if (useThink) aiApplyThinking(body, effort);
     return fetch(url, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'authorization': 'Bearer ' + key },
@@ -2818,8 +2834,9 @@ async function aiCallUpstream(env, messages, opts) {
     });
   };
   try {
-    let r = await call(true);
-    if (r.status === 400) r = await call(false);
+    let r = await call(true, true);
+    if (r.status === 400) { try { if (r.body) await r.body.cancel(); } catch (e) {} r = await call(false, true); }
+    if (r.status === 400) { try { if (r.body) await r.body.cancel(); } catch (e) {} r = await call(false, false); }
     if (!r.ok) {
       const txt = await r.text().catch(() => '');
       throw new Error('upstream ' + r.status + ': ' + String(txt).slice(0, 160));
@@ -2827,16 +2844,18 @@ async function aiCallUpstream(env, messages, opts) {
     const j = await r.json();
     const ch = (j && j.choices && j.choices[0]) || {};
     const content = (ch.message && ch.message.content) || '';
+    const reasoning = (ch.message && ch.message.reasoning_content) || '';
     const usage = (j && j.usage) || {};
-    return { content, tin: usage.prompt_tokens || 0, tout: usage.completion_tokens || 0, finish: ch.finish_reason || '' };
+    return { content, reasoning, tin: usage.prompt_tokens || 0, tout: usage.completion_tokens || 0, finish: ch.finish_reason || '' };
   } finally {
     clearTimeout(timer);
   }
 }
 
 /* ---------- 流式输出（SSE → NDJSON）：模型逐字返回，Worker 边收边转发给前端 ---------- */
-/** 上游流式调用：返回 { pump(onDelta) → Promise<{content,tin,tout,finish}>, abort() }。
-    空闲超时（默认 90s，每收到一个分片重置）触发 abort；首包 400 时自动退回不带 response_format 的普通流式请求。 */
+/** 上游流式调用：返回 { pump(onDelta, onThink) → Promise<{content,reasoning,tin,tout,finish}>, abort() }。
+    空闲超时（默认 90s，每收到一个分片重置）触发 abort；首包 400 时自动退回不带 response_format / thinking 的普通流式请求。
+    思考模式下思维链走 delta.reasoning_content（通过 onThink 通知，便于前端显示「深度思考中」进度）。 */
 async function aiCallUpstreamStream(env, messages, opts) {
   const key = env.AI_API_KEY;
   if (!key) throw new Error('AI_API_KEY 未配置');
@@ -2844,6 +2863,7 @@ async function aiCallUpstreamStream(env, messages, opts) {
   const url = /\/chat\/completions$/.test(base) ? base : base + '/chat/completions';
   const model = env.AI_MODEL || AI_DEFAULT_MODEL;
   const maxTok = (opts && opts.maxTokens) || 2200;
+  const effort = (opts && opts.effort) || 'off';
   const timeoutMs = (opts && opts.timeoutMs) || 90000;
   const ctrl = new AbortController();
   let timer = null;
@@ -2852,12 +2872,13 @@ async function aiCallUpstreamStream(env, messages, opts) {
     timer = setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, timeoutMs);
   };
   arm();
-  const call = async (useJson) => {
+  const call = async (useJson, useThink) => {
     const body = { model, messages, temperature: 0.4, max_tokens: maxTok, stream: true };
     if (useJson) {
       body.response_format = { type: 'json_object' };
       body.stream_options = { include_usage: true };
     }
+    if (useThink) aiApplyThinking(body, effort);
     return fetch(url, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'authorization': 'Bearer ' + key },
@@ -2865,11 +2886,10 @@ async function aiCallUpstreamStream(env, messages, opts) {
       signal: ctrl.signal
     });
   };
-  let r = await call(true);
-  if (r.status === 400) {
-    try { if (r.body) await r.body.cancel(); } catch (e) {}
-    r = await call(false);
-  }
+  const cancelBody = async (r) => { try { if (r && r.body) await r.body.cancel(); } catch (e) {} };
+  let r = await call(true, true);
+  if (r.status === 400) { await cancelBody(r); r = await call(false, true); }
+  if (r.status === 400) { await cancelBody(r); r = await call(false, false); }
   if (!r.ok) {
     clearTimeout(timer);
     const txt = await r.text().catch(() => '');
@@ -2877,9 +2897,9 @@ async function aiCallUpstreamStream(env, messages, opts) {
   }
   const reader = r.body.getReader();
   const dec = new TextDecoder();
-  let buf = '', content = '', tin = 0, tout = 0, finish = '';
+  let buf = '', content = '', reasoning = '', tin = 0, tout = 0, finish = '';
   const abort = () => { clearTimeout(timer); try { ctrl.abort(); } catch (e) {} };
-  const pump = async (onDelta) => {
+  const pump = async (onDelta, onThink) => {
     try {
       while (true) {
         const res = await reader.read();
@@ -2900,6 +2920,11 @@ async function aiCallUpstreamStream(env, messages, opts) {
           const ch = j && j.choices && j.choices[0];
           if (!ch) continue;
           if (ch.finish_reason) finish = ch.finish_reason;
+          const rc = ch.delta && typeof ch.delta.reasoning_content === 'string' ? ch.delta.reasoning_content : '';
+          if (rc) {
+            reasoning += rc;
+            if (onThink) await onThink(rc, reasoning);
+          }
           const d = ch.delta && typeof ch.delta.content === 'string' ? ch.delta.content : '';
           if (d) {
             content += d;
@@ -2912,8 +2937,8 @@ async function aiCallUpstreamStream(env, messages, opts) {
       try { reader.releaseLock(); } catch (e) {}
     }
     if (!tin) tin = Math.max(1, Math.round(JSON.stringify(messages).length / 3));
-    if (!tout) tout = Math.max(1, Math.round(content.length / 1.5));
-    return { content, tin, tout, finish };
+    if (!tout) tout = Math.max(1, Math.round((content.length + reasoning.length) / 1.5));
+    return { content, reasoning, tin, tout, finish };
   };
   return { pump, abort };
 }
@@ -3438,6 +3463,12 @@ async function apiAiCoach(request, env) {
 const SAI_MODES = ['qa', 'explain', 'mnemonic', 'practice', 'diagnose'];
 const SAI_DEFAULT_LIMIT = 50;    /* 普通用户每日次数 */
 const SAI_BETA_LIMIT = 100;      /* 内测用户（已领取内测资格）每日次数 */
+/* 思考强度（v1.5.251）：off 关闭思考 / low 轻度 / high 标准（默认）/ max 深度，对应 DeepSeek reasoning_effort。
+   思考过程同样占用输出 token，按强度给 max_tokens 追加预算；非流式请求超时也随强度放宽。 */
+const SAI_EFFORTS = ['off', 'low', 'high', 'max'];
+const SAI_EFFORT_EXTRA = { off: 0, low: 1200, high: 2600, max: 5000 };
+const SAI_EFFORT_TIMEOUT = { off: 45000, low: 60000, high: 80000, max: 120000 };
+function studyEffort(v) { return SAI_EFFORTS.indexOf(v) >= 0 ? v : 'high'; }
 
 /* 学习助手每日次数：管理员沿用基础值（实际不限次）；内测用户取 AI_STUDY_BETA_LIMIT（默认 100）；
    普通用户取 AI_STUDY_DAILY_LIMIT（默认 50）。 */
@@ -4672,6 +4703,7 @@ async function apiAiStudy(request, env) {
   if (!env.AI_API_KEY) return failRes(request, env, 'AI 学习助手尚未启用，请稍后再试', 503);
 
   const mode = SAI_MODES.includes(body.mode) ? body.mode : 'qa';
+  const effort = studyEffort(body.effort);
   const ctx = sanitizeStudyCtx(body.ctx);
   const question = aiText(body.question, mode === 'mnemonic' ? 800 : 400);
   if (mode === 'explain') {
@@ -4720,9 +4752,10 @@ async function apiAiStudy(request, env) {
   }
   if (JSON.stringify(messages).length > AI_PAYLOAD_MAX) return failRes(request, env, '数据量过大，请精简后重试');
 
-  /* 缓存：同样模式 + 同样提示 + 同样知识/记忆 12 小时内复用，不扣次数；学习诊断每次重新读取最新数据，不读也不写缓存 */
+  /* 缓存：同样模式 + 同样提示 + 同样知识/记忆 + 同样思考强度 12 小时内复用，不扣次数；学习诊断每次重新读取最新数据，不读也不写缓存 */
   const model = env.AI_MODEL || AI_DEFAULT_MODEL;
-  const h = await sha256Hex(messages.map((m) => m.role + ':' + m.content).join('\n') + '\nstudy:' + model);
+  const addTok = SAI_EFFORT_EXTRA[effort] || 0;
+  const h = await sha256Hex(messages.map((m) => m.role + ':' + m.content).join('\n') + '\nstudy:' + model + ':' + effort);
   if (mode !== 'diagnose') try {
     const c = await env.DB.prepare('SELECT v, ts FROM ' + T.c + ' WHERE h = ?').bind(h).first();
     if (c && c.v && Date.now() - c.ts < AI_CACHE_TTL) {
@@ -4733,7 +4766,7 @@ async function apiAiStudy(request, env) {
         const used = await aiUsed(env, me.user.id, day, T.u);
         await aiLog(env, me.user.id, 'study:' + mode, 1, 0, 0, 0, 1, T.l);
         const quota = { limit, used, remaining: isAdmin ? -1 : Math.max(0, limit - used), unlimited: isAdmin };
-        return okRes(request, env, Object.assign({ mode, cached: true, refs, remembered: [] }, cached, quota));
+        return okRes(request, env, Object.assign({ mode, cached: true, refs, remembered: [], effort }, cached, quota));
       }
     }
   } catch (e) {}
@@ -4754,7 +4787,7 @@ async function apiAiStudy(request, env) {
       let fullLen = 0;
       let stopped = false;
       try {
-        call = await aiCallUpstreamStream(env, messages, { maxTokens: mode === 'diagnose' ? 2800 : 2400, timeoutMs: 90000 });
+        call = await aiCallUpstreamStream(env, messages, { maxTokens: (mode === 'diagnose' ? 2800 : 2400) + addTok, timeoutMs: Math.max(90000, SAI_EFFORT_TIMEOUT[effort] || 0), effort });
       } catch (e) {
         console.error('[sai] stream upstream ' + (e && e.message || e));
         await aiLog(env, me.user.id, 'study:' + mode, 0, Date.now() - t0, 0, 0, 0, T.l);
@@ -4765,6 +4798,7 @@ async function apiAiStudy(request, env) {
       let up;
       try {
         let prevLen = 0;
+        let thinkLen = 0, thinkSent = 0;
         up = await call.pump((d, full) => {
           fullLen = full.length;
           const stripped = full.replace(/^```(?:json)?\s*/i, '');
@@ -4778,6 +4812,13 @@ async function apiAiStudy(request, env) {
             /* 模型没有按 JSON 输出：直接把原文增量推给前端 */
             send({ t: full.slice(prevLen) });
             prevLen = full.length;
+          }
+        }, (rd, all) => {
+          /* 思考阶段：把思维链进度（已推演字数）推给前端，用于「深度思考中…」提示 */
+          thinkLen = all.length;
+          if (thinkSent === 0 || thinkLen - thinkSent >= 60) {
+            thinkSent = thinkLen;
+            send({ th: 1, n: thinkLen });
           }
         });
       } catch (e) {
@@ -4820,14 +4861,18 @@ async function apiAiStudy(request, env) {
         used = await aiUsed(env, me.user.id, day, T.u);
       } catch (e) { console.error('[sai] save ' + e); }
       const quota = { limit, used, remaining: isAdmin ? -1 : Math.max(0, limit - used), unlimited: isAdmin };
-      send(Object.assign({ ok: true, mode, cached: false, refs, remembered }, result, quota));
+      send(Object.assign({ ok: true, mode, cached: false, refs, remembered, effort }, result, quota));
     });
   }
 
   const t0 = Date.now();
   let up;
   try {
-    up = await aiCallUpstream(env, messages, { maxTokens: mode === 'practice' ? 1800 : (mode === 'diagnose' ? 2800 : 2200), timeoutMs: 45000 });
+    up = await aiCallUpstream(env, messages, {
+      maxTokens: (mode === 'practice' ? 1800 : (mode === 'diagnose' ? 2800 : 2200)) + addTok,
+      timeoutMs: SAI_EFFORT_TIMEOUT[effort] || 45000,
+      effort
+    });
   } catch (e) {
     console.error('[sai] upstream ' + (e && e.message || e));
     await aiLog(env, me.user.id, 'study:' + mode, 0, Date.now() - t0, 0, 0, 0, T.l);
@@ -4840,7 +4885,7 @@ async function apiAiStudy(request, env) {
       { role: 'user', content: SAI_PRACTICE_REPAIR }
     ]);
     try {
-      const up2 = await aiCallUpstream(env, repair, { maxTokens: 1600 });
+      const up2 = await aiCallUpstream(env, repair, { maxTokens: 1600 + addTok, timeoutMs: 45000, effort });
       up = up2;
       const r2 = parseStudyPractice(up2.content);
       if (r2) result = r2;
@@ -4867,7 +4912,7 @@ async function apiAiStudy(request, env) {
     used = await aiUsed(env, me.user.id, day, T.u);
   } catch (e) { console.error('[sai] save ' + e); }
   const quota = { limit, used, remaining: isAdmin ? -1 : Math.max(0, limit - used), unlimited: isAdmin };
-  return okRes(request, env, Object.assign({ mode, cached: false, refs, remembered }, result, quota));
+  return okRes(request, env, Object.assign({ mode, cached: false, refs, remembered, effort }, result, quota));
 }
 
 /* ========================= 管理员 AI 运营助手 =========================
@@ -5202,7 +5247,7 @@ async function apiAdminAi(request, env) {
 }
 
 /* 测试钩子（不影响线上路由） */
-export const __aiTest = { sanitizeFacts, buildCoachMessages, parseCoachReply, aiCallUpstream, aiCallUpstreamStream, extractStudyAnswer, sanitizePrevResult, buildFollowupMessages, parseFollowupReply, buildAdjustMessages, parseAdjustReply, validateAdjust, sanitizeHistory, retrieveKb, buildKbBlock, buildMemoryBlock, cleanNote, kbTokens, withExtras, AI_KB, sanitizeImage, buildAnalyzeMessages, parseAnalyzeReply, aiCallVision, AI_ANALYZE_KINDS, retrieveStudyKb, retrieveDistill, loadDistillIndex, loadDistillShard, scoreDistillShard, retrieveDistillFromShard, distillTokKw, distillJunk, buildStudyKbBlock, parseStudyReply, parseStudyPractice, buildStudyMessages, sanitizeStudyCtx, studyTokens, studyTokWeight, studyQueryCore, STUDY_STOP, STUDY_INTENTS, aiText, STUDY_KB, STUDY_KB_SUBJECTS, SAI_MODES, normalizeStudyCitations, sanitizeStudyProfile, profileFilled, buildPortrait, buildProfileBlock, sanitizeWrongItem, sanitizeStudyStat, signToken, adminAiUsage, adminAiFacts, studySubjectName, studyDiagBrief, buildStudyDiagBlock, finalizeStudyResult, studyDailyLimit, isBetaUser, SAI_DEFAULT_LIMIT, SAI_BETA_LIMIT };
+export const __aiTest = { sanitizeFacts, buildCoachMessages, parseCoachReply, aiCallUpstream, aiCallUpstreamStream, extractStudyAnswer, sanitizePrevResult, buildFollowupMessages, parseFollowupReply, buildAdjustMessages, parseAdjustReply, validateAdjust, sanitizeHistory, retrieveKb, buildKbBlock, buildMemoryBlock, cleanNote, kbTokens, withExtras, AI_KB, sanitizeImage, buildAnalyzeMessages, parseAnalyzeReply, aiCallVision, AI_ANALYZE_KINDS, retrieveStudyKb, retrieveDistill, loadDistillIndex, loadDistillShard, scoreDistillShard, retrieveDistillFromShard, distillTokKw, distillJunk, buildStudyKbBlock, parseStudyReply, parseStudyPractice, buildStudyMessages, sanitizeStudyCtx, studyTokens, studyTokWeight, studyQueryCore, STUDY_STOP, STUDY_INTENTS, aiText, STUDY_KB, STUDY_KB_SUBJECTS, SAI_MODES, normalizeStudyCitations, sanitizeStudyProfile, profileFilled, buildPortrait, buildProfileBlock, sanitizeWrongItem, sanitizeStudyStat, signToken, adminAiUsage, adminAiFacts, studySubjectName, studyDiagBrief, buildStudyDiagBlock, finalizeStudyResult, studyDailyLimit, isBetaUser, SAI_DEFAULT_LIMIT, SAI_BETA_LIMIT, SAI_EFFORTS, SAI_EFFORT_EXTRA, studyEffort, aiApplyThinking };
 
 const ROUTES = {
   '/api/auth/register': { POST: apiRegister },

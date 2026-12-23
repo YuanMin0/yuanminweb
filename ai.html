@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AI 学习助手 · MediLearn</title>
-<meta name="description" content="MediLearn AI 学习助手：答疑、讲题、编记忆口诀、出题自测、学习诊断，回答参考站内知识点讲义与题库解析。">
+<meta name="description" content="MediLearn AI 学习助手：答疑、讲题、编记忆口诀、出题自测、学习诊断，支持关闭/轻度/标准/深度四档思考强度，回答参考站内知识点讲义与题库解析。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M14 7h4v7h7v4h-7v7h-4v-7H7v-4h7z' fill='white'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
 <link rel="manifest" href="manifest.webmanifest">
@@ -30,6 +30,8 @@
     background:var(--brand-soft);color:var(--brand-ink)}
   .ai-feat:nth-child(2) .ai-feat-i{background:var(--teal-soft);color:var(--teal)}
   .ai-feat:nth-child(3) .ai-feat-i{background:var(--violet-soft);color:var(--violet)}
+  .ai-feat:nth-child(4) .ai-feat-i{background:var(--amber-soft,#fef3c7);color:#b45309}
+  .ai-feat:nth-child(5) .ai-feat-i{background:linear-gradient(135deg,#ede9fe,#dbeafe);color:#6d28d9}
   .ai-feat h3{font-size:15.5px;margin:0 0 6px}
   .ai-feat p{margin:0;font-size:13px;color:var(--text-2);line-height:1.75}
   .ai-feat code{font-family:var(--font-mono);font-size:12px;background:var(--surface-3);border-radius:5px;padding:1px 5px;color:var(--text)}
@@ -42,6 +44,7 @@
   #aiStudyMount #aistPanel.embed{height:100%;min-height:0;border:0;border-bottom:1px solid var(--border);border-radius:0}
   #aiStudyMount #aistPanel.embed .aist-head,
   #aiStudyMount #aistPanel.embed .aist-modes,
+  #aiStudyMount #aistPanel.embed .aist-efforts,
   #aiStudyMount #aistPanel.embed .aist-bar,
   #aiStudyMount #aistPanel.embed .aist-msgs,
   #aiStudyMount #aistPanel.embed .aist-sugs,
@@ -80,7 +83,8 @@
   body.ai-kb .ai-below{display:none}
   body.ai-kb .tabbar{display:none}
   body.ai-kb #aiStudyMount #aistPanel.embed .aist-foot,
-  body.ai-kb #aiStudyMount #aistPanel.embed .aist-sugs{display:none}
+  body.ai-kb #aiStudyMount #aistPanel.embed .aist-sugs,
+  body.ai-kb #aiStudyMount #aistPanel.embed .aist-efforts{display:none}
   body.ai-kb #aiStudyMount #aistPanel.embed .aist-head{padding-top:9px;padding-bottom:8px}
   body.ai-kb #aiStudyMount #aistPanel.embed .aist-head .aist-tt small{display:none}
   /* 全屏对话页底部已被输入栏占满：不弹桌面安装提示条，避免遮挡输入框（其它页面仍正常提示） */
@@ -111,13 +115,14 @@
       <div class="ai-hero-l">
         <span class="chip chip-brand">✦ AI 学习助手</span>
         <h1>问一问，讲一讲，记得更牢</h1>
-        <p>学习站自己的 AI 助手：可以问任何医学知识点，也可以把刷题遇到的题目交给它讲清楚，还能帮你编记忆口诀、按主题出 3 道自测题，或者读取你的云端错题本与练习统计做一次<b>学习诊断</b>并排出 3 天提升计划。回答会优先参考<b>站内知识库（蒸馏要点）</b>——知识点讲义、题库解析，以及之前蒸馏的健身 / 营养 / 跑步原理。</p>
+        <p>学习站自己的 AI 助手：可以问任何医学知识点，也可以把刷题遇到的题目交给它讲清楚，还能帮你编记忆口诀、按主题出 3 道自测题，或者读取你的云端错题本与练习统计做一次<b>学习诊断</b>并排出 3 天提升计划。回答会优先参考<b>站内知识库（蒸馏要点）</b>——知识点讲义、题库解析，以及之前蒸馏的健身 / 营养 / 跑步原理。对话区可切换<b>四档思考强度</b>（关闭 / 轻度 / 标准 / 深度），难题让它多想一步，简单题快速作答。</p>
         <div class="ai-hero-tags">
           <span class="chip chip-line">💬 答疑</span>
           <span class="chip chip-line">📖 讲题</span>
           <span class="chip chip-line">🧠 口诀</span>
           <span class="chip chip-line">✎ 出题</span>
           <span class="chip chip-line">🩺 诊断</span>
+          <span class="chip chip-line">⚡ 四档思考强度</span>
           <span class="chip chip-line">🧠 跨设备记忆</span>
         </div>
       </div>
@@ -159,6 +164,11 @@
         <div class="ai-feat-i">🩺</div>
         <h3>诊断 · 找出薄弱点，排出 3 天计划</h3>
         <p>切到「诊断」直接点发送（可补充考试时间等目标）：AI 读取你的云端错题本、练习统计与学习画像，给出优先补强的知识点、主要失分原因和 3 天行动计划；点薄弱点即可追问怎么考，也可以一键按薄弱点出题或重新诊断。</p>
+      </div>
+      <div class="ai-feat">
+        <div class="ai-feat-i">⚡</div>
+        <h3>思考强度 · 关闭 / 轻度 / 标准 / 深度</h3>
+        <p>输入框上方可切换思考强度：档位越高，模型先推演再作答、步骤更严谨，适合机制推理与易错点辨析；「关闭」档直接作答、响应最快。思考阶段会实时显示「深度思考中… 已推演多少字」，回答末尾也会标注本次思考字数，方便对比不同档位的效果。</p>
       </div>
     </div>
 
@@ -202,7 +212,7 @@
     document.addEventListener('focusout', function (e) { if (e.target && e.target.closest && e.target.closest('#aistPanel')) setTimeout(sync, 180); });
   })();
 </script>
-<script src="js/ai-study.js?v=45"></script>
+<script src="js/ai-study.js?v=46"></script>
 <script src="js/changelog.js"></script>
 <script src="js/pwa.js"></script>
 <script src="js/figzoom.js" defer></script>

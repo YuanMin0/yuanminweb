@@ -15,9 +15,19 @@
   var EMBED = !!mountEl;
   var PICKER = !!window.AI_STUDY_PICKER;
   var MODE_LABEL = { qa: '答疑', explain: '讲题', mnemonic: '口诀', practice: '出题', diagnose: '诊断' };
+  /* 思考强度（v1.5.251）：off 关闭 / low 轻度 / high 标准（默认）/ max 深度；由服务端转成模型思考参数 */
+  var EFFORTS = ['off', 'low', 'high', 'max'];
+  var EFFORT_LABEL = { off: '关闭', low: '轻度', high: '标准', max: '深度' };
+  var EFFORT_TIP = {
+    off: '关闭深度思考：直接作答，响应最快，适合简单概念题',
+    low: '轻度思考：简单推理后作答，速度较快',
+    high: '标准思考：先推演再作答，兼顾速度与准确度（默认）',
+    max: '深度思考：多步推演、更严谨，耗时更长且消耗更多 token'
+  };
+  function normEffort(v) { return EFFORTS.indexOf(v) >= 0 ? v : 'high'; }
 
   var state = {
-    open: false, mode: 'qa', busy: false, loaded: false, loading: false,
+    open: false, mode: 'qa', effort: 'high', busy: false, loaded: false, loading: false,
     msgs: [], animFrom: 0, memory: [], subjects: [], selSubject: '', ctrl: null, lastPractice: '',
     profile: null, portrait: null, profDraft: null, profNotice: '', profErr: false, profBusy: false,
     wrongSyncing: false, statTimer: null, syncRetrying: false, cloudStatTs: 0,
@@ -38,7 +48,7 @@
   /* 本地记忆（模式 / 输入草稿）：隐私模式下可能抛错，统一吞掉 */
   function lsGet(k) { try { return window.localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function lsSet(k, v) { try { if (v) window.localStorage.setItem(k, v); else window.localStorage.removeItem(k); } catch (e) {} }
-  var LS_MODE = 'ml_aist_mode', LS_DRAFT = 'ml_aist_draft', LS_FB = 'ml_aist_fb', LS_WRONG = 'ml_aist_wrong', LS_STAT = 'ml_aist_stat', LS_WOPS = 'ml_aist_wops', LS_SYNC = 'ml_aist_sync', LS_DIAG = 'ml_aist_diag';
+  var LS_MODE = 'ml_aist_mode', LS_EFFORT = 'ml_aist_effort', LS_DRAFT = 'ml_aist_draft', LS_FB = 'ml_aist_fb', LS_WRONG = 'ml_aist_wrong', LS_STAT = 'ml_aist_stat', LS_WOPS = 'ml_aist_wops', LS_SYNC = 'ml_aist_sync', LS_DIAG = 'ml_aist_diag';
   var MEM_MAX = 20, DIAG_MAX = 20;
   /* 回答反馈（👍/👎）本地记录：rid -> {v:'up'|'down', ts, mode, q, a, sub}，最多保留 60 条 */
   function fbMap() {
@@ -161,6 +171,17 @@
     '#aistPanel .aist-mode:hover{border-color:var(--aist-bd2);color:var(--aist-ink)}',
     '#aistPanel .aist-mode.on{background:var(--aist-brand);border-color:var(--aist-brand);color:#fff}',
     '#aistPanel .aist-mode[hidden]{display:none}',
+    /* 思考强度分段控件（v1.5.251）：关闭 / 轻度 / 标准 / 深度，深度档高亮为紫色渐变 */
+    '#aistPanel .aist-efforts{display:flex;align-items:center;gap:5px;padding:7px 14px 0;flex-wrap:wrap}',
+    '#aistPanel .aist-efforts-t{font-size:11px;font-weight:800;color:var(--aist-dim);letter-spacing:.02em;margin-right:1px;white-space:nowrap}',
+    '#aistPanel .aist-eff{border:1px solid var(--aist-bd);background:transparent;color:var(--aist-mut);font:700 11.5px/1 inherit;padding:4px 9px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:3px}',
+    '#aistPanel .aist-eff:hover{border-color:var(--aist-bd2);color:var(--aist-ink)}',
+    '#aistPanel .aist-eff.on{background:var(--aist-soft);border-color:color-mix(in srgb,var(--aist-brand) 45%,transparent);color:var(--aist-brand-ink)}',
+    '#aistPanel .aist-eff[data-aist-effort="max"].on{background:linear-gradient(135deg,#6d28d9,#2563eb);border-color:transparent;color:#fff}',
+    '#aistPanel .aist-eff[data-aist-effort="off"].on{background:var(--aist-bg3);border-color:var(--aist-bd2);color:var(--aist-ink)}',
+    '#aistPanel .aist-thinking{color:var(--aist-brand-ink);font-weight:600}',
+    '#aistPanel .aist-think-t{display:inline-block;vertical-align:middle}',
+    '#aistPanel .aist-tag-eff{color:var(--aist-brand-ink);border-color:color-mix(in srgb,var(--aist-brand) 35%,var(--aist-bd));background:var(--aist-soft)}',
     '#aistPanel .aist-diag{border:1px solid color-mix(in srgb,var(--aist-brand) 28%,var(--aist-bd));background:linear-gradient(160deg,color-mix(in srgb,var(--aist-brand) 7%,var(--aist-bg)),var(--aist-bg) 58%);border-radius:12px;padding:11px 12px;margin-bottom:9px}',
     '#aistPanel .aist-diag-h{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:var(--aist-brand-ink);margin-bottom:5px}',
     '#aistPanel .aist-diag-data{font-size:11.5px;color:var(--aist-mut);line-height:1.6;margin-bottom:2px}',
@@ -453,7 +474,7 @@
     '@media(max-width:640px){#aistPanel:not(.embed){left:8px;right:8px;bottom:calc(72px + env(safe-area-inset-bottom,0px));width:auto;max-width:none;height:min(78vh,640px);height:min(78dvh,640px);border-radius:18px}body:not(.has-tabbar) #aistPanel:not(.embed){bottom:calc(12px + env(safe-area-inset-bottom,0px))}}',
     /* 软键盘弹出（JS 给面板加 .kb 并写入 --aist-kb / --aist-kbh）：面板贴到可视区底部、按可视高度收缩，收起推荐条与页脚给消息区让位 */
     'body #aistPanel.kb:not(.embed){bottom:calc(var(--aist-kb,0px) + 8px);height:var(--aist-kbh,min(60vh,560px));transition:opacity .2s ease,transform .22s cubic-bezier(.16,1,.3,1),visibility 0s,height .16s ease,bottom .16s ease}',
-    'body #aistPanel.kb:not(.embed) .aist-sugs,body #aistPanel.kb:not(.embed) .aist-foot{display:none}',
+    'body #aistPanel.kb:not(.embed) .aist-sugs,body #aistPanel.kb:not(.embed) .aist-foot,body #aistPanel.kb:not(.embed) .aist-efforts{display:none}',
     'body #aistPanel.kb:not(.embed) .aist-head{padding:9px 12px 8px}',
     'body #aistPanel.kb:not(.embed) .aist-head .aist-tt small{display:none}',
     'body #aistPanel.kb:not(.embed) .aist-modes{padding:7px 12px 0}',
@@ -500,7 +521,7 @@
   }
 
   /* ---------------- DOM 构建 ---------------- */
-  var ball, panel, msgsEl, barEl, sugsEl, inputEl, sendBtn, quotaEl, subEl, modeEls = {};
+  var ball, panel, msgsEl, barEl, sugsEl, inputEl, sendBtn, quotaEl, subEl, modeEls = {}, effortEls = {};
 
   function buildUi() {
     if (EMBED) {
@@ -539,6 +560,13 @@
         '<button class="aist-mode" type="button" role="tab" data-aist-mode="practice">✎ 出题</button>' +
         '<button class="aist-mode" type="button" role="tab" data-aist-mode="diagnose">🩺 诊断</button>' +
       '</div>' +
+      '<div class="aist-efforts" role="group" aria-label="思考强度">' +
+        '<span class="aist-efforts-t" title="思考强度越高，模型先推演的步骤越多、回答更严谨，但耗时更长、消耗更多 token">⚡ 思考强度</span>' +
+        EFFORTS.map(function (e) {
+          var on = state.effort === e;
+          return '<button class="aist-eff' + (on ? ' on' : '') + '" type="button" data-aist-effort="' + e + '" aria-pressed="' + (on ? 'true' : 'false') + '" title="' + esc(EFFORT_TIP[e]) + '">' + esc(EFFORT_LABEL[e]) + '</button>';
+        }).join('') +
+      '</div>' +
       '<div class="aist-bar" id="aistBar"></div>' +
       '<div class="aist-msgs" id="aistMsgs"></div>' +
       '<div class="aist-sugs" id="aistSugs"></div>' +
@@ -556,6 +584,9 @@
     subEl = panel.querySelector('#aistSub');
     Array.prototype.forEach.call(panel.querySelectorAll('[data-aist-mode]'), function (b) {
       modeEls[b.getAttribute('data-aist-mode')] = b;
+    });
+    Array.prototype.forEach.call(panel.querySelectorAll('[data-aist-effort]'), function (b) {
+      effortEls[b.getAttribute('data-aist-effort')] = b;
     });
   }
 
@@ -621,6 +652,11 @@
   }
   function renderModes() {
     Object.keys(modeEls).forEach(function (k) { modeEls[k].classList.toggle('on', state.mode === k); });
+    Object.keys(effortEls).forEach(function (k) {
+      var on = state.effort === k;
+      effortEls[k].classList.toggle('on', on);
+      effortEls[k].setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
     inputEl.placeholder = state.mode === 'practice' ? '输入练习主题，如：心衰的分级'
       : state.mode === 'mnemonic' ? '粘贴要背诵的内容，AI 帮你编口诀'
         : state.mode === 'explain' ? '在刷题页点「AI 讲解」，或输入题目'
@@ -640,6 +676,7 @@
     if (p.goal) s += '\n已按你的目标「' + p.goal + '」与讲解偏好来回答。';
     if (ctx.subject) s += '\n当前页面：' + ctx.subject + (ctx.kTitle ? ' · ' + ctx.kTitle : '') + '，我会优先参考这一科的内容。';
     s += '\n试试上方「讲题 / 口诀 / 出题 / 诊断」模式，或在刷题页直接点「✦ AI 讲解这道题」。';
+    s += '\n「⚡ 思考强度」可选 关闭 / 轻度 / 标准 / 深度：越深越严谨但耗时更长，默认「标准」。';
     if (state.loaded && !hasProfile()) s += '\n想让我更懂你？点上方「🎯 专属设定」填一下称呼、阶段、目标与讲解偏好（仅本人可见）。';
     if (state.loaded) s += '\n「🩺 诊断」会读取你的云端错题本、练习统计与学习画像，生成薄弱点分析与 3 天提升计划。';
     return '<div class="aist-row a"><div class="aist-ava">✦</div><div class="aist-bub a welcome">' + mdLite(s) + '</div></div>';
@@ -1752,7 +1789,12 @@
   /* 快捷学习动作：只挂在最后一条完整的文字回答下方（答疑 / 讲题 / 口诀） */
   var QUICK_MODES = { qa: 1, explain: 1, mnemonic: 1 };
   function loadingText(mode) {
-    return ({ qa: '正在思考并检索知识库…', explain: '正在思考并拆解题目考点…', mnemonic: '正在思考并编排记忆口诀…', practice: '正在按考纲出题…', diagnose: '正在分析错题本与学习画像…' })[mode] || '正在思考…';
+    var base = ({ qa: '正在思考并检索知识库…', explain: '正在思考并拆解题目考点…', mnemonic: '正在思考并编排记忆口诀…', practice: '正在按考纲出题…', diagnose: '正在分析错题本与学习画像…' })[mode] || '正在思考…';
+    if (state.effort && state.effort !== 'off' && base.indexOf('正在思考') === 0) base = base.replace('正在思考', '正在深度思考');
+    return base;
+  }
+  function thinkText(n) {
+    return '深度思考中… 已推演 ' + Math.max(0, Number(n) || 0) + ' 字';
   }
   function quickHtml(m) {
     var rid = esc(m.rid);
@@ -1794,6 +1836,9 @@
       return '<div class="aist-row u' + ncls + '"><div class="aist-bub u">' + mdLite(m.text) + '</div></div>';
     }
     if (m.loading) {
+      if (m.think) {
+        return '<div class="aist-row a' + ncls + '"><div class="aist-ava live">✦</div><div class="aist-bub a aist-thinking"><span class="aist-dots"><i></i><i></i><i></i></span><span class="aist-think-t" data-aist-think="' + esc(m.rid || '') + '">' + esc(thinkText(m.think)) + '</span></div></div>';
+      }
       return '<div class="aist-row a' + ncls + '"><div class="aist-ava live">✦</div><div class="aist-bub a"><span class="aist-dots"><i></i><i></i><i></i></span>' + esc(loadingText(m.mode || state.mode)) + '</div></div>';
     }
     if (m.streaming) {
@@ -1832,6 +1877,7 @@
     if (m.refs && m.refs.length) inner += refsHtml(m.refs, m.rid);
     if (m.remembered && m.remembered.length) inner += '<div class="aist-rem">📝 已记住：' + esc(m.remembered.join('；')) + '</div>';
     if (m.cached) inner += '<span class="aist-tag">缓存</span>';
+    if (m.effort && m.effort !== 'off' && m.think) inner += '<span class="aist-tag aist-tag-eff" title="本次回答启用了深度思考（' + esc(EFFORT_LABEL[m.effort] || '') + '档），模型先推演约 ' + Number(m.think) + ' 字再作答">🧠 深度思考 · ' + Number(m.think) + ' 字</span>';
     if (isLast && m.text && m.text.length >= 40 && QUICK_MODES[m.mode] && !m.stopped && !m.errNote) inner += quickHtml(m);
     if (m.rid && (m.text || (m.items && m.items.length))) {
       var mfb = m.fb != null ? m.fb : (m.text && m.mode !== 'practice' ? fbOf(m.rid) : '');
@@ -1995,7 +2041,7 @@
   function finishSend(req, mode, displayText) {
     state.busy = true;
     var rid = Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-    var aiMsg = { role: 'ai', loading: true, rid: rid, mode: mode };
+    var aiMsg = { role: 'ai', loading: true, rid: rid, mode: mode, think: 0 };
     state.msgs.push(aiMsg);
     renderMsgs();
     var ctrl = new AbortController();
@@ -2006,11 +2052,22 @@
     var body = {};
     for (var k in req) if (Object.prototype.hasOwnProperty.call(req, k)) body[k] = req[k];
     if (streamMode) body.stream = true;
+    /* 思考强度随请求透传；未显式指定（薄弱点出题 / 同类题等入口）时用当前档位 */
+    if (body.action === 'ask' && !body.effort) body.effort = normEffort(state.effort);
+    var reqEffort = body.effort ? normEffort(body.effort) : '';
 
     var typer = null, lastFrame = null, idleTimer = null, started = false;
     function armIdle(ms) {
       clearTimeout(idleTimer);
       idleTimer = setTimeout(function () { ctrl.__timeout = true; try { ctrl.abort(); } catch (e) {} }, ms);
+    }
+    /* 思考阶段进度：只更新当前 loading 气泡里的字数，避免每帧整块重绘 */
+    function paintThink() {
+      var el = msgsEl && msgsEl.querySelector('[data-aist-think="' + rid + '"]');
+      if (el) {
+        el.textContent = thinkText(aiMsg.think);
+        if (msgsEl && msgsEl.scrollHeight - msgsEl.scrollTop - msgsEl.clientHeight < 160) msgsEl.scrollTop = msgsEl.scrollHeight;
+      } else if (!started) renderMsgs();
     }
     function baseMsg(j, extra) {
       var msg = {
@@ -2018,6 +2075,7 @@
         text: (j && j.answer) || '',
         tips: (j && j.tips) || [], followups: (j && j.followups) || [],
         refs: (j && j.refs) || [], remembered: (j && j.remembered) || [], cached: !!(j && j.cached),
+        effort: (j && j.effort) || reqEffort || '', think: aiMsg.think || 0,
         items: (j && j.items) || null,
         weakPoints: (j && j.weakPoints) || [], causes: (j && j.causes) || [], plan: (j && j.plan) || [], diag: (j && j.diag) || null,
         personal: !!(req && req.personal),
@@ -2081,6 +2139,16 @@
       var buf = '';
       function onFrame(f) {
         if (!f) return;
+        if (f.th) {
+          /* 思考阶段进度帧：服务端每推演约 60 字推一次 {th:1, n:累计字数} */
+          var tn = Number(f.n) || 0;
+          if (tn > (aiMsg.think || 0)) {
+            aiMsg.think = tn;
+            armIdle(reqEffort === 'max' ? 60000 : 45000);
+            paintThink();
+          }
+          return;
+        }
         if (f.t) {
           if (!started) {
             started = true;
@@ -2117,8 +2185,8 @@
     }
 
     function send() {
-      if (!streamMode) return request('POST', body, 90000, ctrl).then(function (j) { applyFinal(j); });
-      armIdle(25000);
+      if (!streamMode) return request('POST', body, ({ off: 55000, low: 70000, high: 95000, max: 130000 })[reqEffort] || 90000, ctrl).then(function (j) { applyFinal(j); });
+      armIdle(({ off: 25000, low: 35000, high: 45000, max: 60000 })[reqEffort] || 25000);
       return fetch(API, {
         method: 'POST', credentials: 'include', cache: 'no-store', signal: ctrl.signal,
         headers: { 'content-type': 'application/json' },
@@ -2190,7 +2258,7 @@
     lsSet(LS_MODE, mode);
     if (mode === 'practice') state.lastPractice = text;
     var ctx = detectCtx();
-    var req = { action: 'ask', mode: mode, question: text, ctx: ctx };
+    var req = { action: 'ask', mode: mode, question: text, ctx: ctx, effort: normEffort(state.effort) };
     if (opts && opts.topic) req.topic = String(opts.topic).slice(0, 120);
     if (opts && opts.personal) req.personal = true;
     var display = text;
@@ -2238,7 +2306,7 @@
     state.msgs.push({ role: 'user', text: '请讲解这道题：' + cut(ctx.stem, 60) });
     openPanel({ focus: false });
     renderModes(); renderSugs();
-    return finishSend({ action: 'ask', mode: 'explain', ctx: ctx }, 'explain');
+    return finishSend({ action: 'ask', mode: 'explain', ctx: ctx, effort: normEffort(state.effort) }, 'explain');
   }
 
   /* ---------------- 面板开关 / 移动端软键盘适配 / 事件 ---------------- */
@@ -2728,7 +2796,7 @@
       bindAiLinks();
     }
     panel.addEventListener('click', function (e) {
-      var t = e.target.closest ? e.target.closest('[data-aist-fold],[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-quick],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex],[data-aist-self],[data-aist-shortask],[data-aist-wrongretry],[data-aist-wrongbook],[data-aist-wbfilter],[data-aist-wbtype],[data-aist-wbdel],[data-aist-wbexport],[data-aist-wbclear],[data-aist-wbretry],[data-aist-wbsumretry],[data-aist-fbview],[data-aist-fbfilter],[data-aist-fbmode],[data-aist-fbv],[data-aist-fbdel],[data-aist-fbexport],[data-aist-fbclear],[data-aist-fbask],[data-aist-fbrex],[data-aist-fbdone],[data-aist-statview],[data-aist-statclear],[data-aist-statretry],[data-aist-stattype],[data-aist-statgen],[data-aist-bar],[data-aist-personal],[data-aist-profsave],[data-aist-memadd],[data-aist-memdel],[data-aist-syncnow],[data-aist-diagstart],[data-aist-diagagain],[data-aist-diagkp],[data-aist-diagpractice],[data-aist-diagview],[data-aist-diagdel],[data-aist-diagexport],[data-aist-diagclear],[data-aist-diagarchgen]') : null;
+      var t = e.target.closest ? e.target.closest('[data-aist-fold],[data-aist],[data-aist-mode],[data-aist-effort],[data-aist-fu],[data-aist-quick],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex],[data-aist-self],[data-aist-shortask],[data-aist-wrongretry],[data-aist-wrongbook],[data-aist-wbfilter],[data-aist-wbtype],[data-aist-wbdel],[data-aist-wbexport],[data-aist-wbclear],[data-aist-wbretry],[data-aist-wbsumretry],[data-aist-fbview],[data-aist-fbfilter],[data-aist-fbmode],[data-aist-fbv],[data-aist-fbdel],[data-aist-fbexport],[data-aist-fbclear],[data-aist-fbask],[data-aist-fbrex],[data-aist-fbdone],[data-aist-statview],[data-aist-statclear],[data-aist-statretry],[data-aist-stattype],[data-aist-statgen],[data-aist-bar],[data-aist-personal],[data-aist-profsave],[data-aist-memadd],[data-aist-memdel],[data-aist-syncnow],[data-aist-diagstart],[data-aist-diagagain],[data-aist-diagkp],[data-aist-diagpractice],[data-aist-diagview],[data-aist-diagdel],[data-aist-diagexport],[data-aist-diagclear],[data-aist-diagarchgen]') : null;
       if (!t || !panel.contains(t)) return;
       /* 长回答折叠：切换展开 / 收起后重渲染消息，保留（展开时定位到该回答开头，收起时保持原位置） */
       if (t.hasAttribute('data-aist-fold')) {
@@ -3247,6 +3315,15 @@
         if (inputEl) inputEl.focus();
         return;
       }
+      if (t.hasAttribute('data-aist-effort')) {
+        var ne = normEffort(t.getAttribute('data-aist-effort'));
+        if (ne !== state.effort) {
+          state.effort = ne;
+          lsSet(LS_EFFORT, ne);
+          renderModes();
+        }
+        return;
+      }
       if (t.hasAttribute('data-aist-quick')) {
         if (state.busy) return;
         var qk = t.getAttribute('data-aist-quick'), qrid = t.getAttribute('data-aist-qrid'), qm = null;
@@ -3445,6 +3522,8 @@
     /* 恢复上次使用的模式（讲题模式依赖具体题目，不恢复）与未发送的草稿 */
     var savedMode = lsGet(LS_MODE);
     if (savedMode && savedMode !== 'explain' && MODE_LABEL[savedMode]) state.mode = savedMode;
+    var savedEffort = lsGet(LS_EFFORT);
+    if (savedEffort) state.effort = normEffort(savedEffort);
     var savedDraft = lsGet(LS_DRAFT);
     if (savedDraft && inputEl) { inputEl.value = savedDraft.slice(0, 800); autoGrow(); }
     renderAll();
@@ -3460,6 +3539,7 @@
     mnemonic: function (text) { state.mode = 'mnemonic'; return ask(text, { mode: 'mnemonic' }); },
     practice: function (topic) { state.mode = 'practice'; return ask(topic, { mode: 'practice' }); },
     diagnose: function (note) { state.mode = 'diagnose'; return ask(note || '', { mode: 'diagnose' }); },
+    setEffort: function (v) { state.effort = normEffort(v); lsSet(LS_EFFORT, state.effort); renderModes(); return state.effort; },
     setCtx: setCtx, refresh: loadInfo, state: state
   };
 })();

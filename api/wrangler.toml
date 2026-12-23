@@ -30,7 +30,7 @@ bucket_name = "study"
 SITE_NAME = "MediLearn"
 # AI 教练（外部 OpenAI 兼容 API；密钥用 wrangler secret put AI_API_KEY 注入）
 AI_BASE_URL = "https://api.deepseek.com"
-AI_MODEL = "deepseek-chat"
+AI_MODEL = "deepseek-flash"
 # 识图 / 数据分析使用的多模态模型（同一把 AI_API_KEY；也可单独用 AI_VISION_KEY / AI_VISION_BASE_URL 覆盖）
 AI_VISION_MODEL = "deepseek-v4-flash-vision-exp"
 AI_DAILY_LIMIT = "10"

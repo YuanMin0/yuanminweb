@@ -123,6 +123,9 @@
     '@media(max-width:760px){body.has-pwabar #aistBall{bottom:calc(150px + env(safe-area-inset-bottom,0px))}body.has-pwabar #aistPanel:not(.embed){bottom:calc(144px + env(safe-area-inset-bottom,0px));height:min(72vh,580px);height:min(72dvh,580px)}}',
     '#aistPanel{--aist-bg:var(--surface,#ffffff);--aist-bg2:var(--surface-2,#f7f9fc);--aist-bg3:var(--surface-3,#f1f4f9);--aist-ink:var(--text,#0f172a);--aist-mut:var(--text-2,#475569);--aist-dim:var(--text-3,#7c8aa0);--aist-bd:var(--border,#e3e8f0);--aist-bd2:var(--border-2,#d3dbe8);--aist-brand:var(--brand,#2563eb);--aist-brand-ink:var(--brand-ink,#1d4ed8);--aist-soft:var(--brand-soft,#e8f0ff);--aist-ok:var(--ok,#0f7350);--aist-bad:var(--bad,#c01f31);--aist-amber:#b45309;position:fixed;right:20px;bottom:88px;z-index:1210;width:404px;max-width:calc(100vw - 24px);height:min(640px,calc(100vh - 116px));display:flex;flex-direction:column;background:var(--aist-bg);color:var(--aist-ink);border:1px solid var(--aist-bd);border-radius:20px;box-shadow:0 24px 64px -16px rgba(15,23,42,.32),0 6px 18px rgba(15,23,42,.1);overflow:hidden;font-family:var(--font,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif);font-size:14px;line-height:1.6;opacity:0;visibility:hidden;transform:translateY(14px) scale(.98);transition:opacity .2s ease,transform .22s cubic-bezier(.16,1,.3,1),visibility 0s linear .22s}',
     '#aistPanel.open{opacity:1;visibility:visible;transform:none;transition:opacity .2s ease,transform .22s cubic-bezier(.16,1,.3,1),visibility 0s}',
+    /* 触摸预置（v1.5.240）：touchstart 时先让面板变为可见（透明、不接收事件、无过渡），
+       touchend / click 里 focus 时输入框已在渲染树中，iOS Safari / Android WebView 才会弹出输入法 */
+    '#aistPanel.arming:not(.open){visibility:visible;opacity:0;pointer-events:none;transform:none;transition:none}',
     '#aistPanel button,#aistPanel [role="tab"],#aistPanel [data-aist-diagkp]{-webkit-tap-highlight-color:transparent;touch-action:manipulation}',
     '#aistPanel *{box-sizing:border-box}',
     '#aistPanel.embed{position:static;width:100%;max-width:none;height:clamp(460px,68vh,660px);opacity:1;visibility:visible;transform:none;border-radius:16px;box-shadow:none;border:1px solid var(--aist-bd)}',
@@ -2283,22 +2286,98 @@
       focusInputNow();
       setTimeout(function () {
         if (!state.open || !inputEl) return;
+        /* 用户已经点到面板里的其它控件（模式、推荐问题等）时不再抢焦点，避免键盘突然弹起 */
+        if (panel && panel.contains(document.activeElement)) { scheduleViewport(); return; }
         focusInputNow();
         scheduleViewport();
         if (msgsEl) msgsEl.scrollTop = msgsEl.scrollHeight;
       }, 80);
-      setTimeout(function () { if (state.open) { focusInputNow(); scheduleViewport(); } }, 320);
+      setTimeout(function () {
+        if (!state.open) return;
+        if (panel && panel.contains(document.activeElement)) { scheduleViewport(); return; }
+        focusInputNow(); scheduleViewport();
+      }, 320);
     }
+    /* 触摸预置的 .arming 在打开后保留到过渡结束再移除（.arming:not(.open) 打开后自动失效） */
+    if (!EMBED && panel) setTimeout(function () { if (panel && state.open) panel.classList.remove('arming'); }, 420);
   }
   function closePanel() {
     if (EMBED) return;
     state.open = false;
-    if (panel) panel.classList.remove('open');
+    if (panel) { panel.classList.remove('open'); panel.classList.remove('arming'); }
     if (ball) { ball.classList.remove('on'); ball.setAttribute('aria-expanded', 'false'); }
     clearKb();
     if (inputEl && document.activeElement === inputEl) { try { inputEl.blur(); } catch (e) {} }
   }
   function toggle() { if (state.open) closePanel(); else openPanel(); }
+
+  /* ---------------- 移动端软键盘唤起（v1.5.240） ----------------
+     iOS Safari / 部分 Android WebView 只在「用户手势的同步调用栈」里允许弹出输入法，且要求输入框当时已可见：
+     1) touchstart / pointerdown 先给面板加 .arming（visibility:visible + 透明 + pointer-events:none）；
+     2) touchend 里同步 openPanel()（内部立即 focus()），并 preventDefault 阻止合成 click 重复触发；
+     3) 手指移动超过 12px（滚动 / 拖动）或按住超过 900ms 视为取消，不误触；
+     4) 桌面鼠标 / 键盘 Enter 仍走 click。 */
+  var armTimer = 0, ballTouch = null;
+  function armPanel() {
+    if (EMBED || !panel || state.open) return;
+    panel.classList.add('arming');
+    clearTimeout(armTimer);
+    armTimer = setTimeout(function () { if (panel && !state.open) panel.classList.remove('arming'); }, 1200);
+  }
+  function disarmPanel() {
+    clearTimeout(armTimer);
+    if (panel) panel.classList.remove('arming');
+  }
+  function bindBallTouch() {
+    if (!ball) return;
+    ball.addEventListener('touchstart', function (e) {
+      var t = e.touches && e.touches[0];
+      ballTouch = t ? { x: t.clientX, y: t.clientY, id: t.identifier, ts: Date.now() } : null;
+      armPanel();
+    }, { passive: true });
+    ball.addEventListener('touchmove', function (e) {
+      if (!ballTouch) return;
+      var t = e.touches && e.touches[0];
+      if (t && (Math.abs(t.clientX - ballTouch.x) > 12 || Math.abs(t.clientY - ballTouch.y) > 12)) ballTouch = null;
+    }, { passive: true });
+    ball.addEventListener('touchend', function (e) {
+      var s = ballTouch; ballTouch = null;
+      if (!s || state.open) return;
+      var t = e.changedTouches && e.changedTouches[0];
+      if (t && s.id != null && t.identifier !== s.id) return;
+      if (Date.now() - s.ts > 900) return;
+      if (e.cancelable) e.preventDefault();   /* 阻止后续合成 click，避免重复打开 */
+      openPanel();
+    }, { passive: false });
+    ball.addEventListener('touchcancel', function () { ballTouch = null; disarmPanel(); }, { passive: true });
+    ball.addEventListener('pointerdown', function () { armPanel(); }, { passive: true });
+  }
+  /* 移动端：点站内指向 ai.html 的链接（顶部菜单「✦ AI」/ 页脚）时，若本页有悬浮面板，就地打开面板并唤起键盘；
+     整页跳到 ai.html 后浏览器不允许无手势自动弹键盘，只能再点一次输入框。桌面端保持跳转。 */
+  function isAiLink(a) {
+    if (!a || !a.getAttribute) return false;
+    var href = a.getAttribute('href') || '';
+    return /(^|\/)ai\.html(\?|#|$)/.test(href);
+  }
+  function isTouchMobile() {
+    try { return !!(window.matchMedia && window.matchMedia('(max-width: 760px) and (pointer: coarse)').matches); } catch (e) { return false; }
+  }
+  function bindAiLinks() {
+    if (EMBED) return;
+    document.addEventListener('touchstart', function (e) {
+      var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+      if (isAiLink(a) && isTouchMobile()) armPanel();
+    }, { passive: true, capture: true });
+    document.addEventListener('click', function (e) {
+      if (!isTouchMobile() || e.defaultPrevented) return;
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
+      var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+      if (!isAiLink(a)) return;
+      if (a.target && a.target !== '_self') return;
+      e.preventDefault();
+      openPanel();
+    });
+  }
 
   function doClear() {
     var btn = panel.querySelector('#aistClear');
@@ -2409,7 +2488,11 @@
   }
 
   function bind() {
-    if (ball) ball.addEventListener('click', function () { openPanel(); });
+    if (ball) {
+      ball.addEventListener('click', function () { openPanel(); });
+      bindBallTouch();
+      bindAiLinks();
+    }
     panel.addEventListener('click', function (e) {
       var t = e.target.closest ? e.target.closest('[data-aist-fold],[data-aist],[data-aist-mode],[data-aist-fu],[data-aist-quick],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex],[data-aist-self],[data-aist-shortask],[data-aist-wrongretry],[data-aist-wrongbook],[data-aist-wbfilter],[data-aist-wbtype],[data-aist-wbdel],[data-aist-wbexport],[data-aist-wbclear],[data-aist-wbretry],[data-aist-wbsumretry],[data-aist-fbview],[data-aist-fbfilter],[data-aist-fbmode],[data-aist-fbv],[data-aist-fbdel],[data-aist-fbexport],[data-aist-fbclear],[data-aist-fbask],[data-aist-fbrex],[data-aist-fbdone],[data-aist-statview],[data-aist-statclear],[data-aist-statretry],[data-aist-stattype],[data-aist-statgen],[data-aist-bar],[data-aist-personal],[data-aist-profsave],[data-aist-memadd],[data-aist-memdel],[data-aist-syncnow],[data-aist-diagstart],[data-aist-diagagain],[data-aist-diagkp],[data-aist-diagpractice],[data-aist-diagview],[data-aist-diagdel],[data-aist-diagexport],[data-aist-diagclear],[data-aist-diagarchgen]') : null;
       if (!t || !panel.contains(t)) return;

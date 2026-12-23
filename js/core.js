@@ -428,14 +428,13 @@
   })();
 
   /* ---------------- 站点外壳（页头 / 页脚） ---------------- */
-  /* 主导航：AI → 学习 → 刷题 → 资料 → 健身 → 考前速记 → 我的。
-     题库/关于等次级入口分别收进「刷题」与页脚，避免首屏选择过载。 */
+  /* 主导航：AI → 学习 → 刷题 → 资料 → 考前速记 → 我的。
+     健身入口收进「我的」（wrongbook.html），避免顶部导航过挤；题库/关于等次级入口分别收进「刷题」与页脚。 */
   var NAV = [
     { href: 'ai.html', label: '✦ AI', key: 'ai' },
     { href: 'subjects.html', label: '学习', key: 'subjects' },
     { href: 'drill.html', label: '刷题', key: 'drill' },
     { href: 'materials.html', label: '资料库', key: 'materials' },
-    { href: 'fitness/index.html', label: '健身', key: 'fitness' },
     { href: 'mn/index.html', label: '考前速记', key: 'mn' },
     { href: 'wrongbook.html', label: '我的', key: 'me' }
   ];

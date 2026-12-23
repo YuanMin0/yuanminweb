@@ -141,8 +141,21 @@
     '#aistPanel.embed .aist-x{display:none}',
     /* 悬浮面板可拖动（v1.5.242，v1.5.247 起移动端也可拖）：按住标题栏拖动、双击复位；拖动中关闭过渡让跟手更紧 */
     '#aistPanel:not(.embed) .aist-head{cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}',
-    '#aistPanel:not(.embed).dragging{transition:none}',
+    '#aistPanel:not(.embed).dragging,#aistPanel:not(.embed).resizing{transition:none}',
+    '#aistPanel:not(.embed).dragged{max-width:none}',
     '#aistPanel:not(.embed).dragging .aist-head{cursor:grabbing}',
+    /* 边框 / 四角调整大小（v1.5.248）：桌面 8 个方向，≤640px 抽屉只保留上下边调高度 */
+    '#aistPanel:not(.embed).resizing{user-select:none;-webkit-user-select:none}',
+    '#aistPanel:not(.embed) .aist-rz{position:absolute;z-index:8;touch-action:none;-webkit-tap-highlight-color:transparent}',
+    '#aistPanel:not(.embed) .aist-rz[data-dir="n"]{left:14px;right:14px;top:0;height:9px;cursor:ns-resize}',
+    '#aistPanel:not(.embed) .aist-rz[data-dir="s"]{left:14px;right:14px;bottom:0;height:9px;cursor:ns-resize}',
+    '#aistPanel:not(.embed) .aist-rz[data-dir="e"]{top:14px;bottom:14px;right:0;width:9px;cursor:ew-resize}',
+    '#aistPanel:not(.embed) .aist-rz[data-dir="w"]{top:14px;bottom:14px;left:0;width:9px;cursor:ew-resize}',
+    '#aistPanel:not(.embed) .aist-rz[data-dir="nw"]{left:0;top:0;width:14px;height:14px;cursor:nwse-resize}',
+    '#aistPanel:not(.embed) .aist-rz[data-dir="ne"]{right:0;top:0;width:14px;height:14px;cursor:nesw-resize}',
+    '#aistPanel:not(.embed) .aist-rz[data-dir="sw"]{left:0;bottom:0;width:14px;height:14px;cursor:nesw-resize}',
+    '#aistPanel:not(.embed) .aist-rz[data-dir="se"]{right:0;bottom:0;width:14px;height:14px;cursor:nwse-resize}',
+    '@media(max-width:640px){#aistPanel:not(.embed) .aist-rz[data-dir="e"],#aistPanel:not(.embed) .aist-rz[data-dir="w"],#aistPanel:not(.embed) .aist-rz[data-dir="nw"],#aistPanel:not(.embed) .aist-rz[data-dir="ne"],#aistPanel:not(.embed) .aist-rz[data-dir="sw"],#aistPanel:not(.embed) .aist-rz[data-dir="se"]{display:none}#aistPanel:not(.embed) .aist-rz[data-dir="n"],#aistPanel:not(.embed) .aist-rz[data-dir="s"]{height:14px}}',
     '#aistPanel .aist-modes{display:flex;gap:6px;padding:9px 14px 0;flex-wrap:wrap}',
     '#aistPanel .aist-mode{border:1px solid var(--aist-bd);background:var(--aist-bg2);color:var(--aist-mut);font:700 12.5px/1 inherit;padding:6px 11px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:4px}',
     '#aistPanel .aist-mode:hover{border-color:var(--aist-bd2);color:var(--aist-ink)}',
@@ -2283,44 +2296,50 @@
     window.addEventListener('orientationchange', function () { setTimeout(scheduleViewport, 220); });
   }
 
-  /* ---------------- 悬浮面板拖动（v1.5.242，v1.5.247 起移动端也可拖） ----------------
-     按住标题栏（.aist-head）拖动面板，位置存入 localStorage，下次打开/换页沿用；
-     双击标题栏（触摸端双击）回到默认停靠位置。≤640px 底部抽屉同样可拖动：首次移动时
-     冻结当前宽度（默认宽度 = 视口宽 - 16px，贴底时主要上下移动），窗口/方向变化自动
-     收拢到视口内；软键盘弹出时临时回到默认贴键盘位置，收起后再恢复拖动位置。 */
+  /* ---------------- 悬浮面板拖动 / 调整大小（v1.5.242 拖动；v1.5.247 移动端可拖；v1.5.248 边框可调大小） ----------------
+     · 按住标题栏（.aist-head）拖动面板，位置与自定义尺寸存入 localStorage（ml_aist_pos），下次打开/换页沿用；
+     · 拖面板边框 / 四角调整宽高（桌面 8 个方向；≤640px 抽屉只保留上下边调高度），最小 320x300；
+     · 双击标题栏（触摸端双击）恢复默认停靠位置与默认尺寸；
+     · ≤640px 抽屉宽度始终 = 视口宽 - 16px；软键盘弹出时临时回到默认贴键盘位置，收起后恢复。 */
   var LS_POS = 'ml_aist_pos';
-  var drag = null;
+  var drag = null, resize = null;
   var lastTap = 0;
   var kbDocked = false;
+  var geomW = null, geomH = null;   /* 用户自定义的桌面宽度 / 高度（null = 用默认 CSS） */
+  var suppressClickUntil = 0;
+  var MIN_W = 320, MIN_H = 300, GAP = 8;
 
-  function clampPos(x, y) {
-    var w = panel ? panel.offsetWidth : 404;
-    var h = panel ? panel.offsetHeight : 520;
-    var vw = window.innerWidth || document.documentElement.clientWidth || 0;
-    var vh = window.innerHeight || document.documentElement.clientHeight || 0;
-    var minX = 8, maxX = Math.max(minX, vw - w - 8);
-    var minY = 8, maxY = Math.max(minY, vh - h - 8);
-    return {
-      x: Math.round(Math.max(minX, Math.min(maxX, x))),
-      y: Math.round(Math.max(minY, Math.min(maxY, y)))
-    };
+  function viewW() { return window.innerWidth || document.documentElement.clientWidth || 0; }
+  function viewH() { return window.innerHeight || document.documentElement.clientHeight || 0; }
+  function smallW() { return Math.max(200, viewW() - GAP * 2); }
+  function readSaved() {
+    var g = null;
+    try { g = JSON.parse(lsGet(LS_POS) || 'null'); } catch (e) {}
+    if (!g || typeof g !== 'object') return null;
+    if (typeof g.x !== 'number' || typeof g.y !== 'number' || !isFinite(g.x) || !isFinite(g.y)) return null;
+    return g;
   }
-  function freezeWidth() {
-    /* 移动端抽屉是 left:8/right:8 自适应宽度，改 left/top 定位前先冻结当前宽度，避免宽度塌缩 */
-    if (panel && isSmallView() && !panel.classList.contains('dragged')) {
-      panel.style.width = (panel.offsetWidth || Math.max(200, (window.innerWidth || 0) - 16)) + 'px';
-    }
-  }
-  function applyPos(x, y) {
+  /* 按当前 geomW / geomH 把面板画到 (x, y)，自动限制在视口内并回写 inline 样式 */
+  function paintGeom(x, y) {
     if (!panel) return null;
-    freezeWidth();
+    var vw = viewW(), vh = viewH(), small = isSmallView();
+    var cw = small ? null : (geomW != null ? Math.max(MIN_W, Math.min(vw - GAP * 2, geomW)) : null);
+    var ch = geomH != null ? Math.max(MIN_H, Math.min(vh - GAP * 2, geomH)) : null;
+    var w = small ? smallW() : (cw != null ? cw : Math.min(404, vw - GAP * 2));
+    var h = ch != null ? ch : Math.min(640, Math.max(200, vh - 116));
+    var nx = Math.max(GAP, Math.min(Math.max(GAP, vw - w - GAP), x));
+    var ny = Math.max(GAP, Math.min(Math.max(GAP, vh - h - GAP), y));
     panel.classList.add('dragged');
-    var p = clampPos(x, y);
-    panel.style.left = p.x + 'px';
-    panel.style.top = p.y + 'px';
+    panel.style.left = Math.round(nx) + 'px';
+    panel.style.top = Math.round(ny) + 'px';
     panel.style.right = 'auto';
     panel.style.bottom = 'auto';
-    return p;
+    if (small) panel.style.width = Math.round(w) + 'px';
+    else if (cw != null) panel.style.width = Math.round(cw) + 'px';
+    else panel.style.removeProperty('width');
+    if (ch != null) panel.style.height = Math.round(ch) + 'px';
+    else panel.style.removeProperty('height');
+    return { x: Math.round(nx), y: Math.round(ny), w: Math.round(w), h: Math.round(h) };
   }
   function clearPos() {
     if (!panel) return;
@@ -2330,39 +2349,61 @@
     panel.style.removeProperty('right');
     panel.style.removeProperty('bottom');
     panel.style.removeProperty('width');
+    panel.style.removeProperty('height');
   }
   function resetPos() {
     kbDocked = false;
+    geomW = null; geomH = null;
     clearPos();
     lsSet(LS_POS, '');
+  }
+  /* 把当前位置 / 尺寸写回 localStorage（≤640px 不覆盖已保存的桌面宽度） */
+  function saveGeom() {
+    if (!panel) return;
+    var r = panel.getBoundingClientRect();
+    var cur = readSaved() || {};
+    var small = isSmallView();
+    if (!small) {
+      if (geomW != null) geomW = Math.round(r.width);
+      else if (typeof cur.w === 'number' && isFinite(cur.w) && panel.style.width) geomW = Math.round(r.width);
+    }
+    if (geomH != null) geomH = Math.round(r.height);
+    else if (typeof cur.h === 'number' && isFinite(cur.h) && panel.style.height) geomH = Math.round(r.height);
+    var p = paintGeom(r.left, r.top);
+    var out = { x: p.x, y: p.y };
+    if (geomW != null) out.w = Math.round(geomW);
+    if (geomH != null) out.h = Math.round(geomH);
+    lsSet(LS_POS, JSON.stringify(out));
   }
   function restorePos() {
     if (EMBED || !panel) return;
     if (panel.classList.contains('kb')) return;
-    var saved = null;
-    try { saved = JSON.parse(lsGet(LS_POS) || 'null'); } catch (e) {}
-    if (saved && typeof saved.x === 'number' && typeof saved.y === 'number' && isFinite(saved.x) && isFinite(saved.y)) applyPos(saved.x, saved.y);
-    else clearPos();
+    var saved = readSaved();
+    if (!saved) { geomW = null; geomH = null; clearPos(); return; }
+    geomW = (typeof saved.w === 'number' && isFinite(saved.w)) ? saved.w : null;
+    geomH = (typeof saved.h === 'number' && isFinite(saved.h)) ? saved.h : null;
+    paintGeom(saved.x, saved.y);
   }
   function refitPos() {
     if (!panel || !panel.classList.contains('dragged') || panel.classList.contains('kb')) return;
-    if (isSmallView()) {
-      /* 抽屉宽度跟随视口宽度（左右各留 8px） */
-      panel.style.width = Math.max(200, (window.innerWidth || document.documentElement.clientWidth || 0) - 16) + 'px';
-    } else {
-      panel.style.removeProperty('width');
-    }
     var r = panel.getBoundingClientRect();
-    var p = applyPos(r.left, r.top);
-    lsSet(LS_POS, JSON.stringify(p));
+    var cur = readSaved() || {};
+    if (!isSmallView()) {
+      if (geomW == null && typeof cur.w === 'number' && isFinite(cur.w)) geomW = cur.w;
+    }
+    if (geomH == null && typeof cur.h === 'number' && isFinite(cur.h)) geomH = cur.h;
+    var p = paintGeom(r.left, r.top);
+    var out = { x: p.x, y: p.y };
+    if (geomW != null) out.w = Math.round(geomW);
+    if (geomH != null) out.h = Math.round(geomH);
+    lsSet(LS_POS, JSON.stringify(out));
   }
   function bindDrag() {
     if (EMBED || !panel) return;
     var head = panel.querySelector('.aist-head');
     if (!head) return;
-    head.title = '按住标题栏拖动面板 · 双击复位';
+    head.title = '按住标题栏拖动面板 · 拖动边框调整大小 · 双击复位';
     /* 拖动 / 双击复位（面板会跳回停靠位）后短暂拦截触摸合成 click，避免点到面板下方页面的链接或按钮 */
-    var suppressClickUntil = 0;
     document.addEventListener('click', function (e) {
       if (Date.now() < suppressClickUntil) { e.preventDefault(); e.stopPropagation(); }
     }, true);
@@ -2385,18 +2426,9 @@
       if (!drag.moved) {
         if (Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy) <= 2) return;
         drag.moved = true;
-        /* 首次移动才把 right/bottom 锚点换算成 left/top，避免普通点击也改动内联定位 */
-        freezeWidth();
-        panel.classList.add('dragged');
-        panel.style.left = Math.round(drag.left) + 'px';
-        panel.style.top = Math.round(drag.top) + 'px';
-        panel.style.right = 'auto';
-        panel.style.bottom = 'auto';
       }
       if (!panel.classList.contains('dragging')) panel.classList.add('dragging');
-      var p = clampPos(e.clientX - drag.dx, e.clientY - drag.dy);
-      panel.style.left = p.x + 'px';
-      panel.style.top = p.y + 'px';
+      paintGeom(e.clientX - drag.dx, e.clientY - drag.dy);
     });
     function endDrag(e) {
       if (!drag || (e && e.pointerId !== undefined && e.pointerId !== drag.id)) return;
@@ -2406,8 +2438,7 @@
       panel.classList.remove('dragging');
       try { head.releasePointerCapture(e.pointerId); } catch (err) {}
       if (moved) {
-        var r = panel.getBoundingClientRect();
-        lsSet(LS_POS, JSON.stringify(clampPos(r.left, r.top)));
+        saveGeom();
       } else if (ptype !== 'mouse' && Date.now() - downAt < 320) {
         /* 触摸端双击复位（部分移动浏览器不派发 dblclick） */
         if (Date.now() - lastTap < 380) { lastTap = 0; resetPos(); }
@@ -2420,6 +2451,63 @@
     head.addEventListener('pointercancel', endDrag);
     window.addEventListener('resize', refitPos);
     restorePos();
+  }
+  /* 边框 / 四角调整大小：桌面 8 方向，≤640px 只启用上下边（宽度随视口） */
+  function bindResize() {
+    if (EMBED || !panel) return;
+    var dirs = ['n', 's', 'e', 'w', 'nw', 'ne', 'sw', 'se'];
+    dirs.forEach(function (d) {
+      var el = document.createElement('div');
+      el.className = 'aist-rz';
+      el.setAttribute('data-dir', d);
+      el.setAttribute('aria-hidden', 'true');
+      panel.appendChild(el);
+      el.addEventListener('pointerdown', function (e) {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (panel.classList.contains('kb')) return;
+        if (isSmallView() && d !== 'n' && d !== 's') return;
+        var r = panel.getBoundingClientRect();
+        var small = isSmallView();
+        /* 开始调整时把当前尺寸固化为自定义尺寸（小屏只固化高度，宽度仍随视口） */
+        if (!small && geomW == null) geomW = Math.round(r.width);
+        if (geomH == null) geomH = Math.round(r.height);
+        resize = { id: e.pointerId, dir: d, sx: e.clientX, sy: e.clientY, left: r.left, top: r.top, w: r.width, h: r.height, right: r.left + r.width, bottom: r.top + r.height, small: small };
+        panel.classList.add('resizing');
+        try { el.setPointerCapture(e.pointerId); } catch (err) {}
+        e.preventDefault();
+      });
+      el.addEventListener('pointermove', function (e) {
+        if (!resize || e.pointerId !== resize.id) return;
+        var rs = resize, vw = viewW(), vh = viewH();
+        var dx = e.clientX - rs.sx, dy = e.clientY - rs.sy;
+        var left = rs.left, top = rs.top, w = rs.w, h = rs.h;
+        if (!rs.small) {
+          if (rs.dir.indexOf('e') >= 0) w = Math.max(MIN_W, Math.min(vw - GAP - left, rs.w + dx));
+          if (rs.dir.indexOf('w') >= 0) {
+            var nl = Math.max(GAP, Math.min(rs.right - MIN_W, rs.left + dx));
+            left = nl; w = rs.right - nl;
+          }
+          geomW = Math.round(w);
+        }
+        if (rs.dir.indexOf('s') >= 0) h = Math.max(MIN_H, Math.min(vh - GAP - top, rs.h + dy));
+        if (rs.dir.indexOf('n') >= 0) {
+          var nt = Math.max(GAP, Math.min(rs.bottom - MIN_H, rs.top + dy));
+          top = nt; h = rs.bottom - nt;
+        }
+        geomH = Math.round(h);
+        paintGeom(left, top);
+      });
+      function endResize(e) {
+        if (!resize || (e && e.pointerId !== undefined && e.pointerId !== resize.id)) return;
+        resize = null;
+        suppressClickUntil = Date.now() + 380;
+        panel.classList.remove('resizing');
+        try { el.releasePointerCapture(e.pointerId); } catch (err) {}
+        saveGeom();
+      }
+      el.addEventListener('pointerup', endResize);
+      el.addEventListener('pointercancel', endResize);
+    });
   }
   function openPanel(opts) {
     state.open = true;
@@ -3353,7 +3441,7 @@
     buildUi();
     bind();
     bindViewport();
-    if (!EMBED) bindDrag();
+    if (!EMBED) { bindDrag(); bindResize(); }
     /* 恢复上次使用的模式（讲题模式依赖具体题目，不恢复）与未发送的草稿 */
     var savedMode = lsGet(LS_MODE);
     if (savedMode && savedMode !== 'explain' && MODE_LABEL[savedMode]) state.mode = savedMode;

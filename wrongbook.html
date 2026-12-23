@@ -187,7 +187,8 @@
         dash +
         WB.empty('🎯', '错题本还是空的', '做错的题会自动出现在这里。先去练习几道题吧！',
           '<a class="gbtn gbtn-primary" href="subjects.html">去练习</a>' +
-          '<a class="gbtn" href="' + WB.link('quiz.html', { mode: 'random' }) + '">随机抽 20 题</a>', 'done');
+          '<a class="gbtn" href="' + WB.link('quiz.html', { mode: 'random' }) + '">随机抽 20 题</a>' +
+          '<a class="gbtn" href="fitness/index.html">💪 健身</a>', 'done');
       WB.fx.init(); return;
     }
 
@@ -217,6 +218,7 @@
             : '') +
           '<a class="gbtn ' + (dueN ? '' : 'gbtn-primary ') + 'gbtn-lg" href="' + WB.link('quiz.html', { mode: 'wrong' }) + '"><span class="gbtn-ico">↻</span> 重做全部错题</a>' +
           '<a class="gbtn gbtn-lg" href="favorites.html"><span class="gbtn-ico">★</span> 我的收藏</a>' +
+          '<a class="gbtn gbtn-lg" href="fitness/index.html"><span class="gbtn-ico">💪</span> 健身</a>' +
           '<button class="gbtn gbtn-lg" id="exportBtn"><span class="gbtn-ico">⇩</span> 导出错题</button>' +
           '<button class="gbtn gbtn-lg" id="clearBtn"><span class="gbtn-ico">✕</span> 清空</button>' +
         '</div>' +
@@ -428,7 +430,7 @@
 </script>
 <script src="js/changelog.js"></script>
 <script src="js/pwa.js"></script>
-<script src="js/ai-study.js?v=43"></script>
+<script src="js/ai-study.js?v=44"></script>
 <script src="js/figzoom.js" defer></script>
 </body>
 </html>

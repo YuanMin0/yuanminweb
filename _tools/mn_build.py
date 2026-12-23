@@ -133,7 +133,7 @@ def build(sub):
 <main>%s
 <footer class="footer"><p><a href="../subject.html?s=%s">← 返回科目页</a> · <a href="../quiz.html?s=%s">去刷题</a></p></footer>
 </main></div>
-<script src="../js/mn-anchor.js?v=1"></script>
+<script src="../js/mn-anchor.js?v=2"></script>
 </body></html>''' % (sub.get('name', ''), CSS, sub.get('name', ''), md(sub.get('desc', '') or ''),
                      SEM_MAP.get(sub.get('sem',''), sub.get('sem','')), len(chapters), n_k,
                      ('<p class="nav-note">%s</p>' % sub.get('discussionNote')) if sub.get('discussionNote') else '',

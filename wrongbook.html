@@ -224,7 +224,11 @@
       '</div>' +
 
       '<div id="list">' +
-        (list.length ? list.map(row).join('') :
+        (list.length ? list.map(function (w) {
+          /* 单条记录异常（旧版本写入格式不一致等）不能拖垮整页：降级成一行提示 */
+          try { return row(w); }
+          catch (err) { return '<div class="card card-pad center muted rv">该错题记录格式异常，暂时无法显示（' + WB.esc((w && w.uid) || '') + '）</div>'; }
+        }).join('') :
           '<div class="card card-pad center muted rv">该科目暂无错题</div>') +
       '</div>';
 
@@ -368,7 +372,7 @@
 </script>
 <script src="js/changelog.js"></script>
 <script src="js/pwa.js"></script>
-<script src="js/ai-study.js?v=41"></script>
+<script src="js/ai-study.js?v=42"></script>
 <script src="js/figzoom.js" defer></script>
 </body>
 </html>

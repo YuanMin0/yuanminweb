@@ -403,13 +403,14 @@
   })();
 
   /* ---------------- 站点外壳（页头 / 页脚） ---------------- */
-  /* 主导航：学习 → 刷题 → 资料 → 考前速记 → 我的。
+  /* 主导航：AI → 学习 → 刷题 → 资料 → 健身 → 考前速记 → 我的。
      题库/关于等次级入口分别收进「刷题」与页脚，避免首屏选择过载。 */
   var NAV = [
     { href: 'ai.html', label: '✦ AI', key: 'ai' },
     { href: 'subjects.html', label: '学习', key: 'subjects' },
     { href: 'drill.html', label: '刷题', key: 'drill' },
     { href: 'materials.html', label: '资料库', key: 'materials' },
+    { href: 'fitness/index.html', label: '健身', key: 'fitness' },
     { href: 'mn/index.html', label: '考前速记', key: 'mn' },
     { href: 'wrongbook.html', label: '我的', key: 'me' }
   ];
@@ -996,14 +997,28 @@
     if (q.type === 'judge') return ans ? '正确' : '错误';
     return String(ans);
   };
-  /* 不带字母标号的答案文本：选项顺序被打乱过、或不在同一页面时使用，避免字母误导 */
+  /* 不带字母标号的答案文本：选项顺序被打乱过、或不在同一页面时使用，避免字母误导。
+     注意：旧版题库页（bank.html）写入错题本时 myAnswer 存的是展示字符串（如 "AB"、"A"），
+     这里对非数组 / 非数字做兼容，避免 wrongbook 渲染整页抛错变空白。 */
   WB.answerPlain = function (q, ans) {
     var arr = arguments.length > 1 ? ans : q.answer;
     if (arr === undefined || arr === null || arr === '' || (Array.isArray(arr) && !arr.length)) return '（未作答）';
-    if (q.type === 'single') return plain((q.options || [])[arr] || '');
-    if (q.type === 'multiple') return (arr || []).map(function (i) { return plain((q.options || [])[i] || ''); }).join('；');
-    if (q.type === 'judge') return arr ? '正确' : '错误';
-    if (q.type === 'fill') return (arr || []).join(' / ');
+    if (q.type === 'single') {
+      if (typeof arr === 'number') return plain((q.options || [])[arr] || '');
+      return plain(String(arr));
+    }
+    if (q.type === 'multiple') {
+      if (Array.isArray(arr)) return arr.map(function (i) { return plain((q.options || [])[i] || ''); }).join('；');
+      return plain(String(arr));
+    }
+    if (q.type === 'judge') {
+      if (arr === true || arr === 1 || arr === '1' || arr === '正确' || arr === '对' || arr === '√') return '正确';
+      if (arr === false || arr === 0 || arr === '0' || arr === '错误' || arr === '错' || arr === '×') return '错误';
+      return String(arr);
+    }
+    if (q.type === 'fill') return Array.isArray(arr) ? arr.join(' / ') : String(arr);
+    if (arr === true) return '已作答';
+    if (arr === false) return '（未作答）';
     return String(arr == null ? '' : arr);
   };
   WB.plain = plain;

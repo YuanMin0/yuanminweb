@@ -35,12 +35,56 @@
   .ai-feat code{font-family:var(--font-mono);font-size:12px;background:var(--surface-3);border-radius:5px;padding:1px 5px;color:var(--text)}
   .ai-note{margin-top:16px;font-size:12.5px;color:var(--text-3);line-height:1.85}
   .ai-note b{color:var(--text-2)}
+  /* 全屏对话：页头之下铺满整屏，消息区内容限宽居中保证长文可读 */
+  .page.ai-page{padding:0}
+  .ai-stage{width:100%;height:calc(100vh - var(--hdr));height:calc(100dvh - var(--hdr));background:var(--surface)}
+  .ai-stage #aiStudyMount{height:100%}
+  #aiStudyMount #aistPanel.embed{height:100%;min-height:0;border:0;border-bottom:1px solid var(--border);border-radius:0}
+  #aiStudyMount #aistPanel.embed .aist-head,
+  #aiStudyMount #aistPanel.embed .aist-modes,
+  #aiStudyMount #aistPanel.embed .aist-bar,
+  #aiStudyMount #aistPanel.embed .aist-msgs,
+  #aiStudyMount #aistPanel.embed .aist-sugs,
+  #aiStudyMount #aistPanel.embed .aist-in,
+  #aiStudyMount #aistPanel.embed .aist-foot{padding-left:max(14px,calc((100% - 900px) / 2));padding-right:max(14px,calc((100% - 900px) / 2))}
+  #aiStudyMount #aistPanel.embed .aist-msgs{padding-top:18px;padding-bottom:10px}
+  #aiStudyMount #aistPanel.embed .aist-bub{font-size:14px;line-height:1.75}
+  #aiStudyMount #aistPanel.embed .aist-bub.a{max-width:min(calc(100% - 36px),780px)}
+  #aiStudyMount #aistPanel.embed .aist-in textarea{font-size:14.5px}
+  .ai-below{padding-top:34px;padding-bottom:90px}
+  /* 健身板块入口卡片（MediFit 黑底荧光绿风格） */
+  .ai-fit{display:flex;align-items:center;gap:14px;margin-top:24px;padding:18px 20px;border-radius:18px;border:1px solid rgba(205,255,0,.3);
+    background:radial-gradient(520px 180px at 100% 0,rgba(205,255,0,.16),transparent 70%),linear-gradient(135deg,#0b1220,#141c2b);
+    color:#f2f3f7;box-shadow:var(--shadow-sm);transition:transform .2s var(--ease),box-shadow .2s var(--ease),border-color .2s var(--ease)}
+  .ai-fit:hover{text-decoration:none;transform:translateY(-2px);border-color:rgba(205,255,0,.6);box-shadow:0 16px 34px -18px rgba(11,18,32,.65)}
+  .ai-fit-ico{flex:none;width:46px;height:46px;border-radius:13px;display:grid;place-items:center;font-size:22px;
+    background:linear-gradient(135deg,#CDFF00,#A9DB00);color:#0b1220;box-shadow:0 8px 18px -8px rgba(205,255,0,.65)}
+  .ai-fit-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+  .ai-fit-t b{font-size:15.5px;color:#fff;letter-spacing:.01em}
+  .ai-fit-t small{font-size:12.5px;line-height:1.65;color:#b9bcc8}
+  .ai-fit-go{flex:none;font-size:12.5px;font-weight:800;color:#0b1220;background:#CDFF00;border-radius:999px;padding:8px 14px;white-space:nowrap}
   @media(max-width:760px){
     .ai-hero{padding:18px 16px;gap:12px}
     .ai-hero h1{font-size:21px}
     .ai-hero-ico{width:54px;height:54px;border-radius:17px;font-size:26px}
     .ai-feats{grid-template-columns:1fr}
+    .ai-stage{height:calc(100vh - var(--hdr) - 59px - env(safe-area-inset-bottom,0px));height:calc(100dvh - var(--hdr) - 59px - env(safe-area-inset-bottom,0px))}
+    .ai-below{padding-top:22px;padding-bottom:70px}
+    .ai-fit{padding:14px;gap:11px;flex-wrap:wrap}
+    .ai-fit-ico{width:40px;height:40px;border-radius:12px;font-size:19px}
+    .ai-fit-go{width:100%;text-align:center;padding:9px 12px}
   }
+  /* 软键盘弹出（下方内联脚本给 body 加 .ai-kb）：对话区收缩到可视高度，隐藏页脚/推荐条给消息区让位 */
+  body.ai-kb{padding-bottom:0}
+  body.ai-kb .ai-stage{height:var(--ai-stage-h,calc(100dvh - var(--hdr)))}
+  body.ai-kb .ai-below{display:none}
+  body.ai-kb .tabbar{display:none}
+  body.ai-kb #aiStudyMount #aistPanel.embed .aist-foot,
+  body.ai-kb #aiStudyMount #aistPanel.embed .aist-sugs{display:none}
+  body.ai-kb #aiStudyMount #aistPanel.embed .aist-head{padding-top:9px;padding-bottom:8px}
+  body.ai-kb #aiStudyMount #aistPanel.embed .aist-head .aist-tt small{display:none}
+  /* 全屏对话页底部已被输入栏占满：不弹桌面安装提示条，避免遮挡输入框（其它页面仍正常提示） */
+  .pwa-bar{display:none!important}
 </style>
 <!-- 访问门禁：未登录直接跳转登录页（置于 head 内，避免内容闪现） -->
 <script src="js/auth.js"></script>
@@ -56,8 +100,12 @@
 
 <header class="hdr" data-hdr></header>
 
-<main class="page">
-  <div class="wrap" style="max-width:980px">
+<main class="page ai-page">
+  <section class="ai-stage" aria-label="AI 学习助手对话">
+    <div id="aiStudyMount"></div>
+  </section>
+
+  <div class="wrap ai-below" style="max-width:980px">
 
     <section class="ai-hero rv">
       <div class="ai-hero-l">
@@ -76,9 +124,14 @@
       <div class="ai-hero-ico" aria-hidden="true">✦</div>
     </section>
 
-    <section class="card mt-3" style="padding:0;overflow:hidden" aria-label="AI 学习助手对话">
-      <div id="aiStudyMount"></div>
-    </section>
+    <a class="ai-fit rv" href="fitness/index.html" aria-label="进入健身板块 MediFit">
+      <span class="ai-fit-ico" aria-hidden="true">🏋</span>
+      <span class="ai-fit-t">
+        <b>健身板块 · MediFit</b>
+        <small>训练计划、饮食份数、跑步课表、体重与进度曲线、动作库与综合提升计划；与学习站同一账号登录，首次进入按引导完成设置即可开始。</small>
+      </span>
+      <span class="ai-fit-go">进入健身板块 →</span>
+    </a>
 
     <div class="sec-head mt-4 rv">
       <div>
@@ -125,8 +178,31 @@
   WB.mountChrome('ai');
   /* 启动滚动揭示，否则带 .rv 的首屏区块会停在 opacity:0（上方出现大片空白） */
   if (WB.fx && WB.fx.init) WB.fx.init();
+  /* 移动端软键盘：全屏对话区随 visualViewport 收缩到键盘上方，保证输入框与发送按钮可见 */
+  (function () {
+    var vv = window.visualViewport, root = document.documentElement;
+    if (!vv) return;
+    function inChat() { var a = document.activeElement; return !!(a && a.closest && a.closest('#aistPanel')); }
+    function sync() {
+      var kb = Math.max(0, window.innerHeight - vv.height - (vv.offsetTop || 0));
+      if (kb > 120 && inChat()) {
+        var hdr = parseFloat(getComputedStyle(root).getPropertyValue('--hdr')) || 58;
+        root.style.setProperty('--ai-stage-h', Math.max(240, Math.round(vv.height - hdr)) + 'px');
+        document.body.classList.add('ai-kb');
+        if (window.scrollY) window.scrollTo(0, 0);
+      } else if (document.body.classList.contains('ai-kb')) {
+        root.style.removeProperty('--ai-stage-h');
+        document.body.classList.remove('ai-kb');
+      }
+    }
+    vv.addEventListener('resize', sync);
+    vv.addEventListener('scroll', sync);
+    window.addEventListener('resize', sync);
+    document.addEventListener('focusin', function (e) { if (e.target && e.target.closest && e.target.closest('#aistPanel')) setTimeout(sync, 280); });
+    document.addEventListener('focusout', function (e) { if (e.target && e.target.closest && e.target.closest('#aistPanel')) setTimeout(sync, 180); });
+  })();
 </script>
-<script src="js/ai-study.js?v=41"></script>
+<script src="js/ai-study.js?v=42"></script>
 <script src="js/changelog.js"></script>
 <script src="js/pwa.js"></script>
 <script src="js/figzoom.js" defer></script>

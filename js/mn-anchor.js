@@ -29,8 +29,11 @@
     void document.documentElement.offsetHeight;
     var m = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
     var y = Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY - m));
-    /* 远距离直接落位（几万像素的平滑滚动又慢又容易被打断），近距离保留平滑过渡 */
-    var useSmooth = !!smooth && Math.abs(y - window.scrollY) < 2500;
+    /* 目录/深链点击统一平滑滚动（与考前速记模板的 scroll-behavior:smooth 一致）；
+       系统开启「减少动态效果」时直接落位。远距离也保持平滑，避免点击目录像整页跳转。 */
+    var reduce = false;
+    try { reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) {}
+    var useSmooth = !!smooth && !reduce;
     try { window.scrollTo({ top: y, behavior: useSmooth ? 'smooth' : 'instant' }); }
     catch (e) { window.scrollTo(0, y); }
     return true;

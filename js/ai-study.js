@@ -139,8 +139,8 @@
     '#aistPanel .aist-x{flex:none;width:30px;height:30px;border:0;border-radius:9px;background:transparent;color:var(--aist-mut);font-size:16px;cursor:pointer;line-height:1}',
     '#aistPanel .aist-x:hover{background:var(--aist-bg3);color:var(--aist-ink)}',
     '#aistPanel.embed .aist-x{display:none}',
-    /* 悬浮面板可拖动（v1.5.242）：按住标题栏拖动、双击复位；拖动中关闭过渡让跟手更紧 */
-    '#aistPanel:not(.embed) .aist-head{cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}',
+    /* 悬浮面板可拖动（v1.5.242，v1.5.247 起移动端也可拖）：按住标题栏拖动、双击复位；拖动中关闭过渡让跟手更紧 */
+    '#aistPanel:not(.embed) .aist-head{cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}',
     '#aistPanel:not(.embed).dragging{transition:none}',
     '#aistPanel:not(.embed).dragging .aist-head{cursor:grabbing}',
     '#aistPanel .aist-modes{display:flex;gap:6px;padding:9px 14px 0;flex-wrap:wrap}',
@@ -2246,6 +2246,8 @@
     panel.classList.remove('kb');
     panel.style.removeProperty('--aist-kb');
     panel.style.removeProperty('--aist-kbh');
+    /* 键盘收起后恢复拖动位置（键盘弹出时临时回到默认贴键盘布局） */
+    if (kbDocked) { kbDocked = false; restorePos(); }
   }
   /* 根据 visualViewport 判断软键盘占用的高度：弹出时把面板抬到键盘上方并按可视高度收缩 */
   function syncViewport() {
@@ -2257,6 +2259,7 @@
     var top = vv.offsetTop || 0;
     var kb = Math.max(0, ih - vh - top);
     if (kb > 80) {
+      if (panel.classList.contains('dragged')) { kbDocked = true; clearPos(); }
       panel.style.setProperty('--aist-kb', Math.round(kb) + 'px');
       panel.style.setProperty('--aist-kbh', Math.round(Math.max(220, Math.min(vh - 16, 640))) + 'px');
       if (!panel.classList.contains('kb')) panel.classList.add('kb');
@@ -2280,12 +2283,15 @@
     window.addEventListener('orientationchange', function () { setTimeout(scheduleViewport, 220); });
   }
 
-  /* ---------------- 悬浮面板拖动（v1.5.242） ----------------
+  /* ---------------- 悬浮面板拖动（v1.5.242，v1.5.247 起移动端也可拖） ----------------
      按住标题栏（.aist-head）拖动面板，位置存入 localStorage，下次打开/换页沿用；
-     双击标题栏回到默认停靠位置。移动端（≤640px）是底部抽屉布局，不启用拖动；
-     窗口变窄到移动端或缩放时自动收拢到视口内。 */
+     双击标题栏（触摸端双击）回到默认停靠位置。≤640px 底部抽屉同样可拖动：首次移动时
+     冻结当前宽度（默认宽度 = 视口宽 - 16px，贴底时主要上下移动），窗口/方向变化自动
+     收拢到视口内；软键盘弹出时临时回到默认贴键盘位置，收起后再恢复拖动位置。 */
   var LS_POS = 'ml_aist_pos';
   var drag = null;
+  var lastTap = 0;
+  var kbDocked = false;
 
   function clampPos(x, y) {
     var w = panel ? panel.offsetWidth : 404;
@@ -2299,8 +2305,16 @@
       y: Math.round(Math.max(minY, Math.min(maxY, y)))
     };
   }
+  function freezeWidth() {
+    /* 移动端抽屉是 left:8/right:8 自适应宽度，改 left/top 定位前先冻结当前宽度，避免宽度塌缩 */
+    if (panel && isSmallView() && !panel.classList.contains('dragged')) {
+      panel.style.width = (panel.offsetWidth || Math.max(200, (window.innerWidth || 0) - 16)) + 'px';
+    }
+  }
   function applyPos(x, y) {
     if (!panel) return null;
+    freezeWidth();
+    panel.classList.add('dragged');
     var p = clampPos(x, y);
     panel.style.left = p.x + 'px';
     panel.style.top = p.y + 'px';
@@ -2310,35 +2324,59 @@
   }
   function clearPos() {
     if (!panel) return;
+    panel.classList.remove('dragged');
     panel.style.removeProperty('left');
     panel.style.removeProperty('top');
     panel.style.removeProperty('right');
     panel.style.removeProperty('bottom');
+    panel.style.removeProperty('width');
+  }
+  function resetPos() {
+    kbDocked = false;
+    clearPos();
+    lsSet(LS_POS, '');
   }
   function restorePos() {
     if (EMBED || !panel) return;
-    if (isSmallView()) { clearPos(); return; }
+    if (panel.classList.contains('kb')) return;
     var saved = null;
     try { saved = JSON.parse(lsGet(LS_POS) || 'null'); } catch (e) {}
     if (saved && typeof saved.x === 'number' && typeof saved.y === 'number' && isFinite(saved.x) && isFinite(saved.y)) applyPos(saved.x, saved.y);
     else clearPos();
+  }
+  function refitPos() {
+    if (!panel || !panel.classList.contains('dragged') || panel.classList.contains('kb')) return;
+    if (isSmallView()) {
+      /* 抽屉宽度跟随视口宽度（左右各留 8px） */
+      panel.style.width = Math.max(200, (window.innerWidth || document.documentElement.clientWidth || 0) - 16) + 'px';
+    } else {
+      panel.style.removeProperty('width');
+    }
+    var r = panel.getBoundingClientRect();
+    var p = applyPos(r.left, r.top);
+    lsSet(LS_POS, JSON.stringify(p));
   }
   function bindDrag() {
     if (EMBED || !panel) return;
     var head = panel.querySelector('.aist-head');
     if (!head) return;
     head.title = '按住标题栏拖动面板 · 双击复位';
+    /* 拖动 / 双击复位（面板会跳回停靠位）后短暂拦截触摸合成 click，避免点到面板下方页面的链接或按钮 */
+    var suppressClickUntil = 0;
+    document.addEventListener('click', function (e) {
+      if (Date.now() < suppressClickUntil) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
     head.addEventListener('dblclick', function (e) {
       if (e.target && e.target.closest && e.target.closest('button, a, input, select, textarea')) return;
-      clearPos();
-      lsSet(LS_POS, '');
+      resetPos();
     });
     head.addEventListener('pointerdown', function (e) {
-      if (isSmallView()) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       if (e.target && e.target.closest && e.target.closest('button, a, input, select, textarea, [role="tab"]')) return;
+      /* 软键盘弹出时面板由键盘适配逻辑接管定位，此时不启动拖动 */
+      if (panel.classList.contains('kb')) return;
       var r = panel.getBoundingClientRect();
-      drag = { id: e.pointerId, dx: e.clientX - r.left, dy: e.clientY - r.top, moved: false, sx: e.clientX, sy: e.clientY, left: r.left, top: r.top };
+      drag = { id: e.pointerId, type: e.pointerType || 'mouse', dx: e.clientX - r.left, dy: e.clientY - r.top, moved: false, sx: e.clientX, sy: e.clientY, left: r.left, top: r.top, t: Date.now() };
       try { head.setPointerCapture(e.pointerId); } catch (err) {}
       e.preventDefault();
     });
@@ -2348,6 +2386,8 @@
         if (Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy) <= 2) return;
         drag.moved = true;
         /* 首次移动才把 right/bottom 锚点换算成 left/top，避免普通点击也改动内联定位 */
+        freezeWidth();
+        panel.classList.add('dragged');
         panel.style.left = Math.round(drag.left) + 'px';
         panel.style.top = Math.round(drag.top) + 'px';
         panel.style.right = 'auto';
@@ -2360,25 +2400,25 @@
     });
     function endDrag(e) {
       if (!drag || (e && e.pointerId !== undefined && e.pointerId !== drag.id)) return;
-      var moved = drag.moved;
+      var moved = drag.moved, ptype = drag.type, downAt = drag.t;
       drag = null;
+      suppressClickUntil = Date.now() + 380;
       panel.classList.remove('dragging');
       try { head.releasePointerCapture(e.pointerId); } catch (err) {}
       if (moved) {
         var r = panel.getBoundingClientRect();
         lsSet(LS_POS, JSON.stringify(clampPos(r.left, r.top)));
+      } else if (ptype !== 'mouse' && Date.now() - downAt < 320) {
+        /* 触摸端双击复位（部分移动浏览器不派发 dblclick） */
+        if (Date.now() - lastTap < 380) { lastTap = 0; resetPos(); }
+        else lastTap = Date.now();
+      } else {
+        lastTap = 0;
       }
     }
     head.addEventListener('pointerup', endDrag);
     head.addEventListener('pointercancel', endDrag);
-    window.addEventListener('resize', function () {
-      if (!panel) return;
-      if (isSmallView()) { clearPos(); return; }
-      if (panel.style.left) {
-        var r = panel.getBoundingClientRect();
-        lsSet(LS_POS, JSON.stringify(applyPos(r.left, r.top)));
-      }
-    });
+    window.addEventListener('resize', refitPos);
     restorePos();
   }
   function openPanel(opts) {

@@ -68,6 +68,9 @@
         k.chapterTitle = ch.title;
         k.subjectId = s.id;
         k.subjectName = s.name;
+        /* 个别科目的知识点暂无题目（数据里省略了 quiz 字段），统一补成空数组，
+           避免 subject / knowledge 等页面直接读 k.quiz.length 时报错 */
+        if (!Array.isArray(k.quiz)) k.quiz = [];
         k._ci = ci;
         k._ki = ki;
         kIndex[k.id] = k;
@@ -184,7 +187,11 @@
   };
   /** 允许内联 <b> <em> <code> <br> 的轻量富文本 */
   WB.rich = function (s) {
-    var out = WB.esc(s);
+    /* 数据里常用 &lt; &gt; &amp; 表示 < > &（静态速记页直接写入 HTML 需要这样写），
+       这里先还原实体再统一转义，避免页面上显示成「&lt;」字样；裸 <b> 等标签仍会被放行 */
+    var src = String(s == null ? '' : s)
+      .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
+    var out = WB.esc(src);
     out = out.replace(/&lt;(\/?)(b|strong|em|i|code|br|mark|sub|sup)\s*\/?&gt;/g, '<$1$2>');
     out = out.replace(/\[\[([^\]]+)\]\]/g, '<code>$1</code>');
     out = out.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');

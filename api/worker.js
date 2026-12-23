@@ -930,6 +930,21 @@ function isAdminEmail(env, email) {
   return adminEmails(env).includes(normEmail(email));
 }
 
+/* 内测用户判定：已用内测码领取资格（beta_claims）或持有内测来源权益（entitlements.source='beta'）。
+   表未初始化 / 查询失败时按普通用户处理。 */
+async function isBetaUser(env, uid) {
+  if (!env || !env.DB || !uid) return false;
+  try {
+    const c = await env.DB.prepare('SELECT 1 AS x FROM beta_claims WHERE code = ? AND uid = ?').bind(BETA_CODE, uid).first();
+    if (c) return true;
+  } catch (e) {}
+  try {
+    const e = await env.DB.prepare("SELECT 1 AS x FROM entitlements WHERE uid = ? AND sku = 'all' AND source = 'beta'").bind(uid).first();
+    if (e) return true;
+  } catch (e) {}
+  return false;
+}
+
 /* ========================= 实名规则 =========================
    只能中文、2–4 个汉字、姓氏必须在常见姓氏表中（用于限定本校人员）
    ============================================================ */
@@ -3421,7 +3436,17 @@ async function apiAiCoach(request, env) {
    模式：qa 答疑 / explain 讲题 / mnemonic 口诀 / practice 出题自测 / diagnose 学习诊断（基于云端错题本 + 练习统计 + 学习画像）。
    表：sai_usage / sai_logs / sai_cache / sai_chat / sai_memory（与健身子站 ai_* 分开计数、分开记忆）。 */
 const SAI_MODES = ['qa', 'explain', 'mnemonic', 'practice', 'diagnose'];
-const SAI_DEFAULT_LIMIT = 20;
+const SAI_DEFAULT_LIMIT = 50;    /* 普通用户每日次数 */
+const SAI_BETA_LIMIT = 100;      /* 内测用户（已领取内测资格）每日次数 */
+
+/* 学习助手每日次数：管理员沿用基础值（实际不限次）；内测用户取 AI_STUDY_BETA_LIMIT（默认 100）；
+   普通用户取 AI_STUDY_DAILY_LIMIT（默认 50）。 */
+function studyDailyLimit(env, isAdmin, isBeta) {
+  const base = Math.max(1, parseInt((env && env.AI_STUDY_DAILY_LIMIT) || String(SAI_DEFAULT_LIMIT), 10) || SAI_DEFAULT_LIMIT);
+  if (isAdmin) return base;
+  if (isBeta) return Math.max(base, parseInt((env && env.AI_STUDY_BETA_LIMIT) || String(SAI_BETA_LIMIT), 10) || SAI_BETA_LIMIT);
+  return base;
+}
 const SAI_ALIAS = {
   '心衰': ['心力衰竭', '心功能不全'],
   '心梗': ['心肌梗死', '急性心肌梗死', 'AMI'],
@@ -4571,9 +4596,11 @@ async function apiAiStudy(request, env) {
   const me = await currentUser(request, env);
   if (!me) return failRes(request, env, '请先登录后使用 AI 学习助手', 401);
   await ensureStudyAiSchema(env);
-  const limit = Math.max(1, parseInt(env.AI_STUDY_DAILY_LIMIT || String(SAI_DEFAULT_LIMIT), 10) || SAI_DEFAULT_LIMIT);
   const admins = String(env.ADMIN_EMAILS || ADMIN_DEFAULT).split(',').map(normEmail).filter(Boolean);
   const isAdmin = admins.includes(normEmail(me.user.email));
+  /* 管理员不限次数；内测用户 100 次/天；普通用户 50 次/天 */
+  const isBeta = !isAdmin && await isBetaUser(env, me.user.id);
+  const limit = studyDailyLimit(env, isAdmin, isBeta);
   const day = todayKey();
   const T = { u: 'sai_usage', l: 'sai_logs', c: 'sai_cache', ch: 'sai_chat', m: 'sai_memory' };
 
@@ -5175,7 +5202,7 @@ async function apiAdminAi(request, env) {
 }
 
 /* 测试钩子（不影响线上路由） */
-export const __aiTest = { sanitizeFacts, buildCoachMessages, parseCoachReply, aiCallUpstream, aiCallUpstreamStream, extractStudyAnswer, sanitizePrevResult, buildFollowupMessages, parseFollowupReply, buildAdjustMessages, parseAdjustReply, validateAdjust, sanitizeHistory, retrieveKb, buildKbBlock, buildMemoryBlock, cleanNote, kbTokens, withExtras, AI_KB, sanitizeImage, buildAnalyzeMessages, parseAnalyzeReply, aiCallVision, AI_ANALYZE_KINDS, retrieveStudyKb, retrieveDistill, loadDistillIndex, loadDistillShard, scoreDistillShard, retrieveDistillFromShard, distillTokKw, distillJunk, buildStudyKbBlock, parseStudyReply, parseStudyPractice, buildStudyMessages, sanitizeStudyCtx, studyTokens, studyTokWeight, studyQueryCore, STUDY_STOP, STUDY_INTENTS, aiText, STUDY_KB, STUDY_KB_SUBJECTS, SAI_MODES, normalizeStudyCitations, sanitizeStudyProfile, profileFilled, buildPortrait, buildProfileBlock, sanitizeWrongItem, sanitizeStudyStat, signToken, adminAiUsage, adminAiFacts, studySubjectName, studyDiagBrief, buildStudyDiagBlock, finalizeStudyResult };
+export const __aiTest = { sanitizeFacts, buildCoachMessages, parseCoachReply, aiCallUpstream, aiCallUpstreamStream, extractStudyAnswer, sanitizePrevResult, buildFollowupMessages, parseFollowupReply, buildAdjustMessages, parseAdjustReply, validateAdjust, sanitizeHistory, retrieveKb, buildKbBlock, buildMemoryBlock, cleanNote, kbTokens, withExtras, AI_KB, sanitizeImage, buildAnalyzeMessages, parseAnalyzeReply, aiCallVision, AI_ANALYZE_KINDS, retrieveStudyKb, retrieveDistill, loadDistillIndex, loadDistillShard, scoreDistillShard, retrieveDistillFromShard, distillTokKw, distillJunk, buildStudyKbBlock, parseStudyReply, parseStudyPractice, buildStudyMessages, sanitizeStudyCtx, studyTokens, studyTokWeight, studyQueryCore, STUDY_STOP, STUDY_INTENTS, aiText, STUDY_KB, STUDY_KB_SUBJECTS, SAI_MODES, normalizeStudyCitations, sanitizeStudyProfile, profileFilled, buildPortrait, buildProfileBlock, sanitizeWrongItem, sanitizeStudyStat, signToken, adminAiUsage, adminAiFacts, studySubjectName, studyDiagBrief, buildStudyDiagBlock, finalizeStudyResult, studyDailyLimit, isBetaUser, SAI_DEFAULT_LIMIT, SAI_BETA_LIMIT };
 
 const ROUTES = {
   '/api/auth/register': { POST: apiRegister },

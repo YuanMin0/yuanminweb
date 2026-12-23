@@ -118,7 +118,7 @@
       '<button class="gbtn gbtn-sm" id="learnBtn"></button>' +
       '<button class="gbtn gbtn-sm" id="dlBtn"><span class="gbtn-ico">⇩</span> 下载</button>' +
       '<button class="gbtn gbtn-sm" id="htmlBtn" title="导出为单个 HTML 文件，双击即可离线阅读"><span class="gbtn-ico">⤓</span> 导出 HTML</button>' +
-      '<a class="gbtn gbtn-sm gbtn-primary" href="' + WB.link('quiz.html', { s: s.id, k: k.id }) + '"><span class="gbtn-ico">◉</span> 做题 ' + k.quiz.length + '</a>' +
+      ((k.quiz || []).length ? '<a class="gbtn gbtn-sm gbtn-primary" href="' + WB.link('quiz.html', { s: s.id, k: k.id }) + '"><span class="gbtn-ico">◉</span> 做题 ' + k.quiz.length + '</a>' : '') +
     '</div>';
 
   var layout =
@@ -144,7 +144,9 @@
           (next ? '<a class="next spot" style="--accent:' + s.accent + '" href="' + WB.link('knowledge.html', { s: s.id, k: next.id }) + '"><div class="dir">下一个 →</div><div class="t">' + WB.esc(next.title) + '</div></a>' : '<span style="flex:1"></span>') +
         '</div>' +
         '<div class="mt-3 no-print" style="text-align:center">' +
-          '<a class="gbtn gbtn-primary gbtn-lg" href="' + WB.link('quiz.html', { s: s.id, k: k.id }) + '">开始自测（' + k.quiz.length + ' 题）</a>' +
+          ((k.quiz || []).length
+            ? '<a class="gbtn gbtn-primary gbtn-lg" href="' + WB.link('quiz.html', { s: s.id, k: k.id }) + '">开始自测（' + k.quiz.length + ' 题）</a>'
+            : '<span class="small dim">本知识点暂无配套练习，可先浏览正文或让 AI 讲解。</span>') +
         '</div>' +
         related +
       '</article>' +
@@ -328,7 +330,7 @@
 </script>
 <script src="js/changelog.js"></script>
 <script src="js/pwa.js"></script>
-<script src="js/ai-study.js?v=44"></script>
+<script src="js/ai-study.js?v=45"></script>
 <script src="js/figzoom.js" defer></script>
 </body>
 </html>

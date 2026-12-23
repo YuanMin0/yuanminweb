@@ -34,5 +34,6 @@ AI_MODEL = "deepseek-chat"
 # 识图 / 数据分析使用的多模态模型（同一把 AI_API_KEY；也可单独用 AI_VISION_KEY / AI_VISION_BASE_URL 覆盖）
 AI_VISION_MODEL = "deepseek-v4-flash-vision-exp"
 AI_DAILY_LIMIT = "10"
-# 学习站 AI 学习助手每日次数（管理员不限）
-AI_STUDY_DAILY_LIMIT = "20"
+# 学习站 AI 学习助手每日次数（管理员不限；内测用户见 AI_STUDY_BETA_LIMIT）
+AI_STUDY_DAILY_LIMIT = "50"
+AI_STUDY_BETA_LIMIT = "100"

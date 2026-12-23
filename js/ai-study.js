@@ -22,7 +22,7 @@
     profile: null, portrait: null, profDraft: null, profNotice: '', profErr: false, profBusy: false,
     wrongSyncing: false, statTimer: null, syncRetrying: false, cloudStatTs: 0,
     sync: { ok: 0, fail: 0, msg: '' },
-    quota: { enabled: true, limit: 20, used: 0, remaining: 20, unlimited: false },
+    quota: { enabled: true, limit: 50, used: 0, remaining: 50, unlimited: false },
     lastRetry: null, clearArm: 0, clearTimer: null, wbClearArm: 0, wbClearTimer: null, fbClearArm: 0, fbClearTimer: null,
     statClearArm: 0, statClearTimer: null, statDay: '', diagClearArm: 0, diagClearTimer: null,
     wbFilter: '', wbType: '', fbFilter: '', fbMode: '', fbVote: '', unfolded: {}
@@ -1933,7 +1933,7 @@
       state.cloudStatTs = (j && j.statTs) || 0;
       state.sync = { ok: Date.now(), fail: 0, msg: '' };
       syncSave(state.sync);
-      state.quota = { enabled: !!j.enabled, limit: j.limit || 20, used: j.used || 0, remaining: j.remaining == null ? 20 : j.remaining, unlimited: !!j.unlimited };
+      state.quota = { enabled: !!j.enabled, limit: j.limit || 50, used: j.used || 0, remaining: j.remaining == null ? 50 : j.remaining, unlimited: !!j.unlimited };
       state.memory = (j.memory || []).slice(0, MEM_MAX);
       state.profile = j.profile || null;
       state.portrait = j.portrait || null;

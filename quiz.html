@@ -60,6 +60,7 @@
 
   var root = document.getElementById('root');
   var sid = WB.qs('s'), kid = WB.qs('k'), mode = WB.qs('mode');
+  var dueOnly = (mode === 'wrong' && WB.qs('due') === '1');   /* 只做今日到期的错题 */
 
   /* 按需加载：错题模式用本地存档、无参数直接报错，都不必拉题库；
      随机模式才需要全站，指定科目只拉该科目（约 0.1–0.5 MB） */
@@ -112,7 +113,9 @@
     shuffle(pool); pool = pool.slice(0, 20);
     title = '随机练习'; subtitle = '从全部科目随机抽取 20 题';
   } else if (mode === 'wrong') {
-    WB.store.wrongList().forEach(function (w) {
+    var wlist = WB.store.wrongList();
+    if (dueOnly) wlist = wlist.filter(function (w) { return WB.store.wrongDue(w); });
+    wlist.forEach(function (w) {
       pool.push({
         uid: w.uid, type: w.type, stem: w.stem, options: w.options, answer: w.answer, explain: w.explain,
         freq: w.freq, level: w.level, years: w.years,
@@ -120,7 +123,8 @@
         chapterTitle: w.chapterTitle, accent: 'var(--rose)', accentSoft: 'var(--rose-soft)'
       });
     });
-    title = '错题重做'; subtitle = '来自错题本，共 ' + pool.length + ' 题';
+    title = dueOnly ? '今日待复习' : '错题重做';
+    subtitle = dueOnly ? '按遗忘曲线到期的错题，共 ' + pool.length + ' 题' : '来自错题本，共 ' + pool.length + ' 题';
     accent = 'var(--rose)'; accentSoft = 'var(--rose-soft)';
   } else {
     var s = WB.subjectOf(sid);
@@ -138,6 +142,13 @@
 
   if (!pool.length) {
     var isEmptyWrong = (mode === 'wrong');
+    if (dueOnly) {
+      root.innerHTML = WB.empty('✅', '今天没有到期的错题',
+        '错题按遗忘曲线（1 / 2 / 4 / 7 / 15 天）安排复习，到期的错题会出现在这里。也可以直接重做全部错题。',
+        '<a class="gbtn gbtn-primary" href="' + WB.link('quiz.html', { mode: 'wrong' }) + '">重做全部错题</a>' +
+        '<a class="gbtn" href="wrongbook.html">返回错题本</a>', 'done');
+      WB.fx.init(); return;
+    }
     root.innerHTML = WB.empty(isEmptyWrong ? '🎯' : '📝',
       isEmptyWrong ? '错题本是空的' : '这里还没有题目',
       isEmptyWrong ? '做错的题会自动进入错题本。先去练习几道题吧！' : '请先浏览知识点，或在科目页开始练习。',
@@ -237,7 +248,9 @@
         '<div class="hero-actions">' +
           '<button class="gbtn gbtn-primary gbtn-lg" id="startBtn"><span class="gbtn-ico">▶</span> 开始作答</button>' +
           '<button class="gbtn gbtn-lg" id="shuffleBtn"><span class="gbtn-ico">⇄</span> 打乱题序</button>' +
-          (kid || mode ? '<a class="gbtn gbtn-lg" href="' + WB.link('knowledge.html', { s: sid, k: kid }) + '">返回知识点</a>' : '') +
+          (mode === 'wrong'
+            ? '<a class="gbtn gbtn-lg" href="wrongbook.html">返回错题本</a>'
+            : (kid ? '<a class="gbtn gbtn-lg" href="' + WB.link('knowledge.html', { s: sid, k: kid }) + '">返回知识点</a>' : '')) +
         '</div>' +
       '</section>' +
       '<div class="card card-pad mt-3 rv rv-d2 small muted">' +
@@ -477,6 +490,8 @@
     st.checked[q.uid] = true;
     if (ok) st.right++;
     else WB.store.addWrong(Object.assign({}, q, { myAnswer: my }));
+    /* 错题重做答对：记录一次复习成功，下次到期时间按遗忘曲线顺延一档 */
+    if (ok && mode === 'wrong' && WB.store.markWrongReviewed) WB.store.markWrongReviewed(q.uid);
     WB.store.addLog({ uid: q.uid, subjectId: q.subjectId, kid: q.kid, ok: ok });
     renderQ();
     if (ok && !WB.isSubjective(q.type)) WB.toast('回答正确 ✓');

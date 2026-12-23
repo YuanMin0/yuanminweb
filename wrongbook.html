@@ -146,12 +146,9 @@
                pct: Math.round(done / sj._count.knowledge * 100) };
     }).filter(Boolean).sort(function (a, b) { return b.pct - a.pct; }).slice(0, 6);
 
-    /* 遗忘曲线：错误次数越多间隔越长，到期即视为「今日该复习」 */
-    var DAY = 86400000, IV = [1, 2, 4, 7, 15], nowTs = Date.now();
-    var dueN = all.filter(function (w) {
-      var step = Math.min((w.times || 1) - 1, IV.length - 1);
-      return (w.ts || 0) + IV[step] * DAY <= nowTs;
-    }).length;
+    /* 遗忘曲线：错误次数越多间隔越长，到期即视为「今日该复习」（与练习页共用 core.js 的复习节奏） */
+    var DAY = 86400000, nowTs = Date.now();
+    var dueN = WB.store.wrongDueList(nowTs).length;
 
     /* 本周学习：近 7 天答题量与正确率 */
     var weekAgo = nowTs - 7 * DAY;
@@ -170,6 +167,9 @@
         '<div class="stat"><div class="stat-n">' + weekN + '</div><div class="stat-l">本周答题</div></div>' +
         '<div class="stat"><div class="stat-n">' + weekRate + '%</div><div class="stat-l">本周正确率</div></div>' +
       '</div>' +
+      (all.length
+        ? '<div class="small muted rv rv-d2" style="margin-top:10px;line-height:1.75">复习节奏：错题按遗忘曲线 1 / 2 / 4 / 7 / 15 天安排，错得越多间隔越长；复习答对一次延长一档，再次答错从当天重新计时。</div>'
+        : '') +
       (progList.length
         ? '<div class="card card-pad mt-3 rv rv-d2"><h3 style="margin:0 0 12px;font-size:15px">各科进度</h3>' +
           progList.map(function (x) {
@@ -205,9 +205,14 @@
         '<span class="orb o1"></span><span class="orb o2"></span>' +
         '<div class="hero-tag"><span class="badge-dot"></span> 自动收录 · 本地保存</div>' +
         '<h1 style="font-size:clamp(23px,3vw,31px)">错题本</h1>' +
-        '<p class="lead">共 ' + all.length + ' 道错题，涉及 ' + Object.keys(bySub).length + ' 个科目。反复出错的知识点，就是你的提分点。</p>' +
+        '<p class="lead">共 ' + all.length + ' 道错题，涉及 ' + Object.keys(bySub).length + ' 个科目。' +
+          (dueN ? '今日有 <b>' + dueN + '</b> 道到期待复习。' : '今日待复习已清空。') +
+          '反复出错的知识点，就是你的提分点。</p>' +
         '<div class="hero-actions">' +
-          '<a class="gbtn gbtn-primary gbtn-lg" href="' + WB.link('quiz.html', { mode: 'wrong' }) + '"><span class="gbtn-ico">↻</span> 重做全部错题</a>' +
+          (dueN
+            ? '<a class="gbtn gbtn-primary gbtn-lg" id="dueBtn" href="' + WB.link('quiz.html', { mode: 'wrong', due: 1 }) + '"><span class="gbtn-ico">⏰</span> 复习今日待复习（' + dueN + '）</a>'
+            : '') +
+          '<a class="gbtn ' + (dueN ? '' : 'gbtn-primary ') + 'gbtn-lg" href="' + WB.link('quiz.html', { mode: 'wrong' }) + '"><span class="gbtn-ico">↻</span> 重做全部错题</a>' +
           '<a class="gbtn gbtn-lg" href="favorites.html"><span class="gbtn-ico">★</span> 我的收藏</a>' +
           '<button class="gbtn gbtn-lg" id="exportBtn"><span class="gbtn-ico">⇩</span> 导出错题</button>' +
           '<button class="gbtn gbtn-lg" id="clearBtn"><span class="gbtn-ico">✕</span> 清空</button>' +
@@ -249,6 +254,13 @@
           '<span class="chip chip-line">' + WB.esc(w.chapterTitle || '') + '</span>' +
           WB.quizTags(w) +
           '<span class="chip chip-bad">错 ' + (w.times || 1) + ' 次</span>' +
+          (function () {
+            var dueAt = WB.store.wrongDueAt(w);
+            if (dueAt <= nowTs) return '<span class="chip chip-amber">今日待复习</span>';
+            var d = new Date(dueAt);
+            return '<span class="chip chip-line">' + (d.getMonth() + 1) + '-' + WB.pad(d.getDate()) + ' 复习</span>';
+          })() +
+          (w.revOk ? '<span class="chip chip-line">复习答对 ' + w.revOk + ' 次</span>' : '') +
           '<div class="spacer"></div>' +
           '<span class="tiny dim">' + WB.fmtDate(w.ts) + '</span>' +
         '</div>' +

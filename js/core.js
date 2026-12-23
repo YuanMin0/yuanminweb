@@ -304,6 +304,7 @@
       var it = w[q.uid] || { times: 0, firstTs: Date.now() };
       it.times++;
       it.ts = Date.now();
+      it.revOk = 0; delete it.revTs;   /* 再次答错：复习计划从今天重新计时 */
       it.uid = q.uid; it.subjectId = q.subjectId; it.subjectName = q.subjectName;
       it.kid = q.kid; it.kTitle = q.kTitle; it.chapterTitle = q.chapterTitle;
       it.stem = q.stem; it.type = q.type; it.options = q.options || null;
@@ -321,6 +322,30 @@
       for (var k in w) out.push(w[k]);
       out.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
       return out;
+    },
+    /* 错题复习（遗忘曲线）：错误次数越多间隔越长（1/2/4/7/15 天），复习答对一次再延长一档；
+       再次答错由 addWrong 重置。到期即视为「今日待复习」。 */
+    wrongIntervalDays: function (w) {
+      var IV = [1, 2, 4, 7, 15];
+      var step = Math.min(Math.max(((w && w.times || 1) - 1) + (w && w.revOk || 0), 0), IV.length - 1);
+      return IV[step];
+    },
+    wrongDueAt: function (w) {
+      var base = Math.max((w && w.ts) || 0, (w && w.revTs) || 0);
+      return base + WB.store.wrongIntervalDays(w) * 86400000;
+    },
+    wrongDue: function (w, now) { return WB.store.wrongDueAt(w) <= (now || Date.now()); },
+    wrongDueList: function (now) {
+      return WB.store.wrongList().filter(function (w) { return WB.store.wrongDue(w, now); });
+    },
+    /* 错题复习答对一次：记录复习时间与答对次数，下次到期时间顺延一档 */
+    markWrongReviewed: function (uid) {
+      var w = read(K.wrong, {});
+      if (!w[uid]) return false;
+      w[uid].revTs = Date.now();
+      w[uid].revOk = (w[uid].revOk || 0) + 1;
+      write(K.wrong, w);
+      return true;
     },
     /* 收藏夹：{ [uid]: 题目快照 }。与错题本分开存储，重置进度不会清空收藏。 */
     fav: function () { return read(K.fav, {}); },

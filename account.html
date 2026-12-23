@@ -127,7 +127,18 @@
     padding:0;font-family:inherit}
   .ac-avatar-btn:hover{text-decoration:underline}
   .ac-avatar-tip{font-size:11.5px;color:var(--text-3,#8a939e);margin-top:2px}
+  html[data-theme="dark"] { color-scheme: dark; }
+  html[data-theme="dark"] .ac-card { box-shadow: 0 22px 60px rgba(0,0,0,.5); }
+  html[data-theme="dark"] .ac-hint.bad { background: rgba(248,113,113,.12); color: #fca5a5; border-color: rgba(248,113,113,.35); }
+  html[data-theme="dark"] .ac-hint.good { background: rgba(52,211,153,.12); color: #6ee7b7; border-color: rgba(52,211,153,.32); }
+  html[data-theme="dark"] .ac-hint.info { background: rgba(96,165,250,.12); color: #93c5fd; border-color: rgba(96,165,250,.32); }
+  html[data-theme="dark"] .ac-nick-hint { color: var(--text-3); }
+  html[data-theme="dark"] .ac-nick-hint.ok { color: #6ee7b7; }
+  html[data-theme="dark"] .ac-nick-hint.bad { color: #fca5a5; }
+  html[data-theme="dark"] .ac-cf-warn { background: rgba(251,191,36,.10); color: #fcd34d; border-color: rgba(251,191,36,.30); }
+  html[data-theme="dark"] .ac-cf-warn b { color: #fde68a; }
 </style>
+<script>(function(){try{var t=localStorage.getItem('medilearn.theme');if(t!=='dark'&&t!=='light'){var p=JSON.parse(localStorage.getItem('medilearn.prefs.v1')||'null');var v=p&&p.theme;if(v==='dark')t='dark';else if(v==='auto')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';else t='light';}if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
 </head>
 <body class="ac-body">
 <h1 style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0">账户</h1>

@@ -149,6 +149,7 @@
     /* 遗忘曲线：错误次数越多间隔越长，到期即视为「今日该复习」（与练习页共用 core.js 的复习节奏） */
     var DAY = 86400000, nowTs = Date.now();
     var dueN = WB.store.wrongDueList(nowTs).length;
+    if (filter === '__due' && !dueN) filter = 'all';   /* 今日待复习已清空时回到全部 */
 
     /* 本周学习：近 7 天答题量与正确率 */
     var weekAgo = nowTs - 7 * DAY;
@@ -194,7 +195,9 @@
     var bySub = {};
     all.forEach(function (w) { bySub[w.subjectId] = (bySub[w.subjectId] || 0) + 1; });
 
-    var list = filter === 'all' ? all : all.filter(function (w) { return w.subjectId === filter; });
+    var list = filter === 'all' ? all : (filter === '__due'
+      ? all.filter(function (w) { return WB.store.wrongDue(w, nowTs); })
+      : all.filter(function (w) { return w.subjectId === filter; }));
 
 
     root.innerHTML =
@@ -223,6 +226,7 @@
 
       '<div class="tabs mt-3 rv rv-d1" id="tabs">' +
         tab('all', '全部', all.length) +
+        (dueN ? tab('__due', '⏰ 今日待复习', dueN) : '') +
         WB.subjects().map(function (s) {
           return bySub[s.id] ? tab(s.id, s.icon + ' ' + s.name, bySub[s.id]) : '';
         }).join('') +
@@ -234,7 +238,7 @@
           try { return row(w); }
           catch (err) { return '<div class="card card-pad center muted rv">该错题记录格式异常，暂时无法显示（' + WB.esc((w && w.uid) || '') + '）</div>'; }
         }).join('') :
-          '<div class="card card-pad center muted rv">该科目暂无错题</div>') +
+          '<div class="card card-pad center muted rv">' + (filter === '__due' ? '今日待复习已清空，明天再来巩固' : '该科目暂无错题') + '</div>') +
       '</div>';
 
     function tab(id, label, n) {
@@ -304,26 +308,66 @@
       }
     });
 
-    document.getElementById('exportBtn').addEventListener('click', function () {
-      var lines = ['# MediLearn 错题本', '', '> 导出时间：' + WB.fmtDate(Date.now()) + '　共 ' + all.length + ' 道错题', '', '---', ''];
-      all.forEach(function (w, i) {
+    function dueLabel(w) {
+      var dueAt = WB.store.wrongDueAt(w);
+      if (dueAt <= nowTs) return '今日待复习';
+      var d = new Date(dueAt);
+      return '下次复习 ' + d.getFullYear() + '-' + WB.pad(d.getMonth() + 1) + '-' + WB.pad(d.getDate());
+    }
+    function mdText(arr, scopeName) {
+      var dueArr = arr.filter(function (w) { return WB.store.wrongDue(w, nowTs); }).length;
+      var lines = ['# MediLearn 错题本', '',
+        '> 导出时间：' + WB.fmtDate(Date.now()) + '　共 ' + arr.length + ' 道错题（' + scopeName + '）　其中今日待复习 ' + dueArr + ' 道', '', '---', ''];
+      arr.forEach(function (w, i) {
         lines.push('## ' + (i + 1) + '. ' + WB.plain(w.stem));
         lines.push('');
         lines.push('- 科目：' + (w.subjectName || '—') + '　章节：' + (w.chapterTitle || '—') + '　知识点：' + (w.kTitle || '—'));
-        lines.push('- 题型：' + WB.typeLabel(w.type) + '　错误次数：' + (w.times || 1));
+        lines.push('- 题型：' + WB.typeLabel(w.type) + '　错误次数：' + (w.times || 1) + (w.revOk ? '　复习答对：' + w.revOk + ' 次' : ''));
+        lines.push('- 复习计划：' + dueLabel(w));
         if (w.options) w.options.forEach(function (o, oi) { lines.push('  - ' + 'ABCDEF'[oi] + '. ' + WB.plain(o)); });
         lines.push('- 我的答案：' + WB.answerPlain(w, w.myAnswer));
         lines.push('- 正确答案：' + WB.answerPlain(w));
         if (w.explain) lines.push('- 解析：' + WB.plain(w.explain));
         lines.push('');
       });
-      WB.downloadModal('导出错题本', [
-        { icon: '📕', label: '下载为 Markdown', desc: '含题干、选项、我的答案、正确答案与解析',
-          run: function () { WB.download('MediLearn-错题本-' + WB.fmtDate(Date.now()).slice(0, 10) + '.md', lines.join('\n')); WB.toast('已开始下载'); } },
-        { icon: '📋', label: '复制为 Markdown', desc: '直接复制到剪贴板',
-          run: function () { WB.copy(lines.join('\n')); } },
-        { icon: '🖨', label: '打印 / 另存为 PDF', desc: '使用浏览器打印功能', run: function () { window.print(); } }
-      ]);
+      return lines.join('\n');
+    }
+    function csvText(arr) {
+      function cell(v) { return '"' + String(v == null ? '' : v).replace(/\r?\n/g, ' ').replace(/"/g, '""') + '"'; }
+      var rows = [['序号', '科目', '章节', '知识点', '题型', '题干', '选项', '我的答案', '正确答案', '解析', '错误次数', '复习答对次数', '下次复习日期', '复习状态'].join(',')];
+      arr.forEach(function (w, i) {
+        var dueAt = WB.store.wrongDueAt(w);
+        var d = new Date(dueAt);
+        var dueStr = d.getFullYear() + '-' + WB.pad(d.getMonth() + 1) + '-' + WB.pad(d.getDate());
+        rows.push([
+          i + 1, w.subjectName || '', w.chapterTitle || '', w.kTitle || '', WB.typeLabel(w.type),
+          WB.plain(w.stem), (w.options || []).map(function (o, oi) { return 'ABCDEF'[oi] + '. ' + WB.plain(o); }).join(' | '),
+          WB.answerPlain(w, w.myAnswer), WB.answerPlain(w), WB.plain(w.explain || ''),
+          w.times || 1, w.revOk || 0, dueStr, dueAt <= nowTs ? '今日待复习' : '未到期'
+        ].map(cell).join(','));
+      });
+      return rows.join('\r\n');
+    }
+    document.getElementById('exportBtn').addEventListener('click', function () {
+      var day = WB.fmtDate(Date.now()).slice(0, 10);
+      var sObj = (filter !== 'all' && filter !== '__due') ? WB.subjectOf(filter) : null;
+      var scopeName = filter === 'all' ? '全部' : (filter === '__due' ? '今日待复习' : (sObj ? sObj.name : filter));
+      var filtered = filter !== 'all';
+      var opts = [];
+      if (filtered) {
+        opts.push({ icon: '📕', label: '下载为 Markdown（当前列表 ' + list.length + ' 道）', desc: '只导出当前筛选：' + scopeName + '，含复习状态',
+          run: function () { WB.download('MediLearn-错题本-' + WB.plain(scopeName) + '-' + day + '.md', mdText(list, scopeName)); WB.toast('已开始下载'); } });
+        opts.push({ icon: '📊', label: '下载为 CSV（当前列表 ' + list.length + ' 道）', desc: 'Excel / WPS 可直接打开，含复习状态',
+          run: function () { WB.download('MediLearn-错题本-' + WB.plain(scopeName) + '-' + day + '.csv', csvText(list), 'text/csv;charset=utf-8'); WB.toast('已开始下载'); } });
+      }
+      opts.push({ icon: '📕', label: '下载为 Markdown（全部 ' + all.length + ' 道）', desc: '含题干、选项、我的答案、正确答案、解析与复习状态',
+        run: function () { WB.download('MediLearn-错题本-' + day + '.md', mdText(all, '全部')); WB.toast('已开始下载'); } });
+      opts.push({ icon: '📊', label: '下载为 CSV（全部 ' + all.length + ' 道）', desc: 'Excel / WPS 可直接打开，含复习状态',
+        run: function () { WB.download('MediLearn-错题本-' + day + '.csv', csvText(all), 'text/csv;charset=utf-8'); WB.toast('已开始下载'); } });
+      opts.push({ icon: '📋', label: '复制为 Markdown', desc: filtered ? '复制当前列表（' + list.length + ' 道）' : '直接复制到剪贴板',
+        run: function () { WB.copy(mdText(filtered ? list : all, scopeName)); } });
+      opts.push({ icon: '🖨', label: '打印 / 另存为 PDF', desc: '使用浏览器打印功能', run: function () { window.print(); } });
+      WB.downloadModal('导出错题本', opts);
     });
 
     WB.fx.init();

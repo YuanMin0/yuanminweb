@@ -232,7 +232,12 @@
     '#aistPanel .aist-pf-add{border:1px solid color-mix(in srgb,var(--aist-brand) 30%,var(--aist-bd));background:var(--aist-bg);color:var(--aist-brand-ink);font:700 11.5px/1.2 inherit;padding:5px 10px;border-radius:999px;cursor:pointer;flex:none}',
     '#aistPanel .aist-pf-add:hover{background:var(--aist-soft)}',
     '#aistPanel .aist-bar-sp{flex:1}',
+    '#aistPanel .aist-msgs-wrap{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}',
     '#aistPanel .aist-msgs{flex:1;min-height:0;overflow-y:auto;padding:14px 14px 8px;display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain;background:var(--aist-bg)}',
+    /* 回到底部：用户上翻阅读历史时浮在消息区底部，不抢内容、不随重绘丢失 */
+    '#aistPanel .aist-tobottom{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:6;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--aist-bd2);background:var(--aist-bg);color:var(--aist-brand-ink);font:700 12px/1 inherit;padding:7px 13px;border-radius:999px;cursor:pointer;box-shadow:0 6px 18px rgba(15,23,42,.16);white-space:nowrap}',
+    '#aistPanel .aist-tobottom:hover{background:var(--aist-soft);border-color:var(--aist-brand)}',
+    '#aistPanel .aist-tobottom[hidden]{display:none}',
     '#aistPanel .aist-row{display:flex;gap:8px;align-items:flex-start}',
     '#aistPanel .aist-row.u{justify-content:flex-end}',
     '#aistPanel .aist-ava{flex:none;width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,#2563eb,#0d9488);color:#fff;font-size:13px;display:inline-flex;align-items:center;justify-content:center;margin-top:2px}',
@@ -568,7 +573,10 @@
         }).join('') +
       '</div>' +
       '<div class="aist-bar" id="aistBar"></div>' +
-      '<div class="aist-msgs" id="aistMsgs"></div>' +
+      '<div class="aist-msgs-wrap">' +
+        '<div class="aist-msgs" id="aistMsgs"></div>' +
+        '<button class="aist-tobottom" type="button" data-aist-bottom hidden aria-label="回到底部查看最新内容">↓ 回到底部</button>' +
+      '</div>' +
       '<div class="aist-sugs" id="aistSugs"></div>' +
       '<form class="aist-in" id="aistForm" autocomplete="off">' +
         '<textarea id="aistInput" rows="1" placeholder="问一个知识点，例如：心衰怎么分度？" aria-label="输入问题" title="Enter 发送 · Shift+Enter 换行 · Ctrl/⌘+Enter 发送"></textarea>' +
@@ -1893,8 +1901,40 @@
     }).join('') + '</div>';
     return '<div class="aist-row a' + ncls + '"><div class="aist-ava">✦</div><div class="aist-bub a">' + inner + '</div></div>';
   }
+  /* ---------------- 消息区滚动：只有停留在底部时才自动跟随 ----------------
+     生成过程中用户向上翻看前文时不再被强行拉回底部；此时消息区底部浮出「↓ 回到底部」。
+     用 pinnedTop 记录上次自动贴底时的 scrollTop：scrollTop 变小 = 用户上翻了（内容增长不会改变 scrollTop），
+     这样即使滚动事件还没派发、下一帧文字先到，也不会把用户拽回底部。 */
+  var stickBottom = true, pinnedTop = 0;
+  function msgsBottomGap() {
+    if (!msgsEl) return 0;
+    return msgsEl.scrollHeight - msgsEl.scrollTop - msgsEl.clientHeight;
+  }
+  function syncToBottomBtn() {
+    if (!panel) return;
+    var b = panel.querySelector('.aist-tobottom');
+    if (!b) return;
+    b.hidden = !(state.open && msgsBottomGap() > 72);
+  }
+  function pinBottom() {
+    if (!msgsEl) return;
+    msgsEl.scrollTop = msgsEl.scrollHeight;
+    pinnedTop = msgsEl.scrollTop;
+  }
+  function followBottom() {
+    if (!msgsEl || !stickBottom) return;
+    if (msgsEl.scrollTop < pinnedTop - 12) { stickBottom = false; syncToBottomBtn(); return; }
+    pinBottom();
+  }
+  function scrollMsgsBottom(force) {
+    if (!msgsEl) return;
+    if (force) stickBottom = true;
+    if (stickBottom) pinBottom();
+    syncToBottomBtn();
+  }
   function renderMsgs() {
     if (!msgsEl) return;
+    var keepTop = msgsEl.scrollTop;
     var html = '';
     if (!state.msgs.length) { html = welcomeHtml(); state.animFrom = 0; }
     else {
@@ -1914,7 +1954,10 @@
       html += msgHtml({ role: 'ai', loading: true, mode: state.mode }, false, false);
     }
     msgsEl.innerHTML = html;
-    msgsEl.scrollTop = msgsEl.scrollHeight;
+    /* 重绘后保持阅读位置：贴底时跟随到底，上翻阅读时不跳走 */
+    if (stickBottom) pinBottom();
+    else msgsEl.scrollTop = keepTop;
+    syncToBottomBtn();
   }
   function renderSugs() {
     if (!sugsEl) return;
@@ -2040,6 +2083,7 @@
   }
   function finishSend(req, mode, displayText) {
     state.busy = true;
+    stickBottom = true;   /* 用户发出新问题：回到最新位置 */
     var rid = Date.now() + '_' + Math.random().toString(36).slice(2, 6);
     var aiMsg = { role: 'ai', loading: true, rid: rid, mode: mode, think: 0 };
     state.msgs.push(aiMsg);
@@ -2066,7 +2110,7 @@
       var el = msgsEl && msgsEl.querySelector('[data-aist-think="' + rid + '"]');
       if (el) {
         el.textContent = thinkText(aiMsg.think);
-        if (msgsEl && msgsEl.scrollHeight - msgsEl.scrollTop - msgsEl.clientHeight < 160) msgsEl.scrollTop = msgsEl.scrollHeight;
+        followBottom();
       } else if (!started) renderMsgs();
     }
     function baseMsg(j, extra) {
@@ -2105,7 +2149,8 @@
         var el = msgsEl && msgsEl.querySelector('[data-aist-stream="' + rid + '"]');
         if (!el) return;
         el.innerHTML = mdLite(aiMsg.text) + '<span class="aist-caret" aria-hidden="true"></span>';
-        if (msgsEl && msgsEl.scrollHeight - msgsEl.scrollTop - msgsEl.clientHeight < 180) msgsEl.scrollTop = msgsEl.scrollHeight;
+        /* 仅当用户停在底部时跟随输出；一旦上翻阅读就停住，由「↓ 回到底部」手动回底 */
+        followBottom();
       }
       function release() { var ws = waiters; waiters = []; ws.forEach(function (fn) { try { fn(); } catch (e) {} }); }
       function step() {
@@ -2245,7 +2290,7 @@
       state.ctrl = null;
       updateSendBtn();
       renderAll();
-      if (!EMBED && state.open && !isSmallView()) setTimeout(function () { if (inputEl) inputEl.focus(); }, 30);
+      if (!EMBED && state.open && !isTouchUI()) setTimeout(function () { if (inputEl) inputEl.focus(); }, 30);
     });
   }
   function ask(text, opts) {
@@ -2314,6 +2359,11 @@
     if (window.matchMedia) { try { return window.matchMedia('(max-width:640px)').matches; } catch (e) {} }
     return (window.innerWidth || 0) <= 640;
   }
+  /* 触屏 / 小屏设备：有软键盘，打开面板不自动聚焦输入框，只有用户点输入框才弹键盘 */
+  function isTouchUI() {
+    if (isSmallView()) return true;
+    try { return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch (e) { return false; }
+  }
   /* 立即聚焦输入框（必须在用户点击手势的同步调用栈里调用，iOS / Android 才会唤起输入法） */
   function focusInputNow() {
     if (EMBED || !inputEl || !state.open) return false;
@@ -2344,7 +2394,7 @@
       panel.style.setProperty('--aist-kb', Math.round(kb) + 'px');
       panel.style.setProperty('--aist-kbh', Math.round(Math.max(220, Math.min(vh - 16, 640))) + 'px');
       if (!panel.classList.contains('kb')) panel.classList.add('kb');
-      if (msgsEl) msgsEl.scrollTop = msgsEl.scrollHeight;
+      scrollMsgsBottom(true);
     } else clearKb();
   }
   function scheduleViewport() {
@@ -2579,20 +2629,21 @@
   }
   function openPanel(opts) {
     state.open = true;
+    stickBottom = true;   /* 打开面板先停在最新消息 */
     if (panel) panel.classList.add('open');
     if (ball) { ball.classList.add('on'); ball.setAttribute('aria-expanded', 'true'); }
     if (!state.loaded && !state.loading) loadInfo();
     renderAll();
-    if (!EMBED && !(opts && opts.focus === false)) {
-      /* 点击悬浮球 → 同步聚焦输入框，移动端直接弹出输入法；稍后再兜底一次，防止面板过渡 / 样式重算吞掉焦点 */
+    /* 桌面端打开即聚焦输入框；移动端不自动聚焦（否则软键盘会直接弹出来），等用户点输入框再唤起键盘 */
+    if (!EMBED && !(opts && opts.focus === false) && !isTouchUI()) {
       focusInputNow();
       setTimeout(function () {
         if (!state.open || !inputEl) return;
-        /* 用户已经点到面板里的其它控件（模式、推荐问题等）时不再抢焦点，避免键盘突然弹起 */
+        /* 用户已经点到面板里的其它控件（模式、推荐问题等）时不再抢焦点 */
         if (panel && panel.contains(document.activeElement)) { scheduleViewport(); return; }
         focusInputNow();
         scheduleViewport();
-        if (msgsEl) msgsEl.scrollTop = msgsEl.scrollHeight;
+        scrollMsgsBottom(true);
       }, 80);
       setTimeout(function () {
         if (!state.open) return;
@@ -2695,6 +2746,7 @@
     if (btn) btn.textContent = '清空对话与记忆';
     request('POST', { action: 'clear' }, 20000).then(function () {
       state.msgs = []; state.memory = []; state.unfolded = {};
+      stickBottom = true;
       lsSet(LS_FB, ''); lsSet(LS_WRONG, ''); lsSet(LS_STAT, ''); lsSet(LS_WOPS, ''); lsSet(LS_DIAG, '');
       state.diagClearArm = 0;
       state.sync = { ok: Date.now(), fail: 0, msg: '' };
@@ -2712,6 +2764,7 @@
   function doNewChat() {
     if (state.busy) return;
     state.msgs = []; state.unfolded = {};
+    stickBottom = true;
     renderMsgs(); renderSugs();
     request('POST', { action: 'reset' }, 20000).catch(function () {});
   }
@@ -2796,8 +2849,12 @@
       bindAiLinks();
     }
     panel.addEventListener('click', function (e) {
-      var t = e.target.closest ? e.target.closest('[data-aist-fold],[data-aist],[data-aist-mode],[data-aist-effort],[data-aist-fu],[data-aist-quick],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex],[data-aist-self],[data-aist-shortask],[data-aist-wrongretry],[data-aist-wrongbook],[data-aist-wbfilter],[data-aist-wbtype],[data-aist-wbdel],[data-aist-wbexport],[data-aist-wbclear],[data-aist-wbretry],[data-aist-wbsumretry],[data-aist-fbview],[data-aist-fbfilter],[data-aist-fbmode],[data-aist-fbv],[data-aist-fbdel],[data-aist-fbexport],[data-aist-fbclear],[data-aist-fbask],[data-aist-fbrex],[data-aist-fbdone],[data-aist-statview],[data-aist-statclear],[data-aist-statretry],[data-aist-stattype],[data-aist-statgen],[data-aist-bar],[data-aist-personal],[data-aist-profsave],[data-aist-memadd],[data-aist-memdel],[data-aist-syncnow],[data-aist-diagstart],[data-aist-diagagain],[data-aist-diagkp],[data-aist-diagpractice],[data-aist-diagview],[data-aist-diagdel],[data-aist-diagexport],[data-aist-diagclear],[data-aist-diagarchgen]') : null;
+      var t = e.target.closest ? e.target.closest('[data-aist-fold],[data-aist],[data-aist-bottom],[data-aist-mode],[data-aist-effort],[data-aist-fu],[data-aist-quick],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex],[data-aist-self],[data-aist-shortask],[data-aist-wrongretry],[data-aist-wrongbook],[data-aist-wbfilter],[data-aist-wbtype],[data-aist-wbdel],[data-aist-wbexport],[data-aist-wbclear],[data-aist-wbretry],[data-aist-wbsumretry],[data-aist-fbview],[data-aist-fbfilter],[data-aist-fbmode],[data-aist-fbv],[data-aist-fbdel],[data-aist-fbexport],[data-aist-fbclear],[data-aist-fbask],[data-aist-fbrex],[data-aist-fbdone],[data-aist-statview],[data-aist-statclear],[data-aist-statretry],[data-aist-stattype],[data-aist-statgen],[data-aist-bar],[data-aist-personal],[data-aist-profsave],[data-aist-memadd],[data-aist-memdel],[data-aist-syncnow],[data-aist-diagstart],[data-aist-diagagain],[data-aist-diagkp],[data-aist-diagpractice],[data-aist-diagview],[data-aist-diagdel],[data-aist-diagexport],[data-aist-diagclear],[data-aist-diagarchgen]') : null;
       if (!t || !panel.contains(t)) return;
+      if (t.hasAttribute('data-aist-bottom')) {
+        scrollMsgsBottom(true);
+        return;
+      }
       /* 长回答折叠：切换展开 / 收起后重渲染消息，保留（展开时定位到该回答开头，收起时保持原位置） */
       if (t.hasAttribute('data-aist-fold')) {
         var fkey = t.getAttribute('data-aist-fold') || '';
@@ -3312,7 +3369,7 @@
         state.mode = t.getAttribute('data-aist-mode');
         if (state.mode !== 'explain') lsSet(LS_MODE, state.mode);
         renderModes(); renderSugs();
-        if (inputEl) inputEl.focus();
+        if (inputEl && !isTouchUI()) inputEl.focus();
         return;
       }
       if (t.hasAttribute('data-aist-effort')) {
@@ -3441,8 +3498,17 @@
       scheduleViewport();
       setTimeout(scheduleViewport, 260);
       setTimeout(scheduleViewport, 520);
-      if (msgsEl) msgsEl.scrollTop = msgsEl.scrollHeight;
+      scrollMsgsBottom(true);
     });
+    /* 用户上翻 / 回滚消息区：距底 ≤24px 视为贴底（继续跟随输出），否则停止自动滚动并显示「↓ 回到底部」 */
+    if (msgsEl) msgsEl.addEventListener('scroll', function () {
+      var atBottom = msgsBottomGap() <= 24;
+      if (atBottom) pinnedTop = msgsEl.scrollTop;
+      /* 只有从底部上翻才停止跟随；在底部附近的小幅抖动不误判 */
+      if (!atBottom && msgsEl.scrollTop < pinnedTop - 12) stickBottom = false;
+      else if (atBottom) stickBottom = true;
+      syncToBottomBtn();
+    }, { passive: true });
     inputEl.addEventListener('blur', function () { if (!EMBED) setTimeout(scheduleViewport, 140); });
     inputEl.addEventListener('keydown', function (e) {
       if (e.key !== 'Enter' || e.isComposing) return;

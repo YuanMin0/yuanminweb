@@ -14,6 +14,20 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="MediLearn">
 <link rel="stylesheet" href="css/changelog.css">
+<style>
+/* 阅读进度：顶部细进度条 + 左侧目录「本科目进度 / 本页阅读进度」 */
+.rd-prog{position:fixed;left:0;right:0;top:var(--hdr,62px);height:3px;z-index:59;pointer-events:none}
+.rd-prog>i{display:block;height:100%;width:0;border-radius:0 99px 99px 0;background:linear-gradient(90deg,var(--accent,var(--brand)),var(--brand));transition:width .12s linear}
+.toc-learned{padding:10px 11px;border:1px solid var(--border);border-radius:10px;background:var(--surface);margin-bottom:16px}
+.toc-learned .bar{height:6px;margin:6px 0 2px}
+.toc-learned-t{font-size:11.5px;color:var(--text-3);line-height:1.75}
+.toc-learned-t b{color:var(--text);font-weight:800;font-variant-numeric:tabular-nums}
+.toc-prog{padding:0 11px}
+.toc-prog-h{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--text-3);margin-bottom:5px}
+.toc-prog-h b{color:var(--brand-ink);font-weight:800;font-variant-numeric:tabular-nums}
+.toc-prog .bar{height:6px}
+@media print{.rd-prog{display:none}}
+</style>
 <!-- 访问门禁：未登录直接跳转登录页（置于 head 内，避免内容闪现） -->
 <script src="js/auth.js"></script>
 <script>if(window.WB&&WB.auth)WB.auth.guard();</script>
@@ -128,10 +142,15 @@
           return '<a href="#' + WB.esc(t.id) + '">' + WB.esc(t.text) + '</a>';
         }).join('') : '') +
         '<div class="toc-h" style="margin-top:20px">本科目速览</div>' +
-        '<div class="small dim" style="padding:0 11px;line-height:1.9">' +
-          '共 ' + s._count.knowledge + ' 个知识点<br>' +
-          '已学 ' + WB.store.learnedCount(s.id) + ' / ' + s._count.knowledge + '<br>' +
-          '本章 ' + k.chapterId.replace(/^.*-c/, '第 ') + ' 章' +
+        '<div class="toc-learned">' +
+          '<div class="toc-learned-t">共 ' + s._count.knowledge + ' 个知识点 · 本章 ' + k.chapterId.replace(/^.*-c/, '第 ') + ' 章</div>' +
+          '<div class="toc-learned-t">已学 <b id="tocLearned">' + WB.store.learnedCount(s.id) + '</b> / ' + s._count.knowledge + '</div>' +
+          '<div class="bar"><i id="tocBar" style="width:' + WB.store.subjectPct(s.id) + '%"></i></div>' +
+        '</div>' +
+        '<div class="toc-h">阅读进度</div>' +
+        '<div class="toc-prog">' +
+          '<div class="toc-prog-h"><span>本页已读</span><b id="rdPctTxt">0%</b></div>' +
+          '<div class="bar"><i id="rdBarTxt" style="width:0%"></i></div>' +
         '</div>' +
       '</aside>' +
       '<article class="article rv rv-r">' +
@@ -271,8 +290,71 @@
   lb.addEventListener('click', function () {
     WB.store.toggleLearned(s.id, k.id);
     paintLearn();
+    updateTocLearned();
     WB.toast(WB.store.isLearned(s.id, k.id) ? '已标记为「已学」' : '已取消「已学」');
   });
+
+  /* ---------- 阅读进度：顶部细进度条 + 左侧进度；读到底自动标记「已学」 ---------- */
+  var rdTop = document.createElement('div');
+  rdTop.className = 'rd-prog';
+  rdTop.innerHTML = '<i></i>';
+  document.body.appendChild(rdTop);
+  var rdTopI = rdTop.firstChild;
+  var rdPctTxt = document.getElementById('rdPctTxt');
+  var rdBarTxt = document.getElementById('rdBarTxt');
+  var artEl = root.querySelector('.article');
+  function calcReadPct() {
+    if (!artEl) return 0;
+    var doc = document.documentElement;
+    var y = window.pageYOffset || doc.scrollTop || 0;
+    var vh = window.innerHeight || doc.clientHeight || 0;
+    var top = artEl.getBoundingClientRect().top + y;
+    var total = top + artEl.offsetHeight - vh;
+    if (total <= 20) return 100;
+    return Math.max(0, Math.min(100, Math.round(y / total * 100)));
+  }
+  function updateTocLearned() {
+    var tl = document.getElementById('tocLearned');
+    if (tl) tl.textContent = WB.store.learnedCount(s.id);
+    var tb = document.getElementById('tocBar');
+    if (tb) tb.style.width = WB.store.subjectPct(s.id) + '%';
+  }
+  var readMarked = false;
+  function markRead() {
+    if (readMarked) return;
+    readMarked = true;
+    if (WB.store.isLearned(s.id, k.id)) return;
+    WB.store.setLearned(s.id, k.id, true);
+    paintLearn();
+    updateTocLearned();
+    WB.toast('已看完本知识点，自动标记为「已学」✓');
+  }
+  var lastRdPct = -1;
+  function onReadScroll() {
+    var pct = calcReadPct();
+    if (pct !== lastRdPct) {
+      lastRdPct = pct;
+      rdTopI.style.width = pct + '%';
+      if (rdPctTxt) rdPctTxt.textContent = pct + '%';
+      if (rdBarTxt) rdBarTxt.style.width = pct + '%';
+    }
+    if (readScrollable && pct >= 98) markRead();
+  }
+  var readScrollable = calcReadPct() < 98;
+  var rdRaf = 0;
+  function onReadScrollThrottled() {
+    if (rdRaf) return;
+    var raf = window.requestAnimationFrame || function (f) { return setTimeout(f, 16); };
+    rdRaf = raf(function () { rdRaf = 0; onReadScroll(); });
+  }
+  window.addEventListener('scroll', onReadScrollThrottled, { passive: true });
+  window.addEventListener('resize', onReadScrollThrottled);
+  onReadScroll();
+  if (!readScrollable) {
+    /* 一屏就能看完的短知识点：页面可见停留 4 秒后视为看完 */
+    var dwellT = setTimeout(function () { if (document.visibilityState !== 'hidden') markRead(); }, 4000);
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') clearTimeout(dwellT); });
+  }
 
   /* ---------- 一键导出 HTML ---------- */
   document.getElementById('htmlBtn').addEventListener('click', function () {
@@ -330,7 +412,7 @@
 </script>
 <script src="js/changelog.js"></script>
 <script src="js/pwa.js"></script>
-<script src="js/ai-study.js?v=46"></script>
+<script src="js/ai-study.js?v=47"></script>
 <script src="js/figzoom.js" defer></script>
 </body>
 </html>

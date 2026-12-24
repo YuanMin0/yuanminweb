@@ -17,7 +17,14 @@
 <!-- 访问门禁：未登录直接跳转登录页（置于 head 内，避免内容闪现） -->
 <script src="js/auth.js"></script>
 <script>if(window.WB&&WB.auth)WB.auth.guard();</script>
-<style>/* 内容由脚本异步渲染：先给主体留出视口高度，避免页脚先出现再被内容顶下去（CLS） */main.page{min-height:calc(100vh - var(--hdr,64px))}</style>
+<style>/* 内容由脚本异步渲染：先给主体留出视口高度，避免页脚先出现再被内容顶下去（CLS） */main.page{min-height:calc(100vh - var(--hdr,64px))}
+/* 章节进度：章头底部的细进度线 + 「已学 n/m」标签；勾选知识点后实时更新 */
+.chapter-hd{position:relative}
+.ch-line{position:absolute;left:0;bottom:0;height:2px;width:0;background:linear-gradient(90deg,var(--accent,var(--brand)),var(--brand));opacity:.85;border-radius:0 2px 2px 0;transition:width .35s var(--ease);pointer-events:none}
+.ch-prog{font-variant-numeric:tabular-nums;white-space:nowrap}
+.ch-prog.done{background:var(--ok-soft);border-color:transparent;color:var(--ok)}
+@media(max-width:560px){.chapter-hd{gap:10px;padding:13px 12px}.chapter-hd>.chip:not(.ch-prog){display:none}}
+</style>
 </head>
 <body>
 <noscript>
@@ -174,6 +181,9 @@
             (qn ? '<a class="gbtn gbtn-sm" href="' + WB.link('quiz.html', { s: s.id, k: k.id }) + '">做题 ' + qn + '</a>' : '') +
           '</div></div>';
       }).join('');
+      var chTot = (ch.knowledge || []).length;
+      var chDone = (ch.knowledge || []).filter(function (k) { return WB.store.isLearned(s.id, k.id); }).length;
+      var chPct = chTot ? Math.round(chDone / chTot * 100) : 0;
       return head + '<div class="chapter spot' + (ci === 0 ? ' open' : '') + '" data-ch="' + ci + '" style="--accent:' + s.accent + ';--accent-soft:' + s.accentSoft + '">' +
         '<div class="chapter-hd" role="button" tabindex="0" aria-expanded="' + (ci === 0 ? 'true' : 'false') + '"' +
           ' aria-label="展开或收起：' + WB.esc(ch.title) + '">' +
@@ -183,7 +193,9 @@
             '<div class="chapter-s">' + WB.esc(ch.desc || '') + ' · ' + ch.knowledge.length + ' 个知识点</div>' +
           '</div>' +
           '<span class="chip chip-line">' + ch.knowledge.reduce(function (a, k) { return a + (k.quiz || []).length; }, 0) + ' 题</span>' +
+          '<span class="chip chip-line ch-prog' + (chTot && chDone === chTot ? ' done' : '') + '" title="本章已学知识点">已学 ' + chDone + '/' + chTot + '</span>' +
           '<span class="caret">▶</span>' +
+          '<i class="ch-line" style="width:' + chPct + '%"></i>' +
         '</div>' +
         '<div class="chapter-bd"><div class="klist">' + rows + '</div></div>' +
       '</div>';
@@ -224,6 +236,63 @@
   }
 
   root.innerHTML = head + acc + cheat;
+
+  /* ---------- 学习进度联动：勾选后实时更新顶部已学数 / 进度环 / 本章进度 ---------- */
+  function refreshProgress() {
+    var total = s._count.knowledge || 0;
+    var learned = WB.store.learnedCount(s.id);
+    var pct = total ? Math.round(learned / total * 100) : 0;
+    Array.prototype.forEach.call(root.querySelectorAll('.metric'), function (m) {
+      var sp = m.querySelector('span');
+      if (sp && sp.textContent === '已学') {
+        var b = m.querySelector('b');
+        if (b) b.textContent = learned;
+      }
+    });
+    var ring = root.querySelector('.subj-hero .ring');
+    if (ring) {
+      var c = ring.querySelector('svg circle:last-of-type');
+      if (c) {
+        var rr = Number(c.getAttribute('r')) || 0;
+        c.setAttribute('stroke-dashoffset', (2 * Math.PI * rr * (1 - pct / 100)).toFixed(2));
+      }
+      var tx = ring.querySelector('.ring-txt');
+      if (tx) tx.textContent = pct + '%';
+    }
+  }
+  function refreshChapter(chEl) {
+    if (!chEl) return;
+    var rows = chEl.querySelectorAll('.krow');
+    var done = 0;
+    Array.prototype.forEach.call(rows, function (r) { if (r.classList.contains('done')) done++; });
+    var chip = chEl.querySelector('.ch-prog');
+    if (chip) {
+      chip.textContent = '已学 ' + done + '/' + rows.length;
+      chip.classList.toggle('done', rows.length > 0 && done === rows.length);
+    }
+    var ln = chEl.querySelector('.ch-line');
+    if (ln) ln.style.width = (rows.length ? Math.round(done / rows.length * 100) : 0) + '%';
+  }
+  function syncFromStore() {
+    Array.prototype.forEach.call(root.querySelectorAll('.chapter'), function (chEl) {
+      Array.prototype.forEach.call(chEl.querySelectorAll('.krow'), function (row) {
+        var done = WB.store.isLearned(s.id, row.getAttribute('data-kid'));
+        row.classList.toggle('done', done);
+        var tg = row.querySelector('[data-toggle]');
+        if (tg) {
+          tg.style.background = done ? 'var(--ok)' : '';
+          tg.style.borderColor = done ? 'var(--ok)' : '';
+          tg.style.color = done ? '#fff' : '';
+          tg.textContent = done ? '✓' : '';
+        }
+      });
+      refreshChapter(chEl);
+    });
+    refreshProgress();
+  }
+  refreshProgress();
+  window.addEventListener('pageshow', function (e) { if (e.persisted) syncFromStore(); });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') syncFromStore(); });
 
   /* ---------- 章节展开：实测高度后补间 ----------
      之前用 max-height:0→4000px，短内容会「一开就弹到底」，
@@ -292,6 +361,8 @@
       tg.style.borderColor = on ? 'var(--ok)' : '';
       tg.style.color = on ? '#fff' : '';
       tg.textContent = on ? '✓' : '';
+      refreshChapter(row.closest('.chapter'));
+      refreshProgress();
       WB.toast(on ? '已标记为「已学」' : '已取消「已学」');
     }
   });
@@ -337,7 +408,7 @@
 </script>
 <script src="js/changelog.js"></script>
 <script src="js/pwa.js"></script>
-<script src="js/ai-study.js?v=46"></script>
+<script src="js/ai-study.js?v=47"></script>
 <script src="js/figzoom.js" defer></script>
 </body>
 </html>

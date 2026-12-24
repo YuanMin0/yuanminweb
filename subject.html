@@ -24,6 +24,18 @@
 .ch-prog{font-variant-numeric:tabular-nums;white-space:nowrap}
 .ch-prog.done{background:var(--ok-soft);border-color:transparent;color:var(--ok)}
 @media(max-width:560px){.chapter-hd{gap:10px;padding:13px 12px}.chapter-hd>.chip:not(.ch-prog){display:none}}
+/* 已学勾选圆点：SVG 对勾 + 弹性缩放，替代原先的文字「✓」 */
+.krow .kcheck{flex:none;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--border-2);background:var(--surface);color:#fff;display:inline-grid;place-items:center;padding:0;cursor:pointer;box-shadow:none;transition:background .2s var(--ease),border-color .2s var(--ease),color .2s var(--ease),box-shadow .2s var(--ease),transform .15s var(--ease)}
+.krow .kcheck svg{display:block;width:15px;height:15px;transform:scale(.55);opacity:0;transition:transform .24s cubic-bezier(.34,1.56,.64,1),opacity .16s ease}
+.krow .kcheck:hover{border-color:var(--ok);background:var(--ok-soft);color:var(--ok)}
+.krow .kcheck:hover svg{opacity:.45;transform:scale(.85)}
+.krow .kcheck:active{transform:scale(.9)}
+.krow .kcheck:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
+.krow.done .kcheck{background:linear-gradient(135deg,#22c58b,#0e7a55);border-color:transparent;color:#fff;box-shadow:0 4px 10px -3px rgba(15,115,80,.55)}
+.krow.done .kcheck svg{transform:scale(1);opacity:1}
+.krow.done .kcheck:hover{background:linear-gradient(135deg,#22c58b,#0e7a55);color:#fff}
+html[data-theme="dark"] .krow.done .kcheck{background:linear-gradient(135deg,#34d399,#10b981);color:#04261c;box-shadow:0 4px 10px -3px rgba(52,211,153,.4)}
+html[data-theme="dark"] .krow.done .kcheck:hover{background:linear-gradient(135deg,#34d399,#10b981);color:#04261c}
 </style>
 </head>
 <body>
@@ -167,8 +179,9 @@
         var done = WB.store.isLearned(s.id, k.id);
         var qn = (k.quiz || []).length;
         return '<div class="krow' + (done ? ' done' : '') + '" data-kid="' + k.id + '">' +
-          '<button class="icon-btn" data-toggle title="标记已学" style="border-radius:50%;width:26px;height:26px;font-size:12px;' +
-            (done ? 'background:var(--ok);border-color:var(--ok);color:#fff' : '') + '">' + (done ? '✓' : '') + '</button>' +
+          '<button class="icon-btn kcheck" type="button" data-toggle title="' + (done ? '取消已学' : '标记已学') + '" aria-label="' + (done ? '取消已学' : '标记已学') + '" aria-pressed="' + (done ? 'true' : 'false') + '">' +
+            '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.6l4.3 4.3L19 6.9" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+          '</button>' +
           '<div class="krow-main">' +
             '<div class="krow-t">' + WB.esc(k.title) +
               (hasLec(k.title) ? '<span class="kp-lec-dot" title="含精讲"></span>' : '') +
@@ -280,10 +293,9 @@
         row.classList.toggle('done', done);
         var tg = row.querySelector('[data-toggle]');
         if (tg) {
-          tg.style.background = done ? 'var(--ok)' : '';
-          tg.style.borderColor = done ? 'var(--ok)' : '';
-          tg.style.color = done ? '#fff' : '';
-          tg.textContent = done ? '✓' : '';
+          tg.setAttribute('aria-pressed', done ? 'true' : 'false');
+          tg.title = done ? '取消已学' : '标记已学';
+          tg.setAttribute('aria-label', done ? '取消已学' : '标记已学');
         }
       });
       refreshChapter(chEl);
@@ -357,10 +369,9 @@
       var row = tg.closest('.krow');
       var on = WB.store.toggleLearned(s.id, row.getAttribute('data-kid'));
       row.classList.toggle('done', on);
-      tg.style.background = on ? 'var(--ok)' : '';
-      tg.style.borderColor = on ? 'var(--ok)' : '';
-      tg.style.color = on ? '#fff' : '';
-      tg.textContent = on ? '✓' : '';
+      tg.setAttribute('aria-pressed', on ? 'true' : 'false');
+      tg.title = on ? '取消已学' : '标记已学';
+      tg.setAttribute('aria-label', on ? '取消已学' : '标记已学');
       refreshChapter(row.closest('.chapter'));
       refreshProgress();
       WB.toast(on ? '已标记为「已学」' : '已取消「已学」');

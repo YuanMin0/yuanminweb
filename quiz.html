@@ -514,6 +514,25 @@
     var secs = Math.floor((Date.now() - st.t0) / 1000);
     var wrongs = pool.filter(function (q) { return st.checked[q.uid] && !(WB.isSubjective(q.type) ? (st.ans[q.uid] === true) : WB.isCorrect(q, st.ans[q.uid])); });
 
+    /* 知识点练习：结果页直接给出「下一个知识点」，做完一个接着练下一个（下一个没有题目的知识点则跳到它的讲义） */
+    var nextKp = null;
+    if (kid && sid && mode !== 'wrong') {
+      var flatK = WB.flatKnowledge(sid) || [];
+      for (var fk = 0; fk < flatK.length; fk++) if (flatK[fk].id === kid) { nextKp = flatK[fk + 1] || null; break; }
+    }
+    function cutKp(t, n) { t = String(t || ''); return t.length > n ? t.slice(0, n) + '…' : t; }
+    var nextBtnHtml = '';
+    if (kid && sid && mode !== 'wrong') {
+      if (nextKp) {
+        var nextQ = (nextKp.quiz || []).length;
+        nextBtnHtml = '<a class="gbtn gbtn-primary" id="nextKpBtn" href="' + WB.link(nextQ ? 'quiz.html' : 'knowledge.html', { s: sid, k: nextKp.id }) + '"' +
+          ' title="下一个知识点：' + WB.esc(nextKp.title) + (nextQ ? '（' + nextQ + ' 题）' : '（暂无练习，打开讲义）') + '">' +
+          '下一个知识点：' + WB.esc(cutKp(nextKp.title, 14)) + (nextQ ? '' : '（暂无练习）') + ' →</a>';
+      } else {
+        nextBtnHtml = '<a class="gbtn" id="nextKpBtn" href="' + WB.link('subject.html', { s: sid }) + '" title="已是本科目最后一个知识点">🏁 已学完最后一个知识点 · 返回科目</a>';
+      }
+    }
+
     root.innerHTML =
       '<div class="card rv" style="padding:0;overflow:hidden">' +
         '<div class="result">' +
@@ -521,12 +540,14 @@
           '<div class="score grad-anim" style="margin:8px 0"><span data-count="' + score + '">0</span><span>%</span></div>' +
           '<div class="muted">答对 <b>' + st.right + '</b> / ' + total + ' 题　·　用时 ' + WB.pad(Math.floor(secs / 60)) + ':' + WB.pad(secs % 60) +
             (done < total ? '　·　未作答 ' + (total - done) + ' 题' : '') + '</div>' +
-          '<div class="mt-3 row" style="justify-content:center">' +
-            '<button class="gbtn gbtn-primary" id="againBtn">↻ 再做一遍</button>' +
+          '<div class="mt-3 row" style="justify-content:center;flex-wrap:wrap">' +
+            nextBtnHtml +
+            '<button class="gbtn' + (nextKp ? '' : ' gbtn-primary') + '" id="againBtn">↻ 再做一遍</button>' +
             '<button class="gbtn" id="wrongOnlyBtn">只重做错题' + (wrongs.length ? '（' + wrongs.length + '）' : '') + '</button>' +
             (kid ? '<a class="gbtn" href="' + WB.link('knowledge.html', { s: sid, k: kid }) + '">返回知识点</a>' :
               '<a class="gbtn" href="' + WB.link('subject.html', { s: pool[0].subjectId }) + '">返回科目</a>') +
           '</div>' +
+          (nextKp ? '<div class="small muted" style="margin-top:10px">接下来：<b>' + WB.esc(nextKp.title) + '</b>' + ((nextKp.quiz || []).length ? '（' + nextKp.quiz.length + ' 题）' : '（暂无练习，将打开讲义）') + '</div>' : '') +
         '</div>' +
         '<div style="padding:0 26px 26px"><div class="qgrid" id="dots2"></div></div>' +
       '</div>' +

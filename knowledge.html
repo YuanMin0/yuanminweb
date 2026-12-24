@@ -283,7 +283,7 @@
   var lb = document.getElementById('learnBtn');
   function paintLearn() {
     var on = WB.store.isLearned(s.id, k.id);
-    lb.innerHTML = (on ? '<span class="gbtn-ico">✓</span> 已学' : '<span class="gbtn-ico">○</span> 标记已学');
+    lb.innerHTML = on ? '<span class="gbtn-ico"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="display:block"><path d="M5 12.6l4.3 4.3L19 6.9" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span> 已学' : '<span class="gbtn-ico">○</span> 标记已学';
     lb.classList.toggle('gbtn-primary', on);
   }
   paintLearn();

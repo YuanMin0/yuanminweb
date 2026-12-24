@@ -231,7 +231,7 @@ window.MATERIALS = [
  },
  {
   "id": "bigdata",
-  "name": "医学大数据",
+  "name": "医学大数据与人工智能基础",
   "dir": "大三上/大数据",
   "files": [
    {

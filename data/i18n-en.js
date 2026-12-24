@@ -662,6 +662,7 @@ window.I18N_EN = {
   "医学伦理学": "Medical Ethics",
   "航空航天心理学": "Aerospace Psychology",
   "医学大数据": "Medical Big Data",
+  "医学大数据与人工智能基础": "Medical Big Data and Fundamentals of Artificial Intelligence",
   "医学统计学": "Medical Statistics",
   "药理学": "Pharmacology",
   "呼吸系统": "Respiratory System",

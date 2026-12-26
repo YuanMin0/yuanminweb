@@ -115,13 +115,15 @@
       <div class="ai-hero-l">
         <span class="chip chip-brand">✦ AI 学习助手</span>
         <h1>问一问，讲一讲，记得更牢</h1>
-        <p>学习站自己的 AI 助手：可以问任何医学知识点，也可以把刷题遇到的题目交给它讲清楚，还能帮你编记忆口诀、按主题出 3 道自测题，或者读取你的云端错题本与练习统计做一次<b>学习诊断</b>并排出 3 天提升计划。回答会优先参考<b>站内知识库（蒸馏要点）</b>——知识点讲义、题库解析，以及之前蒸馏的健身 / 营养 / 跑步原理。对话区可切换<b>四档思考强度</b>（关闭 / 轻度 / 标准 / 深度），难题让它多想一步，简单题快速作答。</p>
+        <p>学习站自己的 AI 助手：可以问任何医学知识点，也可以把刷题遇到的题目交给它讲清楚，还能帮你编记忆口诀、按主题出 3 道自测题，或者读取你的云端错题本与练习统计做一次<b>学习诊断</b>并排出 3 天提升计划。回答会优先参考<b>站内知识库（蒸馏要点）</b>——知识点讲义、题库解析，以及之前蒸馏的健身 / 营养 / 跑步原理。对话区可切换<b>四档思考强度</b>（关闭 / 轻度 / 标准 / 深度），难题让它多想一步，简单题快速作答；涉及<b>鉴别、分型、用药对比</b>时会自动整理成<b>对比表格</b>，数学与化学符号（上下标、分式、根号、离子价态）也会规范排版。</p>
         <div class="ai-hero-tags">
           <span class="chip chip-line">💬 答疑</span>
           <span class="chip chip-line">📖 讲题</span>
           <span class="chip chip-line">🧠 口诀</span>
           <span class="chip chip-line">✎ 出题</span>
           <span class="chip chip-line">🩺 诊断</span>
+          <span class="chip chip-line">📊 对比表格</span>
+          <span class="chip chip-line">∑ 公式规范排版</span>
           <span class="chip chip-line">⚡ 四档思考强度</span>
           <span class="chip chip-line">🧠 跨设备记忆</span>
         </div>
@@ -212,7 +214,7 @@
     document.addEventListener('focusout', function (e) { if (e.target && e.target.closest && e.target.closest('#aistPanel')) setTimeout(sync, 180); });
   })();
 </script>
-<script src="js/ai-study.js?v=47"></script>
+<script src="js/ai-study.js?v=48"></script>
 <script src="js/changelog.js"></script>
 <script src="js/pwa.js"></script>
 <script src="js/figzoom.js" defer></script>

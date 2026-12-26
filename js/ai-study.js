@@ -75,24 +75,231 @@
     }
     fbSave(map);
   }
-  function inlineMd(s) {
-    var t = esc(s);
-    t = t.replace(/`([^`\n]+)`/g, '<code>$1</code>');
-    t = t.replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>');
-    t = t.replace(/〔参考\s*(\d+)〕/g, '<span class="aist-refmark" data-aist-refn="$1" title="点击定位到参考来源">〔参考 $1〕</span>');
+  /* ---------------- 富文本渲染：Markdown 表格 / LaTeX 公式 / 化学式 / 上下标 / 引用 / 代码块 ----------------
+     v1.5.257：回答里涉及对比（鉴别、分型、用药）时渲染成表格；数学与化学符号（上下标、分式、根号、
+     运算符）规范排版，不再挤在一起；流式逐字输出时同样适用（每帧对部分文本重算，全部 O(n) 线性扫描）。 */
+
+  /* 化学式 / 离子白名单（长词优先）：只在纯文本中替换，避免误伤 IL-2、T3 之类写法 */
+  var CHEM_MAP = {
+    'PaCO2': 'PaCO<sub>2</sub>', 'PaO2': 'PaO<sub>2</sub>', 'SaO2': 'SaO<sub>2</sub>', 'SpO2': 'SpO<sub>2</sub>', 'SvO2': 'SvO<sub>2</sub>', 'FiO2': 'FiO<sub>2</sub>',
+    'PCO2': 'PCO<sub>2</sub>', 'PO2': 'PO<sub>2</sub>', 'HCO3-': 'HCO<sub>3</sub><sup>−</sup>', 'HCO3−': 'HCO<sub>3</sub><sup>−</sup>', 'HCO3': 'HCO<sub>3</sub>',
+    'H2CO3': 'H<sub>2</sub>CO<sub>3</sub>', 'CO2': 'CO<sub>2</sub>', 'H2O': 'H<sub>2</sub>O', 'O2': 'O<sub>2</sub>',
+    'NH4+': 'NH<sub>4</sub><sup>+</sup>', 'NH3': 'NH<sub>3</sub>', 'Ca2+': 'Ca<sup>2+</sup>', 'Mg2+': 'Mg<sup>2+</sup>', 'Fe2+': 'Fe<sup>2+</sup>', 'Fe3+': 'Fe<sup>3+</sup>',
+    'Na+': 'Na<sup>+</sup>', 'K+': 'K<sup>+</sup>', 'Cl-': 'Cl<sup>−</sup>', 'Cl−': 'Cl<sup>−</sup>', 'H+': 'H<sup>+</sup>', 'OH-': 'OH<sup>−</sup>', 'OH−': 'OH<sup>−</sup>',
+    'CaCO3': 'CaCO<sub>3</sub>', 'NaHCO3': 'NaHCO<sub>3</sub>', 'MgSO4': 'MgSO<sub>4</sub>', 'Al(OH)3': 'Al(OH)<sub>3</sub>', 'HbA1c': 'HbA<sub>1c</sub>',
+    'CD4+': 'CD4<sup>+</sup>', 'CD8+': 'CD8<sup>+</sup>'
+  };
+  var CHEM_RE = (function () {
+    var keys = Object.keys(CHEM_MAP).sort(function (a, b) { return b.length - a.length; }).map(function (k) {
+      return k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    });
+    return new RegExp('(^|[^A-Za-z])(' + keys.join('|') + ')(?![A-Za-z0-9])', 'g');
+  })();
+  var OP_U_RE = /([≥≤≠≈±∓×÷→←↑↓↔⇒⇔∝≧≦~～])/g;
+
+  /* 纯文本（已做 HTML 转义）→ 化学式下标/离子价态 + 10^9 上标 + 运算符两侧留白 */
+  function richText(t) {
+    if (!t) return '';
+    t = t.replace(CHEM_RE, function (all, pre, key) { return pre + (CHEM_MAP[key] || key); });
+    t = t.replace(/([0-9A-Za-z)])\^([+-]?\d+|[+-])/g, function (all, a, b) {
+      return a + '<sup>' + b.replace('-', '−') + '</sup>';
+    });
+    t = t.replace(/([A-Za-z])_(\d+|[A-Za-z])(?![A-Za-z0-9])/g, function (all, a, b) {
+      return a + '<sub>' + b + '</sub>';
+    });
+    t = t.replace(OP_U_RE, '<span class="aist-op">$1</span>');
+    t = t.replace(/&lt;(?=\s*[-−]?\d)/g, '<span class="aist-op">&lt;</span>');
+    t = t.replace(/&gt;(?=\s*[-−]?\d)/g, '<span class="aist-op">&gt;</span>');
+    t = t.replace(/([0-9A-Za-z%）)℃])=(?=[-−]?[0-9A-Za-z(])/g, '$1<span class="aist-op">=</span>');
     return t;
   }
-  /* 轻量 Markdown：**粗体**、`行内代码`、〔参考 N〕、- 列表、1. 编号列表、### 小标题 / 【小标题】 */
-  function mdLite(s) {
-    var lines = String(s == null ? '' : s).replace(/\r\n?/g, '\n').split('\n');
-    var out = '', list = '', brk = false;
-    function closeList() { if (list) { out += '</' + list + '>'; list = ''; brk = false; } }
+
+  /* 轻量 LaTeX → HTML：\frac \sqrt \times \le \alpha …、^{} _{}、\text{} \ce{}；无法识别的命令只去掉反斜杠保留名字 */
+  var TEX_SYM = {
+    times: '×', cdot: '·', div: '÷', pm: '±', mp: '∓', le: '≤', leq: '≤', ge: '≥', geq: '≥', ne: '≠', neq: '≠',
+    approx: '≈', equiv: '≡', sim: '~', simeq: '≃', propto: '∝', infty: '∞', to: '→', rightarrow: '→', longrightarrow: '→',
+    leftarrow: '←', leftrightarrow: '↔', Rightarrow: '⇒', Leftarrow: '⇐', Leftrightarrow: '⇔', uparrow: '↑', downarrow: '↓',
+    rightleftharpoons: '⇌', degree: '°', circ: '°',
+    alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ε', varepsilon: 'ε', zeta: 'ζ', eta: 'η', theta: 'θ', vartheta: 'ϑ',
+    iota: 'ι', kappa: 'κ', lambda: 'λ', mu: 'μ', nu: 'ν', xi: 'ξ', pi: 'π', rho: 'ρ', sigma: 'σ', tau: 'τ', upsilon: 'υ',
+    phi: 'φ', varphi: 'φ', chi: 'χ', psi: 'ψ', omega: 'ω',
+    Gamma: 'Γ', Delta: 'Δ', Theta: 'Θ', Lambda: 'Λ', Xi: 'Ξ', Pi: 'Π', Sigma: 'Σ', Phi: 'Φ', Psi: 'Ψ', Omega: 'Ω',
+    sum: '∑', prod: '∏', int: '∫', partial: '∂', nabla: '∇', in: '∈', notin: '∉', subset: '⊂', supset: '⊃', cup: '∪', cap: '∩',
+    forall: '∀', exists: '∃', cdots: '⋯', ldots: '…', dots: '…', perp: '⊥', angle: '∠', triangle: '△', odot: '⊙', oplus: '⊕',
+    langle: '⟨', rangle: '⟩', lceil: '⌈', rceil: '⌉', lfloor: '⌊', rfloor: '⌋', quad: ' ', qquad: '  ', left: '', right: '',
+    displaystyle: '', limits: '', textstyle: '', mathrm: '', mathit: '', mathbf: '', mathsf: '', boldsymbol: '', operatorname: '', text: '', textbf: '', textit: '', mbox: '', pu: ''
+  };
+  function texReadGroup(s, i) {
+    var d = 0, j = i, n = s.length;
+    for (; j < n; j++) {
+      var c = s.charAt(j);
+      if (c === '\\') { j++; continue; }
+      if (c === '{') d++;
+      else if (c === '}') { d--; if (d === 0) return { inner: s.slice(i + 1, j), next: j + 1 }; }
+    }
+    return { inner: s.slice(i + 1), next: n };
+  }
+  function texArg(s, i) {
+    while (i < s.length && /\s/.test(s.charAt(i))) i++;
+    if (i >= s.length) return { inner: '', next: i };
+    var c = s.charAt(i);
+    if (c === '{') return texReadGroup(s, i);
+    if (c === '\\') {
+      var m = /^\\([A-Za-z]+|.)/.exec(s.slice(i));
+      if (m) return { inner: m[0], next: i + m[0].length };
+      return { inner: '', next: i + 1 };
+    }
+    return { inner: c, next: i + 1 };
+  }
+  function chemCeHtml(inner) {
+    var t = esc(inner);
+    t = t.replace(/\^\{?(\d*[+-])\}?/g, '<sup>$1</sup>').replace(/\^\{?(\d+)\}?/g, '<sup>$1</sup>');
+    t = t.replace(/([A-Za-z)])(\d+)/g, '$1<sub>$2</sub>');
+    t = t.replace(/([A-Za-z)])([+-])(?![A-Za-z0-9])/g, '$1<sup>$2</sup>');
+    return t.replace(/<sup>([^<]*)<\/sup>/g, function (all, x) { return '<sup>' + x.replace(/-/g, '−') + '</sup>'; });
+  }
+  function texToHtml(tex) {
+    var s = String(tex == null ? '' : tex);
+    var out = '', buf = '', i = 0, n = s.length;
+    function flush() { if (buf) { out += richText(esc(buf)); buf = ''; } }
+    while (i < n) {
+      var c = s.charAt(i);
+      if (c === '\\') {
+        var m = /^\\([A-Za-z]+|.)/.exec(s.slice(i));
+        if (!m) { i++; continue; }
+        var cmd = m[1];
+        i += m[0].length;
+        if (cmd === 'frac' || cmd === 'dfrac' || cmd === 'tfrac') {
+          var a1 = texArg(s, i); i = a1.next;
+          var a2 = texArg(s, i); i = a2.next;
+          flush();
+          out += '<span class="aist-frac"><span class="aist-frac-n">' + texToHtml(a1.inner) + '</span><span class="aist-frac-d">' + texToHtml(a2.inner) + '</span></span>';
+          continue;
+        }
+        if (cmd === 'sqrt') {
+          if (s.charAt(i) === '[') { var rb = s.indexOf(']', i); if (rb > i) i = rb + 1; }
+          var a3 = texArg(s, i); i = a3.next;
+          flush();
+          out += '<span class="aist-sqrt"><span class="aist-sqrt-s">√</span><span class="aist-sqrt-b">' + texToHtml(a3.inner) + '</span></span>';
+          continue;
+        }
+        if (cmd === 'ce') { var a4 = texArg(s, i); i = a4.next; flush(); out += chemCeHtml(a4.inner); continue; }
+        if (Object.prototype.hasOwnProperty.call(TEX_SYM, cmd)) { buf += TEX_SYM[cmd]; continue; }
+        if (cmd === ',' || cmd === ':' || cmd === ';' || cmd === ' ') { buf += ' '; continue; }
+        if (cmd === '!' || cmd === '\\') { continue; }
+        if (cmd === '{' || cmd === '}' || cmd === '|' || cmd === '%') { buf += cmd; continue; }
+        buf += cmd;
+        continue;
+      }
+      if (c === '^' || c === '_') {
+        var a5 = texArg(s, i + 1);
+        i = a5.next;
+        flush();
+        var inner = texToHtml(a5.inner);
+        if (c === '^') out += '<sup>' + (a5.inner.trim() === '-' ? '−' : inner) + '</sup>';
+        else out += '<sub>' + inner + '</sub>';
+        continue;
+      }
+      if (c === '{') { var g = texReadGroup(s, i); i = g.next; flush(); out += texToHtml(g.inner); continue; }
+      if (c === '}' || c === '&') { i++; continue; }
+      buf += c;
+      i++;
+    }
+    flush();
+    return out;
+  }
+
+  function inlineMd(s) {
+    s = String(s == null ? '' : s);
+    var out = '', last = 0, m;
+    var re = /`([^`\n]+)`|\*\*([^*\n]+)\*\*|\$([^$\n`]+?)\$|\\\(([\s\S]*?)\\\)|〔参考\s*(\d+)〕|\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g;
+    while ((m = re.exec(s))) {
+      if (m.index > last) out += richText(esc(s.slice(last, m.index)));
+      if (m[1] != null) out += '<code>' + esc(m[1]) + '</code>';
+      else if (m[2] != null) out += '<b>' + richText(esc(m[2])) + '</b>';
+      else if (m[3] != null) out += '<span class="aist-math">' + texToHtml(m[3]) + '</span>';
+      else if (m[4] != null) out += '<span class="aist-math">' + texToHtml(m[4]) + '</span>';
+      else if (m[5] != null) out += '<span class="aist-refmark" data-aist-refn="' + m[5] + '" title="点击定位到参考来源">〔参考 ' + m[5] + '〕</span>';
+      else if (m[6] != null) out += '<a href="' + esc(m[7]) + '" target="_blank" rel="noopener noreferrer">' + richText(esc(m[6])) + '</a>';
+      last = re.lastIndex;
+    }
+    if (last < s.length) out += richText(esc(s.slice(last)));
+    return out;
+  }
+
+  /* 表格行拆分：支持 | a | b | 与 a | b，单元格内的 \| 视为普通字符 */
+  function splitRow(ln) {
+    var t = String(ln).trim();
+    if (t.charAt(0) === '|') t = t.slice(1);
+    if (t.charAt(t.length - 1) === '|') t = t.slice(0, -1);
+    var cells = [], cur = '';
+    for (var i = 0; i < t.length; i++) {
+      var c = t.charAt(i);
+      if (c === '\\' && t.charAt(i + 1) === '|') { cur += '|'; i++; continue; }
+      if (c === '|') { cells.push(cur.trim()); cur = ''; continue; }
+      cur += c;
+    }
+    cells.push(cur.trim());
+    return cells;
+  }
+  function isTableSep(ln) {
+    var t = String(ln).trim();
+    if (t.indexOf('|') < 0) return false;
+    var cells = splitRow(t);
+    if (cells.length < 2) return false;
+    for (var i = 0; i < cells.length; i++) if (!/^:?-{2,}:?$/.test(cells[i])) return false;
+    return true;
+  }
+
+  /* 块级 Markdown：``` 代码块、| 表格 |、# 标题 / 【标题】、> 引用、--- 分隔线、- 列表、1. 编号列表、普通段落 */
+  function mdBlocks(src) {
+    var lines = String(src == null ? '' : src).replace(/\r\n?/g, '\n').split('\n');
+    var out = '', list = '', brk = false, i = 0;
+    function closeList() { if (list) { out += '</' + list + '>'; list = ''; } brk = false; }
     function inline(h) { if (brk) { out += '<br>'; brk = false; } out += h; }
-    for (var i = 0; i < lines.length; i++) {
+    for (; i < lines.length; i++) {
       var ln = lines[i];
-      var mBul = /^\s*[-•·]\s+(.+)$/.exec(ln);
+      if (/^\s*```/.test(ln)) {
+        closeList();
+        var code = [];
+        i++;
+        while (i < lines.length && !/^\s*```/.test(lines[i])) { code.push(lines[i]); i++; }
+        out += '<pre class="aist-pre"><code>' + esc(code.join('\n')) + '</code></pre>';
+        continue;
+      }
+      if (ln.indexOf('|') >= 0 && i + 1 < lines.length && isTableSep(lines[i + 1])) {
+        closeList();
+        var head = splitRow(ln), sep = splitRow(lines[i + 1]);
+        var aligns = sep.map(function (c) {
+          var l = c.charAt(0) === ':', r = c.charAt(c.length - 1) === ':';
+          return l && r ? 'center' : (r ? 'right' : '');
+        });
+        var rows = [];
+        i += 2;
+        while (i < lines.length && lines[i].trim() && lines[i].indexOf('|') >= 0 && !/^\s*```/.test(lines[i])) { rows.push(splitRow(lines[i])); i++; }
+        i--;
+        var th = head.map(function (c, k) { return '<th' + (aligns[k] ? ' style="text-align:' + aligns[k] + '"' : '') + '>' + inlineMd(c) + '</th>'; }).join('');
+        var tb = rows.map(function (r) {
+          var tds = '';
+          for (var k = 0; k < head.length; k++) tds += '<td' + (aligns[k] ? ' style="text-align:' + aligns[k] + '"' : '') + '>' + inlineMd(r[k] == null ? '' : r[k]) + '</td>';
+          return '<tr>' + tds + '</tr>';
+        }).join('');
+        out += '<div class="aist-tblwrap" role="region" aria-label="对比表格" tabindex="0"><table class="aist-tbl"><thead><tr>' + th + '</tr></thead>' +
+          (tb ? '<tbody>' + tb + '</tbody>' : '') + '</table></div>';
+        continue;
+      }
+      if (/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(ln)) { closeList(); out += '<hr class="aist-hr">'; continue; }
+      var mQ = /^\s*>\s?(.*)$/.exec(ln);
+      if (mQ) {
+        closeList();
+        var qs = [mQ[1]];
+        while (i + 1 < lines.length && /^\s*>\s?/.test(lines[i + 1])) { i++; qs.push(lines[i].replace(/^\s*>\s?/, '')); }
+        out += '<blockquote class="aist-quote">' + qs.map(function (q) { return inlineMd(q); }).join('<br>') + '</blockquote>';
+        continue;
+      }
+      var mBul = /^\s*[-•·*]\s+(.+)$/.exec(ln);
       var mNum = /^\s*(\d{1,2})[.、)）]\s*(.+)$/.exec(ln);
-      var mH = /^\s*#{2,4}\s*(.+)$/.exec(ln) || /^\s*【([^】]{2,20})】\s*$/.exec(ln);
+      var mH = /^\s*#{1,4}\s*(.+)$/.exec(ln) || /^\s*【([^】]{2,24})】\s*$/.exec(ln);
       if (mBul) {
         if (list !== 'ul') { closeList(); out += '<ul class="aist-ul">'; list = 'ul'; }
         out += '<li>' + inlineMd(mBul[1]) + '</li>';
@@ -102,6 +309,8 @@
       } else if (mH) {
         closeList();
         out += '<div class="aist-h">' + inlineMd(mH[1]) + '</div>';
+      } else if (!ln.trim()) {
+        closeList();
       } else {
         closeList();
         inline(inlineMd(ln));
@@ -109,6 +318,21 @@
       }
     }
     closeList();
+    return out;
+  }
+
+  /* 轻量 Markdown 入口：先切出块级公式 $$…$$ / \[…\]，其余走块级解析 */
+  function mdLite(s) {
+    var src = String(s == null ? '' : s).replace(/\r\n?/g, '\n');
+    var parts = src.split(/(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\])/g);
+    if (parts.length === 1) return mdBlocks(src);
+    var out = '';
+    for (var i = 0; i < parts.length; i++) {
+      if (i % 2) {
+        var tex = parts[i].replace(/^\$\$/, '').replace(/\$\$$/, '').replace(/^\\\[/, '').replace(/\\\]$/, '');
+        out += '<div class="aist-mathb">' + texToHtml(tex) + '</div>';
+      } else if (parts[i]) out += mdBlocks(parts[i]);
+    }
     return out;
   }
 
@@ -514,6 +738,47 @@
     '#aistPanel .aist-fold-btn:active{transform:scale(.96)}',
     '#aistPanel .aist-fold:not(.on) .aist-fold-btn{border-style:dashed;background:transparent;color:var(--aist-mut)}',
     '@media(prefers-reduced-motion:reduce){#aistPanel .aist-fold-btn{transition:none!important}}',
+    /* v1.5.257 富文本排版：表格 / 公式 / 符号 / 标题 / 引用 / 代码块 + 气泡精修 */
+    '#aistPanel .aist-bub.a{padding:11px 13px;line-height:1.72}',
+    '#aistPanel .aist-bub a{color:var(--aist-brand-ink);text-decoration:underline;text-underline-offset:2px;word-break:break-all}',
+    '#aistPanel .aist-h{margin:10px 0 4px;padding:2px 0 2px 9px;border-left:3px solid var(--aist-brand);font-weight:800;font-size:13.8px;line-height:1.5;color:var(--aist-ink);background:linear-gradient(90deg,color-mix(in srgb,var(--aist-brand) 9%,transparent),transparent 72%);border-radius:0 6px 6px 0}',
+    '#aistPanel .aist-bub>.aist-h:first-child{margin-top:0}',
+    '#aistPanel .aist-ul,#aistPanel .aist-ol{margin:5px 0;padding-left:20px}',
+    '#aistPanel .aist-ul li::marker,#aistPanel .aist-ol li::marker{color:var(--aist-brand);font-weight:800}',
+    '#aistPanel .aist-hr{border:0;border-top:1px dashed var(--aist-bd2);margin:10px 0}',
+    '#aistPanel .aist-quote{margin:8px 0;padding:7px 10px;border-left:3px solid color-mix(in srgb,var(--aist-brand) 45%,var(--aist-bd2));background:color-mix(in srgb,var(--aist-brand) 5%,var(--aist-bg3));border-radius:0 9px 9px 0;color:var(--aist-mut);font-size:12.8px;line-height:1.65}',
+    '#aistPanel .aist-pre{margin:8px 0;padding:9px 11px;border-radius:10px;background:var(--aist-bg3);border:1px solid var(--aist-bd);overflow-x:auto;font:12px/1.6 var(--font-mono,ui-monospace,Menlo,Consolas,monospace);color:var(--aist-ink);white-space:pre}',
+    '#aistPanel .aist-pre code{background:transparent;padding:0;font-size:inherit}',
+    /* 对比表格：圆角卡片 + 表头浅品牌底 + 斑马纹 + 窄屏横向滚动不挤压 */
+    '#aistPanel .aist-tblwrap{margin:8px 0;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--aist-bd);border-radius:11px;background:var(--aist-bg);box-shadow:0 1px 2px rgba(15,23,42,.03)}',
+    '#aistPanel .aist-tblwrap:focus-visible{outline:2px solid var(--aist-brand);outline-offset:1px}',
+    '#aistPanel .aist-tbl{border-collapse:collapse;width:100%;font-size:12.4px;line-height:1.58;color:var(--aist-ink)}',
+    '#aistPanel .aist-tbl th{background:color-mix(in srgb,var(--aist-brand) 10%,var(--aist-bg2));font-weight:800;text-align:left;padding:7px 10px;border-bottom:1px solid var(--aist-bd2);white-space:nowrap;color:var(--aist-ink);letter-spacing:.01em}',
+    '#aistPanel .aist-tbl th:first-child{border-top-left-radius:10px}',
+    '#aistPanel .aist-tbl th:last-child{border-top-right-radius:10px}',
+    '#aistPanel .aist-tbl td{padding:6px 10px;border-top:1px solid var(--aist-bd);vertical-align:top;word-break:break-word;min-width:56px}',
+    '#aistPanel .aist-tbl tbody tr:first-child td{border-top:0}',
+    '#aistPanel .aist-tbl tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--aist-bg3) 62%,transparent)}',
+    '#aistPanel .aist-tbl tbody tr:hover td{background:color-mix(in srgb,var(--aist-brand) 7%,transparent)}',
+    '#aistPanel .aist-tbl td:first-child{font-weight:700}',
+    '#aistPanel .aist-tbl sub,#aistPanel .aist-tbl sup{font-size:.72em}',
+    /* 上下标 / 运算符 / 分式 / 根号 / 块级公式：符号之间留出呼吸感，不再挤在一起 */
+    '#aistPanel .aist-bub sub,#aistPanel .aist-bub sup{font-size:.72em;line-height:0;font-weight:700;letter-spacing:0}',
+    '#aistPanel .aist-bub sub{vertical-align:-.26em;margin-left:.04em;margin-right:.04em}',
+    '#aistPanel .aist-bub sup{vertical-align:.52em;margin-left:.04em;margin-right:.04em}',
+    '#aistPanel .aist-bub sub+sup,#aistPanel .aist-bub sup+sub{margin-left:.12em}',
+    '#aistPanel .aist-op{display:inline-block;margin:0 .14em;font-weight:600;line-height:1.2}',
+    '#aistPanel .aist-math{padding:0 .04em;letter-spacing:.01em}',
+    '#aistPanel .aist-mathb{margin:8px 0;padding:9px 12px;border-radius:10px;background:var(--aist-bg3);border:1px solid var(--aist-bd);overflow-x:auto;text-align:center;font-size:14px;line-height:1.9;white-space:nowrap}',
+    '#aistPanel .aist-frac{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;vertical-align:middle;margin:0 .22em;font-size:.88em;line-height:1.2;text-align:center}',
+    '#aistPanel .aist-frac-n{border-bottom:1.2px solid currentColor;padding:0 .28em .05em}',
+    '#aistPanel .aist-frac-d{padding:.05em .28em 0}',
+    '#aistPanel .aist-sqrt{display:inline-flex;align-items:baseline;margin:0 .1em}',
+    '#aistPanel .aist-sqrt-s{font-size:1.05em;margin-right:-.06em}',
+    '#aistPanel .aist-sqrt-b{border-top:1.2px solid currentColor;padding:.04em .16em 0 .08em;margin-top:.12em}',
+    '#aistPanel .aist-ava{box-shadow:0 4px 10px -4px rgba(37,99,235,.55)}',
+    '#aistPanel .aist-msgs{gap:13px}',
+    '#aistPanel .aist-act{display:inline-flex;align-items:center;gap:3px;padding:5px 10px}',
     '@media(prefers-reduced-motion:reduce){#aistBall,#aistPanel,#aistPanel.open{transition:none!important}#aistBall::after,#aistPanel .aist-ava.live,#aistPanel .aist-row.aist-new{animation:none!important}#aistPanel .aist-dots i{animation:none!important;opacity:.7}}'
   ].join('\n');
 
@@ -684,6 +949,7 @@
     if (p.goal) s += '\n已按你的目标「' + p.goal + '」与讲解偏好来回答。';
     if (ctx.subject) s += '\n当前页面：' + ctx.subject + (ctx.kTitle ? ' · ' + ctx.kTitle : '') + '，我会优先参考这一科的内容。';
     s += '\n试试上方「讲题 / 口诀 / 出题 / 诊断」模式，或在刷题页直接点「✦ AI 讲解这道题」。';
+    s += '\n需要对比的内容（如鉴别、分型、用药）我会自动整理成表格，数学与化学符号（上下标、分式、离子价态）也会规范排版。';
     s += '\n「⚡ 思考强度」可选 关闭 / 轻度 / 标准 / 深度：越深越严谨但耗时更长，默认「标准」。';
     if (state.loaded && !hasProfile()) s += '\n想让我更懂你？点上方「🎯 专属设定」填一下称呼、阶段、目标与讲解偏好（仅本人可见）。';
     if (state.loaded) s += '\n「🩺 诊断」会读取你的云端错题本、练习统计与学习画像，生成薄弱点分析与 3 天提升计划。';
@@ -1808,6 +2074,7 @@
     var rid = esc(m.rid);
     var b = '<button type="button" data-aist-quick="simpler" data-aist-qrid="' + rid + '" title="换一种更口语、更好懂的说法再讲一遍">💡 讲通俗点</button>' +
       '<button type="button" data-aist-quick="example" data-aist-qrid="' + rid + '" title="结合临床病例或考试情境举例说明">🩺 举个病例</button>';
+    if (m.mode !== 'mnemonic') b += '<button type="button" data-aist-quick="table" data-aist-qrid="' + rid + '" title="把上面的内容整理成一张直观的对比表格，方便横向比较和记忆">📊 对比表格</button>';
     if (m.mode !== 'mnemonic') b += '<button type="button" data-aist-quick="mnemonic" data-aist-qrid="' + rid + '" title="把上面的知识点编成好记的口诀">🧠 编口诀</button>';
     b += '<button type="button" data-aist-quick="quiz" data-aist-qrid="' + rid + '" title="围绕上面的内容出 3 道自测题（消耗 1 次每日额度）">🎯 考考我</button>';
     return '<div class="aist-quick"><span class="aist-quick-t">接着学</span>' + b + '</div>';
@@ -1891,6 +2158,7 @@
       var mfb = m.fb != null ? m.fb : (m.text && m.mode !== 'practice' ? fbOf(m.rid) : '');
       if (mfb) m.fb = mfb;
       inner += '<div class="aist-acts"><button type="button" class="aist-act" data-aist-copy="' + esc(m.rid) + '">复制</button>' +
+        (isLast && m.regen && m.text && m.mode !== 'practice' && !m.stopped && !m.errNote ? '<button type="button" class="aist-act" data-aist-regen="' + esc(m.rid) + '" title="按同样的问题重新生成一次回答（消耗 1 次每日额度）">↻ 重新生成</button>' : '') +
         (m.mode === 'practice' && (m.personal || state.lastPractice) && !m.wrongbook ? '<button type="button" class="aist-act" data-aist-again="' + (m.personal ? 'p' : 'n') + '" title="' + (m.personal ? '按当前学习画像与错题本再出 3 道薄弱点变式题（消耗 1 次每日额度）' : '按同一主题再出 3 道同类题（消耗 1 次每日额度）') + '">' + (m.personal ? '再出一组薄弱点题' : '再出一组同类题') + '</button>' : '') +
         (m.text && m.mode !== 'practice' ? fbHtml(m, mfb) : '') +
         '</div>';
@@ -1967,8 +2235,8 @@
       list = ctx.kTitle
         ? ['「' + cut(ctx.kTitle, 14) + '」怎么考？', '这个知识点有哪些易错点？', '帮我编口诀记住它']
         : ctx.subject
-          ? ['「' + cut(ctx.subject, 10) + '」常考的大题有哪些？', '帮我编口诀记住这一科的重点', '这一科有哪些易错点？']
-          : ['心衰怎么分度？', '什么是休克？', '高血压用药怎么记？'];
+          ? ['「' + cut(ctx.subject, 10) + '」常考的大题有哪些？', '帮我对比这一科易混的知识点', '帮我编口诀记住这一科的重点']
+          : ['心衰怎么分度？', '左心衰和右心衰怎么鉴别？', '高血压用药怎么记？'];
     } else if (state.mode === 'mnemonic') {
       list = ctx.kTitle ? ['帮我编口诀记住「' + cut(ctx.kTitle, 12) + '」']
         : ctx.subject ? ['帮我编口诀记住「' + cut(ctx.subject, 10) + '」的重点']
@@ -2123,6 +2391,7 @@
         items: (j && j.items) || null,
         weakPoints: (j && j.weakPoints) || [], causes: (j && j.causes) || [], plan: (j && j.plan) || [], diag: (j && j.diag) || null,
         personal: !!(req && req.personal),
+        regen: (req && req.action === 'ask' && mode !== 'practice' && mode !== 'diagnose') ? { req: req, mode: mode } : null,
         sub: (req && req.ctx && req.ctx.subject) || '',
         sid: (req && req.ctx && req.ctx.subjectId) || '',
         q: (req && (req.topic || req.question || (req.ctx && (req.ctx.kTitle || req.ctx.stem)))) || displayText || ''
@@ -2849,7 +3118,7 @@
       bindAiLinks();
     }
     panel.addEventListener('click', function (e) {
-      var t = e.target.closest ? e.target.closest('[data-aist-fold],[data-aist],[data-aist-bottom],[data-aist-mode],[data-aist-effort],[data-aist-fu],[data-aist-quick],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex],[data-aist-self],[data-aist-shortask],[data-aist-wrongretry],[data-aist-wrongbook],[data-aist-wbfilter],[data-aist-wbtype],[data-aist-wbdel],[data-aist-wbexport],[data-aist-wbclear],[data-aist-wbretry],[data-aist-wbsumretry],[data-aist-fbview],[data-aist-fbfilter],[data-aist-fbmode],[data-aist-fbv],[data-aist-fbdel],[data-aist-fbexport],[data-aist-fbclear],[data-aist-fbask],[data-aist-fbrex],[data-aist-fbdone],[data-aist-statview],[data-aist-statclear],[data-aist-statretry],[data-aist-stattype],[data-aist-statgen],[data-aist-bar],[data-aist-personal],[data-aist-profsave],[data-aist-memadd],[data-aist-memdel],[data-aist-syncnow],[data-aist-diagstart],[data-aist-diagagain],[data-aist-diagkp],[data-aist-diagpractice],[data-aist-diagview],[data-aist-diagdel],[data-aist-diagexport],[data-aist-diagclear],[data-aist-diagarchgen]') : null;
+      var t = e.target.closest ? e.target.closest('[data-aist-fold],[data-aist],[data-aist-bottom],[data-aist-mode],[data-aist-effort],[data-aist-fu],[data-aist-quick],[data-aist-retry],[data-aist-sug],[data-aist-copy],[data-aist-regen],[data-aist-again],[data-aist-refn],[data-aist-refitem],[data-aist-pick],[data-aist-redo],[data-aist-why],[data-aist-fb],[data-aist-rex],[data-aist-self],[data-aist-shortask],[data-aist-wrongretry],[data-aist-wrongbook],[data-aist-wbfilter],[data-aist-wbtype],[data-aist-wbdel],[data-aist-wbexport],[data-aist-wbclear],[data-aist-wbretry],[data-aist-wbsumretry],[data-aist-fbview],[data-aist-fbfilter],[data-aist-fbmode],[data-aist-fbv],[data-aist-fbdel],[data-aist-fbexport],[data-aist-fbclear],[data-aist-fbask],[data-aist-fbrex],[data-aist-fbdone],[data-aist-statview],[data-aist-statclear],[data-aist-statretry],[data-aist-stattype],[data-aist-statgen],[data-aist-bar],[data-aist-personal],[data-aist-profsave],[data-aist-memadd],[data-aist-memdel],[data-aist-syncnow],[data-aist-diagstart],[data-aist-diagagain],[data-aist-diagkp],[data-aist-diagpractice],[data-aist-diagview],[data-aist-diagdel],[data-aist-diagexport],[data-aist-diagclear],[data-aist-diagarchgen]') : null;
       if (!t || !panel.contains(t)) return;
       if (t.hasAttribute('data-aist-bottom')) {
         scrollMsgsBottom(true);
@@ -3365,6 +3634,16 @@
         if (cm) copyText(copyTextOf(cm), t);
         return;
       }
+      if (t.hasAttribute('data-aist-regen')) {
+        if (state.busy) return;
+        var grid = t.getAttribute('data-aist-regen'), gm = null, gidx = -1;
+        for (var gi = 0; gi < state.msgs.length; gi++) if (String(state.msgs[gi].rid) === String(grid)) { gm = state.msgs[gi]; gidx = gi; break; }
+        if (!gm || !gm.regen || !gm.regen.req) return;
+        var greq = gm.regen.req, gmode = gm.regen.mode;
+        state.msgs.splice(gidx, 1);
+        finishSend(greq, gmode);
+        return;
+      }
       if (t.hasAttribute('data-aist-mode')) {
         state.mode = t.getAttribute('data-aist-mode');
         if (state.mode !== 'explain') lsSet(LS_MODE, state.mode);
@@ -3390,6 +3669,7 @@
         var qtopic = String(qm.q || qm.sub || '').trim() || cut(qbody, 24);
         if (qk === 'simpler') { ask('请把下面这段内容用更通俗、口语化的方式再讲一遍：多用生活化比喻或临床场景，保留关键考点和数字，控制在 350 字以内。\n内容：' + qbody, { mode: 'qa', display: '💡 讲通俗点：把上面的内容再讲一遍', topic: qtopic }); return; }
         if (qk === 'example') { ask('请结合一个临床病例或考试常见情境，举例说明下面内容的实际应用，并点出容易考到的细节，200–350 字。\n内容：' + qbody, { mode: 'qa', display: '🩺 举个临床病例', topic: qtopic }); return; }
+        if (qk === 'table') { ask('请把上面的回答整理成一张直观的对比表格：使用 Markdown 表格语法（表头行 + | --- | 分隔行 + 数据行，2–4 列、每格不超过 20 字），把需要区分的维度放在第一列；表格后补 1–2 句记忆提示。\n内容：' + cut(qbody, 700), { mode: 'qa', display: '📊 做成对比表格', topic: qtopic }); return; }
         if (qk === 'mnemonic') { ask(qtopic, { mode: 'mnemonic', display: '🧠 帮我编口诀：' + cut(qtopic, 60), topic: qtopic }); return; }
         if (qk === 'quiz') { ask(qtopic, { mode: 'practice', display: '🎯 出 3 道题考考我：' + cut(qtopic, 60), topic: qtopic }); return; }
         return;

@@ -27,7 +27,7 @@
   function normEffort(v) { return EFFORTS.indexOf(v) >= 0 ? v : 'high'; }
 
   var state = {
-    open: false, mode: 'qa', effort: 'high', busy: false, loaded: false, loading: false,
+    open: false, mode: 'qa', effort: 'high', admin: false, busy: false, loaded: false, loading: false,
     msgs: [], animFrom: 0, memory: [], subjects: [], selSubject: '', ctrl: null, lastPractice: '',
     profile: null, portrait: null, profDraft: null, profNotice: '', profErr: false, profBusy: false,
     wrongSyncing: false, statTimer: null, syncRetrying: false, cloudStatTs: 0,
@@ -370,6 +370,9 @@
     '#aistPanel .aist-tt small{display:block;color:var(--aist-dim);font-size:11.5px;font-weight:600;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '#aistPanel .aist-quota{flex:none;font-size:11.5px;font-weight:700;color:var(--aist-brand-ink);background:var(--aist-soft);border:1px solid color-mix(in srgb,var(--aist-brand) 22%,transparent);padding:3px 9px;border-radius:999px;white-space:nowrap}',
     '#aistPanel .aist-quota.warn{color:var(--aist-bad);background:var(--bad-soft,#ffeaed);border-color:color-mix(in srgb,var(--aist-bad) 25%,transparent)}',
+    '#aistPanel .aist-quota.is-admin{color:#7c2d12;background:linear-gradient(135deg,#fef3c7,#fde68a);border-color:#f59e0b;box-shadow:0 0 0 2px rgba(245,158,11,.16)}',
+    '#aistPanel .aist-eff[disabled]{opacity:.42;cursor:not-allowed}',
+    '#aistPanel .aist-eff[disabled]:hover{border-color:var(--aist-bd);color:var(--aist-mut)}',
     '#aistPanel .aist-x{flex:none;width:30px;height:30px;border:0;border-radius:9px;background:transparent;color:var(--aist-mut);font-size:16px;cursor:pointer;line-height:1}',
     '#aistPanel .aist-x:hover{background:var(--aist-bg3);color:var(--aist-ink)}',
     '#aistPanel.embed .aist-x{display:none}',
@@ -890,7 +893,7 @@
   function quotaText() {
     var q = state.quota;
     if (!q.enabled) return '未启用';
-    if (q.unlimited) return '不限次数';
+    if (q.unlimited) return state.admin ? '👑 管理员 · 最强模式' : '不限次数';
     return '今日剩余 ' + Math.max(0, q.remaining) + '/' + q.limit;
   }
   function updateQuota() {
@@ -898,6 +901,8 @@
     quotaEl.hidden = false;
     quotaEl.textContent = quotaText();
     quotaEl.classList.toggle('warn', !state.quota.unlimited && state.quota.remaining <= 0);
+    quotaEl.classList.toggle('is-admin', !!state.admin);
+    quotaEl.title = state.admin ? '管理员账号已开启 AI 最强模式：不限次数、不限频率、固定深度思考（max）、跳过缓存直连最新回答' : '';
   }
   function renderBar() {
     var ctx = detectCtx();
@@ -925,11 +930,22 @@
   }
   function renderModes() {
     Object.keys(modeEls).forEach(function (k) { modeEls[k].classList.toggle('on', state.mode === k); });
+    /* 管理员最强模式：固定深度思考（max），其余档位置灰不可选 */
+    if (state.admin) state.effort = 'max';
     Object.keys(effortEls).forEach(function (k) {
       var on = state.effort === k;
       effortEls[k].classList.toggle('on', on);
       effortEls[k].setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (state.admin) {
+        effortEls[k].disabled = k !== 'max';
+        effortEls[k].title = k === 'max' ? '管理员最强模式：固定深度思考（max），推演最充分、回答最严谨' : '管理员账号固定使用深度思考（max）';
+      }
     });
+    var effT = panel && panel.querySelector ? panel.querySelector('.aist-efforts-t') : null;
+    if (effT) {
+      effT.textContent = state.admin ? '🧠 管理员最强模式' : '⚡ 思考强度';
+      effT.title = state.admin ? '管理员账号固定深度思考（max）：不限次数、不限频率、跳过缓存直连最新回答' : '思考强度越高，模型先推演的步骤越多、回答更严谨，但耗时更长、消耗更多 token';
+    }
     inputEl.placeholder = state.mode === 'practice' ? '输入练习主题，如：心衰的分级'
       : state.mode === 'mnemonic' ? '粘贴要背诵的内容，AI 帮你编口诀'
         : state.mode === 'explain' ? '在刷题页点「AI 讲解」，或输入题目'
@@ -950,7 +966,8 @@
     if (ctx.subject) s += '\n当前页面：' + ctx.subject + (ctx.kTitle ? ' · ' + ctx.kTitle : '') + '，我会优先参考这一科的内容。';
     s += '\n试试上方「讲题 / 口诀 / 出题 / 诊断」模式，或在刷题页直接点「✦ AI 讲解这道题」。';
     s += '\n需要对比的内容（如鉴别、分型、用药）我会自动整理成表格，数学与化学符号（上下标、分式、离子价态）也会规范排版。';
-    s += '\n「⚡ 思考强度」可选 关闭 / 轻度 / 标准 / 深度：越深越严谨但耗时更长，默认「标准」。';
+    if (!state.admin) s += '\n「⚡ 思考强度」可选 关闭 / 轻度 / 标准 / 深度：越深越严谨但耗时更长，默认「标准」。';
+    if (state.admin) s += '\n👑 当前为管理员账号，已开启 AI 最强模式：不限次数、不限频率、固定深度思考（max）、跳过缓存直连最新回答。';
     if (state.loaded && !hasProfile()) s += '\n想让我更懂你？点上方「🎯 专属设定」填一下称呼、阶段、目标与讲解偏好（仅本人可见）。';
     if (state.loaded) s += '\n「🩺 诊断」会读取你的云端错题本、练习统计与学习画像，生成薄弱点分析与 3 天提升计划。';
     return '<div class="aist-row a"><div class="aist-ava">✦</div><div class="aist-bub a welcome">' + mdLite(s) + '</div></div>';
@@ -2291,6 +2308,9 @@
       state.sync = { ok: Date.now(), fail: 0, msg: '' };
       syncSave(state.sync);
       state.quota = { enabled: !!j.enabled, limit: j.limit || 50, used: j.used || 0, remaining: j.remaining == null ? 50 : j.remaining, unlimited: !!j.unlimited };
+      /* 管理员账号（unlimited 仅管理员有）自动开启最强模式：固定深度思考 max */
+      state.admin = !!(j && (j.admin || j.unlimited));
+      if (state.admin) state.effort = 'max';
       state.memory = (j.memory || []).slice(0, MEM_MAX);
       state.profile = j.profile || null;
       state.portrait = j.portrait || null;
@@ -2404,6 +2424,7 @@
     function applyFinal(j, extra) {
       if (j) {
         state.quota = { enabled: true, limit: j.limit || state.quota.limit, used: j.used || 0, remaining: j.remaining == null ? 0 : j.remaining, unlimited: !!j.unlimited };
+        if (j.unlimited && !state.admin) { state.admin = true; state.effort = 'max'; }
         addMemory(j.remembered);
       }
       var i = state.msgs.indexOf(aiMsg);
@@ -3652,6 +3673,7 @@
         return;
       }
       if (t.hasAttribute('data-aist-effort')) {
+        if (state.admin) return;
         var ne = normEffort(t.getAttribute('data-aist-effort'));
         if (ne !== state.effort) {
           state.effort = ne;
@@ -3885,7 +3907,7 @@
     mnemonic: function (text) { state.mode = 'mnemonic'; return ask(text, { mode: 'mnemonic' }); },
     practice: function (topic) { state.mode = 'practice'; return ask(topic, { mode: 'practice' }); },
     diagnose: function (note) { state.mode = 'diagnose'; return ask(note || '', { mode: 'diagnose' }); },
-    setEffort: function (v) { state.effort = normEffort(v); lsSet(LS_EFFORT, state.effort); renderModes(); return state.effort; },
+    setEffort: function (v) { state.effort = state.admin ? 'max' : normEffort(v); lsSet(LS_EFFORT, state.effort); renderModes(); return state.effort; },
     setCtx: setCtx, refresh: loadInfo, state: state
   };
 })();

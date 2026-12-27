@@ -2817,7 +2817,7 @@ async function aiCallUpstream(env, messages, opts) {
   if (!key) throw new Error('AI_API_KEY 未配置');
   const base = String(env.AI_BASE_URL || AI_DEFAULT_BASE).replace(/\/+$/, '');
   const url = /\/chat\/completions$/.test(base) ? base : base + '/chat/completions';
-  const model = env.AI_MODEL || AI_DEFAULT_MODEL;
+  const model = (opts && opts.model) || env.AI_MODEL || AI_DEFAULT_MODEL;
   const maxTok = (opts && opts.maxTokens) || 900;
   const effort = (opts && opts.effort) || 'off';
   const ctrl = new AbortController();
@@ -2861,7 +2861,7 @@ async function aiCallUpstreamStream(env, messages, opts) {
   if (!key) throw new Error('AI_API_KEY 未配置');
   const base = String(env.AI_BASE_URL || AI_DEFAULT_BASE).replace(/\/+$/, '');
   const url = /\/chat\/completions$/.test(base) ? base : base + '/chat/completions';
-  const model = env.AI_MODEL || AI_DEFAULT_MODEL;
+  const model = (opts && opts.model) || env.AI_MODEL || AI_DEFAULT_MODEL;
   const maxTok = (opts && opts.maxTokens) || 2200;
   const effort = (opts && opts.effort) || 'off';
   const timeoutMs = (opts && opts.timeoutMs) || 90000;
@@ -3469,6 +3469,12 @@ const SAI_EFFORTS = ['off', 'low', 'high', 'max'];
 const SAI_EFFORT_EXTRA = { off: 0, low: 1200, high: 2600, max: 5000 };
 const SAI_EFFORT_TIMEOUT = { off: 45000, low: 60000, high: 80000, max: 120000 };
 function studyEffort(v) { return SAI_EFFORTS.indexOf(v) >= 0 ? v : 'high'; }
+
+/* 管理员 AI 最强模式（v1.5.258）：不限次数、不限频率、固定深度思考（max）、输出预算与超时放宽、
+   跳过 12h 缓存直连最新回答；可用 Worker 变量 AI_ADMIN_MODEL 单独指定更强模型（未设置时沿用 AI_MODEL）。 */
+const SAI_ADMIN_EFFORT = 'max';
+const SAI_ADMIN_TIMEOUT = 180000;
+const SAI_ADMIN_TOKEN_CAP = 8192;
 
 /* 学习助手每日次数：管理员沿用基础值（实际不限次）；内测用户取 AI_STUDY_BETA_LIMIT（默认 100）；
    普通用户取 AI_STUDY_DAILY_LIMIT（默认 50）。 */
@@ -4653,7 +4659,8 @@ async function apiAiStudy(request, env) {
     const statRow = await aiLoadStat(env, me.user.id);
     return okRes(request, env, {
       enabled: !!env.AI_API_KEY, limit, used,
-      remaining: isAdmin ? -1 : Math.max(0, limit - used), unlimited: isAdmin,
+      remaining: isAdmin ? -1 : Math.max(0, limit - used), unlimited: isAdmin, admin: isAdmin,
+      adminMode: isAdmin ? { effort: SAI_ADMIN_EFFORT, noRateLimit: true, fresh: true } : null,
       history: hist, memory: mem, profile, portrait, subjects: STUDY_KB_SUBJECTS,
       wrong: await aiLoadWrong(env, me.user.id), wrongTotal: wmeta.total, wrongClearedAt: wmeta.clearedAt,
       stat: statRow.stat, statTs: statRow.ts
@@ -4711,7 +4718,8 @@ async function apiAiStudy(request, env) {
   if (!env.AI_API_KEY) return failRes(request, env, 'AI 学习助手尚未启用，请稍后再试', 503);
 
   const mode = SAI_MODES.includes(body.mode) ? body.mode : 'qa';
-  const effort = studyEffort(body.effort);
+  /* 管理员固定最强档位（深度思考 max），普通 / 内测用户按所选强度 */
+  const effort = isAdmin ? SAI_ADMIN_EFFORT : studyEffort(body.effort);
   const ctx = sanitizeStudyCtx(body.ctx);
   const question = aiText(body.question, mode === 'mnemonic' ? 800 : 400);
   if (mode === 'explain') {
@@ -4760,11 +4768,12 @@ async function apiAiStudy(request, env) {
   }
   if (JSON.stringify(messages).length > AI_PAYLOAD_MAX) return failRes(request, env, '数据量过大，请精简后重试');
 
-  /* 缓存：同样模式 + 同样提示 + 同样知识/记忆 + 同样思考强度 12 小时内复用，不扣次数；学习诊断每次重新读取最新数据，不读也不写缓存 */
-  const model = env.AI_MODEL || AI_DEFAULT_MODEL;
-  const addTok = SAI_EFFORT_EXTRA[effort] || 0;
+  /* 缓存：同样模式 + 同样提示 + 同样知识/记忆 + 同样思考强度 12 小时内复用，不扣次数；学习诊断每次重新读取最新数据，不读也不写缓存；
+     管理员不走缓存读取（每次直连最新回答），也不写入缓存 */
+  const model = (isAdmin && env.AI_ADMIN_MODEL) || env.AI_MODEL || AI_DEFAULT_MODEL;
+  const addTok = (SAI_EFFORT_EXTRA[effort] || 0) + (isAdmin ? 400 : 0);
   const h = await sha256Hex(messages.map((m) => m.role + ':' + m.content).join('\n') + '\nstudy:' + model + ':' + effort);
-  if (mode !== 'diagnose') try {
+  if (!isAdmin && mode !== 'diagnose') try {
     const c = await env.DB.prepare('SELECT v, ts FROM ' + T.c + ' WHERE h = ?').bind(h).first();
     if (c && c.v && Date.now() - c.ts < AI_CACHE_TTL) {
       const cached = JSON.parse(c.v);
@@ -4795,7 +4804,12 @@ async function apiAiStudy(request, env) {
       let fullLen = 0;
       let stopped = false;
       try {
-        call = await aiCallUpstreamStream(env, messages, { maxTokens: (mode === 'diagnose' ? 2800 : 2400) + addTok, timeoutMs: Math.max(90000, SAI_EFFORT_TIMEOUT[effort] || 0), effort });
+        call = await aiCallUpstreamStream(env, messages, {
+          model,
+          maxTokens: Math.min(SAI_ADMIN_TOKEN_CAP, (mode === 'diagnose' ? 2800 : 2400) + addTok),
+          timeoutMs: isAdmin ? SAI_ADMIN_TIMEOUT : Math.max(90000, SAI_EFFORT_TIMEOUT[effort] || 0),
+          effort
+        });
       } catch (e) {
         console.error('[sai] stream upstream ' + (e && e.message || e));
         await aiLog(env, me.user.id, 'study:' + mode, 0, Date.now() - t0, 0, 0, 0, T.l);
@@ -4861,7 +4875,7 @@ async function apiAiStudy(request, env) {
         await env.DB.prepare('INSERT INTO ' + T.u + ' (uid, day, n, tin, tout) VALUES (?, ?, 1, ?, ?) ' +
           'ON CONFLICT(uid, day) DO UPDATE SET n = n + 1, tin = tin + excluded.tin, tout = tout + excluded.tout')
           .bind(me.user.id, day, up.tin, up.tout).run();
-        if (mode !== 'diagnose') await env.DB.prepare('INSERT INTO ' + T.c + ' (h, v, ts) VALUES (?, ?, ?) ON CONFLICT(h) DO UPDATE SET v = excluded.v, ts = excluded.ts')
+        if (!isAdmin && mode !== 'diagnose') await env.DB.prepare('INSERT INTO ' + T.c + ' (h, v, ts) VALUES (?, ?, ?) ON CONFLICT(h) DO UPDATE SET v = excluded.v, ts = excluded.ts')
           .bind(h, JSON.stringify(result), Date.now()).run();
         await aiLog(env, me.user.id, 'study:' + mode, 1, Date.now() - t0, up.tin, up.tout, 0, T.l);
         if (mode === 'qa') await aiSaveChat(env, me.user.id, question, result.answer, result.tips, T.ch);
@@ -4877,8 +4891,9 @@ async function apiAiStudy(request, env) {
   let up;
   try {
     up = await aiCallUpstream(env, messages, {
-      maxTokens: (mode === 'practice' ? 1800 : (mode === 'diagnose' ? 2800 : 2200)) + addTok,
-      timeoutMs: SAI_EFFORT_TIMEOUT[effort] || 45000,
+      model,
+      maxTokens: Math.min(SAI_ADMIN_TOKEN_CAP, (mode === 'practice' ? 1800 : (mode === 'diagnose' ? 2800 : 2200)) + addTok),
+      timeoutMs: isAdmin ? SAI_ADMIN_TIMEOUT : (SAI_EFFORT_TIMEOUT[effort] || 45000),
       effort
     });
   } catch (e) {
@@ -4893,7 +4908,7 @@ async function apiAiStudy(request, env) {
       { role: 'user', content: SAI_PRACTICE_REPAIR }
     ]);
     try {
-      const up2 = await aiCallUpstream(env, repair, { maxTokens: 1600 + addTok, timeoutMs: 45000, effort });
+      const up2 = await aiCallUpstream(env, repair, { model, maxTokens: Math.min(SAI_ADMIN_TOKEN_CAP, 1600 + addTok), timeoutMs: isAdmin ? SAI_ADMIN_TIMEOUT : 45000, effort });
       up = up2;
       const r2 = parseStudyPractice(up2.content);
       if (r2) result = r2;
@@ -4912,7 +4927,7 @@ async function apiAiStudy(request, env) {
     await env.DB.prepare('INSERT INTO ' + T.u + ' (uid, day, n, tin, tout) VALUES (?, ?, 1, ?, ?) ' +
       'ON CONFLICT(uid, day) DO UPDATE SET n = n + 1, tin = tin + excluded.tin, tout = tout + excluded.tout')
       .bind(me.user.id, day, up.tin, up.tout).run();
-    if (mode !== 'diagnose') await env.DB.prepare('INSERT INTO ' + T.c + ' (h, v, ts) VALUES (?, ?, ?) ON CONFLICT(h) DO UPDATE SET v = excluded.v, ts = excluded.ts')
+    if (!isAdmin && mode !== 'diagnose') await env.DB.prepare('INSERT INTO ' + T.c + ' (h, v, ts) VALUES (?, ?, ?) ON CONFLICT(h) DO UPDATE SET v = excluded.v, ts = excluded.ts')
       .bind(h, JSON.stringify(result), Date.now()).run();
     await aiLog(env, me.user.id, 'study:' + mode, 1, Date.now() - t0, up.tin, up.tout, 0, T.l);
     if (mode === 'qa') await aiSaveChat(env, me.user.id, question, result.answer, result.tips, T.ch);

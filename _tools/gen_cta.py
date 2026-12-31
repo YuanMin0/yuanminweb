@@ -33,6 +33,8 @@ CSS = """
     .hero-cta-dati em{color:#FFE0D8}
     .hero-cta-pdf{background:linear-gradient(180deg,#FFFFFF,#E4EDF7);color:#1E3A5F;border-color:#FFFFFF}
     .hero-cta-pdf em{color:#4A6684}
+    .hero-cta-key{background:linear-gradient(180deg,#FFE27A,#F0B429);color:#4A2E00;border-color:#FFF0B8}
+    .hero-cta-key em{color:#6B4A1E}
     .hero-cta-tip{flex:1 1 100%;margin-top:2px;color:#EAF3D0;font:14px/1.7 var(--font-kai,serif)}
     @media (max-width:640px){.hero-cta{padding:9px 16px;font-size:14px}.hero-cta em{font-size:12px}
       .hero-cta-tip{font-size:13px}}
@@ -58,7 +60,7 @@ def block_end(s, start, tag='div'):
         i = m.end()
 
 
-def build_ctas(sid, name, choice, has_exam, dati_n, has_pdf):
+def build_ctas(sid, name, choice, has_exam, dati_n, has_pdf, has_key=False):
     parts = ['<div class="hero-ctas">']
     parts.append(
         '<a class="hero-cta" href="../drill.html?s=%s">'
@@ -73,6 +75,13 @@ def build_ctas(sid, name, choice, has_exam, dati_n, has_pdf):
             '<a class="hero-cta hero-cta-dati" href="../%s-dati.html" title="考前大题速背：%d 条主观题，含考频与来源">'
             '<span class="hero-cta-ico" aria-hidden="true">📝</span>考前大题速背<em>%d 条</em></a>'
             % (sid, dati_n, dati_n))
+    if has_key:
+        parts.append(
+            '<a class="hero-cta hero-cta-key" href="../pdf/%s-kaoqian.pdf" '
+            'download="%s-考前划重点速记版.pdf" '
+            'title="考前划重点速记版（彩色）：结合老师划重点录音整理">'
+            '<span class="hero-cta-ico" aria-hidden="true">📌</span>划重点<em>22 页彩色</em></a>'
+            % (sid, name))
     if has_pdf:
         parts.append(
             '<a class="hero-cta hero-cta-pdf" href="../pdf/%s.pdf" download="%s-考前速记.pdf" '
@@ -101,6 +110,7 @@ def main():
         choice = int((m.get('_count') or {}).get('choice') or 0)
         has_exam = sid == 'organ3'
         has_pdf = (ROOT / 'pdf' / (sid + '.pdf')).exists()
+        has_key = (ROOT / 'pdf' / (sid + '-kaoqian.pdf')).exists()
         dati = ROOT / (sid + '-dati.html')
         dati_n = 0
         if dati.exists():
@@ -108,7 +118,7 @@ def main():
         if not choice:
             continue
 
-        ctas = build_ctas(sid, m['name'], choice, has_exam, dati_n, has_pdf)
+        ctas = build_ctas(sid, m['name'], choice, has_exam, dati_n, has_pdf, has_key)
 
         # 1) 替换已有的按钮组（hero-ctas 或 mn-ctas）
         replaced = False

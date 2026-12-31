@@ -30,7 +30,7 @@ const ROOT_FILES = ['404.html', 'about.html', 'ai.html', 'bank.html', 'download.
   'pediatrics-dati.html', 'pharmacology-dati.html', 'respiratory-dati.html', 'shenghua-dati.html', 'shenjie-dati.html',
   'shensheng-dati.html', 'shizhen-dati.html', 'statistics-dati.html', 'surgery-dati.html', 'surgery-nursing-dati.html',
   'weishengwu-dati.html', 'wenxian-dati.html', 'xssx-dati.html', 'yichuan-dati.html'];
-const DIRS = ['css', 'js', 'data', 'doc', 'reader', 'mn', 'icons', 'img', 'files', 'exam5'];
+const DIRS = ['css', 'js', 'data', 'doc', 'reader', 'mn', 'icons', 'img', 'files', 'exam5', 'vendor'];
 const EXT = /\.(html|css|js|json|webmanifest|png|jpg|jpeg|webp|svg|ico|woff2?|txt|pdf)$/i;
 const SKIP_FILE = /(^|\/)(_tmp_|audit_|probe)/;
 

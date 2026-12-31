@@ -8,7 +8,7 @@
    缓存版本号跟随发布版本，升级后旧缓存自动清理。
    ========================================================================== */
 
-const VERSION = 'v1.5.269';
+const VERSION = 'v1.5.270';
 const CACHE = 'medilearn-' + VERSION;
 const OFFLINE = '/offline';   // 线上无扩展名地址
 
@@ -30,6 +30,9 @@ const PRECACHE = [
   '/js/changelog.js',
   '/js/export.js',
   '/js/ai-study.js',
+  '/vendor/katex/katex.min.css',
+  '/vendor/katex/katex.min.js',
+  '/vendor/katex/auto-render.min.js',
   '/icons/icon-192.png',
   '/icons/icon-512.png'
 ];

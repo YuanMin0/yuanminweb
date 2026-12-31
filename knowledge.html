@@ -42,6 +42,7 @@ html.fs-read .article {
   max-width: 1240px; margin: 26px auto; padding: 44px 56px 60px;
   font-size: 17.2px;
 }
+html.fs-read .article p, html.fs-read .article li { font-size: 17.4px; line-height: 2; }
 html.fs-read .rd-prog { top: 0; height: 4px; z-index: 1300; }
 html.fs-read .fs-exit { display: inline-flex; }
 .fs-exit {
@@ -153,6 +154,16 @@ html.fs-read .fs-exit { display: inline-flex; }
   /* 目录 */
   var toc = WB.outline(k.content);
 
+  /* 正文：没有 **重点** / ==重点== 标记的知识点，自动用标签里的术语做淡黄高亮（最多 10 处，每词 2 次） */
+  var bodyHtml = WB.renderBlocks(k.content);
+  (function () {
+    var rawAll = JSON.stringify(k.content || []);
+    if (/\*\*[^*]+\*\*|==[^=]+==/.test(rawAll)) return;
+    var META = /^(高频|中频|低频|简答|名词解释|选择|选择题|考点|必背|鉴别|表现|机制|病生|题库|历年考点|区别与联系|注意|总结|计算|重点|难点|了解|熟悉|掌握|记忆|对比|判断|填空|论述|问答|多选|单选)$/;
+    var terms = (k.tags || []).filter(function (t) { return t && t.length >= 2 && !META.test(t); });
+    if (terms.length) bodyHtml = WB.hlTerms(bodyHtml, terms);
+  })();
+
   var head =
     WB.crumb([
       { text: '首页', href: 'index.html' },
@@ -197,8 +208,8 @@ html.fs-read .fs-exit { display: inline-flex; }
       '<article class="article rv rv-r">' +
         '<h2>' + WB.esc(k.title) + '</h2>' +
         '<div class="k-meta">' + (k.tags || []).map(function (t) { return '<span class="chip chip-line">' + WB.esc(t) + '</span>'; }).join('') + '</div>' +
-        (k.summary ? '<p style="font-size:15.5px;color:var(--text-2);padding:14px 16px;border-radius:12px;background:var(--surface-2);border:1px dashed var(--border-2)"><b>概要</b>：' + WB.rich(k.summary) + '</p>' : '') +
-        '<div id="body">' + WB.renderBlocks(k.content) + '</div>' +
+        (k.summary ? '<div class="k-summary"><span class="k-summary-t">概要</span>' + WB.rich(k.summary) + '</div>' : '') +
+        '<div id="body">' + bodyHtml + '</div>' +
         '<div class="pager no-print">' +
           (prev ? '<a class="spot" style="--accent:' + s.accent + '" href="' + WB.link('knowledge.html', { s: s.id, k: prev.id }) + '"><div class="dir">← 上一个</div><div class="t">' + WB.esc(prev.title) + '</div></a>' : '<span style="flex:1"></span>') +
           (next ? '<a class="next spot" style="--accent:' + s.accent + '" href="' + WB.link('knowledge.html', { s: s.id, k: next.id }) + '"><div class="dir">下一个 →</div><div class="t">' + WB.esc(next.title) + '</div></a>' : '<span style="flex:1"></span>') +

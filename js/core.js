@@ -185,8 +185,10 @@
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   };
-  /** 允许内联 <b> <em> <code> <br> 的轻量富文本 */
-  WB.rich = function (s) {
+  /** 允许内联 <b> <em> <code> <br> <mark> <sub> <sup> 的轻量富文本
+   *  v1.5.265：重点标注分级配色 + 公式/统计符号自动排版（WB.typeset） */
+  WB.rich = function (s, opt) {
+    var disp = !!(opt && opt.display);
     /* 数据里常用 &lt; &gt; &amp; 表示 < > &（静态速记页直接写入 HTML 需要这样写），
        这里先还原实体再统一转义，避免页面上显示成「&lt;」字样；裸 <b> 等标签仍会被放行 */
     var src = String(s == null ? '' : s)
@@ -194,10 +196,392 @@
     var out = WB.esc(src);
     out = out.replace(/&lt;(\/?)(b|strong|em|i|code|br|mark|sub|sup)\s*\/?&gt;/g, '<$1$2>');
     out = out.replace(/\[\[([^\]]+)\]\]/g, '<code>$1</code>');
-    out = out.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
-    // ==重点== → 红色高亮（考点/重难点强调）
-    out = out.replace(/==([^=]+)==/g, '<mark class="hl">$1</mark>');
+    /* 强调/重点/口诀先换成占位符再统一做公式排版：这样「= **0.649**」「**h² = …**」
+       这类跨标记边界的公式不会被切断；排完版再还原成标签 */
+    var slots = [];
+    function keep(html) { slots.push(html); return '\u0001' + (slots.length - 1) + '\u0002'; }
+    /* **重点**：短关键词（≤16 字）用荧光笔高亮；长句用绛红字 + 荧光下划线，避免整段发黄。
+       v1.5.265：兼容文献式写法（加粗里套 *斜体*、***斜体* 开头/结尾），避免残留星号 */
+    out = out.replace(/\*\*\*([^*]+?)\*(?!\*)/g, '**<em>$1</em>');
+    out = out.replace(/\*([^*\s][^*]*?)\*\*\*/g, '<em>$1</em>**');
+    out = out.replace(/\*\*((?:[^*]|\*(?!\*))+?)\*\*/g, function (_, t) {
+      var plain = t.replace(/<[^>]+>/g, '').replace(/\*/g, '').trim();
+      if (!plain) return t;
+      var body = t.replace(/\*([^*\s][^*]*?)\*/g, '<em>$1</em>');
+      body = WB.typeset(body, disp);
+      if (plain.length <= 16) return keep('<mark class="hl-y">' + body + '</mark>');
+      return keep('<strong class="k-hl">' + body + '</strong>');
+    });
+    /* 单独成对的 *斜体*（期刊名、外文术语）→ <em> */
+    out = out.replace(/(^|[^*])\*([^*\s][^*\n]{0,80}?)\*(?!\*)/g, '$1<em>$2</em>');
+    /* ==重点==：最高级别，荧光黄底 + 深红加粗字（允许中间夹单个 =，如「==数据量达 ZB（=1024 PB）级==」） */
+    out = out.replace(/==((?:[^=]|=(?!=))+?)==/g, function (_, t) {
+      return keep('<mark class="hl">' + WB.typeset(t, disp) + '</mark>');
+    });
+    /* 「…」口诀 / 引述：靛紫色，与重点色区分 */
+    out = out.replace(/「([^「」<>]{1,60})」/g, function (_, t) {
+      return keep('<span class="qm">「' + WB.typeset(t, false) + '」</span>');
+    });
+    TS_SLOTS = slots;
+    out = WB.typeset(out, disp);
+    TS_SLOTS = null;
+    for (var k = 0; k < 4 && out.indexOf('\u0001') > -1; k++) {
+      out = out.replace(/\u0001(\d+)\u0002/g, function (_, i) { return slots[+i]; });
+    }
     return out;
+  };
+
+  /* ---------------- 数学 / 统计公式排版（v1.5.265） ----------------
+     把正文里的公式与阈值排成标准数学样式：
+       BMI = 体重(kg)/身高(m)²      χ² = Σ(A−T)²/T      > 265 μmol/L      P < 0.05
+     规则：变量斜体、数字与单位直立、运算符两侧留白且不拆行、下标/上标、根号上划线、
+           独立成行的公式居中成块并对顶层分式做上下堆叠（分子 / 分母）。
+     只在文本节点上处理，不碰标签、代码块与属性。 */
+  var TS_STOP = '，。；、：！？,!?;:\n\r\t「」『』“”‘’《》…';
+  var TS_ANCHOR = '=＝<>＜＞≤≥≠≈±×÷→√Σ^_';
+  var TS_MATHCH = /[A-Za-z0-9Α-Ωα-ω\u0300-\u036f\u2080-\u209c.·+\-−*/=＝<>＜＞≤≥≠≈±×÷→√Σ^_()\[\]|%‰°℃′″²³¹⁰⁴⁵⁶⁷⁸⁹ ]/;
+  var TS_MATHFULL = /[（）【】]/;
+  /** 全角括号/方头括号只在独立公式块里进公式；行内遇到全角括号即断开（中文括号多为注释） */
+  function tsMch(c, full) { return TS_MATHCH.test(c) || (!!full && TS_MATHFULL.test(c)); }
+  /** 当前正在排版的占位符表（WB.rich 里设置）；只有很短的强调片段才允许被公式跨过 */
+  var TS_SLOTS = null;
+  function tsSlotOk(idx) {
+    var h = TS_SLOTS && TS_SLOTS[idx];
+    if (h == null) return false;
+    var p = String(h).replace(/<[^>]+>/g, '').trim();
+    return p.length <= 14;
+  }
+  var TS_UNIT = /^(?:kg|mg|μg|ng|g|L|mL|ml|dL|μL|cm|mm|μm|nm|m|s|h|min|d|U|IU|kcal|kJ|kPa|mmHg|cmH2O|dB|Hz|bpm|mol|mmol|μmol|nmol)$/;
+  function tsCJK(c) { return (c >= '\u4e00' && c <= '\u9fff') || (c >= '\u3400' && c <= '\u4dbf'); }
+  function tsEsc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function tsDecode(s) { return String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&'); }
+
+  /** 以锚点（= < > ≤ ≥ ± × ÷ → √ Σ ^ _ 等）为中心，向两侧扩展出完整的公式片段 */
+  function tsSpan(raw, i, full) {
+    var n = raw.length, l = i, r = i, k;
+    while (l > 0) {
+      var c = raw[l - 1];
+      if (c === '\u0002') {
+        var b0 = raw.lastIndexOf('\u0001', l - 1);
+        if (b0 > -1 && b0 < l - 1) { if (tsSlotOk(+raw.slice(b0 + 1, l - 1))) { l = b0; continue; } break; }
+      }
+      if (TS_STOP.indexOf(c) > -1) break;
+      if (c === ' ') {
+        k = l - 1; while (k > 0 && raw[k - 1] === ' ') k--;
+        if (k > 0 && /[A-Za-z0-9Α-Ωα-ω\u0300-\u036f\u2080-\u209c%)²³¹⁰⁴⁵⁶⁷⁸⁹=<>≤≥≠≈+\-−×÷/*→\u0001]/.test(raw[k - 1])) { l = k; continue; }
+        break;
+      }
+      if (tsCJK(c)) {
+        k = l; while (k > 0 && tsCJK(raw[k - 1])) k--;
+        /* 行内允许很短的 CJK 操作数（体重、总人数），独立公式块放宽到 5 字 */
+        if (l - k > (full ? 5 : 4) || (k > 0 && raw[k - 1] === ' ')) break;
+        l = k; continue;
+      }
+      if (!tsMch(c, full)) break;
+      l--;
+    }
+    while (r < n - 1) {
+      var d = raw[r + 1];
+      if (d === '\u0001') {
+        var e0 = raw.indexOf('\u0002', r + 1);
+        if (e0 > r + 1) { if (tsSlotOk(+raw.slice(r + 2, e0))) { r = e0; continue; } break; }
+      }
+      if (TS_STOP.indexOf(d) > -1) break;
+      if (d === ' ') {
+        k = r + 1; while (k < n - 1 && raw[k + 1] === ' ') k++;
+        if (k < n - 1 && /[A-Za-z0-9Α-Ωα-ω\u2080-\u209c(（\[【√Σ=<>≤≥≠≈+\-−×÷/*→\u0001]/.test(raw[k + 1])) { r = k; continue; }
+        break;
+      }
+      if (tsCJK(d)) {
+        k = r + 1; while (k < n - 1 && tsCJK(raw[k + 1])) k++;
+        if (k - r > (full ? 5 : 4) || raw[r] === ' ') break;
+        r = k; continue;
+      }
+      if (!tsMch(d, full)) break;
+      r++;
+    }
+    return [l, r + 1];
+  }
+
+  function tsSplitTop(s, chars) {
+    var parts = [], depth = 0, last = 0;
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charAt(i);
+      if ('(（[【'.indexOf(c) > -1) depth++;
+      else if (')）]】'.indexOf(c) > -1) depth = Math.max(0, depth - 1);
+      else if (depth === 0 && chars.indexOf(c) > -1) { parts.push(s.slice(last, i)); last = i + 1; }
+    }
+    parts.push(s.slice(last));
+    return parts;
+  }
+  function tsStripOuter(s) {
+    s = s.trim();
+    while (s.length > 2) {
+      var a = s.charAt(0), b = s.charAt(s.length - 1);
+      if ((a === '（' && b === '）') || (a === '(' && b === ')')) {
+        var d = 0, ok = true;
+        for (var i = 0; i < s.length - 1; i++) {
+          var c = s.charAt(i);
+          if (c === '（' || c === '(') d++;
+          else if (c === '）' || c === ')') { d--; if (d === 0) { ok = false; break; } }
+        }
+        if (!ok) break;
+        s = s.slice(1, -1).trim();
+      } else break;
+    }
+    return s;
+  }
+  /** 独立公式的顶层分式：A/B（A、B 不太长、不是单位/缩写）→ 上下堆叠 */
+  function tsFrac(s) {
+    var parts = tsSplitTop(s, '/');
+    if (parts.length !== 2) return null;
+    var a = tsStripOuter(parts[0]), b = tsStripOuter(parts[1]);
+    if (!a || !b || a.length > 28 || b.length > 28) return null;
+    if (TS_UNIT.test(b) || TS_UNIT.test(a)) return null;
+    if (/^[A-Za-zμ]+$/.test(b) && /^[A-Za-z0-9²³¹⁰⁴⁵⁶⁷⁸⁹]+$/.test(a)) return null;   /* kg/m²、AST/ALT 这类缩写不堆叠 */
+    return { a: a, b: b };
+  }
+  function tsTokens(s) {
+    var out = '', i = 0, n = s.length, m;
+    while (i < n) {
+      var c = s.charAt(i), rest = s.slice(i);
+      if (c === '\u0001') { var ee = s.indexOf('\u0002', i); if (ee > i) { out += s.slice(i, ee + 1); i = ee + 1; continue; } }
+      if (c === '_' || c === '^') {
+        m = /^([_^])(\{[^}]*\}|\([^()]*\)|[A-Za-z0-9\u0300-\u036f]+)/.exec(rest);
+        if (m) {
+          var inner = m[2];
+          if (inner.charAt(0) === '{' || inner.charAt(0) === '(') inner = inner.slice(1, -1);
+          out += c === '_' ? '<sub>' + tsTokens(inner) + '</sub>' : '<sup>' + tsTokens(inner) + '</sup>';
+          i += m[0].length; continue;
+        }
+        out += tsEsc(c); i++; continue;
+      }
+      if (/[A-Za-zνχ]/.test(c)) {
+        m = /^(MS|SS|ν|F|χ²|df)(组间|组内|处理|区组|误差|总|回归|残差|剩余|校正)/.exec(rest);
+        if (m) {
+          out += (m[1] === 'MS' || m[1] === 'SS' || m[1] === 'df' ? '<span class="mw">' + m[1] + '</span>' : '<i class="v">' + m[1] + '</i>') + '<sub>' + m[2] + '</sub>';
+          i += m[0].length; continue;
+        }
+      }
+      if (c === '√') {
+        var rj = i + 1;
+        while (s.charAt(rj) === ' ') rj++;
+        var rOpen = s.charAt(rj), rend = -1;
+        if (rOpen === '(' || rOpen === '[') {
+          var rClose = rOpen === '(' ? ')' : ']', dd = 0;
+          for (var kk = rj; kk < n; kk++) {
+            var ch3 = s.charAt(kk);
+            if (ch3 === rOpen) dd++;
+            else if (ch3 === rClose) { dd--; if (dd === 0) { rend = kk; break; } }
+          }
+          if (rend > rj) {
+            out += '<span class="sqrt"><span class="sr">√</span><span class="rd">' + tsTokens(s.slice(rj + 1, rend)) + '</span></span>';
+            i = rend + 1; continue;
+          }
+        }
+        /* 无括号：取紧随其后的乘积项，如 √n、√2、√ p(1−p)/n、√ π0(1−π0)/n */
+        m = /^[A-Za-z0-9\u0300-\u036f\u2080-\u209cΑ-Ωα-ω.²³¹⁰⁴⁵⁶⁷⁸⁹]+/.exec(s.slice(rj));
+        if (m) {
+          var rk = rj + m[0].length;
+          for (;;) {
+            var ck = s.charAt(rk);
+            if (ck === '(' || ck === '[') {
+              var ckClose = ck === '(' ? ')' : ']', d2 = 0, e2 = rk;
+              for (; e2 < n; e2++) { var c4 = s.charAt(e2); if (c4 === ck) d2++; else if (c4 === ckClose) { d2--; if (d2 === 0) break; } }
+              if (e2 < n && e2 > rk) { rk = e2 + 1; continue; }
+              break;
+            }
+            if (ck === '·' || ck === '×') { rk++; continue; }
+            if (ck === '/') {
+              var m2 = /^\/[A-Za-z0-9\u0300-\u036f\u2080-\u209cΑ-Ωα-ω]+/.exec(s.slice(rk));
+              if (m2) { rk += m2[0].length; continue; }
+              var m3 = /^\/\([^()]*\)/.exec(s.slice(rk));
+              if (m3) { rk += m3[0].length; continue; }
+            }
+            break;
+          }
+          out += '<span class="sqrt"><span class="sr">√</span><span class="rd">' + tsTokens(s.slice(rj, rk)) + '</span></span>';
+          i = rk; continue;
+        }
+        out += '<span class="sr">√</span>'; i++; continue;
+      }
+      if (c === 'Σ') { out += '<span class="mop">Σ</span>'; i++; continue; }
+      if ('=<>≤≥≠≈±×÷→'.indexOf(c) > -1) {
+        out += '<span class="op">' + (c === '<' ? '&lt;' : c === '>' ? '&gt;' : c) + '</span>'; i++; continue;
+      }
+      if (c === '+' || c === '−' || c === '-' || c === '*') {
+        var prev = out.replace(/<[^>]+>/g, '').replace(/\s+$/, '').slice(-1);
+        var unary = (c === '-' || c === '−' || c === '+') && (!prev || /[=<>(（\[,−+\-×÷√]/.test(prev));
+        out += '<span class="op' + (unary ? ' op-u' : '') + '">' + (c === '-' ? '−' : tsEsc(c)) + '</span>'; i++; continue;
+      }
+      if (c === '/') { out += '<span class="op op-sl">/</span>'; i++; continue; }
+      if (/[α-ω]/.test(c)) {
+        m = /^[α-ω][0-9]{1,2}/.exec(rest);
+        if (m) { out += '<i class="g">' + c + '</i><sub>' + m[0].slice(1) + '</sub>'; i += m[0].length; continue; }
+        out += '<i class="g">' + c + '</i>'; i++; continue;
+      }
+      if (/[Α-Ω]/.test(c)) { out += '<span class="mup">' + c + '</span>'; i++; continue; }
+      if (/[A-Za-z]/.test(c)) {
+        m = /^[A-Za-z][A-Za-z0-9\u0300-\u036f]*/.exec(rest);
+        var w = m[0], base = w.replace(/[\u0300-\u036f]/g, '');
+        /* p0、H0、n1、X2 这类「字母 + 数字」在公式里是下标；P60 这类页码引用除外 */
+        var dm = /^([A-Za-z])([0-9]{1,2})$/.exec(w);
+        if (dm && !TS_UNIT.test(w) && !(dm[1] === 'P' && dm[2].length >= 2)) {
+          out += '<i class="v">' + dm[1] + '</i><sub>' + dm[2] + '</sub>'; i += w.length; continue;
+        }
+        if (base.length === 1 && (!TS_UNIT.test(base) || /^[²³¹⁰⁴⁵⁶⁷⁸⁹_^]/.test(rest.slice(w.length)))) out += '<i class="v">' + w + '</i>';
+        else out += '<span class="mw">' + w + '</span>';
+        i += w.length; continue;
+      }
+      if (c === '&') { out += '&amp;'; i++; continue; }
+      if (c === '<') { out += '&lt;'; i++; continue; }
+      if (c === '>') { out += '&gt;'; i++; continue; }
+      out += c; i++;
+    }
+    return out;
+  }
+  function tsPart(s, display) {
+    s = String(s || '').trim();
+    if (!s) return '';
+    if (display) {
+      var fr = tsFrac(s);
+      if (fr) return '<span class="frac"><span class="fn">' + tsPart(fr.a, true) + '</span><span class="fd">' + tsPart(fr.b, true) + '</span></span>';
+    }
+    return tsTokens(s);
+  }
+  function tsRender(src, display) {
+    var s = String(src || '').replace(/＝/g, '=').replace(/＜/g, '<').replace(/＞/g, '>').replace(/＋/g, '+').trim();
+    if (display) s = s.replace(/（/g, '(').replace(/）/g, ')').replace(/【/g, '[').replace(/】/g, ']');
+    if (!s) return '';
+    if (display) {
+      var eq = tsSplitTop(s, '=');
+      if (eq.length > 1) {
+        return eq.map(function (p) { return tsPart(p, true); }).join('<span class="op">=</span>');
+      }
+    }
+    return tsPart(s, display);
+  }
+  var TS_UNITRE = /^(MS|SS|ν|F|χ²|df)(组间|组内|处理|区组|误差|总|回归|残差|剩余|校正)/;
+  /** 「MS组间/SS组内」这类没有运算符但带统计下标缩写的片段：只向右扩展 */
+  function tsUnitSpan(raw, i) {
+    var n = raw.length, j = i, cjk = 0;
+    while (j < n) {
+      var c = raw.charAt(j);
+      if (TS_STOP.indexOf(c) > -1 || c === ' ') break;
+      if (tsCJK(c)) { cjk++; if (cjk > 6) break; j++; continue; }
+      if (!tsMch(c, true)) break;
+      j++;
+    }
+    return [i, j];
+  }
+  function tsText(s, display) {
+    if (!s) return s;
+    var raw = tsDecode(s);
+    var STRONG = '=＝<>＜＞≤≥≠≈±×÷→√Σ';
+    var hasStrong = /[=＝<>＜＞≤≥≠≈±×÷→√Σ]/.test(raw);
+    if (!hasStrong && !/[_^]/.test(raw) && !/(MS|SS|ν|F|χ²|df)(组间|组内|处理|区组|误差|总|回归|残差|剩余|校正)/.test(raw)) return s;
+    var out = '', i = 0, n = raw.length, last = 0;
+    while (i < n) {
+      var ch = raw.charAt(i);
+      var isA = STRONG.indexOf(ch) > -1 || (!hasStrong && (ch === '^' || ch === '_'));
+      var isU = !isA && TS_UNITRE.test(raw.slice(i));
+      if (isA || isU) {
+        var sp = isA ? tsSpan(raw, i, display) : tsUnitSpan(raw, i), seg = raw.slice(sp[0], sp[1]);
+        if (sp[0] < last) { sp = [last, sp[1]]; seg = raw.slice(sp[0], sp[1]); }
+        if (!display) {
+          /* 行内公式：去掉两端悬空/不成对的运算符与括号（「8 层 = 」「→ FC7」这类残段） */
+          var s0 = seg, lead = s0.length - s0.replace(/^\s+/, '').length, cutL = lead, cutR = 0, t3;
+          s0 = s0.slice(lead);
+          while (s0.length > 1 && /^[=＝<>＜＞≤≥≠≈±×÷→+*/]/.test(s0)) { s0 = s0.slice(1); cutL++; }
+          while (s0.length > 1 && /[（）]/.test(s0.charAt(0))) {
+            var ca0 = (s0.match(/（/g) || []).length, cb0 = (s0.match(/）/g) || []).length;
+            if ((s0.charAt(0) === '（' && ca0 > cb0) || (s0.charAt(0) === '）' && cb0 > ca0)) { s0 = s0.slice(1); cutL++; } else break;
+          }
+          t3 = s0.replace(/\s+$/, ''); cutR += s0.length - t3.length; s0 = t3;
+          while (s0.length > 1 && /[=＝<>＜＞≤≥≠≈±×÷→+*/−-]$/.test(s0)) { s0 = s0.slice(0, -1); cutR++; }
+          while (s0.length > 1 && /[（）]/.test(s0.charAt(s0.length - 1))) {
+            var ca1 = (s0.match(/（/g) || []).length, cb1 = (s0.match(/）/g) || []).length;
+            if ((s0.charAt(s0.length - 1) === '）' && cb1 > ca1) || (s0.charAt(s0.length - 1) === '（' && ca1 > cb1)) { s0 = s0.slice(0, -1); cutR++; } else break;
+          }
+          t3 = s0.replace(/\s+$/, ''); cutR += s0.length - t3.length; s0 = t3;
+          if (s0 !== seg) { sp = [sp[0] + cutL, sp[1] - cutR]; seg = s0; }
+        }
+        var pureOp = /^[\s=＝<>＜＞≤≥≠≈±×÷→+\-−*/]+$/.test(seg);
+        if (sp[1] > sp[0] && sp[1] - sp[0] <= 90 && !pureOp &&
+            (/[=＝<>＜＞≤≥≠≈±×÷→√Σ^_]/.test(seg) || TS_UNITRE.test(seg))) {
+          out += tsEsc(raw.slice(last, sp[0]));
+          var tight = !display && seg.replace(/\s/g, '').length <= 18;
+          out += '<span class="mth' + (tight ? '' : ' mth-w') + '">' + tsRender(seg, display) + '</span>';
+          last = sp[1]; i = sp[1]; continue;
+        }
+      }
+      i++;
+    }
+    return out + tsEsc(raw.slice(last));
+  }
+  /** 把一段已转义的 HTML 里的公式文本排好（只动文本节点，跳过 code/pre/svg 等） */
+  WB.typeset = function (html, display) {
+    var parts = String(html == null ? '' : html).split(/(<[^>]*>)/);
+    var skip = 0, out = [], SK = { code: 1, pre: 1, kbd: 1, script: 1, style: 1, svg: 1, textarea: 1 };
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i];
+      if (!p) continue;
+      if (p.charAt(0) === '<' && p.charAt(p.length - 1) === '>') {
+        var m = /^<\s*(\/?)\s*([a-zA-Z0-9]+)/.exec(p);
+        var tag = m ? m[2].toLowerCase() : '';
+        if (SK[tag]) {
+          if (m[1]) skip = Math.max(0, skip - 1);
+          else if (p.slice(-2) !== '/>') skip++;
+        }
+        out.push(p);
+      } else {
+        out.push(skip > 0 ? p : tsText(p, display));
+      }
+    }
+    return out.join('');
+  };
+  /** 独立成行的纯公式判定（用于居中成块） */
+  WB.isFormulaBlock = function (plain) {
+    var t = String(plain == null ? '' : plain).replace(/\*\*([^*]+)\*\*/g, '$1').replace(/==([^=]+)==/g, '$1').trim();
+    if (!t || t.length > 64 || !/[=＝]/.test(t)) return false;
+    if (/[，。；：、！？,;!?]/.test(t)) return false;
+    if (/[「」『』《》]/.test(t)) return false;
+    if (/<[a-zA-Z\/]/.test(t)) return false;
+    var cjk = (t.match(/[\u4e00-\u9fa5]/g) || []).length;
+    if (cjk > 8) return false;
+    /* 至少要有数字或拉丁字母/希腊字母；纯中文名的公式（组距 = 全距/组数）需带运算符号 */
+    return /[A-Za-z0-9Α-Ωα-ω]/.test(t) || /[\/×÷√Σ²³^_]/.test(t);
+  };
+  /** 给无标记知识点自动高亮标签里的术语（最多 10 处、每词最多 2 次，只动文本节点） */
+  WB.hlTerms = function (html, terms) {
+    if (!terms || !terms.length) return html;
+    var list = terms.slice().sort(function (a, b) { return b.length - a.length; });
+    var re = new RegExp(list.map(function (t) { return String(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|'), 'gi');
+    var parts = String(html == null ? '' : html).split(/(<[^>]*>)/);
+    var skip = 0, out = [], used = {}, left = 10, SK = { code: 1, pre: 1, kbd: 1, script: 1, style: 1, svg: 1, textarea: 1, mark: 1, strong: 1, b: 1 };
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i];
+      if (!p) continue;
+      if (p.charAt(0) === '<' && p.charAt(p.length - 1) === '>') {
+        var m = /^<\s*(\/?)\s*([a-zA-Z0-9]+)/.exec(p);
+        var tag = m ? m[2].toLowerCase() : '';
+        if (SK[tag]) {
+          if (m[1]) skip = Math.max(0, skip - 1);
+          else if (p.slice(-2) !== '/>') skip++;
+        }
+        out.push(p);
+      } else if (skip > 0 || left <= 0) {
+        out.push(p);
+      } else {
+        out.push(p.replace(re, function (hit) {
+          var key = hit.toLowerCase();
+          if (left <= 0 || (used[key] || 0) >= 2) return hit;
+          used[key] = (used[key] || 0) + 1; left--;
+          return '<mark class="term">' + hit + '</mark>';
+        }));
+      }
+    }
+    return out.join('');
   };
   WB.pct = function (a, b) { return b ? Math.round((a / b) * 100) : 0; };
   WB.pad = function (n) { return (n < 10 ? '0' : '') + n; };
@@ -656,10 +1040,16 @@
         case 'h':
           return '<h' + (b.level || 3) + ' id="' + WB.esc(b.id || WB.slug(b.text)) + '">' + WB.rich(b.text) + '</h' + (b.level || 3) + '>';
         case 'p':
+          /* 独立成行的纯公式 → 居中公式块（分式上下堆叠） */
+          if (WB.isFormulaBlock(b.text)) return '<div class="mth-blk">' + WB.rich(b.text, { display: true }) + '</div>';
           return '<p>' + WB.rich(b.text) + '</p>';
         case 'list':
+        case 'ul':
           var tag = b.ordered ? 'ol' : 'ul';
           return '<' + tag + '>' + (b.items || []).map(function (i) { return '<li>' + WB.rich(i) + '</li>'; }).join('') + '</' + tag + '>';
+        case 'tip':
+          /* 速记类提示（记忆锚点 / 口诀 / 考点提示）→ 绿色提示框；此前该类型块未被渲染，内容会丢失 */
+          return '<div class="note note-tip note-tipblk"><div class="note-t">💡 速记提示</div><div class="note-body">' + WB.rich(b.text) + '</div></div>';
         case 'table':
           return '<div class="blk-table"><table>' +
             (b.head ? '<thead><tr>' + b.head.map(function (h) { return '<th>' + WB.rich(h) + '</th>'; }).join('') + '</tr></thead>' : '') +
@@ -717,8 +1107,11 @@
         case 'h': L.push('', '#'.repeat(b.level || 3) + ' ' + plain(b.text), ''); break;
         case 'p': L.push(plain(b.text), ''); break;
         case 'list':
+        case 'ul':
           (b.items || []).forEach(function (i, idx) { L.push((b.ordered ? (idx + 1) + '. ' : '- ') + plain(i)); });
           L.push(''); break;
+        case 'tip':
+          L.push('> **速记提示**：' + plain(b.text), ''); break;
         case 'table':
           if (b.head) { L.push('| ' + b.head.map(plain).join(' | ') + ' |'); L.push('|' + b.head.map(function () { return ' --- '; }).join('|') + '|'); }
           (b.rows || []).forEach(function (r) { L.push('| ' + r.map(plain).join(' | ') + ' |'); });

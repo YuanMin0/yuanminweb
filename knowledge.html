@@ -27,11 +27,45 @@
 .toc-prog-h b{color:var(--brand-ink);font-weight:800;font-variant-numeric:tabular-nums}
 .toc-prog .bar{height:6px}
 @media print{.rd-prog{display:none}}
-/* 全屏宽版阅读（v1.5.260）：桌面宽屏下知识点页铺满整个屏幕宽度，页头 / 页脚同步铺满，取消 1180px 居中限宽 */
-@media (min-width: 1240px) {
-  .wrap { max-width: none; padding-left: 26px; padding-right: 26px; }
-  .klayout { grid-template-columns: 250px minmax(0, 1fr); gap: 32px; }
-  .article { padding: 36px 44px; }
+/* 版心略加宽（v1.5.261）：保持居中布局（左侧目录 + 正文卡片），只把版心从 1180px 加宽到 1280px；仅知识点页生效 */
+:root { --maxw: 1280px; }
+
+/* 沉浸式全屏阅读（v1.5.261）：点「全屏阅读」后隐藏导航 / 目录 / 页脚 / 悬浮按钮，只保留正文 + 顶部阅读进度 + 右上角退出按钮 */
+html.fs-read .hdr, html.fs-read .ftr, html.fs-read .toc, html.fs-read .crumb,
+html.fs-read .toolbar, html.fs-read .pager, html.fs-read .related,
+html.fs-read .swipe-hint, html.fs-read .dock, html.fs-read #aistBall,
+html.fs-read #mlTop, html.fs-read .pwa-bar, html.fs-read .tabbar { display: none !important; }
+html.fs-read .page { padding: 0; }
+html.fs-read .wrap { max-width: none; padding: 0 26px; }
+html.fs-read .klayout { display: block; margin-top: 0 !important; }
+html.fs-read .article {
+  max-width: 1240px; margin: 26px auto; padding: 44px 56px 60px;
+  font-size: 17.2px;
+}
+html.fs-read .rd-prog { top: 0; height: 4px; z-index: 1300; }
+html.fs-read .fs-exit { display: inline-flex; }
+.fs-exit {
+  display: none; position: fixed; top: 14px; right: 18px; z-index: 1300;
+  align-items: center; gap: 8px; height: 38px; padding: 0 14px;
+  border: 1px solid var(--border); border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  color: var(--text-2); font: 700 13px/1 inherit; cursor: pointer;
+  box-shadow: 0 8px 22px -10px rgba(15, 23, 42, .35);
+  opacity: .72; transition: opacity .2s, transform .2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.fs-exit:hover { opacity: 1; transform: translateY(-1px); }
+.fs-exit:active { transform: scale(.97); }
+.fs-exit kbd {
+  font: 700 11px/1 inherit; padding: 3px 6px; border-radius: 6px;
+  background: var(--surface-3); border: 1px solid var(--border); color: var(--text-3);
+}
+@media (max-width: 760px) {
+  html.fs-read .wrap { padding: 0 12px; }
+  html.fs-read .article { margin: 12px auto; padding: 26px 20px 40px; border-radius: 16px; }
+  .fs-exit { top: 10px; right: 10px; height: 34px; padding: 0 11px; font-size: 12px; }
+  .fs-exit kbd { display: none; }
 }
 </style>
 <!-- 访问门禁：未登录直接跳转登录页（置于 head 内，避免内容闪现） -->
@@ -138,6 +172,7 @@
       '<button class="gbtn gbtn-sm" id="learnBtn"></button>' +
       '<button class="gbtn gbtn-sm" id="dlBtn"><span class="gbtn-ico">⇩</span> 下载</button>' +
       '<button class="gbtn gbtn-sm" id="htmlBtn" title="导出为单个 HTML 文件，双击即可离线阅读"><span class="gbtn-ico">⤓</span> 导出 HTML</button>' +
+      '<button class="gbtn gbtn-sm" id="fsBtn" title="进入沉浸式全屏阅读：隐藏导航、目录与页脚，只保留正文（按 Esc 退出）"><span class="gbtn-ico">⛶</span> 全屏阅读</button>' +
       ((k.quiz || []).length ? '<a class="gbtn gbtn-sm gbtn-primary" href="' + WB.link('quiz.html', { s: s.id, k: k.id }) + '"><span class="gbtn-ico">◉</span> 做题 ' + k.quiz.length + '</a>' : '') +
     '</div>';
 
@@ -361,6 +396,62 @@
     var dwellT = setTimeout(function () { if (document.visibilityState !== 'hidden') markRead(); }, 4000);
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') clearTimeout(dwellT); });
   }
+
+  /* ---------- 沉浸式全屏阅读：隐藏导航 / 目录 / 页脚 / 悬浮按钮，只留正文；Esc 或右上角按钮退出 ---------- */
+  (function () {
+    var docEl = document.documentElement;
+    var fsBtn = document.getElementById('fsBtn');
+    if (!fsBtn) return;
+    var exitBtn = document.createElement('button');
+    exitBtn.type = 'button';
+    exitBtn.id = 'fsExit';
+    exitBtn.className = 'fs-exit';
+    exitBtn.title = '退出沉浸式阅读（Esc）';
+    exitBtn.innerHTML = '<span aria-hidden="true">✕</span> 退出全屏阅读 <kbd>Esc</kbd>';
+    document.body.appendChild(exitBtn);
+
+    function isFs() { return docEl.classList.contains('fs-read'); }
+    function isNativeFs() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+    function refresh() { setTimeout(function () { onReadScrollThrottled(); }, 80); }
+
+    function enterFs() {
+      if (isFs()) return;
+      docEl.classList.add('fs-read');
+      var rq = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+      if (rq) {
+        try {
+          var p = rq.call(docEl);
+          if (p && p.catch) p.catch(function () { /* 浏览器不允许原生全屏时退回纯 CSS 沉浸模式 */ });
+        } catch (e) {}
+      }
+      if (WB.toast) WB.toast('已进入沉浸式阅读 · 按 Esc 或点右上角退出');
+      refresh();
+    }
+    function exitFs() {
+      if (!isFs()) return;
+      docEl.classList.remove('fs-read');
+      if (isNativeFs()) {
+        var ex = document.exitFullscreen || document.webkitExitFullscreen;
+        if (ex) {
+          try {
+            var p = ex.call(document);
+            if (p && p.catch) p.catch(function () {});
+          } catch (e) {}
+        }
+      }
+      refresh();
+    }
+
+    fsBtn.addEventListener('click', enterFs);
+    exitBtn.addEventListener('click', exitFs);
+    /* 用户按 Esc 或浏览器自身退出原生全屏时，同步退出沉浸模式 */
+    document.addEventListener('fullscreenchange', function () { if (!isNativeFs() && isFs()) exitFs(); });
+    document.addEventListener('webkitfullscreenchange', function () { if (!isNativeFs() && isFs()) exitFs(); });
+    /* 未启用原生全屏（如 iOS Safari）时，Esc 同样可退出 */
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && isFs() && !isNativeFs()) exitFs();
+    });
+  })();
 
   /* ---------- 一键导出 HTML ---------- */
   document.getElementById('htmlBtn').addEventListener('click', function () {

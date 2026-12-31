@@ -27,6 +27,12 @@
 .toc-prog-h b{color:var(--brand-ink);font-weight:800;font-variant-numeric:tabular-nums}
 .toc-prog .bar{height:6px}
 @media print{.rd-prog{display:none}}
+/* 全屏宽版阅读（v1.5.260）：桌面宽屏下知识点页铺满整个屏幕宽度，页头 / 页脚同步铺满，取消 1180px 居中限宽 */
+@media (min-width: 1240px) {
+  .wrap { max-width: none; padding-left: 26px; padding-right: 26px; }
+  .klayout { grid-template-columns: 250px minmax(0, 1fr); gap: 32px; }
+  .article { padding: 36px 44px; }
+}
 </style>
 <!-- 访问门禁：未登录直接跳转登录页（置于 head 内，避免内容闪现） -->
 <script src="js/auth.js"></script>

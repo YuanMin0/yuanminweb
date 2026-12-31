@@ -77,11 +77,10 @@ def build_ctas(sid, name, choice, has_exam, dati_n, has_pdf, has_key=False):
             % (sid, dati_n, dati_n))
     if has_key:
         parts.append(
-            '<a class="hero-cta hero-cta-key" href="../pdf/%s-kaoqian.pdf" '
-            'download="%s-考前划重点速记版.pdf" '
-            'title="考前划重点速记版（彩色）：结合老师划重点录音整理">'
-            '<span class="hero-cta-ico" aria-hidden="true">📌</span>划重点<em>22 页彩色</em></a>'
-            % (sid, name))
+            '<a class="hero-cta hero-cta-key" href="../%s-kaoqian.html" '
+            'title="考前划重点背诵版：按老师划重点录音整理">'
+            '<span class="hero-cta-ico" aria-hidden="true">📌</span>划重点<em>背诵版</em></a>'
+            % sid)
     if has_pdf:
         parts.append(
             '<a class="hero-cta hero-cta-pdf" href="../pdf/%s.pdf" download="%s-考前速记.pdf" '
@@ -110,7 +109,7 @@ def main():
         choice = int((m.get('_count') or {}).get('choice') or 0)
         has_exam = sid == 'organ3'
         has_pdf = (ROOT / 'pdf' / (sid + '.pdf')).exists()
-        has_key = (ROOT / 'pdf' / (sid + '-kaoqian.pdf')).exists()
+        has_key = (ROOT / (sid + '-kaoqian.html')).exists()
         dati = ROOT / (sid + '-dati.html')
         dati_n = 0
         if dati.exists():

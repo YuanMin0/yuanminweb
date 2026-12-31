@@ -1,0 +1,973 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>卫生统计学 · 考前划重点背诵版 | MediLearn</title>
+<meta name="description" content="卫生统计学考前划重点背诵版：依据 2026-12-31 老师划重点录音与知识点全册整理，10 大模块 28 张速背卡，含口诀、得分点、易错与自测。">
+<script src="js/auth.js"></script><script>if(window.WB&&WB.auth)WB.auth.guard();</script>
+<style>
+@property --sbw { syntax: '<length>'; inherits: false; initial-value: 278px; }
+:root{
+  --paper:#FAF6EC; --paper2:#FDFBF4; --ink:#2E2A24; --sub:#6B6255; --line:#E0D6C0;
+  --blue:#5B84A8; --blueD:#3E5F7D; --blueL:#E3EDF5;
+  --red:#C0554A; --redL:#F8E4E0; --gold:#D9A75E; --goldL:#FBF0DA;
+  --green:#8FA96B; --greenL:#EDF2E2; --violet:#8E7BA8; --violetL:#EFE9F4;
+  --shadow:0 14px 40px -18px rgba(62,95,125,.35);
+  --font-title:"方正小标宋简体","STZhongsong","SimSun",serif;
+  --font-head:"黑体","SimHei","Microsoft YaHei",sans-serif;
+  --font-body:"仿宋_GB2312","FangSong","Microsoft YaHei",serif;
+  --font-kai:"楷体_GB2312","KaiTi",serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;color:var(--ink);background:var(--paper);font:17px/1.78 var(--font-body)}
+h1,h2{font-family:var(--font-title);font-weight:400;margin:0}
+h3{font-family:var(--font-head);margin:0;font-size:1.06em;line-height:1.5}
+b{font-family:var(--font-head);color:var(--blueD)}
+a{color:var(--blueD)}
+.pbar{position:fixed;top:0;left:0;z-index:120;height:2.5px;width:0;
+  background:linear-gradient(90deg,var(--gold),#C0554A);box-shadow:0 0 8px rgba(192,85,74,.5);
+  transition:width .08s linear;pointer-events:none}
+.topbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:14px;
+  padding:10px 22px;background:rgba(250,246,236,.94);border-bottom:1px solid var(--line);
+  backdrop-filter:blur(12px);font:13px var(--font-head)}
+.topbar a{text-decoration:none;color:var(--sub)}
+.topbar a:hover{color:var(--blueD)}
+.topbar .sep{color:var(--line)}
+.side-toggle{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;
+  width:30px;height:30px;padding:0;border:1px solid var(--line);border-radius:8px;background:#fff;
+  color:var(--sub);cursor:pointer;transition:border-color .2s,color .2s,background .2s}
+.side-toggle:hover{border-color:var(--gold);color:var(--blueD);background:#FFFDF6}
+.side-toggle:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.hero{position:relative;overflow:hidden;padding:54px 26px 44px;color:#FFF9EC;
+  background:linear-gradient(135deg,#3E5F7D 0%,#5B84A8 55%,#7FA0BE 100%)}
+.hero::after{content:"";position:absolute;inset:auto -10% -60% -10%;height:220px;
+  background:radial-gradient(closest-side,rgba(217,167,94,.30),transparent 70%);pointer-events:none}
+.hero-inner{position:relative;z-index:1;width:min(1180px,100%);margin:0 auto}
+.eyebrow{margin:0 0 8px;font:13px var(--font-kai);letter-spacing:.18em;color:#F0DCB4}
+.hero h1{font-size:clamp(2rem,4.4vw,3.3rem);letter-spacing:.02em}
+.lede{max-width:820px;margin:14px 0 0;color:#EAF2F8;font-size:1.02em}
+.hero .lede b,.hero-meta b{color:#FFF3D6!important;font-family:var(--font-head)}
+.hero-meta{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:18px;color:#D9E6F0;font:14px var(--font-kai)}
+.hero-meta b{color:#FFF3D6;font-family:var(--font-head)}
+.hero-ctas{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.hero-cta{display:inline-flex;align-items:center;gap:8px;padding:9px 18px;border-radius:999px;
+  text-decoration:none;font:700 14px var(--font-head);color:#3A2A12;
+  background:linear-gradient(180deg,#F4D79F,#D9A75E);border:1px solid #FFEBC8;
+  box-shadow:0 10px 22px -14px rgba(0,0,0,.5)}
+.hero-cta.ghost{background:rgba(255,255,255,.10);color:#FFF6E2;border-color:rgba(255,235,200,.55)}
+.hero-cta em{font:400 12px var(--font-kai);font-style:normal;opacity:.8}
+.layout{display:grid;grid-template-columns:var(--sbw,278px) minmax(0,1fr);gap:26px;transition:--sbw .36s cubic-bezier(.4,0,.2,1),gap .36s cubic-bezier(.4,0,.2,1);
+  width:min(1280px,calc(100% - 36px));margin:26px auto 80px;align-items:start;
+  }
+body.side-collapsed .layout{--sbw:0px;gap:0;overflow-x:clip}
+body.side-collapsed .sidebar{pointer-events:none;overflow:hidden;transform:translateX(-18px);opacity:0}
+body.side-out .sidebar{opacity:0;transform:translateX(-100%);pointer-events:none}
+.side-inner{width:250px;max-height:calc(100vh - 120px);overflow:auto;
+  scrollbar-width:thin;scrollbar-color:#D9CDB4 transparent}
+.side-inner::-webkit-scrollbar{width:7px}
+.side-inner::-webkit-scrollbar-thumb{background:#DED3BB;border-radius:99px}
+.sidebar{position:sticky;top:64px;max-height:calc(100vh - 84px);overflow:hidden;
+  contain:layout paint;
+  transition:opacity .16s ease,transform .18s cubic-bezier(.4,0,.2,1),box-shadow .4s ease;
+  padding:18px 14px 16px;border-radius:16px;
+  background:linear-gradient(160deg,rgba(255,255,255,.965),rgba(247,251,254,.93));
+  border:1px solid rgba(255,255,255,.92);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.92),0 26px 64px -30px rgba(62,95,125,.46);
+  scrollbar-width:thin;scrollbar-color:#D9CDB4 transparent}
+.sidebar:hover{box-shadow:inset 0 1px 0 rgba(255,255,255,.92),0 34px 78px -32px rgba(62,95,125,.55)}
+.sidebar::-webkit-scrollbar{width:7px}
+.sidebar::-webkit-scrollbar-thumb{background:#DED3BB;border-radius:99px}
+.sidebar::-webkit-scrollbar-thumb:hover{background:#C9BB9C}
+.sidebar::-webkit-scrollbar-track{background:transparent}
+.side-title{display:flex;align-items:center;gap:7px;margin:0 0 12px;padding:0 4px 10px;
+  border-bottom:1px solid #EADFC9;font:700 12.5px var(--font-head);color:#8A7A5E;letter-spacing:.14em}
+.side-title{position:relative}
+.side-title::before{content:"";width:3px;height:13px;border-radius:2px;
+  background:linear-gradient(180deg,var(--gold),var(--red))}
+.side-title::after{content:"";position:absolute;left:4px;bottom:0;height:2px;width:0;border-radius:2px;
+  background:linear-gradient(90deg,var(--gold),var(--red) 58%,rgba(192,85,74,0));
+  animation:navGrowInset 1.1s cubic-bezier(.16,1,.3,1) .25s forwards}
+.side-search{width:100%;margin-bottom:10px;padding:9px 12px 9px 32px;border:1px solid #E4D9C1;border-radius:10px;
+  background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23A99C82' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") no-repeat 10px center;
+  font:14px var(--font-body);color:var(--ink);transition:border-color .22s,box-shadow .22s}
+.side-search::placeholder{color:#B3A78D}
+.side-search:focus{outline:0;border-color:var(--gold);box-shadow:0 0 0 3px rgba(217,167,94,.18)}
+.nav-cat{position:relative;display:flex;align-items:center;gap:9px;
+  margin-bottom:4px;padding:9px 8px 9px 11px;border-radius:10px;border:1px solid transparent;
+  text-decoration:none;color:var(--ink);font:600 12.8px var(--font-head);
+  transition:background .2s,transform .2s,border-color .2s,box-shadow .2s}
+.nav-cat::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);
+  width:3px;height:16px;border-radius:2px;background:#DDD2B9;transition:height .22s,background .22s}
+.nav-cat .nc-ico{flex:none;width:13px;text-align:center;font:400 12px var(--font-title);
+  color:#A99C82;font-style:normal;transition:color .2s}
+.nav-cat span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav-cat em{flex:none;min-width:22px;padding:1px 6px;border-radius:99px;background:#F1EADA;
+  color:#8A7A5E;font:700 11px var(--font-head);font-style:normal;text-align:center;
+  transition:background .2s,color .2s}
+.nav-cat:hover{background:#fff;border-color:#EBE0C9;
+  box-shadow:0 10px 24px -20px rgba(0,0,0,.5)}
+.nav-cat:hover::before{background:var(--gold);height:20px}
+.nav-cat[data-cat="physio"]::before{background:rgba(91,132,168,.35)}
+.nav-cat[data-cat="patho"]::before{background:rgba(192,85,74,.32)}
+.nav-cat[data-cat="path"]::before{background:rgba(142,123,168,.35)}
+.nav-cat[data-cat="pharm"]::before{background:rgba(143,169,107,.38)}
+.nav-cat[data-cat="physio"].active .nc-ico,.nav-cat[data-cat="physio"]:hover .nc-ico{color:var(--blue)}
+.nav-cat[data-cat="patho"].active .nc-ico,.nav-cat[data-cat="patho"]:hover .nc-ico{color:var(--red)}
+.nav-cat[data-cat="path"].active .nc-ico,.nav-cat[data-cat="path"]:hover .nc-ico{color:var(--violet)}
+.nav-cat[data-cat="pharm"].active .nc-ico,.nav-cat[data-cat="pharm"]:hover .nc-ico{color:var(--green)}
+.nav-cat[data-cat="physio"].active::before,.nav-cat[data-cat="physio"]:hover::before{background:var(--blue)}
+.nav-cat[data-cat="patho"].active::before,.nav-cat[data-cat="patho"]:hover::before{background:var(--red)}
+.nav-cat[data-cat="path"].active::before,.nav-cat[data-cat="path"]:hover::before{background:var(--violet)}
+.nav-cat[data-cat="pharm"].active::before,.nav-cat[data-cat="pharm"]:hover::before{background:var(--green)}
+.nav-cat.active{background:#fff;border-color:#E7D8B6;box-shadow:0 8px 22px -18px rgba(0,0,0,.55)}
+.nav-cat.active::after{content:"";position:absolute;left:12px;right:10px;bottom:2px;height:2px;
+  border-radius:2px;background:linear-gradient(90deg,var(--gold),transparent);
+  animation:none}
+.nav-cat.active::before{height:26px}
+.nav-cat.active span{color:var(--blueD)}
+.nav-cat.active em{background:var(--blueD);color:#fff}
+.nav-hot{position:relative;display:flex;align-items:center;gap:7px;margin-top:6px;padding:10px 12px;
+  border-radius:10px;text-decoration:none;color:#A8413A;font:700 12.5px var(--font-head);
+  background:linear-gradient(135deg,#FDEEE9,#FBE3DC);border:1px solid #F0CFC7;
+  transition:transform .2s,box-shadow .2s,border-color .2s}
+.nav-hot + .nav-hot{margin-top:7px}
+.nav-hot:hover{transform:translateY(-1px);border-color:#E3A79C;box-shadow:0 10px 22px -18px rgba(168,65,58,.8)}
+.nav-hot.gold{color:#7A4E12;background:linear-gradient(135deg,#FDF6E6,#F8EBCE);border-color:#EBD3A6}
+.nav-hot.gold:hover{border-color:#D9B877}
+.nav-legend{margin-top:16px;padding-top:14px;border-top:1px dashed #E2D7BF;
+  font:11.5px/1.9 var(--font-kai);color:#8A7A5E}
+.nav-legend{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}
+.nav-legend div{display:flex;align-items:center;gap:5px}
+.nav-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none;
+  box-shadow:0 0 0 2px rgba(255,255,255,.9)}
+main{min-width:0}
+.hotbox{margin-bottom:30px;padding:20px 22px;background:var(--redL);border:1px solid #EBC3BB;border-radius:14px}
+.hotbox h2{font-size:1.35rem;color:var(--red);margin-bottom:4px}
+.hotbox p{margin:0 0 14px;font:13px var(--font-kai);color:#8A4A42}
+.hot-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:9px}
+.hot-link{display:flex;align-items:baseline;gap:8px;padding:8px 11px;border-radius:8px;
+  background:#FFF9F7;border:1px solid #EFD3CD;text-decoration:none;color:var(--ink);font-size:13.5px}
+.hot-link:hover{border-color:var(--red)}
+.hot-link b{color:var(--red);font-size:11.5px;flex:none}
+.hot-link span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hot-link em{flex:none;font:400 12px var(--font-kai);color:var(--red);font-style:normal}
+.cat{margin-bottom:44px}
+.cat-head{margin-bottom:18px;padding-bottom:12px;border-bottom:2px solid var(--line)}
+.cat-en{margin:0 0 4px;font:12px var(--font-kai);letter-spacing:.16em;color:var(--gold);text-transform:uppercase}
+.cat-head h2{font-size:clamp(1.5rem,2.6vw,2rem);color:var(--blueD)}
+.cat-desc{max-width:860px;margin:10px 0 0;font:600 15px/1.78 var(--font-head);color:#45505C;letter-spacing:.005em}
+.qcard{position:relative;margin-bottom:18px;padding:20px 22px 16px;background:#fff;
+  border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:12px;
+  box-shadow:0 6px 20px -16px rgba(0,0,0,.35);
+  transition:box-shadow .26s ease,transform .26s ease,border-color .26s ease}
+.qcard:hover{box-shadow:0 18px 42px -26px rgba(62,95,125,.55);transform:translateY(-2px);
+  border-color:#DCD2BB}
+.qcard.hot:hover{box-shadow:0 18px 42px -26px rgba(192,85,74,.55)}
+.qcard.hot{border-left-color:var(--red);background:linear-gradient(180deg,#FFF9F7,#fff 120px)}
+.qhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:12px}
+.qid{flex:none;padding:2px 7px;border-radius:5px;background:var(--blueL);color:var(--blueD);
+  font:700 11.5px var(--font-head);letter-spacing:.05em}
+.qcard.hot .qid{background:var(--redL);color:var(--red)}
+.qhead h3{flex:1 1 320px;min-width:0}
+.star{display:inline-block;margin-right:7px;padding:1px 7px 2px;border-radius:5px;
+  background:var(--goldL);border:1px solid #E3C48C;color:#8A5B18;
+  font:700 11px/1.5 var(--font-head);letter-spacing:1.5px;vertical-align:2px}
+.star.hot{background:var(--red);border-color:#A8413A;color:#FFF4EE}
+.star.low{background:#F2EEE3;border-color:#DCD3BE;color:#8A8375}
+.tipbox{margin-top:12px;padding:11px 14px;border-radius:9px;background:#F1F5E9;
+  border-left:4px solid var(--green);font:14.5px/1.75 var(--font-body);color:#43502F}
+.tipbox b{color:var(--red);font-family:var(--font-head);margin-right:2px}
+/* 考试情报 */
+.exam-brief{margin-bottom:24px;padding:20px 22px;border-radius:14px;
+  background:linear-gradient(180deg,#FFFDF6,#FFF8E8);border:1px solid #E8D5A8}
+.eb-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:14px}
+.eb-head h2{font-size:1.25rem;color:#8A5B18}
+.eb-icon{font-size:1.05em}
+.eb-src{margin-left:auto;font:11.5px var(--font-kai);color:var(--sub)}
+.eb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:10px}
+.eb-cell{padding:10px 12px;border-radius:9px;background:#fff;border:1px solid #EFE2C6}
+.eb-cell b{display:block;margin-bottom:3px;color:var(--red);font:700 12.5px var(--font-head)}
+.eb-cell p{margin:0;font:13px/1.65 var(--font-body);color:#4A4234}
+.eb-cell strong{color:var(--red)}
+/* 历年真题 */
+.realbox{margin-bottom:22px;padding:14px 20px;border-radius:12px;background:#F2F6FA;border:1px solid #C9D8E6}
+.realbox summary{cursor:pointer;list-style:none;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;
+  font:700 14.5px var(--font-head);color:var(--blueD)}
+.realbox summary::-webkit-details-marker{display:none}
+.realbox summary em{font:400 12px var(--font-kai);color:var(--sub);font-style:normal;margin-left:auto}
+.rb-ico{font-size:1em}
+.rb-body{margin-top:12px}
+.rb-lead{margin:0 0 12px;font:13px/1.7 var(--font-body);color:#3C4A57}
+.rb-lead strong{color:var(--blueD)}
+.rb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:9px}
+.rb-cell{padding:9px 11px;border-radius:8px;background:#fff;border:1px solid #D5E1EC}
+.rb-cell b{display:block;margin-bottom:2px;color:var(--blueD);font:700 12px var(--font-head)}
+.rb-cell p{margin:0;font:12.5px/1.6 var(--font-body);color:#46525E}
+/* 真题徽章 */
+.real{flex:none;padding:2px 7px;border-radius:5px;background:#EAF1F8;border:1px solid #B9CDE0;
+  color:#3E5F7D;font:700 10.5px var(--font-head);white-space:nowrap}
+@keyframes navGrowFull{from{width:0}to{width:100%}}
+@keyframes navGrowInset{from{width:0}to{width:calc(100% - 16px)}}
+/* 本次必背 */
+.mustbox{margin-bottom:28px;padding:18px 22px;border-radius:14px;background:#FFF4F0;border:1px solid #EBC3BB}
+.mb-head h2{font-size:1.25rem;color:var(--red)}
+.mb-head p{margin:3px 0 13px;font:12.5px var(--font-kai);color:#8A4A42}
+.must-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:8px}
+.must-link{display:flex;align-items:baseline;gap:8px;padding:8px 11px;border-radius:8px;
+  background:#fff;border:1px solid #EFD3CD;text-decoration:none;color:var(--ink);font-size:13.5px}
+.must-link:hover{border-color:var(--red)}
+.must-link em{flex:none;font-style:normal;font:700 10.5px var(--font-head);padding:1px 5px;border-radius:4px}
+.must-link.mn em{background:var(--red);color:#fff}
+.must-link.ln em{background:var(--violet);color:#fff}
+.must-link b{flex:none;color:var(--sub);font-size:11px}
+.must-link span{flex:1;min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;
+  -webkit-box-orient:vertical;line-height:1.45}
+/* 本次考法徽章 */
+.exam{flex:none;padding:2px 8px;border-radius:999px;font:700 11px var(--font-head);white-space:nowrap}
+.exam.mn{background:var(--red);color:#fff}
+.exam.mn2{background:var(--redL);color:var(--red);border:1px solid #E0B0A8}
+.exam.ln{background:var(--violet);color:#fff}
+.exam.ln2{background:var(--violetL);color:var(--violet);border:1px solid #C9BBD8}
+.exam.sel{background:#F2EEE3;color:#6B6255;border:1px solid var(--line)}
+.exam.ign{background:transparent;color:#A79E8C;border:1px dashed #D6CDB8}
+/* 分类考法行 */
+.cat-exam{margin:10px 0 0;padding:9px 13px;border-radius:7px;background:#FFF6E4;
+  border-left:3px solid var(--gold);font:600 13.5px/1.7 var(--font-head);color:#6B4A1E}
+.qtype{flex:none;padding:2px 8px;border-radius:999px;border:1px solid var(--line);
+  color:var(--sub);font:12px var(--font-kai)}
+.freq{flex:none;padding:2px 9px;border-radius:999px;font:700 11.5px var(--font-head);white-space:nowrap}
+.freq.hot{background:var(--red);color:#fff}
+.freq.mid{background:var(--goldL);color:#8A5B18;border:1px solid var(--gold)}
+.freq.low{background:var(--greenL);color:#4F6634;border:1px solid var(--green)}
+.freq.none{background:#F2EEE3;color:var(--sub);border:1px solid var(--line)}
+.ans{margin:0;padding-left:24px;list-style:none;counter-reset:q}
+.ans li{margin:5px 0;padding-left:5px;position:relative;counter-increment:q}
+.ans li::before{content:counter(q) ".";position:absolute;left:-24px;width:18px;
+  color:var(--blue);font-weight:700;text-align:right}
+.ans li.sec{counter-increment:none;list-style:none;margin:14px 0 4px -24px;padding:3px 0 3px 10px;
+  border-left:3px solid var(--blue);font:700 1.02em var(--font-head);color:var(--blueD);background:var(--blueL);border-radius:0 5px 5px 0}
+.ans li.sec::before{content:none}
+.qcard.hot .ans li.sec{border-left-color:var(--red);background:var(--redL);color:var(--red)}
+.qcard.hot .ans li::before{color:var(--red)}
+.qfoot{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px;padding-top:10px;border-top:1px dashed var(--line)}
+.ex-btn{display:inline-flex;align-items:center;gap:7px;padding:7px 16px;border-radius:999px;
+  border:1px solid var(--gold);background:var(--goldL);color:#7A4E12;
+  font:700 12.5px var(--font-head);cursor:pointer}
+.ex-btn:hover{background:#F7E7C4}
+.ex-btn[aria-expanded="true"]{background:var(--gold);color:#3A2A12}
+.ex-btn .bulb{font-size:13px}
+.src{flex:1 1 240px;min-width:0;font:12px/1.55 var(--font-kai);color:var(--sub);text-align:right}
+.ex{display:grid;grid-template-rows:0fr;opacity:0;margin-top:0;
+  border-radius:12px;background:linear-gradient(180deg,#FDF5E4,#FBF0DA);
+  border:0 solid #EBD3A6;border-left-width:0;
+  transition:grid-template-rows .36s cubic-bezier(.22,.61,.36,1),opacity .26s ease,
+    margin-top .32s ease,border-width .32s ease}
+.ex.open{grid-template-rows:1fr;opacity:1;margin-top:13px;border-width:1px;border-left-width:4px}
+.ex > .ex-inner{overflow:hidden;min-height:0;padding:0 16px;transition:padding .32s ease}
+.ex.open > .ex-inner{padding:14px 16px 15px}
+.ex-inner{font:15.5px/1.82 var(--font-body);color:#4A3A22}
+.ex-inner p{margin:0 0 9px}
+.ex-inner p:last-child{margin-bottom:0}
+.ex-inner b{color:#8A5B18}
+.ex-inner b{color:#8A5B18}
+.fig{margin:14px 0 2px;padding:10px;background:var(--paper2);border:1px solid var(--line);border-radius:10px;
+  max-width:100%;overflow-x:auto}
+.fig-svg{display:block;width:100%;min-width:520px;height:auto}
+.fig figcaption{margin-top:6px;font:12px var(--font-kai);color:var(--sub);text-align:center}
+.empty{padding:40px;text-align:center;color:var(--sub);font:14px var(--font-kai)}
+.to-top{position:fixed;right:20px;bottom:22px;z-index:60;display:flex;align-items:center;justify-content:center;width:46px;height:46px;border:0;border-radius:50%;
+  background:var(--blueD);color:#fff;font:700 18px/1 var(--font-head);cursor:pointer;
+  opacity:0;transform:translateY(10px);pointer-events:none;transition:.24s ease;box-shadow:0 12px 26px -12px rgba(62,95,125,.8)}
+.to-top.show{opacity:1;transform:none;pointer-events:auto}
+.footer{padding:30px 20px 50px;text-align:center;color:var(--sub);font:13px var(--font-kai)}
+@media (max-width:900px){
+  .layout{grid-template-columns:minmax(0,1fr);width:calc(100% - 24px)}
+  .sidebar{position:static;max-height:none;order:-1}
+  .nav-cat{display:inline-flex;margin:2px 4px 2px 0;padding:6px 10px;background:var(--blueL)}
+  .side-search{max-width:100%}
+  .src{text-align:left}
+}
+@media print{
+  .topbar,.sidebar,.hero-ctas,.ex-btn,.to-top,.hotbox{display:none!important}
+  body{background:#fff;font-size:11pt}
+  .layout{display:block;width:100%;margin:0}
+  .hero{background:#fff!important;color:#000;padding:0 0 12px;border-bottom:2px solid #000}
+  .hero h1{font-size:20pt}.lede,.hero-meta{color:#000}
+  .qcard{break-inside:avoid;page-break-inside:avoid;box-shadow:none;border:1px solid #999;margin-bottom:10px}
+  .ex{display:none!important}
+  .cat{break-before:auto}
+}
+
+/* ===== 药理对照表 ===== */
+.drug-sec{margin:30px 0 0;border:1px solid var(--line);border-radius:16px;background:var(--paper2);
+  box-shadow:var(--shadow);overflow:hidden}
+.drug-sec>header{padding:16px 20px 14px;border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(91,132,168,.14),rgba(91,132,168,0))}
+.drug-sec h3{font-family:var(--font-title);font-size:20px;color:var(--blueD);margin:0}
+.drug-sec .ds-sub{margin:6px 0 0;font-size:13px;color:var(--sub);line-height:1.7}
+.drug-block{padding:4px 0 10px}
+.drug-block>h4{margin:16px 20px 8px;font-family:var(--font-head);font-weight:400;font-size:15.5px;color:var(--red)}
+.drug-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:0 0 12px 12px}
+.drug-tb{width:100%;min-width:880px;border-collapse:separate;border-spacing:0;
+  font:15px/1.75 var(--font-head);letter-spacing:0}
+.drug-tb th,.drug-tb td{padding:13px 15px;border-bottom:1px solid var(--line);vertical-align:top;
+  text-align:left;font-family:inherit;letter-spacing:0}
+.drug-tb thead th{position:sticky;top:0;z-index:2;background:#E9EFF5;
+  font-weight:600;color:var(--blueD);white-space:nowrap;font-size:14px;
+  border-bottom:1.5px solid #C9D8E5}
+.drug-tb tbody tr:nth-child(even) td{background:rgba(255,255,255,.62)}
+.drug-tb tbody tr:hover td{background:rgba(91,132,168,.07)}
+.drug-tb tbody tr:last-child td{border-bottom:0}
+.drug-tb thead th:first-child{border-left:0}
+.drug-tb td:first-child{color:var(--blueD);font-weight:600;font-size:15px;
+  white-space:nowrap;border-left:3px solid var(--blueL);padding-left:13px}
+.drug-tb tbody tr:nth-child(4n+1) td:first-child{border-left-color:var(--blue)}
+.drug-tb tbody tr:nth-child(4n+3) td:first-child{border-left-color:var(--violet)}
+.drug-tb .nm{color:var(--sub);font-size:13.5px;display:block;margin-top:2px}
+.drug-tb .em{color:#B23A2F;font-weight:500}
+.drug-tb .em b{color:inherit;font-weight:700}
+.drug-tb b{color:var(--blueD);font-weight:600}
+.drug-note{margin:6px 20px 16px;padding:12px 14px;border-left:3px solid var(--gold);
+  background:var(--goldL);border-radius:0 8px 8px 0;font-size:13.5px;color:var(--sub);line-height:1.8}
+.drug-note b{color:var(--blueD)}
+@media(max-width:760px){
+  .drug-tb{font-size:14px;min-width:820px}
+  .drug-tb th,.drug-tb td{padding:10px 11px}
+  .drug-tb thead th{font-size:13px}
+  .drug-tb td:first-child{font-size:14px}
+}
+
+/* ===== 侧栏收起 / 全屏阅读 ===== */
+.side-head{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+.side-head .side-title{margin:0;flex:1}
+.sidebar{transition:opacity .24s ease,transform .36s cubic-bezier(.4,0,.2,1);will-change:transform,opacity;min-width:0}
+.side-collapse{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border:1px solid var(--line);border-radius:50%;
+  background:#fff;color:var(--sub);font:600 14px/1 var(--font-head);cursor:pointer;transition:.18s}
+.side-collapse:hover{border-color:var(--gold);color:var(--blueD);background:#FFFDF6}
+/* 左侧悬浮的「展开目录」按钮 */
+.side-fab{position:fixed;left:8px;top:72px;z-index:70;
+  display:inline-flex;align-items:center;justify-content:center;
+  width:36px;height:36px;padding:0;border:1px solid var(--line);border-radius:11px;
+  background:rgba(253,251,244,.98);color:var(--blueD);cursor:pointer;
+  box-shadow:0 8px 20px -14px rgba(62,95,125,.7);
+  opacity:0;transform:translateX(-10px) scale(.9);pointer-events:none;
+  transition:opacity .14s ease,transform .18s cubic-bezier(.34,1.4,.64,1),border-color .16s,background .16s}
+.side-fab:hover{border-color:var(--gold);background:#fff;color:var(--blueD);transform:scale(1.06)}
+body.side-collapsed .layout main{padding-left:0}
+body.side-collapsed.scrolled .side-fab{opacity:1;transform:none;pointer-events:auto}
+body.side-collapsed.scrolled .side-fab:hover{transform:scale(1.06)}
+@media(max-width:900px){
+  .side-fab{left:8px;top:72px;width:36px;height:36px}
+  body.side-collapsed .layout main{padding-left:44px}
+}
+
+/* 双向过渡：收起快速缩小、展开带回弹的放大（果冻感） */
+body.is-anim.side-collapsed main{animation:mainOut .14s ease-out both}
+body.is-anim:not(.side-collapsed) main{animation:mainIn .22s cubic-bezier(.34,1.4,.64,1) both}
+body.is-anim.side-collapsed.scrolled .side-fab{animation:fabIn .2s cubic-bezier(.34,1.4,.64,1) both}
+
+@keyframes sideOut{
+  from{opacity:1;transform:none}
+  to{opacity:0;transform:translateX(-92%) scale(.92)}
+}
+@keyframes sideIn{
+  0%{opacity:0;transform:translateX(-92%) scale(.92)}
+  60%{opacity:1;transform:translateX(0) scale(1.008)}
+  100%{opacity:1;transform:none}
+}
+@keyframes mainOut{
+  from{opacity:1;transform:none}
+  to{opacity:.75;transform:scale(.988)}
+}
+@keyframes mainIn{
+  0%{opacity:.5;transform:scale(.982)}
+  65%{opacity:1;transform:scale(1.003)}
+  100%{opacity:1;transform:none}
+}
+@keyframes fabIn{
+  0%{opacity:0;transform:translateX(-10px) scale(.86)}
+  70%{opacity:1;transform:scale(1.05)}
+  100%{opacity:1;transform:none}
+}
+
+.focus-btn{display:inline-flex;align-items:center;gap:5px;margin-left:auto;
+  height:30px;padding:0 11px;border:1px solid var(--line);border-radius:8px;background:#fff;
+  color:var(--sub);font:600 12.5px var(--font-head);cursor:pointer;transition:.18s}
+.focus-btn:hover{border-color:var(--gold);color:var(--blueD);background:#FFFDF6}
+.focus-btn span{letter-spacing:.02em}
+.side-toggle{margin-left:8px}
+
+.focus-exit{position:fixed;right:16px;top:16px;z-index:90;display:none;
+  padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:rgba(253,251,244,.96);
+  color:var(--blueD);font:600 13px var(--font-head);cursor:pointer;
+  box-shadow:0 8px 22px -12px rgba(62,95,125,.6)}
+body.focus-mode .focus-exit{display:block}
+
+/* 全屏背诵：隐藏干扰元素，正文放大居中 */
+body.focus-mode{background:var(--paper)}
+body.focus-mode .topbar,
+body.focus-mode .sidebar,
+body.focus-mode .hero,
+body.focus-mode .to-top,
+body.focus-mode .side-restore,
+body.focus-mode .pbar{display:none!important}
+/* 全屏背诵：正文吃满可视宽度，关闭按需渲染避免高度跳变 */
+body.focus-mode{background:#FBF7EE}
+body.focus-mode .layout{display:block;width:100%;max-width:min(1180px,calc(100% - 48px));
+  margin:0 auto;padding:34px 26px 120px}
+body.focus-mode .cat,body.focus-mode .qcard{content-visibility:visible}
+body.focus-mode .qcard{padding:22px 24px}
+body.focus-mode .cat-head{margin-top:14px}
+body.focus-mode .eb-grid{grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))}
+body.focus-mode .ans{font-size:1.06em;line-height:1.92}
+body.focus-mode .qcard{box-shadow:0 12px 34px -22px rgba(62,95,125,.5)}
+body.focus-mode .ans{font-size:1.06em}
+body.focus-mode .cat-head{margin-top:8px}
+@media(max-width:760px){ .focus-btn span{display:none} .focus-btn{padding:0 9px} }
+.topbar-nav{margin-left:auto;display:flex;align-items:center;gap:2px}
+.topbar-nav a{padding:5px 10px;border-radius:8px;font-size:12.5px;color:var(--sub);text-decoration:none;
+  transition:color .16s,background .16s}
+.topbar-nav a:hover{color:var(--blueD);background:rgba(91,132,168,.10)}
+.focus-btn{margin-left:10px}
+@media(max-width:900px){ .topbar-nav{display:none} }
+
+/* 打印导出：题目标题统一红色，便于与正文区分 */
+@media print{
+  .qcard h3, .qhead h3, .cat-head h2, .chapter-header h2 { color:#C0392B !important; }
+  .qcard .qid, .qcard .qtype { color:#C0392B !important; }
+}
+
+/* 长页面性能：屏幕外的卡片跳过布局与绘制，滚动时再渲染 */
+.cat{content-visibility:auto;contain-intrinsic-size:auto 420px}
+.qcard{content-visibility:auto;contain-intrinsic-size:auto 260px}
+
+/* 长页面性能：屏幕外的卡片跳过布局与绘制 */
+.cat{content-visibility:auto;contain-intrinsic-size:auto 420px}
+.qcard{content-visibility:auto;contain-intrinsic-size:auto 260px}
+
+/* 打印导出：题目标题统一红色 */
+@media print{
+  .qcard h3, .qhead h3, .cat-head h2, .chapter-header h2 { color:#C0392B !important; }
+  .qcard .qid, .qcard .qtype { color:#C0392B !important; }
+}
+
+/* ===== 打印：封面 / 水印 / 来源页脚 ===== */
+.pdf-cover,.pdf-wm,.pdf-src{display:none}
+@media print{
+  .pdf-cover{display:flex;flex-direction:column;align-items:center;justify-content:center;
+    height:246mm;page-break-after:always;break-after:page;text-align:center;
+    position:relative;z-index:10001;background:#fff}
+  .pdf-cover img{width:44mm;height:44mm;margin-bottom:12mm}
+  .pdf-cover .pc-title{font:700 20pt/1.5 "SimHei","Microsoft YaHei",sans-serif;color:#111;margin-bottom:4mm}
+  .pdf-cover .pc-kind{font:400 12pt/1.6 "SimSun",serif;color:#5A5347;margin:0 0 8mm}
+  .pdf-cover .pc-rule{width:52mm;border-top:.6pt solid #C9BFA9;margin:0 0 8mm}
+  .pdf-cover .pc-src{font:8.5pt/1.9 "SimSun",serif;color:#6B6255;margin:0}
+  .pdf-cover .pc-dim{color:#9A9284;margin-top:3mm}
+  .pdf-wm{display:block;position:fixed;left:0;right:0;top:0;bottom:0;z-index:9998;pointer-events:none;
+    opacity:.055;background-repeat:repeat;
+    background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='260'%3E%3Ctext x='210' y='130' font-family='Arial' font-size='17' fill='%23151515' text-anchor='middle' transform='rotate(-28 210 130)'%3EMediLearn%20%C2%B7%20yuanminstudy%3C/text%3E%3C/svg%3E")}
+  .pdf-src{display:block;position:fixed;left:0;right:0;bottom:5mm;z-index:9999;text-align:center;
+    font:7.4pt/1.6 "SimSun",serif;color:#8C8579}
+  .hero,.hero *{animation:none!important;opacity:1!important;transform:none!important;visibility:visible!important}
+  .hero p,.hero .lede,.hero .hero-meta,.hero .hero-meta b,.hero .lede b,.hero .eyebrow{color:#222!important}
+  .hero h1{color:#000!important}
+}
+</style>
+<link rel="stylesheet" href="css/dati-dark.css"><script>(function(){try{var t=localStorage.getItem('medilearn.theme');if(t!=='dark'&&t!=='light'){var p=JSON.parse(localStorage.getItem('medilearn.prefs.v1')||'null');var v=p&&p.theme;if(v==='dark')t='dark';else if(v==='auto')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';else t='light';}if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+<style id="kaoqian-css">
+/* ===== 考前划重点背诵版 · 专用样式 ===== */
+.memo{margin:12px 0 10px;padding:10px 14px;border-radius:10px;background:#FEF9C3;border:1px solid #FDE047;color:#713F12;font:700 15.5px/1.75 var(--font-head);letter-spacing:.02em}
+.memo .memo-t{display:inline-block;margin-right:8px;padding:1px 8px;border-radius:6px;background:#F59E0B;color:#fff;font:700 11.5px/1.7 var(--font-head);vertical-align:1px}
+.teacher{margin:10px 0;padding:9px 13px;border-radius:9px;background:#EFF6FF;border-left:4px solid #2563EB;color:#1E3A8A;font:14.5px/1.75 var(--font-body)}
+.teacher b{color:#1D4ED8;font-family:var(--font-head)}
+.warnbox{margin:10px 0;padding:9px 13px;border-radius:9px;background:#FFFBEB;border-left:4px solid #D97706;color:#78350F;font:14.5px/1.75 var(--font-body)}
+.warnbox b{color:#B45309;font-family:var(--font-head)}
+.ka-tbl{width:100%;border-collapse:collapse;margin:10px 0;font:14.5px/1.65 var(--font-body)}
+.ka-tbl th{background:var(--blueL);color:var(--blueD);font:700 13px var(--font-head);text-align:left;padding:7px 10px;border:1px solid var(--line)}
+.ka-tbl td{padding:6px 10px;border:1px solid var(--line);vertical-align:top}
+.ka-tbl tr:nth-child(even) td{background:var(--paper2)}
+.ka-tbl td b{font-family:var(--font-head)}
+.formula-box{margin:10px 0;padding:9px 13px;border:1px dashed var(--line);border-radius:9px;background:var(--paper2);font:14.5px/1.9 "Cambria Math","Consolas","Microsoft YaHei",monospace;color:var(--ink);overflow-x:auto}
+.formula-box b{color:var(--red);font-family:inherit}
+.formula-box .fx{display:block}
+.rec-ico{display:inline-block;margin-right:4px}
+@media (max-width:760px){.memo{font-size:14.5px}.ka-tbl{font-size:13.5px}.formula-box{font-size:13.5px}}
+html[data-theme="dark"] .memo{background:#2e2513;border-color:#5a4620;color:#f6dfae}
+html[data-theme="dark"] .memo .memo-t{background:#B45309}
+html[data-theme="dark"] .teacher{background:#16243d;border-left-color:#60a5fa;color:#bfdbfe}
+html[data-theme="dark"] .teacher b{color:#93c5fd}
+html[data-theme="dark"] .warnbox{background:#2e2513;border-left-color:#f59e0b;color:#fde68a}
+html[data-theme="dark"] .warnbox b{color:#fcd34d}
+html[data-theme="dark"] .ka-tbl th{background:#1b2740;color:#a9c6dc}
+html[data-theme="dark"] .ka-tbl tr:nth-child(even) td{background:#141d30}
+html[data-theme="dark"] .formula-box{background:#121a2b}
+</style>
+</head>
+<body>
+<body>
+<div class="pdf-cover" aria-hidden="true">
+  <img src="icons/icon-512.png" alt="">
+  <div class="pc-title">卫生统计学</div>
+  <p class="pc-kind">考前划重点背诵版 · 2026 秋</p>
+  <div class="pc-rule"></div>
+  <p class="pc-src">来源：MediLearn 医学学习站 · 卫生统计学 · 2026 秋课件</p>
+  <p class="pc-src">整理：MediLearn　导出日期：<span class="pc-date"></span></p>
+  <p class="pc-src pc-dim">本资料由 MediLearn 整理 · 仅供个人学习</p>
+</div>
+<div class="pdf-wm" aria-hidden="true"></div>
+<div class="pdf-src" aria-hidden="true">
+  <div>来源：MediLearn 医学学习站 · 卫生统计学 · 2026 秋课件</div>
+  <div>整理：MediLearn　导出日期：<span class="pc-date"></span></div>
+</div>
+<script>document.querySelectorAll('.pc-date').forEach(function(e){var d=new Date();e.textContent=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');});</script>
+
+<div class="pbar" id="pbar" aria-hidden="true"></div>
+<div class="topbar">
+  <a href="index.html">MediLearn</a><span class="sep">/</span>
+  <a href="subject.html?s=health-stats">卫生统计学</a><span class="sep">/</span>
+  <span>考前划重点背诵</span>
+  <nav class="topbar-nav" aria-label="站内导航">
+    <a href="subjects.html">学习</a>
+    <a href="drill.html">刷题</a>
+    <a href="materials.html">资料库</a>
+    <a href="wrongbook.html">我的学习</a>
+    <a href="mn/index.html">考前速记</a>
+  </nav>
+  <button class="focus-btn" id="focusBtn" type="button" aria-label="全屏背诵" title="全屏背诵（Esc 退出）">
+    <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    <span>全屏</span>
+  </button>
+  <button class="side-toggle" id="sideToggle" type="button" aria-label="收起侧栏" aria-expanded="true" title="收起 / 展开侧栏">
+    <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+  </button>
+</div>
+<header class="hero"><div class="hero-inner">
+  <p class="eyebrow">HEALTH STATISTICS · 2026 秋 · 录音划重点</p>
+  <h1>考前划重点背诵版</h1>
+  <p class="lede">依据 <b>2026-12-31 老师考前划重点录音（18 分 35 秒）</b>＋《卫生统计学·知识点全册（重点标注版）》整理。按「<b>口诀 → 关键词 → 遮住自测</b>」三步背；<b>🎧</b> 是老师亲口点名，<b>★</b> 越多越重要。</p>
+  <div class="hero-meta">
+    <span><b>10</b> 大模块</span><span><b>28</b> 张速背卡</span><span>录音点名 <b>20+</b> 处</span><span>不考 <b>3</b> 项</span><span>题型：单选 + 简答 + 综合分析 2 道</span>
+  </div>
+  <div class="hero-ctas">
+    <a class="hero-cta" href="mn/health-stats.html">📖 考前速记<em>知识点版</em></a>
+    <a class="hero-cta ghost" href="health-stats-dati.html">📝 考前大题速背<em>12 条</em></a>
+    <a class="hero-cta ghost" href="drill.html?s=health-stats">✎ 刷题<em>107 题</em></a>
+    <a class="hero-cta ghost" href="mind.html?s=health-stats">🧠 思维导图</a>
+    <button class="hero-cta ghost" type="button" onclick="window.print()" title="按 A4 排版导出">⇩ 导出 / 打印</button>
+  </div>
+</div></header>
+<button class="focus-exit" id="focusExit" type="button" title="退出全屏（Esc）">⤢ 退出全屏</button>
+<div class="layout">
+<button class="side-fab" id="sideRestore" type="button" title="展开目录" aria-label="展开目录"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+<aside class="sidebar"><div class="side-inner"><div class="side-head"><p class="side-title">划重点目录</p><button class="side-collapse" id="sideCollapse" type="button" title="收起目录" aria-label="收起目录">«</button></div><input class="side-search" id="sideQ" type="search" placeholder="搜索考点 / 口诀…" aria-label="搜索考点"><p id="searchHint" style="margin:-4px 0 8px;font:12px var(--font-kai);color:var(--sub)"></p><a class="nav-cat" href="#cat-k1" data-cat="k1" title="考试情报 & 资料类型"><i class="nc-ico" aria-hidden="true">1</i><span>考试情报 &amp; 资料类型</span><em>2</em></a><a class="nav-cat" href="#cat-k2" data-cat="k2" title="均数 · 标准差 · 变异系数"><i class="nc-ico" aria-hidden="true">2</i><span>均数 · 标准差 · 变异系数</span><em>2</em></a><a class="nav-cat" href="#cat-k3" data-cat="k3" title="统计表与统计图"><i class="nc-ico" aria-hidden="true">3</i><span>统计表与统计图</span><em>2</em></a><a class="nav-cat" href="#cat-k4" data-cat="k4" title="假设检验 & 两类错误"><i class="nc-ico" aria-hidden="true">4</i><span>假设检验 &amp; 两类错误</span><em>3</em></a><a class="nav-cat" href="#cat-k5" data-cat="k5" title="方差分析（大题常客）"><i class="nc-ico" aria-hidden="true">5</i><span>方差分析（大题常客）</span><em>2</em></a><a class="nav-cat" href="#cat-k6" data-cat="k6" title="非参数秩和检验"><i class="nc-ico" aria-hidden="true">6</i><span>非参数秩和检验</span><em>2</em></a><a class="nav-cat" href="#cat-k7" data-cat="k7" title="线性回归与相关"><i class="nc-ico" aria-hidden="true">7</i><span>线性回归与相关</span><em>2</em></a><a class="nav-cat" href="#cat-k8" data-cat="k8" title="多元线性回归"><i class="nc-ico" aria-hidden="true">8</i><span>多元线性回归</span><em>2</em></a><a class="nav-cat" href="#cat-k9" data-cat="k9" title="Logistic 回归 & OR / RR"><i class="nc-ico" aria-hidden="true">9</i><span>Logistic 回归 &amp; OR / RR</span><em>2</em></a><a class="nav-cat" href="#cat-k10" data-cat="k10" title="量表信度与效度"><i class="nc-ico" aria-hidden="true">10</i><span>量表信度与效度</span><em>2</em></a><a class="nav-cat" href="#cat-k11" data-cat="k11" title="研究设计与临床试验"><i class="nc-ico" aria-hidden="true">11</i><span>研究设计与临床试验</span><em>2</em></a><a class="nav-cat" href="#cat-k12" data-cat="k12" title="不考清单 · 简答 · 公式 · 易错"><i class="nc-ico" aria-hidden="true">12</i><span>不考清单 · 简答 · 公式 · 易错</span><em>5</em></a><div class="nav-legend"><div><i style="background:#C0554A"></i>🎧 录音点名</div><div><i style="background:#D9A75E"></i>★ 重点</div><div><i style="background:#8FA96B"></i>口诀 / 易错</div></div><p style="margin:14px 6px 0;font:12px/1.7 var(--font-kai);color:var(--sub)">共 28 张速背卡；带 🎧 的是 12·31 录音里老师亲口点名的考点。</p></div></aside>
+<main>
+<section class="exam-brief" id="exam">
+    <div class="eb-head"><span class="eb-icon" aria-hidden="true">📋</span><h2>怎么用这一页</h2><span class="eb-src">来源：2026-12-31 老师划重点录音 + 知识点全册</span></div>
+    <div class="eb-grid">
+      <div class="eb-cell"><b>🎧 录音情报</b><p>题型：<b>单选（无多选）+ 简答约 3 道 + 综合分析 2 道</b>，最后一道是计算；计算量不大但要会步骤；<b>不考 t 分布表、不考生存分析</b>；作业参考价值不大。</p></div>
+      <div class="eb-cell"><b>三步背诵法</b><p>① 先背<b>黄底口诀</b>，读 3 遍；② 用关键词链把口诀展开成得分点，红字是必写词；③ 遮住答案只看口诀复述，卡壳的做记号，考前只看记号。</p></div>
+      <div class="eb-cell"><b>标记说明</b><p><b>🎧</b>＝录音点名；<b>★</b>＝重要度；<b>黄底</b>＝口诀；<b>蓝框</b>＝老师原话/划重点；<b>琥珀框</b>＝易错。每张卡都可直接背、按条核对。</p></div>
+      <div class="eb-cell"><b>不考 / 不用管</b><p>t 分布表（查表题）、生存分析（第 13 章）、多选题；平时作业参考价值不大；不考太偏太绕的题。</p></div>
+    </div>
+  </section>
+<section class="cat" id="cat-k1">
+  <header class="cat-head">
+    <div><p class="cat-en"></p><h2>考试情报 &amp; 资料类型</h2></div>
+    <p class="cat-desc">录音第一手情报：怎么考、考什么、什么不考；以及做题第一步「资料类型判断」。（2 张卡）</p>
+  </header>
+<article class="qcard" id="k1-01" data-cat="k1" data-text="录音情报：题型、难度、不考清单 口诀 单选无多选，简答约三道；综合分析两道题，末题是计算；不考 t 表与生存，作业参考不大。 题型 ：选择题（ 单选，没有多选 ）+ 简答题（约 3 道）+ 综合分析大题 2 道 ，最后一道是 计算题 。 难度 ：选择题大部分不难，个别需要比较、思考一下；大题不考太偏内容，不拐弯。 计算 ：计算量不大、计算很简单，但 要知道怎么算 （公式、步骤）。 不考 ：t 分布表、生存分析；没有多选题；平时作业参考价值不大。 🎧 录音划重点 ：内容不多，大概记一下；我说的这些就是你们将来要用的、最基本的。 ⚠ 易错 ：老师强调「已经说得比较具体了」——按口述重点复习即可，不要钻牛角尖。">
+  <header class="qhead"><span class="qid">K1-01</span><h3>录音情报：题型、难度、不考清单</h3><span class="qtype">情报</span><span class="freq hot">🎧 必听</span></header>
+<div class="memo"><span class="memo-t">口诀</span>单选无多选，简答约三道；综合分析两道题，末题是计算；不考 t 表与生存，作业参考不大。</div><ul class="ans"><li><b>题型</b>：选择题（<b>单选，没有多选</b>）+ 简答题（约 3 道）+ <b>综合分析大题 2 道</b>，最后一道是<b>计算题</b>。</li><li><b>难度</b>：选择题大部分不难，个别需要比较、思考一下；大题不考太偏内容，不拐弯。</li><li><b>计算</b>：计算量不大、计算很简单，但<b>要知道怎么算</b>（公式、步骤）。</li><li><b>不考</b>：t 分布表、生存分析；没有多选题；平时作业参考价值不大。</li></ul><div class="teacher"><b>🎧 录音划重点</b>：内容不多，大概记一下；我说的这些就是你们将来要用的、最基本的。</div><div class="warnbox"><b>⚠ 易错</b>：老师强调「已经说得比较具体了」——按口述重点复习即可，不要钻牛角尖。</div>
+  <div class="qfoot"><span class="src">来源：2026-12-31 老师划重点录音（18 分 35 秒）</span></div>
+</article>
+<article class="qcard" id="k1-02" data-cat="k1" data-text="资料类型判断（做题第一步） 口诀 计量有单位、计数数个数、等级排顺序；方法选错全白做。 类型 别名 特点 / 举例 计量资料 定量、数值变量 有数字大小和单位：身高 1.65 m、体重 52 kg 计数资料 定性、无序多分类 按属性分类清点个数：血型 O/A/B/AB、阳性/阴性 等级资料 有序分类、半定量 类别有程度差别但不能准确度量：痊愈/显效/有效/无效 🎧 录音划重点 ：会给你两组数据（每组二三十个）， 不用软件、不用画图软件 ，要能大致判断资料类型（可画直方图/箱线图辅助）；如果明显偏态、有 离群值 ，就不满足正态性，应改用 非参数检验 。 ⚠ 易错 ：计量 → 等级/计数 可以单向转换 （如年龄→60 岁以下/以上），但 不能转回 ，转换会丢失原始数值信息。">
+  <header class="qhead"><span class="qid">K1-02</span><h3>资料类型判断（做题第一步）</h3><span class="qtype">简答</span><span class="freq hot">🎧 录音点名</span></header>
+<div class="memo"><span class="memo-t">口诀</span>计量有单位、计数数个数、等级排顺序；方法选错全白做。</div><table class="ka-tbl"><thead><tr><th>类型</th><th>别名</th><th>特点 / 举例</th></tr></thead><tbody><tr><td><b>计量资料</b></td><td>定量、数值变量</td><td>有数字大小和单位：身高 1.65 m、体重 52 kg</td></tr><tr><td><b>计数资料</b></td><td>定性、无序多分类</td><td>按属性分类清点个数：血型 O/A/B/AB、阳性/阴性</td></tr><tr><td><b>等级资料</b></td><td>有序分类、半定量</td><td>类别有程度差别但不能准确度量：痊愈/显效/有效/无效</td></tr></tbody></table><div class="teacher"><b>🎧 录音划重点</b>：会给你两组数据（每组二三十个），<b>不用软件、不用画图软件</b>，要能大致判断资料类型（可画直方图/箱线图辅助）；如果明显偏态、有<b>离群值</b>，就不满足正态性，应改用<b>非参数检验</b>。</div><div class="warnbox"><b>⚠ 易错</b>：计量 → 等级/计数<b>可以单向转换</b>（如年龄→60 岁以下/以上），但<b>不能转回</b>，转换会丢失原始数值信息。</div>
+  <div class="qfoot"><span class="src">来源：录音 + 知识点全册 第 1 章</span></div>
+</article>
+</section>
+<section class="cat" id="cat-k2">
+  <header class="cat-head">
+    <div><p class="cat-en"></p><h2>均数 · 标准差 · 变异系数</h2></div>
+    <p class="cat-desc">老师点名：标准差越大均数代表性越差；单位不同/均数悬殊必须比变异系数。（2 张卡）</p>
+  </header>
+<article class="qcard" id="k2-01" data-cat="k2" data-text="标准差与均数的关系 口诀 标准差越大，均数代表性越差；标准差越小，均数代表性越好。 正态/对称资料： 均数 ± 标准差 成套使用（描述集中趋势 + 离散趋势）。 偏态资料： 中位数 + 四分位数间距 成套使用。 均数相同还要看离散程度：三组 BMI 均数都是 16， 标准差最小的甲组 数据最集中、均数代表性最好。 标准差与原始值同单位；方差单位是原始单位的平方。 🎧 录音划重点 ：标准差越大，均数的代表性越好还是越差？—— 越差 ；越小越好。这是选择题的难度。 ⚠ 易错 ：不能只看均数就下结论；比较两组「代表性/稳定性」时，离散程度小的一方代表性好。">
+  <header class="qhead"><span class="qid">K2-01</span><h3>标准差与均数的关系</h3><span class="qtype">单选</span><span class="freq hot">🎧 录音点名</span></header>
+<div class="memo"><span class="memo-t">口诀</span>标准差越大，均数代表性越差；标准差越小，均数代表性越好。</div><ul class="ans"><li>正态/对称资料：<b>均数 ± 标准差</b>成套使用（描述集中趋势 + 离散趋势）。</li><li>偏态资料：<b>中位数 + 四分位数间距</b>成套使用。</li><li>均数相同还要看离散程度：三组 BMI 均数都是 16，<b>标准差最小的甲组</b>数据最集中、均数代表性最好。</li><li>标准差与原始值同单位；方差单位是原始单位的平方。</li></ul><div class="teacher"><b>🎧 录音划重点</b>：标准差越大，均数的代表性越好还是越差？——<b>越差</b>；越小越好。这是选择题的难度。</div><div class="warnbox"><b>⚠ 易错</b>：不能只看均数就下结论；比较两组「代表性/稳定性」时，离散程度小的一方代表性好。</div>
+  <div class="qfoot"><span class="src">来源：录音 + 知识点全册 第 2 章</span></div>
+</article>
+<article class="qcard" id="k2-02" data-cat="k2" data-text="变异系数 CV：单位不同/均数悬殊怎么比 口诀 单位不同、均数悬殊 → 变异系数 CV 来比；CV = S / X̄ × 100%，无单位。 CV = S / X̄ × 100% （无单位；CV 越大，变异程度越大） 适用 ：单位不同（身高 cm vs 体重 kg）或均数相差悬殊的指标间比较变异程度。 经典例题 ：身高 X̄=166.06 cm、S=4.95 cm → CV=4.95/166.06≈ 2.98% ；体重 X̄=53.72 kg、S=4.96 kg → CV=4.96/53.72≈ 9.23% → 体重变异更大 。 不能 因为 4.96 &gt; 4.95 就说体重变异大——单位不同不能直接比标准差。 🎧 录音划重点 ：身高和体重能不能直接比较？—— 不能 ，就是求 变异系数 ，不能直接比较。 ⚠ 易错 ：极差、四分位数间距、方差、标准差、CV 的适用条件不要混：偏态用四分位数间距，正态用标准差，单位不同/均数悬殊用 CV。">
+  <header class="qhead"><span class="qid">K2-02</span><h3>变异系数 CV：单位不同/均数悬殊怎么比</h3><span class="qtype">计算</span><span class="freq hot">🎧 录音点名</span></header>
+<div class="memo"><span class="memo-t">口诀</span>单位不同、均数悬殊 → 变异系数 CV 来比；CV = S / X̄ × 100%，无单位。</div><div class="formula-box"><span class="fx"><b>CV = S / X̄ × 100%</b>（无单位；CV 越大，变异程度越大）</span></div><ul class="ans"><li><b>适用</b>：单位不同（身高 cm vs 体重 kg）或均数相差悬殊的指标间比较变异程度。</li><li><b>经典例题</b>：身高 X̄=166.06 cm、S=4.95 cm → CV=4.95/166.06≈<b>2.98%</b>；体重 X̄=53.72 kg、S=4.96 kg → CV=4.96/53.72≈<b>9.23%</b> → <b>体重变异更大</b>。</li><li><b>不能</b>因为 4.96 &gt; 4.95 就说体重变异大——单位不同不能直接比标准差。</li></ul><div class="teacher"><b>🎧 录音划重点</b>：身高和体重能不能直接比较？——<b>不能</b>，就是求<b>变异系数</b>，不能直接比较。</div><div class="warnbox"><b>⚠ 易错</b>：极差、四分位数间距、方差、标准差、CV 的适用条件不要混：偏态用四分位数间距，正态用标准差，单位不同/均数悬殊用 CV。</div>
+  <div class="qfoot"><span class="src">来源：录音 + 知识点全册 第 2 章</span></div>
+</article>
+</section>
+<section class="cat" id="cat-k3">
+  <header class="cat-head">
+    <div><p class="cat-en"></p><h2>统计表与统计图</h2></div>
+    <p class="cat-desc">老师点名「千万不能错」：统计表制表原则、统计图分类与原则。（2 张卡）</p>
+  </header>
+<article class="qcard" id="k3-01" data-cat="k3" data-text="统计表的结构与制表原则（简答高频） 口诀 标题在上、标目横主纵谓、三线表、数字对齐、备注在下。 结构五部分 ：标题（表上方，注明时间地点）、标目（ 横标目在左＝主语 ， 纵标目在上＝谓语 ）、线条（ 三线表 ：顶线、底线、纵标目下分隔线）、数字（同列小数位一致、右对齐，缺失用「—」）、备注（表下方）。 制表原则 ：① 重点突出（一张表一个中心内容）② 主谓分明（从左向右读成一句话）③ 层次清楚（合计列最后）④ 线条从简（避免竖线斜线）⑤ 数字规范。 统计表标题在 表上方 ；统计图标题在 图下方 ——别记反。 🎧 录音划重点 ：统计表的制表原则这个千万不能错；统计图表的分类、原则、注意事项都是最基本的。 ⚠ 易错 ：常见失分：只说「三线表」不写结构；把标题放在表下方；把「构成比」当「率」。">
+  <header class="qhead"><span class="qid">K3-01</span><h3>统计表的结构与制表原则（简答高频）</h3><span class="qtype">简答</span><span class="freq hot">🎧 录音点名</span></header>
+<div class="memo"><span class="memo-t">口诀</span>标题在上、标目横主纵谓、三线表、数字对齐、备注在下。</div><ul class="ans"><li><b>结构五部分</b>：标题（表上方，注明时间地点）、标目（<b>横标目在左＝主语</b>，<b>纵标目在上＝谓语</b>）、线条（<b>三线表</b>：顶线、底线、纵标目下分隔线）、数字（同列小数位一致、右对齐，缺失用「—」）、备注（表下方）。</li><li><b>制表原则</b>：① 重点突出（一张表一个中心内容）② 主谓分明（从左向右读成一句话）③ 层次清楚（合计列最后）④ 线条从简（避免竖线斜线）⑤ 数字规范。</li><li>统计表标题在<b>表上方</b>；统计图标题在<b>图下方</b>——别记反。</li></ul><div class="teacher"><b>🎧 录音划重点</b>：统计表的制表原则这个千万不能错；统计图表的分类、原则、注意事项都是最基本的。</div><div class="warnbox"><b>⚠ 易错</b>：常见失分：只说「三线表」不写结构；把标题放在表下方；把「构成比」当「率」。</div>
+  <div class="qfoot"><span class="src">来源：录音 + 知识点全册 第 14 章</span></div>
+</article>
+<article class="qcard" id="k3-02" data-cat="k3" data-text="统计图类型选择与易错 口诀 分布直方、比较直条、构成圆/百分条、均数误差箱式、趋势线图、相关散点。 分析目的 / 资料 适用统计图 连续资料的频数分布 直方图 （纵轴从 0、条宽相等、 条间无间隔 ） 相互独立指标数值比较 直条图 （条宽相等、 有间隔 、纵轴从 0） 构成比（内部比重） 圆图（饼图）、百分条图 （合计 100%） 多组均数/中位数比较 误差条图、箱式图 随时间变化趋势 普通线图（绝对变化）； 半对数线图 （相对速度/倍数） 两变量相关关系 散点图 🎧 录音划重点 ：统计图的分类、统计图表的注意事项、原则要求，这些都是最基本的。 ⚠ 易错 ：直方图 vs 直条图：直方图连续、无间隔；直条图分类、有间隔。比较「相对速度（倍数）」用 半对数线图 。箱式图：箱体=P₂₅~P₇₅，中线=中位数；超出 P₇₅+1.5IQR 或低于 P₂₅−1.5IQR 为离群值。">
+  <header class="qhead"><span class="qid">K3-02</span><h3>统计图类型选择与易错</h3><span class="qtype">单选</span><span class="freq hot">🎧 录音点名</span></header>
+<div class="memo"><span class="memo-t">口诀</span>分布直方、比较直条、构成圆/百分条、均数误差箱式、趋势线图、相关散点。</div><table class="ka-tbl"><thead><tr><th>分析目的 / 资料</th><th>适用统计图</th></tr></thead><tbody><tr><td>连续资料的频数分布</td><td><b>直方图</b>（纵轴从 0、条宽相等、<b>条间无间隔</b>）</td></tr><tr><td>相互独立指标数值比较</td><td><b>直条图</b>（条宽相等、<b>有间隔</b>、纵轴从 0）</td></tr><tr><td>构成比（内部比重）</td><td><b>圆图（饼图）、百分条图</b>（合计 100%）</td></tr><tr><td>多组均数/中位数比较</td><td><b>误差条图、箱式图</b></td></tr><tr><td>随时间变化趋势</td><td>普通线图（绝对变化）；<b>半对数线图</b>（相对速度/倍数）</td></tr><tr><td>两变量相关关系</td><td><b>散点图</b></td></tr></tbody></table><div class="teacher"><b>🎧 录音划重点</b>：统计图的分类、统计图表的注意事项、原则要求，这些都是最基本的。</div><div class="warnbox"><b>⚠ 易错</b>：直方图 vs 直条图：直方图连续、无间隔；直条图分类、有间隔。比较「相对速度（倍数）」用<b>半对数线图</b>。箱式图：箱体=P₂₅~P₇₅，中线=中位数；超出 P₇₅+1.5IQR 或低于 P₂₅−1.5IQR 为离群值。</div>
+  <div class="qfoot"><span class="src">来源：录音 + 知识点全册 第 14 章</span></div>
+</article>
+</section>
+<section class="cat" id="cat-k4">
+  <header class="cat-head">
+    <div><p class="cat-en"></p><h2>假设检验 &amp; 两类错误</h2></div>
+    <p class="cat-desc">老师点名：配对 t 检验零假设、一类/二类错误关系；假设检验思想与步骤是简答常客。（3 张卡）</p>
+  </header>
+<article class="qcard" id="k4-01" data-cat="k4" data-text="假设检验基本思想与步骤 口诀 反证法 + 小概率：先设 H0 成立，算 P；P≤α 拒绝 H0，P&gt;α 不拒绝。 基本思想 ：反证法——先假设 H0 成立（μ=μ0），看在此前提下出现当前样本结果的可能性；小概率原理——小概率事件在一次试验中不会发生。 步骤（五步法） ：① 建立假设、定水准（H0: μ=μ0，H1: μ≠μ0，α=0.05）② 选方法、算统计量（t/u/χ²/F，均在 H0 成立前提下算）③ 确定 P 值并下结论（P≤α 拒绝 H0、接受 H1，差异有统计学意义；P&gt;α 不拒绝 H0）。 表述规范 ：不拒绝 H0 ≠ 支持 H0 成立；P 值不是 H0 为真的概率；结论写「有/无统计学意义」。 🎧 录音划重点 ：假设检验的过程、结论怎么写要会；配对 t 检验的零假设是差值总体均数为 0。 ⚠ 易错 ：单侧/双侧检验必须 事先 按专业知识定，不能看到结果再选；α 是事先设定的，P 是算/查出来的。">
+  <header class="qhead"><span class="qid">K4-01</span><h3>假设检验基本思想与步骤</h3><span class="qtype">简答</span><span class="freq hot">🎧 录音点名</span></header>
+<div class="memo"><span class="memo-t">口诀</span>反证法 + 小概率：先设 H0 成立，算 P；P≤α 拒绝 H0，P&gt;α 不拒绝。</div><ul class="ans"><li><b>基本思想</b>：反证法——先假设 H0 成立（μ=μ0），看在此前提下出现当前样本结果的可能性；小概率原理——小概率事件在一次试验中不会发生。</li><li><b>步骤（五步法）</b>：① 建立假设、定水准（H0: μ=μ0，H1: μ≠μ0，α=0.05）② 选方法、算统计量（t/u/χ²/F，均在 H0 成立前提下算）③ 确定 P 值并下结论（P≤α 拒绝 H0、接受 H1，差异有统计学意义；P&gt;α 不拒绝 H0）。</li><li><b>表述规范</b>：不拒绝 H0 ≠ 支持 H0 成立；P 值不是 H0 为真的概率；结论写「有/无统计学意义」。</li></ul><div class="teacher"><b>🎧 录音划重点</b>：假设检验的过程、结论怎么写要会；配对 t 检验的零假设是差值总体均数为 0。</div><div class="warnbox"><b>⚠ 易错</b>：单侧/双侧检验必须<b>事先</b>按专业知识定，不能看到结果再选；α 是事先设定的，P 是算/查出来的。</div>
+  <div class="qfoot"><span class="src">来源：录音 + 知识点全册 第 5 章</span></div>
+</article>
+<article class="qcard" id="k4-02" data-cat="k4" data-text="一类错误 &amp; 二类错误（必考关系） 口诀 α 弃真（假阳），β 取伪（假阴）；α 小 β 大，此消彼长；想同时降，只有增大 n。 真实情况 拒绝 H0 不拒绝 H0 H0 成立 Ⅰ 类错误 α （弃真、假阳性） 推断正确 1−α H0 不成立 推断正确 1−β（检验效能） Ⅱ 类错误 β （取伪、假阴性） 检验效能 = 1−β：两总体确有差别时，按检验水准 α 能发现差别的能力；样本量越大、α 越大、总体差别越大、个体变异越小，检验效能越高。 关系 ：样本量固定时，α 减小 β 增大、α 增大 β 减小（此消彼长）； 同时降低 α 与 β 的唯一办法是增大样本量 n 。 🎧 录音划重点 ：一类错误、二类错误是什么、怎么判断？——它俩是相反的、此消彼长；我感觉你们还是记一下吧，不然回去就忘了。">
+  <header class="qhead"><span class="qid">K4-02</span><h3>一类错误 &amp; 二类错误（必考关系）</h3><span class="qtype">单选</span><span class="freq hot">🎧 录音点名</span></header>
+<div class="memo"><span class="memo-t">口诀</span>α 弃真（假阳），β 取伪（假阴）；α 小 β 大，此消彼长；想同时降，只有增大 n。</div><table class="ka-tbl"><thead><tr><th>真实情况</th><th>拒绝 H0</th><th>不拒绝 H0</th></tr></thead><tbody><tr><td><b>H0 成立</b></td><td><b>Ⅰ 类错误 α</b>（弃真、假阳性）</td><td>推断正确 1−α</td></tr><tr><td><b>H0 不成立</b></td><td>推断正确 1−β（检验效能）</td><td><b>Ⅱ 类错误 β</b>（取伪、假阴性）</td></tr></tbody></table><ul class="ans"><li><b>检验效能</b> = 1−β：两总体确有差别时，按检验水准 α 能发现差别的能力；样本量越大、α 越大、总体差别越大、个体变异越小，检验效能越高。</li><li><b>关系</b>：样本量固定时，α 减小 β 增大、α 增大 β 减小（此消彼长）；<b>同时降低 α 与 β 的唯一办法是增大样本量 n</b>。</li></ul><div class="teacher"><b>🎧 录音划重点</b>：一类错误、二类错误是什么、怎么判断？——它俩是相反的、此消彼长；我感觉你们还是记一下吧，不然回去就忘了。</div>
+  <div class="qfoot"><span class="src">来源：录音 + 知识点全册 第 5 章</span></div>
+</article>
+<article class="qcard" id="k4-03" data-cat="k4" data-text="配对 t 检验 H0 &amp; t 检验三型 口诀 单样本比 μ0，配对比差值 0，成组比两均数；正态 + 方差齐。 类型 比较内容 / H0 条件与自由度 单样本 t X̄ 与已知 μ0 比较 样本来自正态总体；ν=n−1 配对 t 差值均数 d̄ 与 0 比较（H0: μd=0） 差值 d 服从正态；ν=对子数−1 成组 t 两独立样本均数比较（H0: μ1=μ2） 正态 + 方差齐；ν=n1+n2−2 单样本：t = (X̄ − μ0) / (S/√n)，ν = n−1 配对：t = (d̄ − 0) / (S_d/√n)，ν = 对子数−1 成组：t = (X̄1 − X̄2) / S(X̄1−X̄2)，ν = n1 + n2 − 2 🎧 录音划重点 ：配对 t 检验的零假设：配对差值的总体均数为 0（差别不等于零），双侧；方差齐性检验是双侧检验。 ⚠ 易错 ：配对设计 H0 是 μd=0 ，不是「两总体均数相等」；方差不齐用 t′ 检验（Welch） 或变量变换；偏态/分布不明用非参数检验。">
+  <header class="qhead"><span class="qid">K4-03</span><h3>配对 t 检验 H0 &amp; t 检验三型</h3><span class="qtype">简答</span><span class="freq hot">🎧 录音点名</span></header>
+<div class="memo"><span class="memo-t">口诀</span>单样本比 μ0，配对比差值 0，成组比两均数；正态 + 方差齐。</div><table class="ka-tbl"><thead><tr><th>类型</th><th>比较内容 / H0</th><th>条件与自由度</th></tr></thead><tbody><tr><td><b>单样本 t</b></td><td>X̄ 与已知 μ0 比较</td><td>样本来自正态总体；ν=n−1</td></tr><tr><td><b>配对 t</b></td><td><b>差值均数 d̄ 与 0 比较（H0: μd=0）</b></td><td>差值 d 服从正态；ν=对子数−1</td></tr><tr><td><b>成组 t</b></td><td>两独立样本均数比较（H0: μ1=μ2）</td><td>正态 + 方差齐；ν=n1+n2−2</td></tr></tbody></table><div class="formula-box"><span class="fx">单样本：t = (X̄ − μ0) / (S/√n)，ν = n−1</span><span class="fx">配对：t = (d̄ − 0) / (S_d/√n)，ν = 对子数−1</span><span class="fx">成组：t = (X̄1 − X̄2) / S(X̄1−X̄2)，ν = n1 + n2 − 2</span></div><div class="teacher"><b>🎧 录音划重点</b>：配对 t 检验的零假设：配对差值的总体均数为 0（差别不等于零），双侧；方差齐性检验是双侧检验。</div><div class="warnbox"><b>⚠ 易错</b>：配对设计 H0 是 <b>μd=0</b>，不是「两总体均数相等」；方差不齐用 <b>t′ 检验（Welch）</b>或变量变换；偏态/分布不明用非参数检验。</div>
+  <div class="qfoot"><span class="src">来源：录音 + 知识点全册 第 5 章</span></div>
+</article>
+</section>
+<section class="cat" id="cat-k5">
+  <header class="cat-head">
+    <div><p class="cat-en"></p><h2>方差分析（大题常客）</h2></div>
+    <p class="cat-desc">老师点名：方差分析表必须会算会填；过程、结论、适用条件都要会写。（2 张卡）</p>
+  </header>
+<article class="qcard" id="k5-01" data-cat="k5" data-text="方差分析的基本思想与适用条件 口诀 总 = 组间 + 组内；MS = SS/ν；F = MS组间 / MS组内；条件：独立、正态、方差齐。 为什么 ：比较 g≥2 个总体均数；若两两反复做 t 检验，会增大犯 Ⅰ 类错误的概率。 变异分解 ：SS总 = SS组间（处理效应 + 随机误差）+ SS组内（随机误差）；ν总=N−1，ν组间=g−1，ν组内=N−g；MS=SS/ν； F=MS组间/MS组内 。 判断 ：处理无效时 F 在 1 附近；处理有效时组间均方明显大于组内均方，F 增大；F≥F界值 → P≤α → 拒绝 H0（各总体均数不全相等）。 条件 ：各样本独立、来自正态总体、各总体方差相等（方差齐）；不满足可变量变换或秩和检验。 g=2 时方差分析与两独立样本 t 检验等价： F = t² 。 🎧 录音划重点 ：方差分析的基本思想、适用条件、假设检验过程、结论，这个有可能是个大题。">
+  <header class="qhead"><span class="qid">K5-01</span><h3>方差分析的基本思想与适用条件</h3><span class="qtype">简答</span><span class="freq hot">🎧 录音点名</span></header>
+<div class="memo"><span class="memo-t">口诀</span>总 = 组间 + 组内；MS = SS/ν；F = MS组间 / MS组内；条件：独立、正态、方差齐。</div><ul class="ans"><li><b>为什么</b>：比较 g≥2 个总体均数；若两两反复做 t 检验，会增大犯 Ⅰ 类错误的概率。</li><li><b>变异分解</b>：SS总 = SS组间（处理效应 + 随机误差）+ SS组内（随机误差）；ν总=N−1，ν组间=g−1，ν组内=N−g；MS=SS/ν；<b>F=MS组间/MS组内</b>。</li><li><b>判断</b>：处理无效时 F 在 1 附近；处理有效时组间均方明显大于组内均方，F 增大；F≥F界值 → P≤α → 拒绝 H0（各总体均数不全相等）。</li><li><b>条件</b>：各样本独立、来自正态总体、各总体方差相等（方差齐）；不满足可变量变换或秩和检验。</li><li>g=2 时方差分析与两独立样本 t 检验等价：<b>F = t²</b>。</li></ul><div class="teacher"><b>🎧 录音划重点</b>：方差分析的基本思想、适用条件、假设检验过程、结论，这个有可能是个大题。</div>
+  <div class="qfoot"><span class="src">来源：录音 + 知识点全册 第 6 章</span></div>
+</article>
+<article class="qcard" id="k5-02" data-cat="k5" data-text="方差分析表（必会填）与两两比较 口诀 方差分析表必会填：SS、ν、MS、F；总 = 组间 + 组内；随机区组再加区组项。 变异来源 SS ν MS F 总变异 SS总 N−1 — — 组间（处理） SS组间=Σni(X̄i−X̄)² g−1 SS组间/(g−1) MS组间/MS组内 组内（误差） SS组内=ΣΣ(Xij−X̄i)² N−g SS组内/(N−g) — 随机区组设计 ：SS总 = SS处理 + SS区组 + SS误差；ν处理=g−1，ν区组=n−1， ν误差=(n−1)(g−1) ；F处理=MS处理/MS误差，F区组=MS区组/MS误差。 两两比较 （F 拒绝 H0 后）： SNK-q 全面两两比较； LSD-t 事先计划好的少数几对； Dunnett-t 多个实验组与同一对照组。 方差齐性 ：Bartlett（要求正态）、Levene（稳健，SPSS 默认）。 🎧 录音划重点 ：方差分析表里面有可能个别数据要你填，比如 SS总 = SS组间 + SS组内；这个表必须知道。 ⚠ 易错 ：不能反复做 t 检验：3 组两两比较 3 次，至少犯一次 Ⅰ 类错误概率 1−0.95³≈14.3%。">
+  <header class="qhead"><span class="qid">K5-02</span><h3>方差分析表（必会填）与两两比较</h3><span class="qtype">计算</span><span class="freq hot">🎧 录音点名</span></header>
+<div class="memo"><span class="memo-t">口诀</span>方差分析表必会填：SS、ν、MS、F；总 = 组间 + 组内；随机区组再加区组项。</div><table class="ka-tbl"><thead><tr><th>变异来源</th><th>SS</th><th>ν</th><th>MS</th><th>F</th></tr></thead><tbody><tr><td>总变异</td><td>SS总</td><td><b>N−1</b></td><td>—</td><td>—</td></tr><tr><td>组间（处理）</td><td>SS组间=Σni(X̄i−X̄)²</td><td><b>g−1</b></td><td>SS组间/(g−1)</td><td><b>MS组间/MS组内</b></td></tr><tr><td>组内（误差）</td><td>SS组内=ΣΣ(Xij−X̄i)²</td><td><b>N−g</b></td><td>SS组内/(N−g)</td><td>—</td></tr></tbody></table><ul class="ans"><li><b>随机区组设计</b>：SS总 = SS处理 + SS区组 + SS误差；ν处理=g−1，ν区组=n−1，<b>ν误差=(n−1)(g−1)</b>；F处理=MS处理/MS误差，F区组=MS区组/MS误差。</li><li><b>两两比较</b>（F 拒绝 H0 后）：<b>SNK-q</b> 全面两两比较；<b>LSD-t</b> 事先计划好的少数几对；<b>Dunnett-t</b> 多个实验组与同一对照组。</li><li><b>方差齐性</b>：Bartlett（要求正态）、Levene（稳健，SPSS 默认）。</li></ul><div class="teacher"><b>🎧 录音划重点</b>：方差分析表里面有可能个别数据要你填，比如 SS总 = SS组间 + SS组内；这个表必须知道。</div><div class="warnbox"><b>⚠ 易错</b>：不能反复做 t 检验：3 组两两比较 3 次，至少犯一次 Ⅰ 类错误概率 1−0.95³≈14.3%。</div>
+  <div class="qfoot"><span class="src">来源：录音 + 知识点全册 第 6 章</span></div>
+</article>
+</section>
+<section class="cat" id="cat-k6">
+  <header class="cat-head">
+    <div><p class="cat-en"></p><h2>非参数秩和检验</h2></div>
+    <p class="cat-desc">老师点名：非参数检验适用资料类型；秩和检验过程。（2 张卡）</p>
+  </header>
+<article class="qcard" id="k6-01" data-cat="k6" data-text="非参数检验适用资料类型 口诀 偏态、离群、方差不齐、等级、开口 → 秩和检验；满足参数条件用非参数会降效能。 适用 ：① 偏态或分布未知的计量资料 ② 方差不齐且变量变换无效 ③ 等级资料 ④ 一端或两端无确切值（开口）资料。 缺点 ：满足参数检验条件时用非参数检验会降低检验效能（增大 Ⅱ 类错误概率）。 编秩 ：混合后由小到大统一编秩；相同值取 平均秩 （占第 3、4 位均取 3.5）；相同秩多时需校正。 设计 参数方法 非参数方法 单样本 单样本 t 检验 Wilcoxon 符号秩检验 配对设计 配对 t 检验 Wilcoxon 符号秩检验 两独立样本 两独立样本 t 检验 Wilcoxon 秩和检验（Mann-Whitney U） 多个独立样本 完全随机方差分析 Kruskal-Wallis H 检验 随机区组 随机区组方差分析 Friedman M 检验 🎧 录音划重点 ：非参数检验适用的资料类型、秩和检验的过程都要知道；资料有离群值/明显偏态就用非参数。">
+  <header class="qhead"><span class="qid">K6-01</span><h3>非参数检验适用资料类型</h3><span class="qtype">简答</span><span class="freq hot">🎧 录音点名</span></header>
+<div class="memo"><span class="memo-t">口诀</span>偏态、离群、方差不齐、等级、开口 → 秩和检验；满足参数条件用非参数会降效能。</div><ul class="ans"><li><b>适用</b>：① 偏态或分布未知的计量资料 ② 方差不齐且变量变换无效 ③ <b>等级资料</b> ④ 一端或两端无确切值（开口）资料。</li><li><b>缺点</b>：满足参数检验条件时用非参数检验会降低检验效能（增大 Ⅱ 类错误概率）。</li><li><b>编秩</b>：混合后由小到大统一编秩；相同值取<b>平均秩</b>（占第 3、4 位均取 3.5）；相同秩多时需校正。</li></ul><table class="ka-tbl"><thead><tr><th>设计</th><th>参数方法</th><th>非参数方法</th></tr></thead><tbody><tr><td>单样本</td><td>单样本 t 检验</td><td>Wilcoxon 符号秩检验</td></tr><tr><td>配对设计</td><td>配对 t 检验</td><td><b>Wilcoxon 符号秩检验</b></td></tr><tr><td>两独立样本</td><td>两独立样本 t 检验</td><td><b>Wilcoxon 秩和检验（Mann-Whitney U）</b></td></tr><tr><td>多个独立样本</td><td>完全随机方差分析</td><td><b>Kruskal-Wallis H 检验</b></td></tr><tr><td>随机区组</td><td>随机区组方差分析</td><td>Friedman M 检验</td></tr></tbody></table><div class="teacher"><b>🎧 录音划重点</b>：非参数检验适用的资料类型、秩和检验的过程都要知道；资料有离群值/明显偏态就用非参数。</div>
+  <div class="qfoot"><span class="src">来源：录音 + 知识点全册 第 8 章</span></div>
+</article>
+<article class="qcard" id="k6-02" data-cat="k6" data-text="秩和检验过程（两独立 / 配对 / 多组） 口诀 混合编秩取平均；配对符号，两独立秩和，多组 K-W，区组 Friedman。 两独立 Wilcoxon 秩和 ：H0 两总体分布相同 → 混合编秩 → 分组求秩和 R1、R2 → T 取较小例数组秩和 → n1≤10 且 n2−n1≤10 查 T 界值表（ 内大外小 ：T 在界值内 P&gt;0.05，界值外 P&lt;0.05）；否则正态近似 u。 配对符号秩 ：H0 差值总体中位数 Md=0 → 求差值（0 剔除）→ |d| 编秩保留正负号 → T⁺、T⁻ 取较小者 T → n≤50 查表，n&gt;50 正态近似。 Kruskal-Wallis H ：多组混合编秩求各组秩和 → H=[12/(N(N+1))]Σ(Ri²/ni)−3(N+1)，ν=g−1；相同秩多时 Hc=H/C。 两独立：u = [T − n1(N+1)/2] / √[n1·n2·(N+1)/12] 配对：u = |T − n(n+1)/4| / √[n(n+1)(2n+1)/24] K-W：H = [12/(N(N+1))]·Σ(Ri²/ni) − 3(N+1)，ν = g−1 🎧 录音划重点 ：非参数检验要会写过程：建立假设、编秩、求秩和、算统计量、确定 P 值、下结论。 ⚠ 易错 ：配对符号秩 H0 是差值总体中位数 Md=0，不是两组均数相等；等级资料比较等级高低用秩和检验，不用普通 χ²。">
+  <header class="qhead"><span class="qid">K6-02</span><h3>秩和检验过程（两独立 / 配对 / 多组）</h3><span class="qtype">计算</span><span class="freq hot">🎧 录音点名</span></header>
+<div class="memo"><span class="memo-t">口诀</span>混合编秩取平均；配对符号，两独立秩和，多组 K-W，区组 Friedman。</div><ul class="ans"><li><b>两独立 Wilcoxon 秩和</b>：H0 两总体分布相同 → 混合编秩 → 分组求秩和 R1、R2 → T 取较小例数组秩和 → n1≤10 且 n2−n1≤10 查 T 界值表（<b>内大外小</b>：T 在界值内 P&gt;0.05，界值外 P&lt;0.05）；否则正态近似 u。</li><li><b>配对符号秩</b>：H0 差值总体中位数 <b>Md=0</b> → 求差值（0 剔除）→ |d| 编秩保留正负号 → T⁺、T⁻ 取较小者 T → n≤50 查表，n&gt;50 正态近似。</li><li><b>Kruskal-Wallis H</b>：多组混合编秩求各组秩和 → H=[12/(N(N+1))]Σ(Ri²/ni)−3(N+1)，ν=g−1；相同秩多时 Hc=H/C。</li></ul><div class="formula-box"><span class="fx">两独立：u = [T − n1(N+1)/2] / √[n1·n2·(N+1)/12]</span><span class="fx">配对：u = |T − n(n+1)/4| / √[n(n+1)(2n+1)/24]</span><span class="fx">K-W：H = [12/(N(N+1))]·Σ(Ri²/ni) − 3(N+1)，ν = g−1</span></div><div class="teacher"><b>🎧 录音划重点</b>：非参数检验要会写过程：建立假设、编秩、求秩和、算统计量、确定 P 值、下结论。</div><div class="warnbox"><b>⚠ 易错</b>：配对符号秩 H0 是差值总体中位数 Md=0，不是两组均数相等；等级资料比较等级高低用秩和检验，不用普通 χ²。</div>
+  <div class="qfoot"><span class="src">来源：录音 + 知识点全册 第 8 章</span></div>
+</article>
+</section>
+<section class="cat" id="cat-k7">
+  <header class="cat-head">
+    <div><p class="cat-en"></p><h2>线性回归与相关</h2></div>
+    <p class="cat-desc">老师点名：回归系数 b 的意义；线性回归适用资料与注意事项；回归方程自由度。（2 张卡）</p>
+  </header>
+<article class="qcard" id="k7-01" data-cat="k7" data-text="回归系数 b 的意义 &amp; 线性回归条件 口诀 b：X 每增 1 单位，Y 平均变 b 个单位（有单位）；条件 LINE；先散点图、不外推、不轻言因果。 模型：μ(Y|X) = α + βX；样本方程：Ŷ = a + bX b = lXY / lXX = Σ(X−X̄)(Y−Ȳ) / Σ(X−X̄)²；a = Ȳ − b·X̄ SS总 = SS回归 + SS残差；ν回归 = 1， ν残差 = n−2 ；F = MS回归/MS残差；t = b/Sb（F = t²） 决定系数： R² = SS回归 / SS总 （0~1，越接近 1 回归贡献越大） 回归系数 b ：X 每增加（或减少）一个单位，Y 平均改变 b 个单位； b 有单位 。 四个条件（LINE） ：线性 Linear、独立 Independent、正态 Normal（给定 X 时 Y 正态）、方差齐 Equal variance。 注意事项 ：先画散点图判断线性趋势与异常点；两变量要有实际意义；回归关系不一定是因果；方程须作假设检验； 不能随意外推 （超出 X 取值范围）。 🎧 录音划重点 ：回归系数 b 的意义是什么？线性回归适用哪些资料、用的时候注意什么？回归方程的自由度：直线回归 ν回归=1、ν残差=n−2。 ⚠ 易错 ：回归系数检验 P&lt;0.05 只说明方程有统计学意义， 拟合好坏看 R² 与剩余标准差 。">
+  <header class="qhead"><span class="qid">K7-01</span><h3>回归系数 b 的意义 &amp; 线性回归条件</h3><span class="qtype">简答</span><span class="freq hot">🎧 录音点名</span></header>
+<div class="memo"><span class="memo-t">口诀</span>b：X 每增 1 单位，Y 平均变 b 个单位（有单位）；条件 LINE；先散点图、不外推、不轻言因果。</div><div class="formula-box"><span class="fx">模型：μ(Y|X) = α + βX；样本方程：Ŷ = a + bX</span><span class="fx">b = lXY / lXX = Σ(X−X̄)(Y−Ȳ) / Σ(X−X̄)²；a = Ȳ − b·X̄</span><span class="fx">SS总 = SS回归 + SS残差；ν回归 = 1，<b>ν残差 = n−2</b>；F = MS回归/MS残差；t = b/Sb（F = t²）</span><span class="fx">决定系数：<b>R² = SS回归 / SS总</b>（0~1，越接近 1 回归贡献越大）</span></div><ul class="ans"><li><b>回归系数 b</b>：X 每增加（或减少）一个单位，Y 平均改变 b 个单位；<b>b 有单位</b>。</li><li><b>四个条件（LINE）</b>：线性 Linear、独立 Independent、正态 Normal（给定 X 时 Y 正态）、方差齐 Equal variance。</li><li><b>注意事项</b>：先画散点图判断线性趋势与异常点；两变量要有实际意义；回归关系不一定是因果；方程须作假设检验；<b>不能随意外推</b>（超出 X 取值范围）。</li></ul><div class="teacher"><b>🎧 录音划重点</b>：回归系数 b 的意义是什么？线性回归适用哪些资料、用的时候注意什么？回归方程的自由度：直线回归 ν回归=1、ν残差=n−2。</div><div class="warnbox"><b>⚠ 易错</b>：回归系数检验 P&lt;0.05 只说明方程有统计学意义，<b>拟合好坏看 R² 与剩余标准差</b>。</div>
+  <div class="qfoot"><span class="src">来源：录音 + 知识点全册 第 10 章</span></div>
+</article>
+<article class="qcard" id="k7-02" data-cat="k7" data-text="直线相关 vs 直线回归（简答必背） 口诀 r 与 b 同号，tr = tb，R² = r²；相关看关系，回归看依存。 比较项 线性回归 线性相关 资料要求 给定 X 时 Y 服从正态 X、Y 服从双变量正态 变量地位 Y 应变量、X 自变量，有依存方向 两变量均随机，不分主次 用途 研究依存数量关系，用于预测与控制 说明线性关系方向与密切程度 指标 回归系数 b（有单位） 相关系数 r（无单位，−1≤r≤1） 联系（必写） ：① r 与 b 同号 ；② 同一样本 tr = tb （假设检验等价）；③ 简单回归中 R² = r² ，用回归解释相关。 Pearson r ：要求双变量正态；|r|&gt;0.8 高度、0.6~0.8 中高度、0.3~0.6 中度、≤0.3 低度；H0: ρ=0，t=r√(n−2)/√(1−r²)，ν=n−2。 Spearman 秩相关 rs ：等级资料、偏态、分布未知（非参数）；相关≠因果，分层资料盲目合并易出假象。 🎧 录音划重点 ：相关回归到了假设检验，就是回归系数 b 的意义、回归方程自由度这些。 ⚠ 易错 ：常见失分：说「相关说明因果」；把 r² 与 r 混为一谈；漏掉 tr=tb。">
+  <header class="qhead"><span class="qid">K7-02</span><h3>直线相关 vs 直线回归（简答必背）</h3><span class="qtype">简答</span><span class="freq hot">🎧 录音点名</span></header>
+<div class="memo"><span class="memo-t">口诀</span>r 与 b 同号，tr = tb，R² = r²；相关看关系，回归看依存。</div><table class="ka-tbl"><thead><tr><th>比较项</th><th>线性回归</th><th>线性相关</th></tr></thead><tbody><tr><td>资料要求</td><td>给定 X 时 Y 服从正态</td><td>X、Y 服从双变量正态</td></tr><tr><td>变量地位</td><td>Y 应变量、X 自变量，有依存方向</td><td>两变量均随机，不分主次</td></tr><tr><td>用途</td><td>研究依存数量关系，用于预测与控制</td><td>说明线性关系方向与密切程度</td></tr><tr><td>指标</td><td>回归系数 b（有单位）</td><td>相关系数 r（无单位，−1≤r≤1）</td></tr></tbody></table><ul class="ans"><li><b>联系（必写）</b>：① r 与 b <b>同号</b>；② 同一样本 <b>tr = tb</b>（假设检验等价）；③ 简单回归中 <b>R² = r²</b>，用回归解释相关。</li><li><b>Pearson r</b>：要求双变量正态；|r|&gt;0.8 高度、0.6~0.8 中高度、0.3~0.6 中度、≤0.3 低度；H0: ρ=0，t=r√(n−2)/√(1−r²)，ν=n−2。</li><li><b>Spearman 秩相关 rs</b>：等级资料、偏态、分布未知（非参数）；相关≠因果，分层资料盲目合并易出假象。</li></ul><div class="teacher"><b>🎧 录音划重点</b>：相关回归到了假设检验，就是回归系数 b 的意义、回归方程自由度这些。</div><div class="warnbox"><b>⚠ 易错</b>：常见失分：说「相关说明因果」；把 r² 与 r 混为一谈；漏掉 tr=tb。</div>
+  <div class="qfoot"><span class="src">来源：录音 + 知识点全册 第 10 章</span></div>
+</article>
+</section>
+<section class="cat" id="cat-k8">
+  <header class="cat-head">
+    <div><p class="cat-en"></p><h2>多元线性回归</h2></div>
+    <p class="cat-desc">老师点名：怎么判断方程建立优劣；残差分析用来干什么；回归方程自由度。（2 张卡）</p>
+  </header>
+<article class="qcard" id="k8-01" data-cat="k8" data-text="多元线性回归：方程优劣判断与检验 口诀 方程优劣看 R²、复相关 R、校正 R²、剩余标准差；检验看 F 与偏 F/t。 模型：Y = β0 + β1X1 + … + βmXm + ε；样本方程：Ŷ = b0 + b1X1 + … + bmXm 方程检验：H0: β1=…=βm=0；F = MS回归 / MS残差， ν回归 = m，ν残差 = n−m−1 评价： R² = SS回归/SS总 ；复相关系数 R = √R²；校正 R²adj；剩余标准差越小越好 偏回归系数检验： 偏 F = SS偏/MS误差 或 t = bj/Sbj（ν=n−m−1，F=t²） 方程优劣 ：决定系数 R² 越大、复相关系数 R 越大、剩余标准差越小，方程拟合越好；比较自变量个数不同的模型用 校正 R²adj 。 标准化偏回归系数 b′ ：无单位，|b′| 越大该自变量对 Y 影响越大，可比较各自变量影响大小（普通 bj 有单位不能直接比）。 应用 ：影响因素分析、估计与预测、统计控制（逆估计）。 🎧 录音划重点 ：多元线性回归怎么判断方程建立的优劣、通过什么来判断？——用 R²、复相关系数、剩余标准差这些；自由度 ν回归=m、ν残差=n−m−1。 ⚠ 易错 ：R² 大不代表每个自变量都显著；要逐个看偏 F/t 检验，不能只看方程 F 检验。">
+  <header class="qhead"><span class="qid">K8-01</span><h3>多元线性回归：方程优劣判断与检验</h3><span class="qtype">简答</span><span class="freq hot">🎧 录音点名</span></header>
+<div class="memo"><span class="memo-t">口诀</span>方程优劣看 R²、复相关 R、校正 R²、剩余标准差；检验看 F 与偏 F/t。</div><div class="formula-box"><span class="fx">模型：Y = β0 + β1X1 + … + βmXm + ε；样本方程：Ŷ = b0 + b1X1 + … + bmXm</span><span class="fx">方程检验：H0: β1=…=βm=0；F = MS回归 / MS残差，<b>ν回归 = m，ν残差 = n−m−1</b></span><span class="fx">评价：<b>R² = SS回归/SS总</b>；复相关系数 R = √R²；校正 R²adj；剩余标准差越小越好</span><span class="fx">偏回归系数检验：<b>偏 F = SS偏/MS误差</b> 或 t = bj/Sbj（ν=n−m−1，F=t²）</span></div><ul class="ans"><li><b>方程优劣</b>：决定系数 R² 越大、复相关系数 R 越大、剩余标准差越小，方程拟合越好；比较自变量个数不同的模型用<b>校正 R²adj</b>。</li><li><b>标准化偏回归系数 b′</b>：无单位，|b′| 越大该自变量对 Y 影响越大，可比较各自变量影响大小（普通 bj 有单位不能直接比）。</li><li><b>应用</b>：影响因素分析、估计与预测、统计控制（逆估计）。</li></ul><div class="teacher"><b>🎧 录音划重点</b>：多元线性回归怎么判断方程建立的优劣、通过什么来判断？——用 R²、复相关系数、剩余标准差这些；自由度 ν回归=m、ν残差=n−m−1。</div><div class="warnbox"><b>⚠ 易错</b>：R² 大不代表每个自变量都显著；要逐个看偏 F/t 检验，不能只看方程 F 检验。</div>
+  <div class="qfoot"><span class="src">来源：录音 + 知识点全册 第 11 章</span></div>
+</article>
+<article class="qcard" id="k8-02" data-cat="k8" data-text="残差分析 &amp; 多元回归注意事项 口诀 残差图查线性/方差齐/正态/异常点；VIF&gt;10 共线；哑变量 k−1 共进退；n=(5~10)m。 残差分析作用 ：残差 e = Y − Ŷ 应服从均数为 0、方差为 σ² 的正态分布；用残差图（Ŷ 或 X 为横坐标、残差为纵坐标）与残差直方图检查模型条件：线性、方差齐、正态、异常点。 多重共线性 ：自变量间强线性相关（身高、体重、BMI）；后果：标准误大、方程不稳定、系数符号与专业不符； VIF = 1/(1−Rj²)，VIF&gt;10 提示严重 ；处理：剔除变量、逐步回归、主成分回归。 哑变量 ：k 个类别设 k−1 个 0-1 变量 ；不能逐个做逐步回归，必须 共进退 。 样本量 ：经验 n=(5~10)m ；自变量筛选：全局择优（Cp≈p+1）、前进法、后退法、逐步回归（α入≤α出）；交互作用加乘积项 X1×X2。 🎧 录音划重点 ：残差分析是用来干啥的？——检查资料是否符合模型条件（正态、方差齐、线性、异常点）。 ⚠ 易错 ：剔除某个自变量后要重新拟合方程，而不是简单把 bjXj 从原方程删去。">
+  <header class="qhead"><span class="qid">K8-02</span><h3>残差分析 &amp; 多元回归注意事项</h3><span class="qtype">简答</span><span class="freq hot">🎧 录音点名</span></header>
+<div class="memo"><span class="memo-t">口诀</span>残差图查线性/方差齐/正态/异常点；VIF&gt;10 共线；哑变量 k−1 共进退；n=(5~10)m。</div><ul class="ans"><li><b>残差分析作用</b>：残差 e = Y − Ŷ 应服从均数为 0、方差为 σ² 的正态分布；用残差图（Ŷ 或 X 为横坐标、残差为纵坐标）与残差直方图检查模型条件：线性、方差齐、正态、异常点。</li><li><b>多重共线性</b>：自变量间强线性相关（身高、体重、BMI）；后果：标准误大、方程不稳定、系数符号与专业不符；<b>VIF = 1/(1−Rj²)，VIF&gt;10 提示严重</b>；处理：剔除变量、逐步回归、主成分回归。</li><li><b>哑变量</b>：k 个类别设 <b>k−1 个 0-1 变量</b>；不能逐个做逐步回归，必须<b>共进退</b>。</li><li><b>样本量</b>：经验 <b>n=(5~10)m</b>；自变量筛选：全局择优（Cp≈p+1）、前进法、后退法、逐步回归（α入≤α出）；交互作用加乘积项 X1×X2。</li></ul><div class="teacher"><b>🎧 录音划重点</b>：残差分析是用来干啥的？——检查资料是否符合模型条件（正态、方差齐、线性、异常点）。</div><div class="warnbox"><b>⚠ 易错</b>：剔除某个自变量后要重新拟合方程，而不是简单把 bjXj 从原方程删去。</div>
+  <div class="qfoot"><span class="src">来源：录音 + 知识点全册 第 11 章</span></div>
+</article>
+</section>
+<section class="cat" id="cat-k9">
+  <header class="cat-head">
+    <div><p class="cat-en"></p><h2>Logistic 回归 &amp; OR / RR</h2></div>
+    <p class="cat-desc">老师点名：Logistic 回归适用资料与注意事项；OR 值、RR 值计算方法。（2 张卡）</p>
+  </header>
+<article class="qcard" id="k9-01" data-cat="k9" data-text="Logistic 回归：适用资料、OR 与注意点 口诀 分类结局用 Logistic；b 取指数得 OR：大于 1 危险，小于 1 保护，等于 1 无关。 模型：P = 1 / (1 + e^(−Z))，Z = β0 + β1X1 + … + βmXm logit 变换：logit(P) = ln[P/(1−P)] = Z 比值 odds = P/(1−P)； OR = e^β ；OR 的 95%CI：exp(b ± 1.96·Sb) β=0 → OR=1 无关； β&gt;0 → OR&gt;1 危险因素 ； β&lt;0 → OR&lt;1 保护因素 适用 ：应变量为 分类资料 （二分类：患病/未患病；有序/无序多分类），不满足线性回归「Y 连续正态」条件。 估计与检验 ：极大似然估计（Newton 迭代）； Wald 检验 χ²=(b/Sb)²（单个变量）； 似然比检验 G（单个/多个同时）。 三种扩展 ：条件 Logistic（配对/分层资料：各层截距不同、β 相同）；有序 Logistic（g−1 个方程，常数项不同、系数相同）；无序多分类（g−1 个模型，常数项和系数都不同）。 注意事项 ：样本量要够（各组 30~50 例；配对组数≥自变量数×20）；自变量编码（二分类 0-1、多分类哑变量）；交互作用；报告 b、Sb、Wald χ²、P、OR 及 95%CI。 🎧 录音划重点 ：Logistic 回归适合什么资料？——应变量是分类资料；用的时候注意什么、结果怎么报告。 ⚠ 易错 ：OR 的 95%CI 下限 &gt;1 ↔ 系数检验 P&lt;0.05（危险因素）；报告时 OR 和 95%CI 一起写。">
+  <header class="qhead"><span class="qid">K9-01</span><h3>Logistic 回归：适用资料、OR 与注意点</h3><span class="qtype">简答</span><span class="freq hot">🎧 录音点名</span></header>
+<div class="memo"><span class="memo-t">口诀</span>分类结局用 Logistic；b 取指数得 OR：大于 1 危险，小于 1 保护，等于 1 无关。</div><div class="formula-box"><span class="fx">模型：P = 1 / (1 + e^(−Z))，Z = β0 + β1X1 + … + βmXm</span><span class="fx">logit 变换：logit(P) = ln[P/(1−P)] = Z</span><span class="fx">比值 odds = P/(1−P)；<b>OR = e^β</b>；OR 的 95%CI：exp(b ± 1.96·Sb)</span><span class="fx">β=0 → OR=1 无关；<b>β&gt;0 → OR&gt;1 危险因素</b>；<b>β&lt;0 → OR&lt;1 保护因素</b></span></div><ul class="ans"><li><b>适用</b>：应变量为<b>分类资料</b>（二分类：患病/未患病；有序/无序多分类），不满足线性回归「Y 连续正态」条件。</li><li><b>估计与检验</b>：极大似然估计（Newton 迭代）；<b>Wald 检验</b> χ²=(b/Sb)²（单个变量）；<b>似然比检验</b> G（单个/多个同时）。</li><li><b>三种扩展</b>：条件 Logistic（配对/分层资料：各层截距不同、β 相同）；有序 Logistic（g−1 个方程，常数项不同、系数相同）；无序多分类（g−1 个模型，常数项和系数都不同）。</li><li><b>注意事项</b>：样本量要够（各组 30~50 例；配对组数≥自变量数×20）；自变量编码（二分类 0-1、多分类哑变量）；交互作用；报告 b、Sb、Wald χ²、P、OR 及 95%CI。</li></ul><div class="teacher"><b>🎧 录音划重点</b>：Logistic 回归适合什么资料？——应变量是分类资料；用的时候注意什么、结果怎么报告。</div><div class="warnbox"><b>⚠ 易错</b>：OR 的 95%CI 下限 &gt;1 ↔ 系数检验 P&lt;0.05（危险因素）；报告时 OR 和 95%CI 一起写。</div>
+  <div class="qfoot"><span class="src">来源：录音 + 知识点全册 第 12 章</span></div>
+</article>
+<article class="qcard" id="k9-02" data-cat="k9" data-text="OR 值与 RR 值的计算 口诀 病例对照算 OR = ad/bc；队列算 RR = Ie/I0；RR&gt;1 危险、&lt;1 保护。 病例对照 OR = ad / bc （a 病例暴露、b 病例非暴露、c 对照暴露、d 对照非暴露） OR 95%CI：exp(lnOR ± 1.96·√(1/a + 1/b + 1/c + 1/d)) 队列 RR = Ie / I0 = [a/(a+c)] / [b/(b+d)] AR = Ie − I0；AR% = (Ie − I0)/Ie × 100% 设计 时间方向 核心指标 一句话 横断面 现在单点 患病率、OR 现在同查、提假设；不能定因果 病例对照 回顾（由果及因） OR 选病例/对照比暴露；适合罕见病；怕回忆偏倚 队列 前瞻（由因寻果） RR、AR 按暴露分组随访；证据更强；怕失访偏倚 🎧 录音划重点 ：OR 值、RR 值的计算方法要会；观察性研究设计（横断面、病例对照、队列）要能区分。 ⚠ 易错 ：OR=1 无关、OR&gt;1 危险、OR&lt;1 保护；RR 同理解释；横断面研究不能确定暴露与疾病的先后。">
+  <header class="qhead"><span class="qid">K9-02</span><h3>OR 值与 RR 值的计算</h3><span class="qtype">计算</span><span class="freq hot">🎧 录音点名</span></header>
+<div class="memo"><span class="memo-t">口诀</span>病例对照算 OR = ad/bc；队列算 RR = Ie/I0；RR&gt;1 危险、&lt;1 保护。</div><div class="formula-box"><span class="fx"><b>病例对照 OR = ad / bc</b>（a 病例暴露、b 病例非暴露、c 对照暴露、d 对照非暴露）</span><span class="fx">OR 95%CI：exp(lnOR ± 1.96·√(1/a + 1/b + 1/c + 1/d))</span><span class="fx"><b>队列 RR = Ie / I0 = [a/(a+c)] / [b/(b+d)]</b></span><span class="fx">AR = Ie − I0；AR% = (Ie − I0)/Ie × 100%</span></div><table class="ka-tbl"><thead><tr><th>设计</th><th>时间方向</th><th>核心指标</th><th>一句话</th></tr></thead><tbody><tr><td><b>横断面</b></td><td>现在单点</td><td>患病率、OR</td><td>现在同查、提假设；不能定因果</td></tr><tr><td><b>病例对照</b></td><td>回顾（由果及因）</td><td><b>OR</b></td><td>选病例/对照比暴露；适合罕见病；怕回忆偏倚</td></tr><tr><td><b>队列</b></td><td>前瞻（由因寻果）</td><td><b>RR、AR</b></td><td>按暴露分组随访；证据更强；怕失访偏倚</td></tr></tbody></table><div class="teacher"><b>🎧 录音划重点</b>：OR 值、RR 值的计算方法要会；观察性研究设计（横断面、病例对照、队列）要能区分。</div><div class="warnbox"><b>⚠ 易错</b>：OR=1 无关、OR&gt;1 危险、OR&lt;1 保护；RR 同理解释；横断面研究不能确定暴露与疾病的先后。</div>
+  <div class="qfoot"><span class="src">来源：录音 + 知识点全册 第 12、17 章</span></div>
+</article>
+</section>
+<section class="cat" id="cat-k10">
+  <header class="cat-head">
+    <div><p class="cat-en"></p><h2>量表信度与效度</h2></div>
+    <p class="cat-desc">老师点名：信度、效度各包括什么、用途、什么时候用。（2 张卡）</p>
+  </header>
+<article class="qcard" id="k10-01" data-cat="k10" data-text="信度三件套：重测 / 分半 / Cronbach α 口诀 信度三件套：重测、分半、α；重测≥0.70，分半 R=2r/(1+r)，α 看内部一致性。 信度指标 评价内容 / 公式 重测信度 同一量表前后两次测量同一批被访者得分的相关系数，一般要求 ≥0.70 分半信度 条目分成两半求相关 r，再用 Spearman-Brown 校正： R = 2r/(1+r) Cronbach's α 内部一致性： α = [k/(k−1)]·(1 − ΣSi²/ST²) （k 条目数，Si² 条目方差，ST² 总分方差） 信度 评价量表的精确性、稳定性、一致性（随机误差造成的变异）。 条目筛选 5 法 ：离散趋势法（SD/CV 太小则区分差）、相关系数法、探索性因子分析（载荷大保留）、区分度分析（t 检验/高低 27% 分组）、Cronbach's α 法（去掉后 α 上升则删除）。 🎧 录音划重点 ：量表里面起码要把信度和效度都包括啥搞清楚：信度都有哪些、效度都有哪些，每种用途是什么。">
+  <header class="qhead"><span class="qid">K10-01</span><h3>信度三件套：重测 / 分半 / Cronbach α</h3><span class="qtype">简答</span><span class="freq hot">🎧 录音点名</span></header>
+<div class="memo"><span class="memo-t">口诀</span>信度三件套：重测、分半、α；重测≥0.70，分半 R=2r/(1+r)，α 看内部一致性。</div><table class="ka-tbl"><thead><tr><th>信度指标</th><th>评价内容 / 公式</th></tr></thead><tbody><tr><td><b>重测信度</b></td><td>同一量表前后两次测量同一批被访者得分的相关系数，一般要求 <b>≥0.70</b></td></tr><tr><td><b>分半信度</b></td><td>条目分成两半求相关 r，再用 Spearman-Brown 校正：<b>R = 2r/(1+r)</b></td></tr><tr><td><b>Cronbach's α</b></td><td>内部一致性：<b>α = [k/(k−1)]·(1 − ΣSi²/ST²)</b>（k 条目数，Si² 条目方差，ST² 总分方差）</td></tr></tbody></table><ul class="ans"><li><b>信度</b>评价量表的精确性、稳定性、一致性（随机误差造成的变异）。</li><li><b>条目筛选 5 法</b>：离散趋势法（SD/CV 太小则区分差）、相关系数法、探索性因子分析（载荷大保留）、区分度分析（t 检验/高低 27% 分组）、Cronbach's α 法（去掉后 α 上升则删除）。</li></ul><div class="teacher"><b>🎧 录音划重点</b>：量表里面起码要把信度和效度都包括啥搞清楚：信度都有哪些、效度都有哪些，每种用途是什么。</div>
+  <div class="qfoot"><span class="src">来源：录音 + 知识点全册 第 15 章</span></div>
+</article>
+<article class="qcard" id="k10-02" data-cat="k10" data-text="效度三件套 &amp; 反应度 口诀 效度三件套：内容（专家评议）、标准关联（金标准）、结构（CFA）。 效度指标 评价内容 / 什么时候用 内容效度 条目是否测到想测内容；一般用 专家评议打分 （编制初期、看条目覆盖面） 标准关联效度 （效标效度） 以公认有效量表为标准，检验新量表与标准量表结果的相关性（有金标准时用） 结构效度 （构想效度） 量表结构是否与理论设想相符，主要用 验证性因子分析（CFA） 评价（检验维度结构时用） 信度与效度的关系 ：信度是效度的前提；信度高不一定效度高，效度高信度一定高。 反应度 ：量表能测出不同对象、不同时间目标特征变化的能力，用 效应尺度（effect size） 评价。 量表结构 ：领域—维度（方面）—条目；编制 9 步：明确目标→探索维度→建条目池→设计条目→定性评价→预调查→条目筛选→量表评价→建立常模。 🎧 录音划重点 ：结构效度、内容效度什么时候用？——检验理论维度结构用结构效度（CFA）；看条目覆盖面用内容效度（专家评议）。 ⚠ 易错 ：信度≠效度：信度管「稳不稳、准不准」，效度管「测的是不是想测的东西」。">
+  <header class="qhead"><span class="qid">K10-02</span><h3>效度三件套 &amp; 反应度</h3><span class="qtype">简答</span><span class="freq hot">🎧 录音点名</span></header>
+<div class="memo"><span class="memo-t">口诀</span>效度三件套：内容（专家评议）、标准关联（金标准）、结构（CFA）。</div><table class="ka-tbl"><thead><tr><th>效度指标</th><th>评价内容 / 什么时候用</th></tr></thead><tbody><tr><td><b>内容效度</b></td><td>条目是否测到想测内容；一般用<b>专家评议打分</b>（编制初期、看条目覆盖面）</td></tr><tr><td><b>标准关联效度</b>（效标效度）</td><td>以公认有效量表为标准，检验新量表与标准量表结果的相关性（有金标准时用）</td></tr><tr><td><b>结构效度</b>（构想效度）</td><td>量表结构是否与理论设想相符，主要用<b>验证性因子分析（CFA）</b>评价（检验维度结构时用）</td></tr></tbody></table><ul class="ans"><li><b>信度与效度的关系</b>：信度是效度的前提；信度高不一定效度高，效度高信度一定高。</li><li><b>反应度</b>：量表能测出不同对象、不同时间目标特征变化的能力，用<b>效应尺度（effect size）</b>评价。</li><li><b>量表结构</b>：领域—维度（方面）—条目；编制 9 步：明确目标→探索维度→建条目池→设计条目→定性评价→预调查→条目筛选→量表评价→建立常模。</li></ul><div class="teacher"><b>🎧 录音划重点</b>：结构效度、内容效度什么时候用？——检验理论维度结构用结构效度（CFA）；看条目覆盖面用内容效度（专家评议）。</div><div class="warnbox"><b>⚠ 易错</b>：信度≠效度：信度管「稳不稳、准不准」，效度管「测的是不是想测的东西」。</div>
+  <div class="qfoot"><span class="src">来源：录音 + 知识点全册 第 15 章</span></div>
+</article>
+</section>
+<section class="cat" id="cat-k11">
+  <header class="cat-head">
+    <div><p class="cat-en"></p><h2>研究设计与临床试验</h2></div>
+    <p class="cat-desc">老师点名：临床试验 I/II 期目的；观察性研究设计；OR/RR 计算。（2 张卡）</p>
+  </header>
+<article class="qcard" id="k11-01" data-cat="k11" data-text="临床试验设计：I / II / III / IV 期 口诀 I 期看耐受药代，II 期初评疗效探剂量，III 期确证，IV 期上市后监测。 分期 主要目的 / 做什么 I 期 初步临床药理学与人体安全性评价： 耐受性、药代动力学 ，确定安全剂量范围（少量健康志愿者或患者） II 期 初步评价疗效和安全性 ，探索最佳剂量与给药方案（小样本患者） III 期 确证性试验：扩大样本验证疗效与安全性（上市前） IV 期 上市后监测：罕见不良反应、长期疗效 实验设计三要素 ：实验对象、处理因素、实验效应； 三原则 ：随机化、对照、重复。 观察性研究三原则 ：重复、对照、均衡可比；实现均衡可比：配对设计、分层分析。 🎧 录音划重点 ：临床试验设计就是一些概念性问题：I 期临床试验、II 期临床试验都要干啥、目的是啥，这些最基本的概念要知道。 ⚠ 易错 ：I 期重点在安全/耐受/药代（不是疗效）；II 期才初步评价疗效并探索剂量。">
+  <header class="qhead"><span class="qid">K11-01</span><h3>临床试验设计：I / II / III / IV 期</h3><span class="qtype">简答</span><span class="freq hot">🎧 录音点名</span></header>
+<div class="memo"><span class="memo-t">口诀</span>I 期看耐受药代，II 期初评疗效探剂量，III 期确证，IV 期上市后监测。</div><table class="ka-tbl"><thead><tr><th>分期</th><th>主要目的 / 做什么</th></tr></thead><tbody><tr><td><b>I 期</b></td><td>初步临床药理学与人体安全性评价：<b>耐受性、药代动力学</b>，确定安全剂量范围（少量健康志愿者或患者）</td></tr><tr><td><b>II 期</b></td><td><b>初步评价疗效和安全性</b>，探索最佳剂量与给药方案（小样本患者）</td></tr><tr><td><b>III 期</b></td><td>确证性试验：扩大样本验证疗效与安全性（上市前）</td></tr><tr><td><b>IV 期</b></td><td>上市后监测：罕见不良反应、长期疗效</td></tr></tbody></table><ul class="ans"><li><b>实验设计三要素</b>：实验对象、处理因素、实验效应；<b>三原则</b>：随机化、对照、重复。</li><li><b>观察性研究三原则</b>：重复、对照、均衡可比；实现均衡可比：配对设计、分层分析。</li></ul><div class="teacher"><b>🎧 录音划重点</b>：临床试验设计就是一些概念性问题：I 期临床试验、II 期临床试验都要干啥、目的是啥，这些最基本的概念要知道。</div><div class="warnbox"><b>⚠ 易错</b>：I 期重点在安全/耐受/药代（不是疗效）；II 期才初步评价疗效并探索剂量。</div>
+  <div class="qfoot"><span class="src">来源：录音 + 知识点全册 第 1、17 章</span></div>
+</article>
+<article class="qcard" id="k11-02" data-cat="k11" data-text="观察性研究三型对比 &amp; 偏倚 口诀 横断面现在同查提假设；病例对照由果及因算 OR 怕回忆；队列由因寻果算 RR 怕失访。 横断面 ：特定时间同时收集暴露与结局，描述分布、提出假设；不能确定暴露与疾病先后，一般不用于病因推断。 病例对照 ：选病例组与对照组，回顾暴露史，比较暴露率，算 OR ；适合罕见病；主要偏倚：选择偏倚、信息偏倚（回忆偏倚）、混杂偏倚。 队列 ：按是否暴露分组，随访比较发病率/死亡率，算 RR、AR、AR% ；由因寻果，证据更强；主要偏倚： 失访偏倚 （失访率&gt;5% 需分析）。 抽样误差排序 ：分层 ≤ 系统 ≤ 单纯随机 ≤ 整群；样本量：n=(uα/2·σ/δ)²，n=uα/2²·π(1−π)/δ²（π 未知取 0.5）。 🎧 录音划重点 ：观察性研究设计就是横断面、病例对照、队列这些，老师也提到队列研究；OR、RR 要会算。 ⚠ 易错 ：偏倚控制：设计阶段（限制、匹配）或分析阶段（分层分析、多因素回归）；混杂因素既与暴露有关又与结局有关。">
+  <header class="qhead"><span class="qid">K11-02</span><h3>观察性研究三型对比 &amp; 偏倚</h3><span class="qtype">简答</span><span class="freq hot">🎧 录音点名</span></header>
+<div class="memo"><span class="memo-t">口诀</span>横断面现在同查提假设；病例对照由果及因算 OR 怕回忆；队列由因寻果算 RR 怕失访。</div><ul class="ans"><li><b>横断面</b>：特定时间同时收集暴露与结局，描述分布、提出假设；不能确定暴露与疾病先后，一般不用于病因推断。</li><li><b>病例对照</b>：选病例组与对照组，回顾暴露史，比较暴露率，算 <b>OR</b>；适合罕见病；主要偏倚：选择偏倚、信息偏倚（回忆偏倚）、混杂偏倚。</li><li><b>队列</b>：按是否暴露分组，随访比较发病率/死亡率，算 <b>RR、AR、AR%</b>；由因寻果，证据更强；主要偏倚：<b>失访偏倚</b>（失访率&gt;5% 需分析）。</li><li><b>抽样误差排序</b>：分层 ≤ 系统 ≤ 单纯随机 ≤ 整群；样本量：n=(uα/2·σ/δ)²，n=uα/2²·π(1−π)/δ²（π 未知取 0.5）。</li></ul><div class="teacher"><b>🎧 录音划重点</b>：观察性研究设计就是横断面、病例对照、队列这些，老师也提到队列研究；OR、RR 要会算。</div><div class="warnbox"><b>⚠ 易错</b>：偏倚控制：设计阶段（限制、匹配）或分析阶段（分层分析、多因素回归）；混杂因素既与暴露有关又与结局有关。</div>
+  <div class="qfoot"><span class="src">来源：录音 + 知识点全册 第 17 章</span></div>
+</article>
+</section>
+<section class="cat" id="cat-k12">
+  <header class="cat-head">
+    <div><p class="cat-en"></p><h2>不考清单 · 简答 · 公式 · 易错</h2></div>
+    <p class="cat-desc">考前最后 10 分钟：不考什么、历年简答 8 题、公式速查、易错 15 条、3 天冲刺。（5 张卡）</p>
+  </header>
+<article class="qcard" id="k12-01" data-cat="k12" data-text="老师明确「不考 / 不用管」 口诀 不考 t 分布表、不考生存分析、没有多选；作业参考不大，不钻偏题。 不考 ：t 分布表（查表题）、 生存分析 （第 13 章整章可略看）。 题型 ：没有多选题（单选为主）；选择题大部分不难，个别需要比较思考。 作业 ：平时作业参考价值不大，按老师口述重点复习即可。 范围 ：不考太偏、太绕的题；重点在「最基本、将来要用」的内容。 🎧 录音划重点 ：反正说的太具体的话也不符合要求；你们把我说的这些内容好好看一下，就算啥了。">
+  <header class="qhead"><span class="qid">K12-01</span><h3>老师明确「不考 / 不用管」</h3><span class="qtype">情报</span><span class="freq hot">🎧 录音点名</span></header>
+<div class="memo"><span class="memo-t">口诀</span>不考 t 分布表、不考生存分析、没有多选；作业参考不大，不钻偏题。</div><ul class="ans"><li><b>不考</b>：t 分布表（查表题）、<b>生存分析</b>（第 13 章整章可略看）。</li><li><b>题型</b>：没有多选题（单选为主）；选择题大部分不难，个别需要比较思考。</li><li><b>作业</b>：平时作业参考价值不大，按老师口述重点复习即可。</li><li><b>范围</b>：不考太偏、太绕的题；重点在「最基本、将来要用」的内容。</li></ul><div class="teacher"><b>🎧 录音划重点</b>：反正说的太具体的话也不符合要求；你们把我说的这些内容好好看一下，就算啥了。</div>
+  <div class="qfoot"><span class="src">来源：录音</span></div>
+</article>
+<article class="qcard" id="k12-02" data-cat="k12" data-text="历年简答 8 题（答题框架） 口诀 假设检验两类错、总体样本正态、统计表、抽样误差、配对卡方、方差分析、相关回归、参考值 vs 置信区间。 ① 假设检验基本思想 + 两类错误 ：小概率反证法；Ⅰ 类 α 弃真假阳、Ⅱ 类 β 取伪假阴；α↓β↑；增大 n 同时降。 ② 总体与样本；正态 vs 标准正态 ：总体同质全体、样本随机有代表性；N(μ,σ²) 与 N(0,1)，u=(X−μ)/σ 变换。 ③ 统计表结构与制表要求 ：标题—标目—线条—数字—备注；三线表；重点突出、主谓分明、层次清楚、数字规范。 ④ 抽样误差：定义、因素、控制 ：随机抽样造成的统计量与参数之差；个体变异、样本量、抽样方法；随机化、足够 n、合理设计。 ⑤ 配对四格表 χ² ：a/b/c/d；H0: B=C；χ²=(b−c)²/(b+c)，b+c&lt;40 校正 (|b−c|−1)²/(b+c)，ν=1；只用 b、c。 ⑥ 方差分析思想；完全随机 vs 随机区组 ：总=组间+组内，F=MS组间/MS组内；完全随机「组间+组内」，随机区组「处理+区组+误差」。 ⑦ 直线相关与回归区别联系 ：变量地位、指标（r 无单位/b 有单位）、用途；联系：同号、tr=tb、R²=r²。 ⑧ 参考值范围 vs 置信区间 ：个体值分布 vs 参数 μ 范围；X̄±1.96S vs X̄±t·S/√n（差 √n）；用途不同。">
+  <header class="qhead"><span class="qid">K12-02</span><h3>历年简答 8 题（答题框架）</h3><span class="qtype">简答</span><span class="freq hot">✍ 高频</span></header>
+<div class="memo"><span class="memo-t">口诀</span>假设检验两类错、总体样本正态、统计表、抽样误差、配对卡方、方差分析、相关回归、参考值 vs 置信区间。</div><ul class="ans"><li><b>① 假设检验基本思想 + 两类错误</b>：小概率反证法；Ⅰ 类 α 弃真假阳、Ⅱ 类 β 取伪假阴；α↓β↑；增大 n 同时降。</li><li><b>② 总体与样本；正态 vs 标准正态</b>：总体同质全体、样本随机有代表性；N(μ,σ²) 与 N(0,1)，u=(X−μ)/σ 变换。</li><li><b>③ 统计表结构与制表要求</b>：标题—标目—线条—数字—备注；三线表；重点突出、主谓分明、层次清楚、数字规范。</li><li><b>④ 抽样误差：定义、因素、控制</b>：随机抽样造成的统计量与参数之差；个体变异、样本量、抽样方法；随机化、足够 n、合理设计。</li><li><b>⑤ 配对四格表 χ²</b>：a/b/c/d；H0: B=C；χ²=(b−c)²/(b+c)，b+c&lt;40 校正 (|b−c|−1)²/(b+c)，ν=1；只用 b、c。</li><li><b>⑥ 方差分析思想；完全随机 vs 随机区组</b>：总=组间+组内，F=MS组间/MS组内；完全随机「组间+组内」，随机区组「处理+区组+误差」。</li><li><b>⑦ 直线相关与回归区别联系</b>：变量地位、指标（r 无单位/b 有单位）、用途；联系：同号、tr=tb、R²=r²。</li><li><b>⑧ 参考值范围 vs 置信区间</b>：个体值分布 vs 参数 μ 范围；X̄±1.96S vs X̄±t·S/√n（差 √n）；用途不同。</li></ul>
+  <div class="qfoot"><span class="src">来源：知识点全册 第 18 章（历年考点）</span></div>
+</article>
+<article class="qcard" id="k12-03" data-cat="k12" data-text="必背公式速查表（考前 10 分钟过一遍） 口诀 公式不必死背推导，但要会代数字、会看条件。 模块 公式 / 要点 描述统计 X̄=ΣX/n；G=lg⁻¹[(ΣlgX)/n]；S²=Σ(X−X̄)²/(n−1)； CV=S/X̄×100% ；QR=P₇₅−P₂₅；u=(X−μ)/σ；参考值范围 X̄±1.96S 标准误 &amp; CI S_X̄=S/√n；S_p=√[p(1−p)/n]；μ 的 95%CI：X̄±t(α/2,ν)·S/√n；率 95%CI：p±1.96S_p t 检验 单样本 t=(X̄−μ0)/(S/√n) ν=n−1；配对 t=d̄/(S_d/√n) ν=n−1；成组 t=(X̄1−X̄2)/S(X̄1−X̄2) ν=n1+n2−2 方差分析 SS总=SS组间+SS组内；ν总=N−1、ν组间=g−1、ν组内=N−g；MS=SS/ν； F=MS组间/MS组内 ；随机区组 ν误差=(n−1)(g−1) χ² 检验 T=(行合计×列合计)/n；χ²=Σ(A−T)²/T=n(ad−bc)²/[(a+b)(c+d)(a+c)(b+d)]；ν=(R−1)(C−1)；配对 χ²=(b−c)²/(b+c) 秩和检验 两独立 u=[T−n1(N+1)/2]/√[n1n2(N+1)/12]；配对 u=|T−n(n+1)/4|/√[n(n+1)(2n+1)/24]；K-W H=[12/(N(N+1))]Σ(Ri²/ni)−3(N+1) 回归与相关 b=lXY/lXX；a=Ȳ−bX̄；Ŷ=a+bX；ν回归=1、ν残差=n−2；F=MS回归/MS残差；t=b/Sb；R²=SS回归/SS总；r=lXY/√(lXX·lYY)；t_r=r√(n−2)/√(1−r²) 多元回归 F=MS回归/MS残差（ν1=m、ν2=n−m−1）；R=√R²；偏 F=SS偏/MS误差；VIF=1/(1−Rj²)&gt;10 共线；n=(5~10)m Logistic / OR / RR logit(P)=ln[P/(1−P)]； OR=e^β ；OR 95%CI=exp(b±1.96Sb)；病例对照 OR=ad/bc；队列 RR=Ie/I0、AR=Ie−I0、AR%=(Ie−I0)/Ie×100% 标准化 &amp; 样本量 直接法 p′=Σ(Nk·pk)/N；间接法 SMR=实际数/预期数；n=(uα/2·σ/δ)²；n=uα/2²·π(1−π)/δ² 信度效度 分半信度 R=2r/(1+r)；Cronbach α=[k/(k−1)]·(1−ΣSi²/ST²)；效度：内容、标准关联、结构（CFA）">
+  <header class="qhead"><span class="qid">K12-03</span><h3>必背公式速查表（考前 10 分钟过一遍）</h3><span class="qtype">计算</span><span class="freq mid">★ 速查</span></header>
+<div class="memo"><span class="memo-t">口诀</span>公式不必死背推导，但要会代数字、会看条件。</div><table class="ka-tbl"><thead><tr><th>模块</th><th>公式 / 要点</th></tr></thead><tbody><tr><td><b>描述统计</b></td><td>X̄=ΣX/n；G=lg⁻¹[(ΣlgX)/n]；S²=Σ(X−X̄)²/(n−1)；<b>CV=S/X̄×100%</b>；QR=P₇₅−P₂₅；u=(X−μ)/σ；参考值范围 X̄±1.96S</td></tr><tr><td><b>标准误 &amp; CI</b></td><td>S_X̄=S/√n；S_p=√[p(1−p)/n]；μ 的 95%CI：X̄±t(α/2,ν)·S/√n；率 95%CI：p±1.96S_p</td></tr><tr><td><b>t 检验</b></td><td>单样本 t=(X̄−μ0)/(S/√n) ν=n−1；配对 t=d̄/(S_d/√n) ν=n−1；成组 t=(X̄1−X̄2)/S(X̄1−X̄2) ν=n1+n2−2</td></tr><tr><td><b>方差分析</b></td><td>SS总=SS组间+SS组内；ν总=N−1、ν组间=g−1、ν组内=N−g；MS=SS/ν；<b>F=MS组间/MS组内</b>；随机区组 ν误差=(n−1)(g−1)</td></tr><tr><td><b>χ² 检验</b></td><td>T=(行合计×列合计)/n；χ²=Σ(A−T)²/T=n(ad−bc)²/[(a+b)(c+d)(a+c)(b+d)]；ν=(R−1)(C−1)；配对 χ²=(b−c)²/(b+c)</td></tr><tr><td><b>秩和检验</b></td><td>两独立 u=[T−n1(N+1)/2]/√[n1n2(N+1)/12]；配对 u=|T−n(n+1)/4|/√[n(n+1)(2n+1)/24]；K-W H=[12/(N(N+1))]Σ(Ri²/ni)−3(N+1)</td></tr><tr><td><b>回归与相关</b></td><td>b=lXY/lXX；a=Ȳ−bX̄；Ŷ=a+bX；ν回归=1、ν残差=n−2；F=MS回归/MS残差；t=b/Sb；R²=SS回归/SS总；r=lXY/√(lXX·lYY)；t_r=r√(n−2)/√(1−r²)</td></tr><tr><td><b>多元回归</b></td><td>F=MS回归/MS残差（ν1=m、ν2=n−m−1）；R=√R²；偏 F=SS偏/MS误差；VIF=1/(1−Rj²)&gt;10 共线；n=(5~10)m</td></tr><tr><td><b>Logistic / OR / RR</b></td><td>logit(P)=ln[P/(1−P)]；<b>OR=e^β</b>；OR 95%CI=exp(b±1.96Sb)；病例对照 OR=ad/bc；队列 RR=Ie/I0、AR=Ie−I0、AR%=(Ie−I0)/Ie×100%</td></tr><tr><td><b>标准化 &amp; 样本量</b></td><td>直接法 p′=Σ(Nk·pk)/N；间接法 SMR=实际数/预期数；n=(uα/2·σ/δ)²；n=uα/2²·π(1−π)/δ²</td></tr><tr><td><b>信度效度</b></td><td>分半信度 R=2r/(1+r)；Cronbach α=[k/(k−1)]·(1−ΣSi²/ST²)；效度：内容、标准关联、结构（CFA）</td></tr></tbody></table>
+  <div class="qfoot"><span class="src">来源：知识点全册 + 12·31 录音</span></div>
+</article>
+<article class="qcard" id="k12-04" data-cat="k12" data-text="高频易错 15 条（选择题陷阱） 口诀 这些是选择题最爱设的陷阱，也是简答失分点。 标准差越大，均数 代表性越差 ；越小代表性越好。 单位不同/均数悬殊不能直接比标准差，要算 CV 。 资料类型转换 单向 ：计量→等级/计数可以，反过来不行。 μ 是 常数 ；说「置信区间以 95% 概率包含 μ」，不能说「μ 落在区间内概率 95%」。 标准差描述个体变异，标准误描述统计量变异；S_X̄=S/√n 随 n 增大而减小。 P 值不是 H0 为真的概率；不拒绝 H0 ≠ 证明 H0 成立。 α 是事先设定的；P 是算/查出来的。 配对 t 检验 H0 是 μd=0 ；配对 χ² 只用 b、c，H0 是 B=C。 方差分析拒绝 H0 只说「各总体均数不全相等」，两两比较用 SNK/Dunnett/LSD。 方差齐性 F 检验是 双侧 ；方差不齐用 t′ 或变量变换/非参数。 有序 R×C 表（组别×疗效）比较等级高低用 秩和检验 ，不是普通 χ²。 b 有单位； 标准化偏回归系数 b′ 无单位才能比较各自变量影响大小。 回归系数检验显著 ≠ 拟合好，拟合看 R² 与剩余标准差；回归≠因果、不能外推。 参考值范围（个体值）≠ 置信区间（参数 μ），公式差 √n；范围内≠一定正常。 构成比≠率；合并率按合计人数算；内部构成不同先标准化再比较。">
+  <header class="qhead"><span class="qid">K12-04</span><h3>高频易错 15 条（选择题陷阱）</h3><span class="qtype">单选</span><span class="freq mid">★ 避坑</span></header>
+<div class="memo"><span class="memo-t">口诀</span>这些是选择题最爱设的陷阱，也是简答失分点。</div><ul class="ans"><li>标准差越大，均数<b>代表性越差</b>；越小代表性越好。</li><li>单位不同/均数悬殊不能直接比标准差，要算 <b>CV</b>。</li><li>资料类型转换<b>单向</b>：计量→等级/计数可以，反过来不行。</li><li>μ 是<b>常数</b>；说「置信区间以 95% 概率包含 μ」，不能说「μ 落在区间内概率 95%」。</li><li>标准差描述个体变异，标准误描述统计量变异；S_X̄=S/√n 随 n 增大而减小。</li><li>P 值不是 H0 为真的概率；不拒绝 H0 ≠ 证明 H0 成立。</li><li>α 是事先设定的；P 是算/查出来的。</li><li>配对 t 检验 H0 是 <b>μd=0</b>；配对 χ² 只用 b、c，H0 是 B=C。</li><li>方差分析拒绝 H0 只说「各总体均数不全相等」，两两比较用 SNK/Dunnett/LSD。</li><li>方差齐性 F 检验是<b>双侧</b>；方差不齐用 t′ 或变量变换/非参数。</li><li>有序 R×C 表（组别×疗效）比较等级高低用<b>秩和检验</b>，不是普通 χ²。</li><li>b 有单位；<b>标准化偏回归系数 b′</b> 无单位才能比较各自变量影响大小。</li><li>回归系数检验显著 ≠ 拟合好，拟合看 R² 与剩余标准差；回归≠因果、不能外推。</li><li>参考值范围（个体值）≠ 置信区间（参数 μ），公式差 √n；范围内≠一定正常。</li><li>构成比≠率；合并率按合计人数算；内部构成不同先标准化再比较。</li></ul>
+  <div class="qfoot"><span class="src">来源：知识点全册 + 12·31 录音</span></div>
+</article>
+<article class="qcard" id="k12-05" data-cat="k12" data-text="考前 3 天冲刺安排 口诀 D-3 框架 → D-2 大题 → D-1 简答+公式+易错；卡壳做记号，考前只看记号。 时间 任务 D-3 通读本页 + 第 1、2、4、5 章卡片；合上书默写：资料类型三分法、标准差 vs 标准误、两类错误 2×2 表 D-2 主攻大题：方差分析表（完全随机 + 随机区组各默 1 遍）、χ² 四格表与配对、非参数秩和、回归/多元回归评价指标 D-1 背简答 8 题框架 + 公式速查表 + 易错 15 条；做 1 套自测（遮住答案口头复述） 考前 1 小时 只看本页「必背公式速查」与「高频易错 15 条」，以及自己做过记号的自测题">
+  <header class="qhead"><span class="qid">K12-05</span><h3>考前 3 天冲刺安排</h3><span class="qtype">计划</span><span class="freq mid">★ 安排</span></header>
+<div class="memo"><span class="memo-t">口诀</span>D-3 框架 → D-2 大题 → D-1 简答+公式+易错；卡壳做记号，考前只看记号。</div><table class="ka-tbl"><thead><tr><th>时间</th><th>任务</th></tr></thead><tbody><tr><td><b>D-3</b></td><td>通读本页 + 第 1、2、4、5 章卡片；合上书默写：资料类型三分法、标准差 vs 标准误、两类错误 2×2 表</td></tr><tr><td><b>D-2</b></td><td>主攻大题：方差分析表（完全随机 + 随机区组各默 1 遍）、χ² 四格表与配对、非参数秩和、回归/多元回归评价指标</td></tr><tr><td><b>D-1</b></td><td>背简答 8 题框架 + 公式速查表 + 易错 15 条；做 1 套自测（遮住答案口头复述）</td></tr><tr><td><b>考前 1 小时</b></td><td>只看本页「必背公式速查」与「高频易错 15 条」，以及自己做过记号的自测题</td></tr></tbody></table>
+  <div class="qfoot"><span class="src">来源：12·31 录音 + 复习建议</span></div>
+</article>
+</section>
+</main>
+</div>
+<button class="to-top" type="button" aria-label="回到顶部"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 19V6M12 6l-6 6M12 6l6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<script>
+(function(){
+  var cards=[].slice.call(document.querySelectorAll('.qcard'));
+  /* 通俗解释折叠：class 控制，高度平滑过渡 */
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('.ex-btn'); if(!b) return;
+    var id=b.getAttribute('aria-controls'); var box=document.getElementById(id);
+    var open=b.getAttribute('aria-expanded')==='true';
+    b.setAttribute('aria-expanded',open?'false':'true');
+    b.querySelector('.bulb').textContent=open?'💡':'🔽';
+    if(box) box.classList.toggle('open',!open);
+    /* 展开后若内容超出视口，平滑滚到可见位置 */
+    if(!open && box){
+      setTimeout(function(){
+        var r=box.getBoundingClientRect();
+        if(r.bottom>window.innerHeight-24){
+          box.scrollIntoView({block:'nearest',behavior:'smooth'});
+        }
+      },380);
+    }
+  });
+
+  /* 滚动监听：高亮当前分类 + 侧栏跟随 + 阅读进度 */
+  var pbar=document.getElementById('pbar');
+  var cats=[].slice.call(document.querySelectorAll('.cat'));
+  var navLinks=[].slice.call(document.querySelectorAll('.nav-cat'));
+  var sbSide=document.querySelector('.sidebar');
+  var lastCat=null, sbHold=0, ticking=false;
+  if(sbSide){
+    ['wheel','touchstart','pointerdown'].forEach(function(ev){
+      sbSide.addEventListener(ev, function(){ sbHold=Date.now(); }, {passive:true});
+    });
+  }
+  function followCat(link){
+    if(!link || !sbSide) return;
+    if(document.body.classList.contains('side-collapsed')) return;
+    if(Date.now()-sbHold < 1600) return;
+    var lr=link.getBoundingClientRect(), sr=sbSide.getBoundingClientRect();
+    var pad=Math.min(90, sbSide.clientHeight*0.24);
+    if(lr.top < sr.top+pad || lr.bottom > sr.bottom-pad){
+      var target=sbSide.scrollTop + (lr.top-sr.top) - sbSide.clientHeight/2 + lr.height/2;
+      sbSide.scrollTo({top:Math.max(0,target), behavior:'smooth'});
+    }
+  }
+  function onScroll(){
+    if(ticking) return;
+    ticking=true;
+    requestAnimationFrame(function(){
+      var y=window.scrollY+150, cur=null;
+      cats.forEach(function(c){
+        if(c.style.display==='none') return;
+        if(c.offsetTop<=y) cur=c;
+      });
+      var activeLink=null;
+      navLinks.forEach(function(a){
+        var on=!!cur && a.getAttribute('href')==='#'+cur.id;
+        a.classList.toggle('active', on);
+        if(on) activeLink=a;
+      });
+      /* 内容到哪，侧栏跟到哪：仅在分类变化时跟随 */
+      if(cur && cur.id!==lastCat){
+        var isFirst = lastCat===null;
+        lastCat=cur.id;
+        if(!isFirst) followCat(activeLink);
+      }
+      if(pbar){
+        var h=document.documentElement.scrollHeight-window.innerHeight;
+        pbar.style.width=(h>0?Math.min(100,Math.max(0,window.scrollY/h*100)):0)+'%';
+      }
+      ticking=false;
+    });
+  }
+  window.addEventListener('scroll',onScroll,{passive:true});
+  window.addEventListener('resize',onScroll);
+  onScroll();
+
+  /* 侧栏折叠（记忆状态） */
+  var st=document.getElementById('sideToggle');
+  var collapsed=localStorage.getItem('medilearn.dati.side')==='0';
+  function applySide(){
+    document.body.classList.toggle('side-collapsed',collapsed);
+    st.setAttribute('aria-expanded',collapsed?'false':'true');
+    st.setAttribute('aria-label',collapsed?'展开侧栏':'收起侧栏');
+    st.title=collapsed?'展开侧栏':'收起侧栏';
+  }
+  st.addEventListener('click',function(){
+    collapsed=!collapsed;
+    localStorage.setItem('medilearn.dati.side',collapsed?'0':'1');
+    applySide();
+  });
+  applySide();
+
+  /* 侧栏内的收起按钮 + 浮动展开按钮 */
+  var sc=document.getElementById('sideCollapse');
+  var sr=document.getElementById('sideRestore');
+  function setSide(v){
+    collapsed=v;
+    localStorage.setItem('medilearn.dati.side',v?'0':'1');
+    applySide();
+    if(typeof placeFab==='function'){ placeFab(); setTimeout(placeFab,120); }
+  }
+  if(sc) sc.addEventListener('click',function(){ setSide(true); });
+
+  /* 悬浮按钮跟随正文左边缘，永远落在内容外侧 */
+  var fabEl=document.getElementById('sideRestore');
+  var layEl=document.querySelector('.layout');
+  function placeFab(){
+    if(!fabEl||!layEl) return;
+    /* 用 .layout 的左边缘计算：它不受侧栏 transform / 收起动画影响 */
+    var left=Math.round(layEl.getBoundingClientRect().left)-44;
+    fabEl.style.left=Math.max(8,left)+'px';
+  }
+  window.addEventListener('resize',placeFab);
+  window.addEventListener('load',placeFab);
+  if(window.ResizeObserver&&layEl){
+    new ResizeObserver(placeFab).observe(layEl);
+  }
+  placeFab();
+  requestAnimationFrame(placeFab);
+  setTimeout(placeFab,320);
+  setTimeout(placeFab,800);
+
+  /* 滚过首屏后再显示悬浮按钮，避免压住 hero 标题 */
+  var lastScrolled=null;
+  function syncFab(){
+    var on=window.scrollY>160;
+    if(on!==lastScrolled){ document.body.classList.toggle('scrolled',on); lastScrolled=on; }
+  }
+  window.addEventListener('scroll',syncFab,{passive:true});
+  syncFab();
+  if(sr) sr.addEventListener('click',function(){ setSide(false); });
+
+  /* 全屏背诵：隐藏顶栏与目录，正文居中放大；Esc 退出 */
+  var fb=document.getElementById('focusBtn');
+  var fx=document.getElementById('focusExit');
+  function setFocus(on){
+    document.body.classList.toggle('focus-mode',on);
+    if(fb) fb.setAttribute('aria-pressed',on?'true':'false');
+    try{ document.documentElement.style.scrollBehavior='auto'; }catch(e){}
+  }
+  if(fb) fb.addEventListener('click',function(){
+    setFocus(!document.body.classList.contains('focus-mode'));
+    if(document.body.classList.contains('focus-mode')) window.scrollTo({top:0,behavior:'smooth'});
+  });
+  if(fx) fx.addEventListener('click',function(){ setFocus(false); });
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape' && document.body.classList.contains('focus-mode')) setFocus(false);
+    if(e.key==='f' && !e.metaKey && !e.ctrlKey && document.activeElement.tagName!=='INPUT') {
+      setFocus(!document.body.classList.contains('focus-mode'));
+    }
+  });
+
+  /* 搜索 */
+  var q=document.getElementById('sideQ');
+  if(q){
+    q.addEventListener('input',function(){
+      var v=q.value.trim().toLowerCase();
+      var shown=0;
+      cards.forEach(function(c){
+        var hit=!v||(c.dataset.text||'').toLowerCase().indexOf(v)>=0;
+        c.style.display=hit?'':'none';
+        if(hit) shown++;
+      });
+      document.querySelectorAll('.cat').forEach(function(sec){
+        var any=sec.querySelectorAll('.qcard:not([style*="display: none"])').length;
+        sec.style.display=any?'':'none';
+      });
+      var em=document.getElementById('searchHint');
+      if(em) em.textContent=v?('匹配 '+shown+' 条'):'';
+    });
+  }
+  /* 回到顶部 */
+  var t=document.querySelector('.to-top');
+  window.addEventListener('scroll',function(){
+    t.classList.toggle('show',window.scrollY>600);
+  },{passive:true});
+  t.addEventListener('click',function(){window.scrollTo({top:0,behavior:'smooth'});});
+})();
+</script>
+<script src="js/sidebar-toggle.js"></script>
+<script>window.__AISTUDY_CTX = {subjectId: "health-stats", subject: "卫生统计学"};</script>
+<script src="js/ai-study.js?v=49"></script>
+</body>
+</html>

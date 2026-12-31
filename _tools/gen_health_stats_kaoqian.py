@@ -67,26 +67,33 @@ def table(headers, rows):
     return '<table class="ka-tbl"><thead><tr>%s</tr></thead><tbody>%s</tbody></table>' % (h, b)
 
 
-def card(cid, title, typ, freq_cls, freq_txt, body, *rest):
+def card(cid, title, typ, freq_cls, freq_txt, body, *rest, exam="", ex=""):
     src = rest[-1] if rest else ""
     if len(rest) > 1:
         body = body + "".join(rest[:-1])
     plain = re.sub(r"<[^>]+>", " ", body)
     plain = re.sub(r"\s+", " ", plain).strip().replace('"', "&quot;")
     cat = cid.split("-")[0]
+    ex_btn = ""
+    ex_html = ""
+    if ex:
+        ex_id = "ex-" + cid
+        ex_btn = ('<button class="ex-btn" type="button" aria-expanded="false" aria-controls="%s">'
+                  '<span class="bulb">💡</span>点击查看通俗解释</button>' % ex_id)
+        ex_html = '\n  <div class="ex" id="%s"><div class="ex-inner">%s</div></div>' % (ex_id, ex)
     return ('<article class="qcard" id="%s" data-cat="%s" data-text="%s %s">\n'
             '  <header class="qhead"><span class="qid">%s</span><h3>%s</h3>'
-            '<span class="qtype">%s</span><span class="freq %s">%s</span></header>\n'
-            '%s\n  <div class="qfoot"><span class="src">%s</span></div>\n</article>\n'
-            % (cid, cat, title, plain, cid.upper(), title, typ, freq_cls, freq_txt, body, src))
+            '<span class="qtype">%s</span>%s<span class="freq %s">%s</span></header>\n'
+            '%s\n  <div class="qfoot">%s<span class="src">%s</span></div>%s\n</article>\n'
+            % (cid, cat, title, plain, cid.upper(), title, typ, exam, freq_cls, freq_txt, body, ex_btn, src, ex_html))
 
 
 # ---------------- 卡片内容 ----------------
 CATS = []
 
 
-def cat(cid, title, desc, cards_html):
-    CATS.append((cid, title, desc, cards_html))
+def cat(cid, title, desc, cards_html, en="", exam=""):
+    CATS.append((cid, title, desc, cards_html, en, exam))
 
 
 cat("k1", "考试情报 &amp; 资料类型", "录音第一手情报：怎么考、考什么、什么不考；以及做题第一步「资料类型判断」。", "".join([
@@ -100,7 +107,11 @@ cat("k1", "考试情报 &amp; 资料类型", "录音第一手情报：怎么考�
          ]) +
          teacher("内容不多，大概记一下；我说的这些就是你们将来要用的、最基本的。") +
          warn("老师强调「已经说得比较具体了」——按口述重点复习即可，不要钻牛角尖。"),
-         "来源：2026-12-31 老师划重点录音（18 分 35 秒）"),
+         "来源：2026-12-31 老师划重点录音（18 分 35 秒）",
+         exam='<span class="exam sel" title="录音情报：题型、难度、不考清单，全卷通用">必知</span>',
+         ex=("<p>这一节不是考点，是老师 12·31 录音里的<b>考试说明</b>：题型 = 单选（没有多选）+ 简答约 3 道 + 综合分析 2 道，最后一道是计算；选择题大部分不难，大题不拐弯；计算量不大但要知道公式和步骤。</p>"
+             "<p>明确<b>不考</b>：t 分布表、生存分析（第 13 章）、多选题；平时作业参考价值不大。</p>"
+             "<p>怎么用：先按「本次必背 16 条」和「历年简答 8 题」背，再按侧栏 12 个模块过口诀与易错，考前只看做过记号的。</p>")),
     card("k1-02", "资料类型判断（做题第一步）", "简答", "hot", "🎧 录音点名",
          memo("计量有单位、计数数个数、等级排顺序；方法选错全白做。") +
          table(["类型", "别名", "特点 / 举例"], [
@@ -110,8 +121,14 @@ cat("k1", "考试情报 &amp; 资料类型", "录音第一手情报：怎么考�
          ]) +
          teacher("会给你两组数据（每组二三十个），<b>不用软件、不用画图软件</b>，要能大致判断资料类型（可画直方图/箱线图辅助）；如果明显偏态、有<b>离群值</b>，就不满足正态性，应改用<b>非参数检验</b>。") +
          warn("计量 → 等级/计数<b>可以单向转换</b>（如年龄→60 岁以下/以上），但<b>不能转回</b>，转换会丢失原始数值信息。"),
-         "来源：录音 + 知识点全册 第 1 章"),
-]))
+         "来源：录音 + 知识点全册 第 1 章",
+         exam='<span class="exam sel" title="选择题：给两组数据判断资料类型（不用软件，可画直方图/箱线图辅助）">选择</span>',
+         ex=("<p>做题第一步永远是<b>判断资料类型</b>：有单位、能算均数的是<b>计量资料</b>（身高 1.65 m、体重 52 kg）；数个数的是<b>计数资料</b>（血型 O/A/B/AB、阳性/阴性）；分等级的是<b>等级资料</b>（痊愈 / 显效 / 有效 / 无效）。</p>"
+             "<p>口诀：看到 cm、kg、mmHg 这类数值 → 计量；看到「O 型、阳性例数」→ 计数；看到「显效、有效、无效」→ 等级。</p>"
+             "<p>为什么重要：资料类型决定统计方法——计量用均数±标准差 / t 检验 / 方差分析；计数用率 / χ² 检验；等级用秩和检验。选错方法，后面全错。</p>"
+             "<p>易错：计量可以单向转成等级/计数（如年龄→60 岁以下/以上），但转不回去，会丢失原始数值信息。</p>")),
+]), en="Exam Intel &amp; Data Types",
+   exam="本次考法：单选 + 简答 + 综合分析 2 道（末题计算）；资料类型判断是选择题常见题（给两组数据判断类型），也是简答/综合答题的第一步。")
 
 
 cat("k2", "均数 · 标准差 · 变异系数", "老师点名：标准差越大均数代表性越差；单位不同/均数悬殊必须比变异系数。", "".join([
@@ -536,7 +553,7 @@ def main():
 
     # sidebar nav
     nav = []
-    for i, (cid, title, desc, cards) in enumerate(CATS, 1):
+    for i, (cid, title, desc, cards, _en, _exam) in enumerate(CATS, 1):
         n = cards.count('<article class="qcard"')
         nav.append('<a class="nav-cat" href="#cat-%s" data-cat="%s" title="%s"><i class="nc-ico" aria-hidden="true">%d</i><span>%s</span><em>%d</em></a>'
                    % (cid, cid, re.sub(r"&amp;", "&", title), i, title, n))
@@ -672,10 +689,12 @@ def main():
 
     # categories
     secs = []
-    for cid, title, desc, cards in CATS:
+    for cid, title, desc, cards, en, exam in CATS:
         n = cards.count('<article class="qcard"')
-        secs.append('<section class="cat" id="cat-%s">\n  <header class="cat-head">\n    <div><p class="cat-en"></p><h2>%s</h2></div>\n    <p class="cat-desc">%s（%d 张卡）</p>\n  </header>\n%s</section>'
-                    % (cid, title, desc, n, cards))
+        desc_html = ('<p class="cat-desc">%s</p>' % desc) if (en or exam) else ('<p class="cat-desc">%s（%d 张卡）</p>' % (desc, n))
+        exam_html = ('\n    <p class="cat-exam">%s</p>' % exam) if exam else ''
+        secs.append('<section class="cat" id="cat-%s">\n  <header class="cat-head">\n    <div><p class="cat-en">%s</p><h2>%s</h2></div>\n    %s%s\n  </header>\n%s</section>'
+                    % (cid, en, title, desc_html, exam_html, cards))
 
     main_html = ('<main>\n' + brief + "\n" + "\n".join(secs) + '\n</main>')
 

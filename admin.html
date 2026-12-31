@@ -1095,7 +1095,10 @@
     btn.disabled = true; stop.disabled = false;
     var ctrl = new AbortController();
     aiAskCtrl = ctrl;
-    var text = '';
+    var text = '', shown = false;
+    /* 只有出现真正的文字才替换「正在分析…」占位；纯空白的增量/空回复不能把输出框刷成一片空白 */
+    function show(t) { out.textContent = t; out.scrollTop = out.scrollHeight; }
+    function showEmpty() { text = ''; shown = false; out.textContent = 'AI 没有返回有效内容，请再点一次「提问」重试。'; }
     fetch('/api/admin/ai', {
       method: 'POST', credentials: 'include', cache: 'no-store', signal: ctrl.signal,
       headers: { 'content-type': 'application/json' },
@@ -1105,8 +1108,8 @@
       if (ct.indexOf('application/x-ndjson') < 0) {
         return r.json().catch(function () { return {}; }).then(function (j) {
           if (!j || !j.ok) throw new Error((j && j.error) || ('请求失败（' + r.status + '）'));
-          text = j.text || '';
-          out.textContent = text;
+          var full = String(j.text || '');
+          if (/\S/.test(full)) { text = full; shown = true; out.textContent = text; } else showEmpty();
         });
       }
       var reader = r.body.getReader();
@@ -1114,9 +1117,18 @@
       var buf = '';
       function onFrame(f) {
         if (!f) return;
-        if (f.t) { text += f.t; out.textContent = text; out.scrollTop = out.scrollHeight; return; }
+        if (typeof f.t === 'string' && f.t) {
+          text += f.t;
+          if (!shown && /\S/.test(text)) { text = text.replace(/^\s+/, ''); shown = true; }
+          if (shown) show(text);
+          return;
+        }
         if (f.ok === false) throw new Error(f.error || 'AI 返回内容异常');
-        if (f.ok === true && f.text && !text) { text = f.text; out.textContent = text; }
+        if (f.ok === true) {
+          var full = String(f.text || '');
+          if (!shown && /\S/.test(full)) { text = full; shown = true; show(text); }
+          else if (!shown) showEmpty();
+        }
       }
       function loop() {
         return reader.read().then(function (x) {
@@ -1136,8 +1148,8 @@
         if (tail) onFrame(JSON.parse(tail));
       });
     }).catch(function (e) {
-      if (ctrl.__stop) { tip.textContent = '已停止生成'; if (text) out.textContent = text; return; }
-      if (!text) out.textContent = '生成失败：' + ((e && e.message) || '请稍后重试');
+      if (ctrl.__stop) { tip.textContent = '已停止生成'; if (shown) out.textContent = text; return; }
+      if (!shown) out.textContent = '生成失败：' + ((e && e.message) || '请稍后重试');
       else tip.textContent = '生成中断：' + ((e && e.message) || '');
     }).then(function () {
       btn.disabled = false; stop.disabled = true;

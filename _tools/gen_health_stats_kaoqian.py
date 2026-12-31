@@ -548,6 +548,8 @@ def main():
                '<input class="side-search" id="sideQ" type="search" placeholder="搜索考点 / 口诀…" aria-label="搜索考点">'
                '<p id="searchHint" style="margin:-4px 0 8px;font:12px var(--font-kai);color:var(--sub)"></p>'
                + "".join(nav) +
+               '<a class="nav-hot" href="#must"><span aria-hidden="true">★</span>本次必背 · 16 条</a>'
+               '<a class="nav-hot gold" href="#hot"><span aria-hidden="true">🔥</span>最常考 · 12 条</a>'
                '<div class="nav-legend">'
                '<div><i style="background:#C0554A"></i>🎧 录音点名</div>'
                '<div><i style="background:#D9A75E"></i>★ 重点</div>'
@@ -562,7 +564,7 @@ def main():
   <h1>考前划重点背诵版</h1>
   <p class="lede">依据 <b>2026-12-31 老师考前划重点录音（18 分 35 秒）</b>＋《卫生统计学·知识点全册（重点标注版）》整理。按「<b>口诀 → 关键词 → 遮住自测</b>」三步背；<b>🎧</b> 是老师亲口点名，<b>★</b> 越多越重要。</p>
   <div class="hero-meta">
-    <span><b>10</b> 大模块</span><span><b>%d</b> 张速背卡</span><span>录音点名 <b>20+</b> 处</span><span>不考 <b>3</b> 项</span><span>题型：单选 + 简答 + 综合分析 2 道</span>
+    <span><b>12</b> 大模块</span><span><b>%d</b> 张速背卡</span><span>录音点名 <b>20+</b> 处</span><span>不考 <b>3</b> 项</span><span>题型：单选 + 简答 + 综合分析 2 道</span>
   </div>
   <div class="hero-ctas">
     <a class="hero-cta" href="mn/health-stats.html">📖 考前速记<em>知识点版</em></a>
@@ -573,16 +575,100 @@ def main():
   </div>
 </div></header>''' % total_cards
 
-    # exam-brief
+    # 本次考试情报 + 历年真题 + 本次必背 + 最常考（对齐 organ3-dati 速背页版式）
+    must_items = [
+        ("mn", "简答", "K1-02", "k1-02", "资料类型判断（做题第一步）"),
+        ("ln", "计算", "K2-02", "k2-02", "变异系数 CV：单位不同 / 均数悬殊怎么比"),
+        ("mn", "简答", "K3-01", "k3-01", "统计表的结构与制表原则"),
+        ("mn", "简答", "K4-02", "k4-02", "一类错误 & 二类错误（必考关系）"),
+        ("mn", "简答", "K4-03", "k4-03", "配对 t 检验 H0 & t 检验三型"),
+        ("ln", "计算", "K5-02", "k5-02", "方差分析表（必会填）与两两比较"),
+        ("mn", "简答", "K6-01", "k6-01", "非参数检验适用资料类型"),
+        ("mn", "简答", "K7-01", "k7-01", "回归系数 b 的意义 & 线性回归条件"),
+        ("mn", "简答", "K8-01", "k8-01", "多元线性回归：方程优劣判断与检验"),
+        ("mn", "简答", "K8-02", "k8-02", "残差分析 & 多元回归注意事项"),
+        ("mn", "简答", "K9-01", "k9-01", "Logistic 回归：适用资料、OR 与注意点"),
+        ("ln", "计算", "K9-02", "k9-02", "OR 值与 RR 值的计算"),
+        ("mn", "简答", "K10-01", "k10-01", "信度三件套：重测 / 分半 / Cronbach α"),
+        ("mn", "简答", "K10-02", "k10-02", "效度三件套 & 反应度"),
+        ("mn", "简答", "K11-01", "k11-01", "临床试验设计：I / II / III / IV 期"),
+        ("mn", "简答", "K11-02", "k11-02", "观察性研究三型对比 & 偏倚"),
+    ]
+    must_html = "".join(
+        '<a class="must-link %s" href="#%s"><em>%s</em><b>%s</b><span>%s</span></a>' % (k, cid, typ, qid, title)
+        for k, typ, qid, cid, title in must_items)
+
+    hot_items = [
+        ("k4-02", "简答", "假设检验思想 + 两类错误", "4 次"),
+        ("k3-01", "简答", "统计表结构与制表要求", "3 次"),
+        ("k5-01", "简答", "方差分析思想 + 设计比较", "3 次"),
+        ("k7-02", "简答", "直线相关与直线回归", "3 次"),
+        ("k12-02", "简答", "配对四格表 χ²", "3 次"),
+        ("k12-02", "简答", "抽样误差：定义、因素、控制", "3 次"),
+        ("k12-02", "简答", "参考值范围 vs 置信区间", "2 次"),
+        ("k5-02", "计算", "方差分析表（大题必会填）", "🎧 点名"),
+        ("k7-01", "简答", "回归系数 b 的意义", "🎧 点名"),
+        ("k8-01", "简答", "多元回归方程优劣判断", "🎧 点名"),
+        ("k9-01", "简答", "Logistic 回归 &amp; OR", "🎧 点名"),
+        ("k9-02", "计算", "OR 值与 RR 值计算", "🎧 点名"),
+    ]
+    hot_html = "".join(
+        '<a class="hot-link" href="#%s"><b>%s</b><span>%s</span><em>%s</em></a>' % (cid, typ, title, cnt)
+        for cid, typ, title, cnt in hot_items)
+
     brief = '''<section class="exam-brief" id="exam">
-    <div class="eb-head"><span class="eb-icon" aria-hidden="true">📋</span><h2>怎么用这一页</h2><span class="eb-src">来源：2026-12-31 老师划重点录音 + 知识点全册</span></div>
+    <div class="eb-head"><span class="eb-icon" aria-hidden="true">📋</span><h2>本次考试情报</h2>
+      <span class="eb-src">来源：2026-12-31 老师划重点录音（18 分 35 秒）</span></div>
     <div class="eb-grid">
-      <div class="eb-cell"><b>🎧 录音情报</b><p>题型：<b>单选（无多选）+ 简答约 3 道 + 综合分析 2 道</b>，最后一道是计算；计算量不大但要会步骤；<b>不考 t 分布表、不考生存分析</b>；作业参考价值不大。</p></div>
-      <div class="eb-cell"><b>三步背诵法</b><p>① 先背<b>黄底口诀</b>，读 3 遍；② 用关键词链把口诀展开成得分点，红字是必写词；③ 遮住答案只看口诀复述，卡壳的做记号，考前只看记号。</p></div>
-      <div class="eb-cell"><b>标记说明</b><p><b>🎧</b>＝录音点名；<b>★</b>＝重要度；<b>黄底</b>＝口诀；<b>蓝框</b>＝老师原话/划重点；<b>琥珀框</b>＝易错。每张卡都可直接背、按条核对。</p></div>
-      <div class="eb-cell"><b>不考 / 不用管</b><p>t 分布表（查表题）、生存分析（第 13 章）、多选题；平时作业参考价值不大；不考太偏太绕的题。</p></div>
+      <div class="eb-cell"><b>题型与分值</b><p>选择 <strong>（单选，无多选）</strong> · 简答约 <strong>3</strong> 道 · 综合分析 <strong>2</strong> 道；最后一道是<strong>计算题</strong>。</p></div>
+      <div class="eb-cell"><b>简答约 3 道</b><p>从老师点名重点里出：假设检验与两类错误、方差分析、回归与相关、信度效度等；<strong>按「定义—要点—结论」分点作答</strong>。</p></div>
+      <div class="eb-cell"><b>综合分析 2 道</b><p>末题是计算；<strong>方差分析表（SS / df / MS / F）必会填</strong>，χ² 四格表、回归 / 多元回归、Logistic、OR / RR 都是大题常客。</p></div>
+      <div class="eb-cell"><b>计算题怎么考</b><p>计算量不大、计算很简单，但<strong>要知道怎么算</strong>（公式 + 步骤），不能只记结论。</p></div>
+      <div class="eb-cell"><b>选择题怎么考</b><p>大部分不难，个别需要比较、思考一下；资料类型、标准差 vs 变异系数、两类错误、统计图选择是常见陷阱。</p></div>
+      <div class="eb-cell"><b>不考</b><p><strong>t 分布表</strong>（查表题）· <strong>生存分析</strong>（第 13 章整章可略看）· 多选题；平时作业参考价值不大；不考太偏太绕的题。</p></div>
+      <div class="eb-cell"><b>大题怎么出</b><p>不考太偏内容、不拐弯；<strong>按老师口述重点复习即可</strong>，不要钻牛角尖。</p></div>
+      <div class="eb-cell"><b>复习优先级</b><p>先背本页「本次必背 16 条」＋「历年简答 8 题」；再按侧栏 12 个模块过口诀与易错，考前只看做过记号的。</p></div>
+    </div>
+  </section>
+
+  <details class="realbox" id="real" open>
+    <summary><span class="rb-ico" aria-hidden="true">🗂️</span>历年真题（卫生统计学相关）<em>点击展开 17 / 18 / 19 / 21 级 + 2022 / 2024 清单</em></summary>
+    <div class="rb-body">
+      <p class="rb-lead">来自「附录：历年考点与简答」。反复出现的是：<strong>假设检验思想与两类错误（4 次：19 / 18 / 2022）</strong>、<strong>统计表结构与制表要求（3 次）</strong>、<strong>方差分析思想与设计比较（3 次）</strong>、<strong>直线相关与回归（3 次）</strong>、<strong>配对四格表 χ²（3 次）</strong>、<strong>抽样误差（3 次）</strong>。</p>
+      <div class="rb-grid">
+        <div class="rb-cell"><b>17 级</b><p>直线相关与直线回归 · 医学参考值范围与置信区间（17 级 / 21 八年制）</p></div>
+        <div class="rb-cell"><b>18 级</b><p>假设检验思想与两类错误 · 抽样误差 · 配对四格表 χ² · 方差分析思想与设计比较</p></div>
+        <div class="rb-cell"><b>19 级</b><p>假设检验思想与两类错误 · 总体与样本 / 正态分布 · 统计表结构与制表要求 · 抽样误差 · 配对四格表 χ²</p></div>
+        <div class="rb-cell"><b>21 级</b><p>统计表结构与制表要求 · 配对四格表 χ² · 方差分析思想与设计比较 · 直线相关与回归 · 参考值范围与置信区间</p></div>
+        <div class="rb-cell"><b>2022</b><p>假设检验思想与两类错误 · 统计表结构与制表要求</p></div>
+        <div class="rb-cell"><b>2024</b><p>抽样误差 · 方差分析思想与设计比较 · 直线相关与直线回归</p></div>
+        <div class="rb-cell"><b>12·31 划重点</b><p>标准差与均数 · 变异系数 · 统计表与统计图 · 配对 t 检验 · 两类错误 · 方差分析表 · 非参数秩和 · 回归系数 b · 多元回归 · Logistic 与 OR / RR · 信度效度 · 临床试验与观察性研究</p></div>
+        <div class="rb-cell"><b>用法</b><p>历年简答 8 题见 <a href="#k12-02">K12-02</a>；带「🎧」徽章的卡片 = 12·31 录音点名。</p></div>
+      </div>
+    </div>
+  </details>
+
+  <section class="mustbox" id="must">
+    <div class="mb-head"><h2>★ 本次必背 · 16 条</h2><p>按 12·31 录音点名，先背这 16 条；点卡片编号直达对应速背卡。</p></div>
+    <div class="must-grid">''' + must_html + '''</div>
+  </section>
+
+  <section class="hotbox" id="hot">
+    <h2>★ 最常考 · 优先背这些</h2>
+    <p>历年真题反复出现（按次数），或 12·31 录音明确点名；按重要度排列。</p>
+    <div class="hot-grid">''' + hot_html + '''</div>
+  </section>
+
+  <section class="exam-brief" id="howto">
+    <div class="eb-head"><span class="eb-icon" aria-hidden="true">📖</span><h2>怎么用这一页</h2><span class="eb-src">三步背诵法 · 标记说明</span></div>
+    <div class="eb-grid">
+      <div class="eb-cell"><b>三步背诵法</b><p>① 先背<strong>黄底口诀</strong>，读 3 遍；② 用关键词链把口诀展开成得分点，红字是必写词；③ 遮住答案只看口诀复述，卡壳的做记号，考前只看记号。</p></div>
+      <div class="eb-cell"><b>标记说明</b><p><strong>🎧</strong>＝录音点名；<strong>★</strong>＝重要度；<strong>黄底</strong>＝口诀；<strong>蓝框</strong>＝老师原话/划重点；<strong>琥珀框</strong>＝易错。每张卡都可直接背、按条核对。</p></div>
+      <div class="eb-cell"><b>推荐顺序</b><p>① 本次必背 16 条 → ② 历年简答 8 题（K12-02）→ ③ 侧栏 12 个模块的口诀与得分点 → ④ 公式速查 → ⑤ 易错 15 条。</p></div>
+      <div class="eb-cell"><b>自测方法</b><p>遮住答案，按「口诀 → 得分点」口头复述；卡壳的卡片做记号；考前只看记号与公式速查。</p></div>
     </div>
   </section>'''
+
 
     # categories
     secs = []

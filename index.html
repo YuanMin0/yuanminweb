@@ -18,6 +18,23 @@
 <script src="js/auth.js"></script>
 <script>if(window.WB&&WB.auth)WB.auth.guard();</script>
 <style>
+/* 首页英雄区「健身」按钮（MediFit 黑底荧光绿风格） */
+.gbtn.gbtn-fit {
+  background: linear-gradient(135deg, #0b1220, #1b2537);
+  color: #CDFF00;
+  border: 1.5px solid #0b1220;
+  font-weight: 800;
+  box-shadow: 0 12px 26px -12px rgba(11, 18, 32, .55), inset 0 1px 0 rgba(205, 255, 0, .18);
+}
+.gbtn.gbtn-fit::before { background: linear-gradient(120deg, transparent 20%, rgba(205, 255, 0, .28) 48%, transparent 74%); }
+.gbtn.gbtn-fit:hover {
+  background: linear-gradient(135deg, #0b1220, #1b2537);
+  color: #CDFF00;
+  border-color: #CDFF00;
+  box-shadow: 0 18px 36px -12px rgba(205, 255, 0, .55), 0 8px 18px -8px rgba(11, 18, 32, .5), inset 0 1px 0 rgba(205, 255, 0, .28);
+}
+html[data-theme="dark"] .gbtn.gbtn-fit { border-color: rgba(205, 255, 0, .5); }
+html[data-theme="dark"] .gbtn.gbtn-fit:hover { border-color: #CDFF00; }
 </style>
 </head>
 <body>
@@ -47,6 +64,7 @@
         <a class="gbtn gbtn-lg gbtn-drill" href="drill.html">点击刷题</a>
         <a class="gbtn gbtn-lg" href="wrongbook.html"><span class="gbtn-ico">✦</span> 我的错题本</a>
         <a class="gbtn gbtn-lg" href="mn/index.html"><span class="gbtn-ico">✦</span> 考前速记</a>
+        <a class="gbtn gbtn-lg gbtn-fit" href="fitness/index.html" title="健身板块 MediFit：训练计划 · 饮食 · 跑步 · AI 教练"><span class="gbtn-ico">💪</span> 健身</a>
       </div>
     </section>
 

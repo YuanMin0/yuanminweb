@@ -351,15 +351,16 @@
         if (bad) { paint('bad', bad); return; }
         var q = API + '/nick-check?nickname=' + encodeURIComponent(v) +
                 '&email=' + encodeURIComponent(val('email'));
+        paint('', '正在检查昵称是否可用…');
         fetch(q, { credentials: 'include' })
           .then(function (r) { return r.json(); })
           .then(function (j) {
             if (my !== seq) return;
-            if (!j || !j.ok) return;
+            if (!j || !j.ok) { paint('', IDLE); return; }
             if (j.available) paint('ok', '✓ 这个昵称可以用');
             else paint('bad', j.error || '该昵称已被使用，换一个吧');
           })
-          .catch(function () {});
+          .catch(function () { if (my === seq) paint('', IDLE); });
       }
       el.addEventListener('input', function () {
         clearTimeout(t);

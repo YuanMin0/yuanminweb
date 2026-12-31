@@ -96,6 +96,11 @@
   .ac-nick-hint{font-size:12px;line-height:1.6;margin:-8px 0 12px;min-height:17px;font-weight:600;color:#8a939e}
   .ac-nick-hint.ok{color:#16794a}
   .ac-nick-hint.bad{color:#c0392b}
+  /* 昵称规则提醒：不要用邮箱 / 手机号 / QQ 号等联系方式当昵称 */
+  .ac-nick-rule{display:flex;gap:7px;align-items:flex-start;font-size:12px;line-height:1.65;color:#8a5a00;
+    background:#fff8e6;border:1px solid #ffe2a8;border-radius:9px;padding:8px 11px;margin:-6px 0 12px}
+  .ac-nick-rule i{font-style:normal;flex:none;font-weight:800;color:#b45309}
+  .ac-nick-rule b{color:#8a4b00;font-weight:800}
 
   /* 二次确认弹层 */
   .ac-confirm{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:20px;
@@ -135,6 +140,9 @@
   html[data-theme="dark"] .ac-nick-hint { color: var(--text-3); }
   html[data-theme="dark"] .ac-nick-hint.ok { color: #6ee7b7; }
   html[data-theme="dark"] .ac-nick-hint.bad { color: #fca5a5; }
+  html[data-theme="dark"] .ac-nick-rule { background: rgba(251,191,36,.10); border-color: rgba(251,191,36,.28); color: #fcd34d; }
+  html[data-theme="dark"] .ac-nick-rule i { color: #fbbf24; }
+  html[data-theme="dark"] .ac-nick-rule b { color: #fde68a; }
   html[data-theme="dark"] .ac-cf-warn { background: rgba(251,191,36,.10); color: #fcd34d; border-color: rgba(251,191,36,.30); }
   html[data-theme="dark"] .ac-cf-warn b { color: #fde68a; }
 </style>
@@ -304,8 +312,9 @@
         '</div>' +
       '</div>' +
       field('email', '邮箱（用于绑定与找回密码）', 'email', 'you@example.com', 'autocomplete="email"') +
-      field('nick', '昵称（可留空，全站唯一）', 'text', '比如：小满', 'maxlength="20"') +
+      field('nick', '昵称（可留空，全站唯一）', 'text', '比如：小满', 'maxlength="20" autocomplete="nickname"') +
       '<p class="ac-nick-hint" id="nickHint"></p>' +
+      '<div class="ac-nick-rule" id="nickRule"><i aria-hidden="true">ⓘ</i><span>昵称会公开展示在排行榜、评论区等位置：请勿使用<b>邮箱、手机号、QQ 号</b>等联系方式当昵称（如 you@example.com、13800138000、123456789），留空将自动生成。</span></div>' +
       '<div class="ac-row2">' +
         '<label class="ac-field"><span>真实姓名</span>' +
           '<input id="realName" type="text" placeholder="2–4 个汉字" maxlength="4" autocomplete="name"></label>' +
@@ -330,13 +339,16 @@
       var hint = document.getElementById('nickHint');
       if (!el || !hint) return;
       var t = 0, seq = 0;
-      var IDLE = '留空将自动用邮箱前缀作为昵称';
+      var IDLE = '留空将自动生成昵称；请勿用邮箱、手机号、QQ 号等联系方式当昵称';
       function paint(cls, msg) { hint.className = 'ac-nick-hint ' + (cls || ''); hint.textContent = msg || ''; }
       paint('', IDLE);
       function check() {
         var v = el.value.trim();
-        if (!v) { paint('', IDLE); return; }
+        if (!v) { seq++; paint('', IDLE); return; }
         var my = ++seq;
+        /* 先本地拦一遍联系方式类昵称（与后端同一套规则），不用等接口 */
+        var bad = (window.RN && RN.contactNick) ? RN.contactNick(v) : '';
+        if (bad) { paint('bad', bad); return; }
         var q = API + '/nick-check?nickname=' + encodeURIComponent(v) +
                 '&email=' + encodeURIComponent(val('email'));
         fetch(q, { credentials: 'include' })
@@ -497,6 +509,9 @@
     var grade = gEl ? gEl.value : '';
 
     if (!email) return say('请输入邮箱', 'bad');
+    /* 昵称规则：不能用邮箱、手机号、QQ 号等联系方式当昵称（服务端也会再校验一次） */
+    var nickErr = (window.RN && RN.contactNick) ? RN.contactNick(nick) : '';
+    if (nickErr) { mark('nick'); return say(nickErr, 'bad'); }
     if (window.RN) {
       var rnErr = RN.problem(realName);
       if (rnErr) { mark('realName'); return say(rnErr, 'bad'); }

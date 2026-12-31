@@ -52,5 +52,25 @@
     return String(raw || '').replace(/[^\u4e00-\u9fa5]/g, '').slice(0, 4);
   }
 
-  window.RN = { problem: problem, clean: clean };
+  /* 昵称规则：不能使用邮箱、手机号、QQ 号等联系方式当昵称
+     与 api/worker.js 的 contactNickProblem 保持一致：前端即时提醒，最终以服务端校验为准。
+     返回 '' 表示没问题，否则返回提醒文案。 */
+  function contactNick(raw) {
+    var s = String(raw || '').trim();
+    if (!s) return '';
+    /* 全角数字 / 字母 / ＠ / ＋ / 句点 转半角，防止「１３８…」「ｘｘ＠ｑｑ．ｃｏｍ」绕过 */
+    s = s.replace(/[\uFF10-\uFF19\uFF21-\uFF3A\uFF41-\uFF5A]/g, function (c) {
+      return String.fromCharCode(c.charCodeAt(0) - 0xFEE0);
+    }).replace(/＠/g, '@').replace(/＋/g, '+').replace(/[．。]/g, '.');
+    /* 邮箱：只要出现 @ 就不是正常昵称 */
+    if (s.indexOf('@') > -1) return '昵称不能使用邮箱地址，请换一个昵称';
+    /* 去掉空格、连字符、括号、间隔点后再判断号码 */
+    var d = s.replace(/[\s\u3000\-—–_·()（）\[\]【】]/g, '');
+    if (/1[3-9]\d{9}/.test(d)) return '昵称不能使用手机号，请换一个昵称';
+    if (/^0\d{2,3}\d{7,8}$/.test(d)) return '昵称不能使用电话号码，请换一个昵称';
+    if (/^\d{6,}$/.test(d)) return '昵称不能使用 QQ 号、学号等纯数字串，请换一个昵称';
+    return '';
+  }
+
+  window.RN = { problem: problem, clean: clean, contactNick: contactNick };
 })();

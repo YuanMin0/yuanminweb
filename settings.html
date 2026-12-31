@@ -148,7 +148,7 @@
           <div class="st-row">
             <div class="st-row-l">
               <div class="st-row-t">显示名称</div>
-              <div class="st-row-d">最多 20 个字符</div>
+              <div class="st-row-d">最多 20 个字符，请勿使用邮箱、手机号、QQ 号等联系方式</div>
             </div>
             <div class="st-row-r">
               <input class="st-input" id="nick" maxlength="20" placeholder="你的昵称">
@@ -632,6 +632,8 @@ setTimeout(function () { if (WB.i18n) WB.i18n.apply(); }, 350);
     var nick = document.getElementById('nick').value.trim();
     var bio = document.getElementById('bio').value.trim();
     if (!nick) return toast('昵称不能为空', true);
+    /* 昵称规则：不能用邮箱、手机号、QQ 号等联系方式（与注册页、服务端同一套规则） */
+    if (window.RN && RN.contactNick) { var ne = RN.contactNick(nick); if (ne) return toast(ne, true); }
 
     btn.disabled = true;
     api('/profile', {

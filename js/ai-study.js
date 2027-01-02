@@ -42,9 +42,68 @@
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
   function plain(s) {
-    return String(s == null ? '' : s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    s = String(s == null ? '' : s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ');
+    s = s.replace(/\\\(([\s\S]*?)\\\)|\$([^$\n]+?)\$/g, function (all, a, b) { return a || b || ''; });
+    s = s.replace(/\\[a-zA-Z]+/g, '').replace(/[{}]/g, '');
+    return s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   }
   function cut(s, n) { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
+  /* ---------- KaTeX 公式渲染（v1.5.273）：AI 回答里的 $…$、\(…\)、$$…$$、\[…\] 统一用站点 vendor/katex 排版；
+     未加载完成或渲染失败时回退到轻量 texToHtml（.aist-frac/.aist-sqrt），加载完成后自动升级 ---------- */
+  var KATEX_BASE = (function () {
+    var s = document.querySelector('script[src*="ai-study.js"]');
+    if (s) { var m = /^(.*?)js\/ai-study\.js/.exec(s.getAttribute('src') || ''); if (m) return m[1] + 'vendor/katex/'; }
+    return /\/mn\//.test(location.pathname) ? '../vendor/katex/' : 'vendor/katex/';
+  })();
+  var katexLoading = false, katexWaiters = [], MATH_FB = false;
+  function katexReady() { return !!(window.katex && window.katex.renderToString); }
+  function ensureKatex(cb) {
+    if (katexReady()) { try { cb(); } catch (e) {} return; }
+    if (cb) katexWaiters.push(cb);
+    if (katexLoading) return;
+    katexLoading = true;
+    if (!document.getElementById('katex-css')) {
+      var l = document.createElement('link'); l.id = 'katex-css'; l.rel = 'stylesheet'; l.href = KATEX_BASE + 'katex.min.css';
+      document.head.appendChild(l);
+    }
+    var sc = document.createElement('script');
+    sc.src = KATEX_BASE + 'katex.min.js'; sc.async = true;
+    sc.onload = function () {
+      katexLoading = false;
+      var ws = katexWaiters; katexWaiters = [];
+      ws.forEach(function (fn) { try { fn(); } catch (e) {} });
+    };
+    sc.onerror = function () { katexLoading = false; katexWaiters = []; };
+    document.head.appendChild(sc);
+  }
+  function renderTex(tex, display) {
+    if (MATH_FB || !katexReady()) return null;
+    try {
+      return window.katex.renderToString(String(tex), { displayMode: !!display, throwOnError: false, strict: 'ignore' });
+    } catch (e) { return null; }
+  }
+  function upgradeOne(el) {
+    if (!el || el.nodeType !== 1 || !el.hasAttribute('data-aist-tex')) return;
+    var html = renderTex(el.getAttribute('data-aist-tex'), el.getAttribute('data-aist-display') === '1');
+    if (html != null) { el.innerHTML = html; el.removeAttribute('data-aist-tex'); el.removeAttribute('data-aist-display'); }
+  }
+  /* 升级所有尚未 KaTeX 化的公式节点（data-aist-tex） */
+  function upgradeMath(root) {
+    if (!katexReady()) return;
+    root = root || document.body;
+    if (!root || root.nodeType !== 1) return;
+    upgradeOne(root);
+    var els = root.querySelectorAll('[data-aist-tex]');
+    for (var i = 0; i < els.length; i++) upgradeOne(els[i]);
+  }
+  /* 行内 / 块级公式 HTML：能 KaTeX 就 KaTeX，否则输出占位节点 + 轻量回退，待 KaTeX 加载后升级 */
+  function mathHtml(tex, display) {
+    var tag = display ? 'div' : 'span';
+    var cls = display ? 'aist-mathb' : 'aist-math';
+    var html = renderTex(tex, display);
+    if (html != null) return '<' + tag + ' class="' + cls + '">' + html + '</' + tag + '>';
+    return '<' + tag + ' class="' + cls + ' aist-math-fb" data-aist-tex="' + esc(tex) + '"' + (display ? ' data-aist-display="1"' : '') + '>' + texToHtml(tex) + '</' + tag + '>';
+  }
   /* 本地记忆（模式 / 输入草稿）：隐私模式下可能抛错，统一吞掉 */
   function lsGet(k) { try { return window.localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function lsSet(k, v) { try { if (v) window.localStorage.setItem(k, v); else window.localStorage.removeItem(k); } catch (e) {} }
@@ -217,8 +276,8 @@
       if (m.index > last) out += richText(esc(s.slice(last, m.index)));
       if (m[1] != null) out += '<code>' + esc(m[1]) + '</code>';
       else if (m[2] != null) out += '<b>' + richText(esc(m[2])) + '</b>';
-      else if (m[3] != null) out += '<span class="aist-math">' + texToHtml(m[3]) + '</span>';
-      else if (m[4] != null) out += '<span class="aist-math">' + texToHtml(m[4]) + '</span>';
+      else if (m[3] != null) out += mathHtml(m[3], false);
+      else if (m[4] != null) out += mathHtml(m[4], false);
       else if (m[5] != null) out += '<span class="aist-refmark" data-aist-refn="' + m[5] + '" title="点击定位到参考来源">〔参考 ' + m[5] + '〕</span>';
       else if (m[6] != null) out += '<a href="' + esc(m[7]) + '" target="_blank" rel="noopener noreferrer">' + richText(esc(m[6])) + '</a>';
       last = re.lastIndex;
@@ -330,7 +389,7 @@
     for (var i = 0; i < parts.length; i++) {
       if (i % 2) {
         var tex = parts[i].replace(/^\$\$/, '').replace(/\$\$$/, '').replace(/^\\\[/, '').replace(/\\\]$/, '');
-        out += '<div class="aist-mathb">' + texToHtml(tex) + '</div>';
+        out += mathHtml(tex, true);
       } else if (parts[i]) out += mdBlocks(parts[i]);
     }
     return out;
@@ -772,6 +831,13 @@
     '#aistPanel .aist-bub sub+sup,#aistPanel .aist-bub sup+sub{margin-left:.12em}',
     '#aistPanel .aist-op{display:inline-block;margin:0 .14em;font-weight:600;line-height:1.2}',
     '#aistPanel .aist-math{padding:0 .04em;letter-spacing:.01em}',
+    '#aistPanel .aist-math .katex{font-size:1.08em}',
+    '#aistPanel .aist-mathb .katex-display{margin:.3em 0}',
+    '#aistPanel .aist-mathb .katex{font-size:1.1em}',
+    '#aistPanel .aist-mathb{overflow-x:auto;overflow-y:hidden}',
+    '#aistPanel .aist-mathb .katex-display{overflow-x:auto;overflow-y:hidden;padding:2px 0}',
+    '#aistPanel .aist-tbl .aist-math .katex{font-size:1em}',
+    '#aistPanel .aist-bub .katex{white-space:nowrap}',
     '#aistPanel .aist-mathb{margin:8px 0;padding:9px 12px;border-radius:10px;background:var(--aist-bg3);border:1px solid var(--aist-bd);overflow-x:auto;text-align:center;font-size:14px;line-height:1.9;white-space:nowrap}',
     '#aistPanel .aist-frac{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;vertical-align:middle;margin:0 .22em;font-size:.88em;line-height:1.2;text-align:center}',
     '#aistPanel .aist-frac-n{border-bottom:1.2px solid currentColor;padding:0 .28em .05em}',
@@ -2438,7 +2504,9 @@
       function paint() {
         var el = msgsEl && msgsEl.querySelector('[data-aist-stream="' + rid + '"]');
         if (!el) return;
-        el.innerHTML = mdLite(aiMsg.text) + '<span class="aist-caret" aria-hidden="true"></span>';
+        /* 流式输出时先用轻量回退（避免半截公式被 KaTeX 标红），最终消息再整段用 KaTeX 渲染 */
+        MATH_FB = true;
+        try { el.innerHTML = mdLite(aiMsg.text) + '<span class="aist-caret" aria-hidden="true"></span>'; } finally { MATH_FB = false; }
         /* 仅当用户停在底部时跟随输出；一旦上翻阅读就停住，由「↓ 回到底部」手动回底 */
         followBottom();
       }
@@ -3896,6 +3964,24 @@
     if (savedDraft && inputEl) { inputEl.value = savedDraft.slice(0, 800); autoGrow(); }
     renderAll();
     if (EMBED && PICKER) loadInfo();
+    /* 公式：首次渲染时懒加载 vendor/katex，加载完成后把已输出的公式节点升级为 KaTeX；流式输出中的节点（.aist-stream）留给最终渲染 */
+    ensureKatex(function () { upgradeMath(document.body); });
+    if (window.MutationObserver) {
+      var mo = new MutationObserver(function (muts) {
+        if (!katexReady()) return;
+        for (var i = 0; i < muts.length; i++) {
+          var added = muts[i].addedNodes;
+          for (var j = 0; j < added.length; j++) {
+            var n = added[j];
+            if (n.nodeType !== 1) continue;
+            if (n.closest && n.closest('.aist-stream')) continue;
+            if (n.hasAttribute && n.hasAttribute('data-aist-tex')) { upgradeOne(n); continue; }
+            if (n.querySelector && n.querySelector('[data-aist-tex]')) upgradeMath(n);
+          }
+        }
+      });
+      mo.observe(document.body, { childList: true, subtree: true });
+    }
     /* 若页面后续才写入 __AISTUDY_CTX（如刷题页 render），打开时重新读取即可 */
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

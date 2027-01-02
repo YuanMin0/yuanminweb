@@ -569,30 +569,49 @@
     /* 至少要有数字或拉丁字母/希腊字母；纯中文名的公式（组距 = 全距/组数）需带运算符号 */
     return /[A-Za-z0-9Α-Ωα-ω]/.test(t) || /[\/×÷√Σ²³^_]/.test(t);
   };
-  /** 给无标记知识点自动高亮标签里的术语（最多 10 处、每词最多 2 次，只动文本节点） */
+  /** 给无标记知识点自动高亮标签里的术语（最多 10 处、每词最多 2 次，只动文本节点）
+      v1.5.274：① 跳过公式/代码区（.tex-m/.katex/.mth 等），不把 <mark> 插进 TeX 里拆断 \(...\)；
+      ② 中文术语紧跟在实词后不算命中（「总变异分解为」不再把「变异｜分解」标成「变异分解」）；
+      ③ 英文缩写按词边界匹配（LINE 不再命中 Linear 里的 Line） */
   WB.hlTerms = function (html, terms) {
     if (!terms || !terms.length) return html;
     var list = terms.slice().sort(function (a, b) { return b.length - a.length; });
     var re = new RegExp(list.map(function (t) { return String(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|'), 'gi');
     var parts = String(html == null ? '' : html).split(/(<[^>]*>)/);
-    var skip = 0, out = [], used = {}, left = 10, SK = { code: 1, pre: 1, kbd: 1, script: 1, style: 1, svg: 1, textarea: 1, mark: 1, strong: 1, b: 1 };
+    var stack = [], skip = 0, out = [], used = {}, left = 10;
+    var SK = { code: 1, pre: 1, kbd: 1, script: 1, style: 1, svg: 1, textarea: 1, mark: 1, strong: 1, b: 1, em: 1, i: 1, sub: 1, sup: 1, a: 1 };
+    var VOID = { br: 1, hr: 1, img: 1, input: 1, meta: 1, link: 1, wbr: 1 };
+    var SKC = /(^|\s)(tex-m|katex|mth|mth-blk|hl|hl-y|k-hl|term|qm)(\s|$)/;
+    /* 允许紧贴在术语前面的虚词/动词；其余汉字视为与术语连成一个词，不命中 */
+    var OKB = '的地得和与及或在是为对把被将用按由从自经向往于以如称叫即属等之其该各每某种类有无不未非可能须需应会要中上下内外前后时当若则就都也又还而但并且因所让使令给跟同较至到据依凭靠通着了吗呢吧啊做作取求算看选设一二三四五六七八九十这那此些个条项样值例式法步层次倍约近超小于大高低多少几数';
+    function isCJK(c) { return c >= '\u4e00' && c <= '\u9fff'; }
     for (var i = 0; i < parts.length; i++) {
       var p = parts[i];
       if (!p) continue;
       if (p.charAt(0) === '<' && p.charAt(p.length - 1) === '>') {
         var m = /^<\s*(\/?)\s*([a-zA-Z0-9]+)/.exec(p);
         var tag = m ? m[2].toLowerCase() : '';
-        if (SK[tag]) {
-          if (m[1]) skip = Math.max(0, skip - 1);
-          else if (p.slice(-2) !== '/>') skip++;
+        if (m && !m[1]) {
+          var selfClose = p.slice(-2) === '/>' || !!VOID[tag];
+          var cls = (p.match(/class\s*=\s*["']([^"']*)["']/) || [])[1] || '';
+          var sk = !selfClose && !!(SK[tag] || (cls && SKC.test(cls)));
+          if (!selfClose) stack.push(sk);
+          if (sk) skip++;
+        } else if (m && m[1]) {
+          if (stack.length && stack.pop()) skip = Math.max(0, skip - 1);
         }
         out.push(p);
       } else if (skip > 0 || left <= 0) {
         out.push(p);
       } else {
-        out.push(p.replace(re, function (hit) {
+        out.push(p.replace(re, function (hit, off, whole) {
           var key = hit.toLowerCase();
           if (left <= 0 || (used[key] || 0) >= 2) return hit;
+          var prev = whole.charAt(off - 1), next = whole.charAt(off + hit.length);
+          if (/^[A-Za-z0-9]/.test(hit) && /[A-Za-z0-9_]/.test(prev)) return hit;
+          if (/[A-Za-z0-9_]$/.test(hit) && /[A-Za-z0-9_]/.test(next)) return hit;
+          if (isCJK(hit.charAt(0)) && isCJK(prev) && OKB.indexOf(prev) < 0) return hit;
+          if ((next === '为' || next === '成') && /[解析计断较验择价]/.test(hit.slice(-1))) return hit;
           used[key] = (used[key] || 0) + 1; left--;
           return '<mark class="term">' + hit + '</mark>';
         }));

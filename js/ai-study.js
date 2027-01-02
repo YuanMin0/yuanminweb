@@ -55,10 +55,10 @@
     if (s) { var m = /^(.*?)js\/ai-study\.js/.exec(s.getAttribute('src') || ''); if (m) return m[1] + 'vendor/katex/'; }
     return /\/mn\//.test(location.pathname) ? '../vendor/katex/' : 'vendor/katex/';
   })();
-  var katexLoading = false, katexWaiters = [], MATH_FB = false;
+  var katexLoading = false, katexWaiters = [], MATH_FB = false, katexTried = 0;
   function katexReady() { return !!(window.katex && window.katex.renderToString); }
   function ensureKatex(cb) {
-    if (katexReady()) { try { cb(); } catch (e) {} return; }
+    if (katexReady()) { try { cb && cb(); } catch (e) {} return; }
     if (cb) katexWaiters.push(cb);
     if (katexLoading) return;
     katexLoading = true;
@@ -66,14 +66,22 @@
       var l = document.createElement('link'); l.id = 'katex-css'; l.rel = 'stylesheet'; l.href = KATEX_BASE + 'katex.min.css';
       document.head.appendChild(l);
     }
+    var src = katexTried === 0 ? (KATEX_BASE + 'katex.min.js') : (katexTried === 1 ? '/vendor/katex/katex.min.js' : '');
+    if (!src) { katexLoading = false; katexWaiters = []; return; }
+    katexTried++;
     var sc = document.createElement('script');
-    sc.src = KATEX_BASE + 'katex.min.js'; sc.async = true;
+    sc.src = src; sc.async = true;
     sc.onload = function () {
       katexLoading = false;
+      if (!katexReady()) { katexTried = 1; ensureKatex(); return; }   /* 路径不对：换站点根绝对路径再试一次 */
       var ws = katexWaiters; katexWaiters = [];
       ws.forEach(function (fn) { try { fn(); } catch (e) {} });
     };
-    sc.onerror = function () { katexLoading = false; katexWaiters = []; };
+    sc.onerror = function () {
+      katexLoading = false;
+      if (katexTried < 2) { ensureKatex(); return; }                   /* 首次相对路径失败：换绝对路径重试 */
+      katexWaiters = [];
+    };
     document.head.appendChild(sc);
   }
   function renderTex(tex, display) {
@@ -186,8 +194,14 @@
     sum: '∑', prod: '∏', int: '∫', partial: '∂', nabla: '∇', in: '∈', notin: '∉', subset: '⊂', supset: '⊃', cup: '∪', cap: '∩',
     forall: '∀', exists: '∃', cdots: '⋯', ldots: '…', dots: '…', perp: '⊥', angle: '∠', triangle: '△', odot: '⊙', oplus: '⊕',
     langle: '⟨', rangle: '⟩', lceil: '⌈', rceil: '⌉', lfloor: '⌊', rfloor: '⌋', quad: ' ', qquad: '  ', left: '', right: '',
-    displaystyle: '', limits: '', textstyle: '', mathrm: '', mathit: '', mathbf: '', mathsf: '', boldsymbol: '', operatorname: '', text: '', textbf: '', textit: '', mbox: '', pu: ''
+    displaystyle: '', limits: '', textstyle: '', mathrm: '', mathit: '', mathbf: '', mathsf: '', boldsymbol: '', operatorname: '', text: '', textbf: '', textit: '', mbox: '', pu: '',
+    mid: '|', vert: '|', lvert: '|', rvert: '|', lVert: '‖', rVert: '‖', lbrace: '{', rbrace: '}', prime: '′', backslash: '\\',
+    leqslant: '≤', geqslant: '≥', nleq: '≰', ngeq: '≱', ll: '≪', gg: '≫', ast: '∗', star: '⋆', bullet: '•', ominus: '⊖', otimes: '⊗', bigcup: '⋃', bigcap: '⋂', bigoplus: '⨁',
+    overline: '', underline: '', bar: '', hat: '', widehat: '', tilde: '', widetilde: '', vec: '', dot: '', ddot: '', mathcal: '', mathbb: '', mathfrak: '', mathscr: '', pmod: ' mod ', bmod: 'mod',
+    neg: '¬', land: '∧', lor: '∨', wedge: '∧', vee: '∨', iff: '⇔', implies: '⇒', mapsto: '↦', gets: '←', updownarrow: '↕', Uparrow: '⇑', Downarrow: '⇓', Longleftrightarrow: '⟺', Longleftarrow: '⟸', Longrightarrow: '⟹'
   };
+  /* 重音命令：\bar{x} -> x̄（组合附加符），供 KaTeX 未加载时的轻量回退使用 */
+  var TEX_ACC = { bar: '\u0304', overline: '\u0305', hat: '\u0302', widehat: '\u0302', tilde: '\u0303', widetilde: '\u0303', vec: '\u20d7', dot: '\u0307', ddot: '\u0308', underline: '\u0332' };
   function texReadGroup(s, i) {
     var d = 0, j = i, n = s.length;
     for (; j < n; j++) {
@@ -243,6 +257,15 @@
           continue;
         }
         if (cmd === 'ce') { var a4 = texArg(s, i); i = a4.next; flush(); out += chemCeHtml(a4.inner); continue; }
+        if (Object.prototype.hasOwnProperty.call(TEX_ACC, cmd)) {
+          /* \bar{x} / \hat{y} / \vec{v} …：给参数加组合附加符（KaTeX 未加载时的轻量回退） */
+          var a6 = texArg(s, i); i = a6.next; flush();
+          var accInner = texToHtml(a6.inner);
+          var accMark = TEX_ACC[cmd];
+          if (accInner.indexOf('<') >= 0) out += accInner + accMark;
+          else out += accInner.replace(/[\s\S]/g, function (ch) { return /\s/.test(ch) ? ch : ch + accMark; });
+          continue;
+        }
         if (Object.prototype.hasOwnProperty.call(TEX_SYM, cmd)) { buf += TEX_SYM[cmd]; continue; }
         if (cmd === ',' || cmd === ':' || cmd === ';' || cmd === ' ') { buf += ' '; continue; }
         if (cmd === '!' || cmd === '\\') { continue; }
@@ -313,6 +336,24 @@
   /* 块级 Markdown：``` 代码块、| 表格 |、# 标题 / 【标题】、> 引用、--- 分隔线、- 列表、1. 编号列表、普通段落 */
   function mdBlocks(src) {
     var lines = String(src == null ? '' : src).replace(/\r\n?/g, '\n').split('\n');
+    /* 行内公式被模型写到跨行时（$…$ 中间有换行）：把未闭合 $ 的行与后续行合并，避免整段公式变成源码 */
+    var inCode = false;
+    for (var li = 0; li < lines.length - 1; li++) {
+      var l0 = lines[li];
+      if (/^\s*```/.test(l0)) { inCode = !inCode; continue; }
+      if (inCode || l0.indexOf('$') < 0) continue;
+      var cnt = (l0.replace(/\$\$/g, '').match(/\$/g) || []).length;
+      if (cnt % 2 === 1) {
+        var merged = l0, k = li + 1, guard = 0;
+        while (k < lines.length && guard < 6) {
+          merged += ' ' + lines[k].replace(/^\s+/, '');
+          guard++;
+          if ((lines[k].replace(/\$\$/g, '').match(/\$/g) || []).length % 2 === 1) break;
+          k++;
+        }
+        if (k < lines.length && k > li) lines.splice(li, k - li + 1, merged);
+      }
+    }
     var out = '', list = '', brk = false, i = 0;
     function closeList() { if (list) { out += '</' + list + '>'; list = ''; } brk = false; }
     function inline(h) { if (brk) { out += '<br>'; brk = false; } out += h; }
@@ -2171,11 +2212,28 @@
     return String(m.text || '').length >= FOLD_MIN;
   }
   /* 折叠预览：在 ~360 字内的最后一个换行处截断（保持 Markdown 结构完整），末尾补省略号 */
+  /* 折叠预览：截断位置不能落在公式中间（否则 $…$ 不配对，会露出一截 TeX 源码） */
+  function safeMathCut(s, at) {
+    var re = /\\\(|\\\)|\\\[|\\\]|\$\$|\$/g, m, open = '', openIdx = -1;
+    while ((m = re.exec(s)) && m.index < at) {
+      var tok = m[0];
+      if (tok === '\\(' || tok === '\\[' || tok === '$$' || tok === '$') {
+        var close = tok === '\\(' ? '\\)' : tok === '\\[' ? '\\]' : tok;
+        if (open === close) { open = ''; openIdx = -1; }
+        else if (!open) { open = close; openIdx = m.index; }
+      } else if (open === tok) { open = ''; openIdx = -1; }
+    }
+    if (!open) return at;
+    var closeAt = s.indexOf(open, at);
+    if (closeAt > 0 && closeAt - at <= 160) return closeAt + open.length;
+    return Math.max(0, openIdx);
+  }
   function foldPreview(text) {
     var s = String(text || '');
     if (s.length <= 380) return s;
     var at = s.lastIndexOf('\n', 360);
     if (at < 200) at = 360;
+    at = safeMathCut(s, at);
     return s.slice(0, at).replace(/\s+$/, '') + '\n…';
   }
   function answerBodyHtml(m, foldKey) {
@@ -2648,7 +2706,7 @@
       state.ctrl = null;
       updateSendBtn();
       renderAll();
-      if (!EMBED && state.open && !isTouchUI()) setTimeout(function () { if (inputEl) inputEl.focus(); }, 30);
+      if (!EMBED && state.open && !isTouchUI()) setTimeout(function () { if (inputEl) { try { inputEl.focus({ preventScroll: true }); } catch (e) { inputEl.focus(); } } }, 30);
     });
   }
   function ask(text, opts) {
@@ -3868,7 +3926,8 @@
       scheduleViewport();
       setTimeout(scheduleViewport, 260);
       setTimeout(scheduleViewport, 520);
-      scrollMsgsBottom(true);
+      /* 聚焦输入框只在原本就贴底时跟随；用户上翻阅读时不要被拉回底部 */
+      scrollMsgsBottom(false);
     });
     /* 用户上翻 / 回滚消息区：距底 ≤24px 视为贴底（继续跟随输出），否则停止自动滚动并显示「↓ 回到底部」 */
     if (msgsEl) msgsEl.addEventListener('scroll', function () {
@@ -3984,6 +4043,8 @@
     }
     /* 若页面后续才写入 __AISTUDY_CTX（如刷题页 render），打开时重新读取即可 */
   }
+  /* 尽早开始加载 KaTeX：首条回答渲染时就能直接用标准公式排版，不必等升级 */
+  try { if (document.head) ensureKatex(); } catch (e) {}
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 

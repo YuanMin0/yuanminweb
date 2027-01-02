@@ -171,13 +171,24 @@
   /* ==================== 状态 ==================== */
   var st = { i: 0, ans: {}, checked: {}, right: 0, order: pool.map(function (_, i) { return i; }), opt: {}, revealed: {}, t0: Date.now(), started: false };
 
-  /* 解析里是否引用了选项字母（如「A、B 正确」「故选 C」「答案 ABD」）。
-     这类题一旦打乱选项，解析中的字母就会与页面选项对不上，故保持教材原顺序。 */
+  /* 必须保持教材原顺序的题（不参与选项乱序）：
+     ① 解析里用字母指代选项（「故选 A」「B、D 正确」）；
+     ② 选项文字本身引用其他选项的位置或字母（「以上 ABC 都对」「A、B 都有可能」「前者…后者…」）。
+     这类题一旦打乱选项，选项文字与字母/位置就对不上（例如「以上 ABC 都对」会指向被打乱后的 A/B/C）。 */
   function explainUsesLetters(q) {
     var t = String(q.explain || '');
-    if (!t) return false;
-    if (/(?:答案|故选|应选|选)\s*(?:为|是|：|:)?\s*[A-F]/.test(t)) return true;
-    return /(^|[^A-Za-z])([A-F])(?=[^A-Za-z]|$)/.test(t);
+    if (t) {
+      if (/(?:答案|故选|应选|选)\s*(?:为|是|：|:)?\s*[A-F]/.test(t)) return true;
+      if (/(^|[^A-Za-z])([A-F])(?=[^A-Za-z]|$)/.test(t)) return true;
+    }
+    var opts = q.options || [];
+    for (var i = 0; i < opts.length; i++) {
+      var o = String(opts[i] || '');
+      if (/(?:以上|上述|前述)\s*[A-F]/.test(o)) return true;                                 /* 以上ABC都对 / 以上 A、B */
+      if (/(?:^|[^A-Za-z])[A-F]\s*[、,，和与及/]\s*[A-F](?![A-Za-z])/.test(o)) return true;   /* A、B 都有可能 */
+      if (/前者|后者|前项|后项|上一项|下一项/.test(o)) return true;                             /* 前者…后者… */
+    }
+    return false;
   }
 
   /* 选项乱序：为每道题生成一次「显示位次 → 原始下标」映射，本次练习内保持稳定 */
@@ -254,7 +265,7 @@
         '</div>' +
       '</section>' +
       '<div class="card card-pad mt-3 rv rv-d2 small muted">' +
-        '<b>作答提示</b>：本页为全科测验，包含单选、多选、名词解释、简答、论述等全部题型。多选题需选中全部正确项才算答对；填空题忽略大小写与空格，支持同义写法。名词解释/简答/论述为主观题，请先自行作答，再展开参考答案自评。选项顺序大多会随机打乱；<b>解析中标注了 A/B/C/D 的题目保持教材原顺序</b>，以保证选项字母与解析一一对应。' +
+        '<b>作答提示</b>：本页为全科测验，包含单选、多选、名词解释、简答、论述等全部题型。多选题需选中全部正确项才算答对；填空题忽略大小写与空格，支持同义写法。名词解释/简答/论述为主观题，请先自行作答，再展开参考答案自评。选项顺序大多会随机打乱；<b>解析或选项文字引用了 A/B/C/D 的题目（如「故选 A」「以上 ABC 都对」「前者…后者…」）保持教材原顺序</b>，以保证选项字母与文字一一对应。' +
       '</div>';
     document.getElementById('startBtn').addEventListener('click', start);
     document.getElementById('shuffleBtn').addEventListener('click', function () {

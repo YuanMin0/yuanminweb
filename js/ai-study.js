@@ -291,21 +291,408 @@
     return out;
   }
 
+  /* 纯文本公式自动识别 → TeX（v1.5.276）：AI 回答里模型偶尔不写 $…$，直接输出 Unicode 公式（如 (X̄ − μ₀)/(S/√n)） */
+  var PM = (function () {
+    var GREEK = { 'α': '\\alpha', 'β': '\\beta', 'γ': '\\gamma', 'δ': '\\delta', 'ε': '\\varepsilon', 'ζ': '\\zeta', 'η': '\\eta', 'θ': '\\theta', 'ι': '\\iota', 'κ': '\\kappa', 'λ': '\\lambda', 'μ': '\\mu', 'ν': '\\nu', 'ξ': '\\xi', 'π': '\\pi', 'ρ': '\\rho', 'σ': '\\sigma', 'τ': '\\tau', 'υ': '\\upsilon', 'φ': '\\varphi', 'χ': '\\chi', 'ψ': '\\psi', 'ω': '\\omega', 'Γ': '\\Gamma', 'Δ': '\\Delta', 'Θ': '\\Theta', 'Λ': '\\Lambda', 'Ξ': '\\Xi', 'Φ': '\\Phi', 'Ψ': '\\Psi', 'Ω': '\\Omega' };
+    var SUP = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁺': '+', '⁻': '-', 'ⁿ': 'n', 'ⁱ': 'i' };
+    var SUB = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9', '₊': '+', '₋': '-', 'ₙ': 'n', 'ₖ': 'k', 'ₓ': 'x', 'ᵢ': 'i', 'ⱼ': 'j', 'ₐ': 'a', 'ₑ': 'e', 'ₒ': 'o', 'ₚ': 'p', 'ₜ': 't', 'ₘ': 'm', 'ₛ': 's', 'ₕ': 'h', 'ₗ': 'l', 'ᵣ': 'r', 'ᵤ': 'u', 'ᵥ': 'v' };
+    var FUNCS = { lg: '\\lg', ln: '\\ln', log: '\\log', exp: '\\exp', sin: '\\sin', cos: '\\cos', tan: '\\tan', cot: '\\cot', sec: '\\sec', csc: '\\csc', arcsin: '\\arcsin', arccos: '\\arccos', arctan: '\\arctan', max: '\\max', min: '\\min', lim: '\\lim' };
+    var UPRIGHT = { OR: 1, RR: 1, HR: 1, CI: 1, SD: 1, SE: 1, MS: 1, SS: 1, df: 1, CV: 1, IQR: 1, SMR: 1, PAR: 1, AR: 1, VIF: 1, MLE: 1, ANOVA: 1, SPSS: 1, BMI: 1, DNA: 1, RNA: 1, LDL: 1, HDL: 1, AUC: 1, ROC: 1 };
+    var UNITS = { mg: 1, kg: 1, ml: 1, mL: 1, dl: 1, dL: 1, cm: 1, mm: 1, um: 1, nm: 1, mol: 1, mmol: 1, umol: 1, nmol: 1, pmol: 1, kcal: 1, mmHg: 1, kPa: 1, bpm: 1, Hz: 1, IU: 1, ppm: 1, min: 1, dL: 1 };
+    var OPMAP = { '+': '+', '-': '-', '−': '-', '*': '\\cdot ', '·': '\\cdot ', '×': '\\times ', '÷': '\\div ', '±': '\\pm ', '∓': '\\mp ', '=': '=', '<': '<', '>': '>', '≤': '\\le ', '≥': '\\ge ', '≠': '\\ne ', '≈': '\\approx ', '∝': '\\propto ', '→': '\\to ', '∞': '\\infty ', '∂': '\\partial ', '∇': '\\nabla ', '∈': '\\in ', '∪': '\\cup ', '∩': '\\cap ', '°': '^{\\circ}' };
+    var RELS = { '=': 1, '<': 1, '>': 1, '\\le ': 1, '\\ge ': 1, '\\ne ': 1, '\\approx ': 1, '\\propto ': 1 };
+    var SYMS = '+-−*/^_()[]{}|,;:!%.′\'';
+    function isComb(c) { var k = c.charCodeAt(0); return k >= 0x300 && k <= 0x36f; }
+    function isCJK(c) { var k = c.charCodeAt(0); return (k >= 0x3400 && k <= 0x9fff) || (k >= 0xf900 && k <= 0xfaff); }
+    function isFullPunct(c) { var k = c.charCodeAt(0); return k === 0x3000 || (k >= 0xff00 && k <= 0xffef) || k === 0x2014 || k === 0x2026 || k === 0x3010 || k === 0x3011 || k === 0x300c || k === 0x300d || k === 0x201c || k === 0x201d; }
+    function isSup(c) { return SUP[c] != null; }
+    function isSub(c) { return SUB[c] != null; }
+    function isSeed(c, s, i) {
+      if ('√±∓≤≥≠≈÷×∑∏ΣΠ∫∞∂∇∝'.indexOf(c) >= 0) return true;
+      if ('²³¹⁰⁴⁵⁶⁷⁸⁹⁻⁺'.indexOf(c) >= 0) return true;
+      if (isSub(c)) return true;
+      if (GREEK[c]) return true;
+      if (c === '\u0304' || c === '\u0305' || c === '\u0302' || c === '\u0303' || c === '\u20d7') return true;
+      if (c === '−') return true;
+      if (c === '^' || c === '_') { var p = s.charAt(i - 1), q = s.charAt(i + 1); return /[A-Za-z0-9)\]}²³]/.test(p) && /[A-Za-z0-9({\\-]/.test(q); }
+      if (c === '/' && i > 0) {
+        var p = s.charAt(i - 1), q = s.charAt(i + 1);
+        if (/[A-Za-z)\]\u0370-\u03ff⁰¹²³⁴⁵⁶⁷⁸⁹₀₁₂₃₄₅₆₇₈₉]/.test(p) && /[A-Za-z0-9(√\u0370-\u03ff]/.test(q)) return true;
+        if (/[0-9]/.test(p) && /[A-Za-z(√\u0370-\u03ff]/.test(q)) return true;
+        return false;
+      }
+      if (c === '<' || c === '>' || c === '=') {
+        var p = s.charAt(i - 1), q = s.charAt(i + 1);
+        if (c === '=' && (p === '=' || q === '=' || p === '!' || p === '<' || p === '>')) return false;
+        var a = i - 1; while (a >= 0 && s.charAt(a) === ' ') a--;
+        var b = i + 1; while (b < s.length && s.charAt(b) === ' ') b++;
+        var pc = s.charAt(a), nc = s.charAt(b);
+        return /[A-Za-z0-9)\]%\u0370-\u03ff⁰¹²³⁴⁵⁶⁷⁸⁹₀₁₂₃₄₅₆₇₈₉]/.test(pc) && /[A-Za-z0-9(\[−\-+.\u0370-\u03ffΣ∑√∏]/.test(nc);
+      }
+      return false;
+    }
+    function isMathChar(c) {
+      if (!c) return false;
+      if (/[A-Za-z0-9 \t]/.test(c)) return true;
+      if (SYMS.indexOf(c) >= 0) return true;
+      if (OPMAP[c] != null) return true;
+      if (isComb(c) || isSup(c) || isSub(c) || GREEK[c]) return true;
+      if ('√∑∏ΣΠ∫'.indexOf(c) >= 0) return true;
+      return false;
+    }
+    function isProseWord(w) {
+      if (w.length < 3) return !!(w === 'is' || w === 'it' || w === 'in' || w === 'on' || w === 'of' || w === 'to' || w === 'be' || w === 'as' || w === 'at' || w === 'by' || w === 'or' || w === 'an' || w === 'if' || w === 'do' || w === 'no' || w === 'so' || w === 'we' || w === 'he' || w === 'my' || w === 'up' || w === 'us' || w === 'me');
+      if (FUNCS[w] || UNITS[w] || UPRIGHT[w]) return false;
+      return /^[a-z]+$/.test(w) || /^[A-Z][a-z]{2,}$/.test(w);
+    }
+
+    /* 规范化：把 AI 常用的紧凑写法（tα/2、Sx̄、MS误差、p1−p2、₀.₀₅ 等）补成明确的 TeX 记号 */
+    function norm(s) {
+      function subdig(m) { var r = ''; for (var i = 0; i < m.length; i++) r += (SUB[m.charAt(i)] != null ? SUB[m.charAt(i)] : m.charAt(i)); return r; }
+      s = s.replace(/([₀-₉₊₋]+(?:[.,][₀-₉]+)+)/g, function (m) { return '_{' + subdig(m) + '}'; });
+      s = s.replace(/_\{([^{}]*)\}\s*\/\s*([₀-₉]+)/g, function (m, a, b) { return '_{' + a + '/' + subdig(b) + '}'; });
+      s = s.replace(/_([α-ωΑ-Ω])\s*\/\s*(\d+)/g, '_{$1/$2}');
+      s = s.replace(/([A-Za-z])([α-ωΑ-Ω])\s*\/\s*(\d+)/g, '$1_{$2/$3}');
+      s = s.replace(/([A-Za-z])([α-ω])(?![A-Za-z0-9α-ω])/g, '$1_{$2}');
+      s = s.replace(/\bS(x)([\u0300-\u036f])/g, 'S_{$1$2}');
+      s = s.replace(/\bS(p|d|b|e)(?![a-z])/g, 'S_{$1}');
+      s = s.replace(/\bl([A-Z]{2})(?![A-Za-z])/g, function (m, a) { return 'l_{' + a.split('').join(' ') + '}'; });
+      s = s.replace(/\b(SS|MS|SST|SSE|SSR|SP)([\u4e00-\u9fff]+)/g, '$1_{$2}');
+      s = s.replace(/\bn([A-Z])(?![A-Za-z])/g, 'n_{$1}');
+      s = s.replace(/(^|[^A-Za-z0-9_])([A-Za-z])(\d)(?![0-9.])/g, '$1$2_{$3}');
+      return s;
+    }
+
+    /* ---------- 词法 ---------- */
+    function lex(s) {
+      var t = [], i = 0, n = s.length;
+      while (i < n) {
+        var c = s.charAt(i);
+        if (c === ' ' || c === '\t' || c === '\n') { i++; continue; }
+        if (isCJK(c)) { var j = i; while (j < n && isCJK(s.charAt(j))) j++; t.push({ k: 'cjk', v: s.slice(i, j) }); i = j; continue; }
+        if (c >= '0' && c <= '9') {
+          var j = i; while (j < n && ((s.charAt(j) >= '0' && s.charAt(j) <= '9') || s.charAt(j) === '.')) j++;
+          t.push({ k: 'num', v: s.slice(i, j) }); i = j; continue;
+        }
+        if (/[A-Za-z]/.test(c)) {
+          var j = i; while (j < n && /[A-Za-z]/.test(s.charAt(j))) j++;
+          t.push({ k: 'word', v: s.slice(i, j) }); i = j; continue;
+        }
+        if (isComb(c)) { t.push({ k: 'acc', v: c }); i++; continue; }
+        if (isSup(c)) { var j = i, r = ''; while (j < n && isSup(s.charAt(j))) { r += SUP[s.charAt(j)]; j++; } t.push({ k: 'sup', v: r }); i = j; continue; }
+        if (isSub(c)) { var j = i, r = ''; while (j < n && isSub(s.charAt(j))) { r += SUB[s.charAt(j)]; j++; } t.push({ k: 'sub', v: r }); i = j; continue; }
+        if (GREEK[c]) { t.push({ k: 'greek', v: GREEK[c] }); i++; continue; }
+        if (c === '√') { t.push({ k: 'sqrt' }); i++; continue; }
+        if (c === '∑' || c === 'Σ') { t.push({ k: 'op', v: '\\sum' }); i++; continue; }
+        if (c === '∏' || c === 'Π') { t.push({ k: 'op', v: '\\prod' }); i++; continue; }
+        if (c === '∫') { t.push({ k: 'op', v: '\\int' }); i++; continue; }
+        if (OPMAP[c] != null) { var v = OPMAP[c]; t.push({ k: RELS[v] ? 'rel' : 'op', v: v }); i++; continue; }
+        if (SYMS.indexOf(c) >= 0) { t.push({ k: 'sym', v: c }); i++; continue; }
+        return null;
+      }
+      return t;
+    }
+
+    /* ---------- 语法 ---------- */
+    function wordTex(w) {
+      if (FUNCS[w]) return FUNCS[w];
+      if (w.length === 1) return w;
+      if (UPRIGHT[w] || UNITS[w] || /^[A-Z]{2,}$/.test(w)) return '\\mathrm{' + w + '}';
+      if (/^[A-Z][a-z][A-Z][a-z]?$/.test(w) || /^[A-Z][a-z]$/.test(w)) return '\\mathrm{' + w + '}';
+      return w.split('').join(' ');
+    }
+    function stripParens(tex) {
+      if (tex.length < 2 || tex.charAt(0) !== '(' || tex.charAt(tex.length - 1) !== ')') return tex;
+      var d = 0;
+      for (var i = 0; i < tex.length; i++) {
+        if (tex.charAt(i) === '(') d++;
+        else if (tex.charAt(i) === ')') { d--; if (d === 0 && i < tex.length - 1) return tex; }
+      }
+      return d === 0 ? tex.slice(1, -1) : tex;
+    }
+    function isUnitTex(tex) {
+      return /^(?:\\mathrm\{[A-Za-z]+\}|\\mu\s*\\mathrm\{mol\}|[A-Za-z]|\d+(?:\.\d+)?(?:\^\{[^}]*\})?(?:\s*(?:\\mathrm\{[A-Za-z]+\}|[A-Za-z]))?)$/.test(tex);
+    }
+    function unitify(tex) {
+      tex = tex.replace(/\b(L|U|g|m|d|h|s)$/, function (m) { return '\\mathrm{' + m + '}'; });
+      tex = tex.replace(/\s([A-Za-z])$/, function (m, a) { return '\\,\\mathrm{' + a + '}'; });
+      return tex;
+    }
+    function accentTex(tex, c) {
+      var cmd = c === '\u0302' ? '\\hat' : (c === '\u0303' ? '\\tilde' : (c === '\u20d7' ? '\\vec' : '\\bar'));
+      return cmd + '{' + tex + '}';
+    }
+    function convert(s) {
+      s = norm(s);
+      var toks = lex(s);
+      if (!toks || !toks.length) return null;
+      var p = 0, noFrac = false;
+      function peek() { return toks[p]; }
+      function next() { return toks[p++]; }
+      function isSym(t, v) { return t && t.k === 'sym' && t.v === v; }
+      function isFactorStart(t) {
+        if (!t) return false;
+        if (t.k === 'num' || t.k === 'word' || t.k === 'greek' || t.k === 'sqrt' || t.k === 'sup' || t.k === 'sub' || t.k === 'acc' || t.k === 'cjk') return true;
+        if (t.k === 'sym' && (t.v === '(' || t.v === '[' || t.v === '{')) return true;
+        return false;
+      }
+      function isFactorOrBar(t) { return isFactorStart(t) || (t && t.k === 'sym' && t.v === '|'); }
+      function parseExpr() {
+        var out = '', t = peek();
+        while (t && (isSym(t, '+') || isSym(t, '-') || (t.k === 'op' && ['+', '-', '\\pm ', '\\mp ', '\\times ', '\\cdot ', '\\div '].indexOf(t.v) >= 0))) {
+          out += t.v + ' '; next(); t = peek();
+        }
+        if (isFactorOrBar(t)) out += parseTerm();
+        while ((t = peek())) {
+          if (t.k === 'rel' || (t.k === 'op' && ['+', '-', '\\pm ', '\\mp ', '\\times ', '\\cdot ', '\\div ', '\\sum', '\\prod', '\\int'].indexOf(t.v) >= 0)) {
+            next(); out += ' ' + t.v + ' ';
+            while (peek() && (isSym(peek(), '+') || isSym(peek(), '-'))) { out += next().v + ' '; }
+            if (isFactorOrBar(peek())) out += parseTerm();
+          } else if (isSym(t, ',') || isSym(t, ';') || isSym(t, ':')) {
+            next(); out += (t.v === ':' ? ' : ' : ', ');
+            if (isFactorOrBar(peek())) out += parseTerm();
+          } else break;
+        }
+        return out;
+      }
+      function parseTerm() {
+        var items = [parseFactor()], t;
+        while ((t = peek())) {
+          if (isSym(t, '/')) {
+            next();
+            var rhs = parseDenom();
+            var lhs = stripParens(items.join(' '));
+            if (noFrac) items = [lhs + '/' + rhs];
+            else if (isUnitTex(lhs) && isUnitTex(rhs)) items = [unitify(lhs) + '/' + unitify(rhs)];
+            else items = ['\\frac{' + lhs + '}{' + rhs + '}'];
+          } else if (isFactorStart(t)) {
+            items.push(parseFactor());
+          } else break;
+        }
+        return items.join(' ');
+      }
+      function parseDenom() {
+        var t = peek();
+        if (t && t.k === 'sym' && (t.v === '(' || t.v === '[')) {
+          var close = t.v === '(' ? ')' : ']';
+          next();
+          var hasSlash = topSlashUntil(close);
+          var saved = noFrac;
+          if (hasSlash) noFrac = true;
+          var inner = parseGroup(close);
+          noFrac = saved;
+          return inner;
+        }
+        return parseFactor();
+      }
+      function topSlashUntil(close) {
+        var d = 0;
+        for (var q = p; q < toks.length; q++) {
+          var u = toks[q];
+          if (u.k !== 'sym') continue;
+          if (u.v === '(' || u.v === '[' || u.v === '{') d++;
+          else if (u.v === ')' || u.v === ']' || u.v === '}') { if (d === 0) return false; d--; }
+          else if (u.v === '/' && d === 0) return true;
+        }
+        return false;
+      }
+      function parseGroup(close) {
+        var r = parseExpr();
+        if (isSym(peek(), close)) next();
+        return r;
+      }
+      function parseFactor() {
+        var t = next(), tex = '';
+        if (!t) return '';
+        if (t.k === 'num') tex = t.v;
+        else if (t.k === 'word') tex = wordTex(t.v);
+        else if (t.k === 'greek') tex = t.v;
+        else if (t.k === 'cjk') tex = '\\text{' + t.v + '}';
+        else if (t.k === 'sqrt') tex = parseSqrt();
+        else if (t.k === 'sym' && (t.v === '(' || t.v === '[')) {
+          var close = t.v === '(' ? ')' : ']';
+          tex = (t.v === '(' ? '(' : '[') + parseGroup(close) + close;
+        } else if (t.k === 'sym' && t.v === '{') tex = parseGroup('}');
+        else if (t.k === 'sym' && t.v === '|') {
+          var inner = parseExpr();
+          if (isSym(peek(), '|')) next();
+          return '|' + inner + '|';
+        } else return '';
+        while (peek()) {
+          var u = peek();
+          if (u.k === 'sup') { next(); tex += '^{' + u.v + '}'; }
+          else if (u.k === 'sub') { next(); tex += '_{' + u.v + '}'; }
+          else if (u.k === 'acc') { next(); tex = accentTex(tex, u.v); }
+          else if (isSym(u, '^') || isSym(u, '_')) {
+            next();
+            var e = parseScript();
+            tex += (u.v === '^' ? '^{' : '_{') + e + '}';
+          } else if (isSym(u, '′') || isSym(u, "'")) { next(); tex += "'"; }
+          else if (isSym(u, '%')) { next(); tex += '\\%'; }
+          else break;
+        }
+        return tex;
+      }
+      function parseScript() {
+        var t = peek();
+        var saved = noFrac;
+        noFrac = true;                      /* 上下标内的 / 保持斜杠（t_{0.05/2}、u_{\alpha/2}），不再嵌套分式 */
+        try {
+          if (isSym(t, '{')) { next(); return parseGroup('}'); }
+          if (!t) return '';
+          if (t.k === 'num' || t.k === 'word' || t.k === 'greek' || t.k === 'cjk') return parseFactor();
+          if (t.k === 'sym' && (t.v === '(' || t.v === '[')) return stripParens(parseFactor());
+          return '';
+        } finally { noFrac = saved; }
+      }
+      function parseSqrt() {
+        var t = peek(), arg;
+        if (t && t.k === 'sym' && (t.v === '(' || t.v === '[')) {
+          var close = t.v === '(' ? ')' : ']';
+          next();
+          arg = parseGroup(close);
+        } else if (isFactorStart(t)) {
+          arg = parseFactor();
+        } else arg = '';
+        return '\\sqrt{' + arg + '}';
+      }
+      var tex = parseExpr();
+      if (p < toks.length) return null;
+      return tex;
+    }
+
+    /* 从 seed 向两侧扩展出公式跨度；返回 [{a,b,s}] */
+    function findSpans(s) {
+      var res = [], i = 0, n = s.length;
+      while (i < n) {
+        if (!isSeed(s.charAt(i), s, i)) { i++; continue; }
+        var a = i, b = i + 1, d = 0;
+        /* 向左：括号闭合一侧深度 d>0 时允许中文（如 (行−1)） */
+        while (a > 0) {
+          var c = s.charAt(a - 1);
+          if (c === ')' || c === ']' || c === '}') { d++; a--; continue; }
+          if (c === '(' || c === '[' || c === '{') { if (d > 0) d--; a--; continue; }
+          if (d > 0) {
+            if (c === '\n' || c === '\r' || c === '。' || c === '；' || c === '，') break;
+            a--; continue;
+          }
+          if (c === ' ' || c === '\t') {
+            var k = a - 2; while (k >= 0 && /[A-Za-z]/.test(s.charAt(k))) k--;
+            var w = s.slice(k + 1, a - 1);
+            if (w) { if (isProseWord(w)) break; a--; continue; }
+            if (k < 0 || !isMathChar(s.charAt(k))) break;
+            a--; continue;
+          }
+          if (/[A-Za-z]/.test(c)) {
+            var k = a - 1; while (k >= 0 && /[A-Za-z]/.test(s.charAt(k))) k--;
+            var w = s.slice(k + 1, a);
+            if (isProseWord(w)) break;
+            a = k + 1; continue;
+          }
+          if (isMathChar(c)) { a--; continue; }
+          break;
+        }
+        /* 右侧起始深度 = 左侧片段里未闭合的括号数 */
+        d = 0;
+        for (var q = a; q < i; q++) {
+          var cc = s.charAt(q);
+          if (cc === '(' || cc === '[' || cc === '{') d++;
+          else if (cc === ')' || cc === ']' || cc === '}') d--;
+        }
+        if (d < 0) d = 0;
+        while (b < n) {
+          var c = s.charAt(b);
+          if (c === '(' || c === '[' || c === '{') { d++; b++; continue; }
+          if (c === ')' || c === ']' || c === '}') { if (d > 0) { d--; b++; continue; } break; }
+          if (d > 0) {
+            if (c === '\n' || c === '\r' || c === '。' || c === '；' || c === '，') break;
+            b++; continue;
+          }
+          if (c === ' ' || c === '\t') {
+            var k = b + 1; while (k < n && /[A-Za-z]/.test(s.charAt(k))) k++;
+            var w = s.slice(b + 1, k);
+            if (w) { if (isProseWord(w)) break; b++; continue; }
+            if (k >= n || !isMathChar(s.charAt(k))) break;
+            b++; continue;
+          }
+          if (/[A-Za-z]/.test(c)) {
+            var k = b; while (k < n && /[A-Za-z]/.test(s.charAt(k))) k++;
+            var w = s.slice(b, k);
+            if (isProseWord(w)) break;
+            b = k; continue;
+          }
+          if (isMathChar(c)) { b++; continue; }
+          break;
+        }
+        while (a < b && /[ \t]/.test(s.charAt(a))) a++;
+        while (b > a && /[ \t.,;:]/.test(s.charAt(b - 1))) b--;
+        /* 表格竖线 / 空竖线不是公式内容：去掉两侧与空格相邻的 | */
+        while (a < b && s.charAt(a) === '|' && (a + 1 >= b || s.charAt(a + 1) === ' ')) a++;
+        while (b > a && s.charAt(b - 1) === '|' && (b - 2 < a || s.charAt(b - 2) === ' ')) b--;
+        while (a < b && /[ \t]/.test(s.charAt(a))) a++;
+        while (b > a && /[ \t.,;:]/.test(s.charAt(b - 1))) b--;
+        /* 去掉开头悬空的等号/比较符/逗号（如「敏感度 = a/(a+c)」只保留 a/(a+c)） */
+        while (a < b && '=<>＋,;:'.indexOf(s.charAt(a)) >= 0) a++;
+        while (a < b && /[ \t]/.test(s.charAt(a))) a++;
+        var span = s.slice(a, b);
+        if (span && /[A-Za-z0-9\u0370-\u03ff\u4e00-\u9fff]/.test(span) && span.indexOf('://') < 0) {
+          res.push({ a: a, b: b, s: span });
+          i = b;
+        } else i++;
+      }
+      return res;
+    }
+
+    function split(s) {
+      s = String(s == null ? '' : s);
+      var sp = findSpans(s), out = [], last = 0;
+      for (var i = 0; i < sp.length; i++) {
+        var g = sp[i];
+        if (g.a > last) out.push({ t: 'text', v: s.slice(last, g.a) });
+        var tex = null;
+        try { tex = convert(g.s); } catch (e) { tex = null; }
+        if (tex && tex.trim()) out.push({ t: 'tex', v: tex, raw: g.s });
+        else out.push({ t: 'text', v: g.s });
+        last = g.b;
+      }
+      if (last < s.length) out.push({ t: 'text', v: s.slice(last) });
+      return out;
+    }
+    return { split: split, convert: convert };
+  })();
+
+  /* 纯文本公式兜底：模型偶尔不按 $…$ 规范写公式，直接输出 (X̄ − μ₀)/(S/√n) 这类 Unicode 文本；
+     这里自动识别并交给 KaTeX 渲染，保证 AI 生成的公式也统一为标准排版 */
+  function plainHtml(s) {
+    if (!s) return '';
+    var parts = null;
+    try { parts = PM.split(s); } catch (e) { parts = null; }
+    if (!parts || !parts.length) return richText(esc(s));
+    if (parts.length === 1 && parts[0].t === 'text') return richText(esc(s));
+    var o = '';
+    for (var i = 0; i < parts.length; i++) {
+      var q = parts[i];
+      if (q.t === 'tex') o += mathHtml(q.v, false);
+      else o += richText(esc(q.v));
+    }
+    return o;
+  }
+
   function inlineMd(s) {
     s = String(s == null ? '' : s);
     var out = '', last = 0, m;
     var re = /`([^`\n]+)`|\*\*([^*\n]+)\*\*|\$([^$\n`]+?)\$|\\\(([\s\S]*?)\\\)|〔参考\s*(\d+)〕|\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g;
     while ((m = re.exec(s))) {
-      if (m.index > last) out += richText(esc(s.slice(last, m.index)));
+      if (m.index > last) out += plainHtml(s.slice(last, m.index));
       if (m[1] != null) out += '<code>' + esc(m[1]) + '</code>';
-      else if (m[2] != null) out += '<b>' + richText(esc(m[2])) + '</b>';
+      else if (m[2] != null) out += '<b>' + plainHtml(m[2]) + '</b>';
       else if (m[3] != null) out += mathHtml(m[3], false);
       else if (m[4] != null) out += mathHtml(m[4], false);
       else if (m[5] != null) out += '<span class="aist-refmark" data-aist-refn="' + m[5] + '" title="点击定位到参考来源">〔参考 ' + m[5] + '〕</span>';
       else if (m[6] != null) out += '<a href="' + esc(m[7]) + '" target="_blank" rel="noopener noreferrer">' + richText(esc(m[6])) + '</a>';
       last = re.lastIndex;
     }
-    if (last < s.length) out += richText(esc(s.slice(last)));
+    if (last < s.length) out += plainHtml(s.slice(last));
     return out;
   }
 

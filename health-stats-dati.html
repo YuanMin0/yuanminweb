@@ -475,7 +475,8 @@ body.focus-mode .cat-head{margin-top:8px}
   .hero h1{color:#000!important}
 }
 </style>
-<link rel="stylesheet" href="css/dati-dark.css"><script>(function(){try{var t=localStorage.getItem('medilearn.theme');if(t!=='dark'&&t!=='light'){var p=JSON.parse(localStorage.getItem('medilearn.prefs.v1')||'null');var v=p&&p.theme;if(v==='dark')t='dark';else if(v==='auto')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';else t='light';}if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script></head>
+<link rel="stylesheet" href="css/dati-dark.css"><script>(function(){try{var t=localStorage.getItem('medilearn.theme');if(t!=='dark'&&t!=='light'){var p=JSON.parse(localStorage.getItem('medilearn.prefs.v1')||'null');var v=p&&p.theme;if(v==='dark')t='dark';else if(v==='auto')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';else t='light';}if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script><link rel="stylesheet" href="vendor/katex/katex.min.css">
+</head>
 <body>
 <div class="pdf-cover" aria-hidden="true">
   <img src="icons/icon-512.png" alt="">
@@ -542,7 +543,7 @@ body.focus-mode .cat-head{margin-top:8px}
   </div>
   <input class="side-search" id="sideQ" type="search" placeholder="搜索题目 / 关键词…" aria-label="搜索题目">
   <p id="searchHint" style="margin:-4px 0 8px;font:12px var(--font-kai);color:var(--sub)"></p>
-  <a class="nav-cat" href="#cat-c1" data-cat="c1" title="第1章 绪论与基本概念"><i class="nc-ico" aria-hidden="true">1</i><span>第1章 绪论与基本概念</span><em>2</em></a><a class="nav-cat" href="#cat-c2" data-cat="c2" title="第2章 计量资料的统计描述"><i class="nc-ico" aria-hidden="true">2</i><span>第2章 计量资料的统计描述</span><em>3</em></a><span class="nav-cat nav-off" title="第3章 计数资料的统计描述：暂无主观题"><i class="nc-ico" aria-hidden="true">3</i><span>第3章 计数资料的统计描述</span><em>—</em></span><span class="nav-cat nav-off" title="第4章 总体均数的估计：暂无主观题"><i class="nc-ico" aria-hidden="true">4</i><span>第4章 总体均数的估计</span><em>—</em></span><a class="nav-cat" href="#cat-c5" data-cat="c5" title="第5章 假设检验"><i class="nc-ico" aria-hidden="true">5</i><span>第5章 假设检验</span><em>3</em></a><a class="nav-cat" href="#cat-c6" data-cat="c6" title="第6章 方差分析"><i class="nc-ico" aria-hidden="true">6</i><span>第6章 方差分析</span><em>2</em></a><a class="nav-cat" href="#cat-c7" data-cat="c7" title="第7章 χ² 检验"><i class="nc-ico" aria-hidden="true">7</i><span>第7章 χ² 检验</span><em>1</em></a><a class="nav-cat" href="#cat-c8" data-cat="c8" title="第8章 离散型变量分布与非参数检验"><i class="nc-ico" aria-hidden="true">8</i><span>第8章 离散型变量分布与非参数检验</span><em>1</em></a>
+  <a class="nav-cat" href="#cat-c1" data-cat="c1" title="第1章 绪论与基本概念"><i class="nc-ico" aria-hidden="true">1</i><span>第1章 绪论与基本概念</span><em>2</em></a><a class="nav-cat" href="#cat-c2" data-cat="c2" title="第2章 计量资料的统计描述"><i class="nc-ico" aria-hidden="true">2</i><span>第2章 计量资料的统计描述</span><em>3</em></a><span class="nav-cat nav-off" title="第3章 计数资料的统计描述：暂无主观题"><i class="nc-ico" aria-hidden="true">3</i><span>第3章 计数资料的统计描述</span><em>—</em></span><span class="nav-cat nav-off" title="第4章 总体均数的估计：暂无主观题"><i class="nc-ico" aria-hidden="true">4</i><span>第4章 总体均数的估计</span><em>—</em></span><a class="nav-cat" href="#cat-c5" data-cat="c5" title="第5章 假设检验"><i class="nc-ico" aria-hidden="true">5</i><span>第5章 假设检验</span><em>3</em></a><a class="nav-cat" href="#cat-c6" data-cat="c6" title="第6章 方差分析"><i class="nc-ico" aria-hidden="true">6</i><span>第6章 方差分析</span><em>2</em></a><a class="nav-cat" href="#cat-c7" data-cat="c7" title="第7章 χ² 检验"><i class="nc-ico" aria-hidden="true">7</i><span>第7章 \(\chi^2\) 检验</span><em>1</em></a><a class="nav-cat" href="#cat-c8" data-cat="c8" title="第8章 离散型变量分布与非参数检验"><i class="nc-ico" aria-hidden="true">8</i><span>第8章 离散型变量分布与非参数检验</span><em>1</em></a>
   <div class="nav-legend">
     <div><i style="background:#C0554A"></i>高频</div>
     <div><i style="background:#D9A75E"></i>中频</div>
@@ -556,7 +557,7 @@ body.focus-mode .cat-head{margin-top:8px}
     <div class="eb-head"><span class="eb-icon" aria-hidden="true">📋</span><h2>怎么用这一页</h2>
       <span class="eb-src">来源：2026 秋课件 + 题库主观题</span></div>
     <div class="eb-grid">
-      <div class="eb-cell"><b>覆盖范围</b><p>第1章 绪论与基本概念 2 条、第2章 计量资料的统计描述 3 条、第5章 假设检验 3 条、第6章 方差分析 2 条、第7章 χ² 检验 1 条、第8章 离散型变量分布与非参数检验 1 条，共 12 条。</p></div>
+      <div class="eb-cell"><b>覆盖范围</b><p>第1章 绪论与基本概念 2 条、第2章 计量资料的统计描述 3 条、第5章 假设检验 3 条、第6章 方差分析 2 条、第7章 \(\chi^2\) 检验 1 条、第8章 离散型变量分布与非参数检验 1 条，共 12 条。</p></div>
       <div class="eb-cell"><b>名词解释</b><p>先背简化版抓骨架，再补完整版的限定词，两版都在同一条里。</p></div>
       <div class="eb-cell"><b>简答与论述</b><p>按点作答，加粗处是采分关键词；论述补一条案例，结尾回扣题干。</p></div>
       <div class="eb-cell"><b>考频标记</b><p>红为高频、金为中频、绿为低频；未标的是课件新增、暂无往年统计。</p></div>
@@ -585,7 +586,7 @@ body.focus-mode .cat-head{margin-top:8px}
     <span class="qtype">名解</span>
     <span class="freq mid">中频</span>
   </header>
-  <ul class="ans"><li><b>完整版</b>：参数是描述总体特征的指标，如总体均数 μ、总体率 π，通常未知；统计量是描述样本特征的指标，如样本均数、样本率，用于估计参数。</li><li><b>简化版</b>：参数描述总体特征（μ、π），通常未知；统计量描述样本特征（均数、率），用于估计参数。</li></ul>
+  <ul class="ans"><li><b>完整版</b>：参数是描述总体特征的指标，如总体均数 \(\mu\)、总体率 \(\pi\)，通常未知；统计量是描述样本特征的指标，如样本均数、样本率，用于估计参数。</li><li><b>简化版</b>：参数描述总体特征（\(\mu\)、\(\pi\)），通常未知；统计量描述样本特征（均数、率），用于估计参数。</li></ul>
   <div class="qfoot"><span class="src">《卫生统计学》课件与习题，P1–P20</span></div>
 </article>
 </section>
@@ -602,13 +603,13 @@ body.focus-mode .cat-head{margin-top:8px}
     <span class="qtype">名解</span>
     <span class="freq mid">中频</span>
   </header>
-  <ul class="ans"><li><b>完整版</b>：描述一组观察值离散程度的指标，反映个体观察值之间的变异大小，计算公式为各观察值与均数之差的平方和除以 n−1 后开方，单位与原变量相同。</li><li><b>简化版</b>：描述观察值离散程度的指标，反映个体间变异；单位与原变量相同，计算用离均差平方和除以 n−1 开方。</li></ul>
+  <ul class="ans"><li><b>完整版</b>：描述一组观察值离散程度的指标，反映个体观察值之间的变异大小，计算公式为各观察值与均数之差的平方和除以 \(n - 1\) 后开方，单位与原变量相同。</li><li><b>简化版</b>：描述观察值离散程度的指标，反映个体间变异；单位与原变量相同，计算用离均差平方和除以 \(n - 1\) 开方。</li></ul>
   <div class="qfoot"><span class="src">《卫生统计学》课件与习题，P1–P20</span></div>
 </article>
   <article class="qcard" id="c2-02" data-cat="c2" data-freq="2" data-type="term" data-text="变异系数（CV） 完整版：标准差与均数之比，用百分数表示，用于比较单位不同或均数相差悬殊的多组资料的离散程度。 简化版：标准差与均数之比（百分数），用于比较单位不同或均数悬殊的多组资料的离散程度。">
   <header class="qhead">
     <span class="qid">C2-02</span>
-    <h3>变异系数（CV）</h3>
+    <h3>变异系数（\(\mathrm{CV}\)）</h3>
     <span class="qtype">名解</span>
     <span class="freq mid">中频</span>
   </header>
@@ -639,17 +640,17 @@ body.focus-mode .cat-head{margin-top:8px}
     <span class="qtype">名解</span>
     <span class="freq mid">中频</span>
   </header>
-  <ul class="ans"><li><b>完整版</b>：又称显著性检验，是先对总体参数或分布作出某种假设，然后根据样本信息判断该假设是否成立的统计推断方法。基本步骤为建立假设、选择检验方法计算统计量、确定 P 值、作出推断结论。</li><li><b>简化版</b>：先对总体参数作假设，再据样本判断是否成立的统计推断；步骤为建假设、算统计量、定 P 值、下结论。</li></ul>
+  <ul class="ans"><li><b>完整版</b>：又称显著性检验，是先对总体参数或分布作出某种假设，然后根据样本信息判断该假设是否成立的统计推断方法。基本步骤为建立假设、选择检验方法计算统计量、确定 \(P\) 值、作出推断结论。</li><li><b>简化版</b>：先对总体参数作假设，再据样本判断是否成立的统计推断；步骤为建假设、算统计量、定 \(P\) 值、下结论。</li></ul>
   <div class="qfoot"><span class="src">《卫生统计学》课件与习题，P1–P20</span></div>
 </article>
   <article class="qcard" id="c5-02" data-cat="c5" data-freq="2" data-type="term" data-text="P 值 完整版：指在零假设成立的条件下，出现当前样本结果及更极端结果的概率。P ≤ α 时拒绝零假设，认为差异有统计学意义；P &gt; α 时不拒绝零假设。 简化版：零假设成立时出现当前及更极端结果的概率；P ≤ α 拒绝 H₀，P &gt; α 不拒绝 H₀。">
   <header class="qhead">
     <span class="qid">C5-02</span>
-    <h3>P 值</h3>
+    <h3>\(P\) 值</h3>
     <span class="qtype">名解</span>
     <span class="freq mid">中频</span>
   </header>
-  <ul class="ans"><li><b>完整版</b>：指在零假设成立的条件下，出现当前样本结果及更极端结果的概率。P ≤ α 时拒绝零假设，认为差异有统计学意义；P &gt; α 时不拒绝零假设。</li><li><b>简化版</b>：零假设成立时出现当前及更极端结果的概率；P ≤ α 拒绝 H₀，P &gt; α 不拒绝 H₀。</li></ul>
+  <ul class="ans"><li><b>完整版</b>：指在零假设成立的条件下，出现当前样本结果及更极端结果的概率。\(P \le \alpha\) 时拒绝零假设，认为差异有统计学意义；\(P &gt; \alpha\) 时不拒绝零假设。</li><li><b>简化版</b>：零假设成立时出现当前及更极端结果的概率；\(P \le \alpha\) 拒绝 \(H_0\)，\(P &gt; \alpha\) 不拒绝 \(H_0\)。</li></ul>
   <div class="qfoot"><span class="src">《卫生统计学》课件与习题，P1–P20</span></div>
 </article>
   <article class="qcard" id="c5-03" data-cat="c5" data-freq="2" data-type="short" data-text="简述假设检验的基本步骤与注意事项。 建立假设：确定零假设 H₀ 与备择假设 H₁，并设定检验水准 α（通常 0.05） 选择方法：根据资料类型、设计类型与分布条件选择 t 检验、方差分析或 χ² 检验 计算统计量：按公式计算 t 值、F 值或 χ² 值 确定 P 值：查表或由软件得出 P 值 作出推断：P ≤ α 拒绝 H₀、接受 H₁；P &gt; α 不拒绝 H₀ 注意事项：资料须满足方法的前提条件；P 值大小不代表差异的实际大小；多重比较需校正 答题提示：假设检验最容易犯的错是「把 P&amp;amp;lt;0.05 等同于差异很大」——P 值只说明统计学意义，不说明临床意义。">
@@ -659,7 +660,7 @@ body.focus-mode .cat-head{margin-top:8px}
     <span class="qtype">简答</span>
     <span class="freq mid">中频</span>
   </header>
-  <ul class="ans"><li>建立假设：确定零假设 H₀ 与备择假设 H₁，并设定检验水准 α（通常 0.05）</li><li>选择方法：根据资料类型、设计类型与分布条件选择 t 检验、方差分析或 χ² 检验</li><li>计算统计量：按公式计算 t 值、F 值或 χ² 值</li><li>确定 P 值：查表或由软件得出 P 值</li><li>作出推断：P ≤ α 拒绝 H₀、接受 H₁；P &gt; α 不拒绝 H₀</li><li>注意事项：资料须满足方法的前提条件；P 值大小不代表差异的实际大小；多重比较需校正</li><li><b>答题提示</b>：假设检验最容易犯的错是「把 P&lt;0.05 等同于差异很大」——P 值只说明统计学意义，不说明临床意义。</li></ul>
+  <ul class="ans"><li>建立假设：确定零假设 \(H_0\) 与备择假设 \(H_1\)，并设定检验水准 \(\alpha\)（通常 0.05）</li><li>选择方法：根据资料类型、设计类型与分布条件选择 \(t\) 检验、方差分析或 \(\chi^2\) 检验</li><li>计算统计量：按公式计算 \(t\) 值、\(F\) 值或 \(\chi^2\) 值</li><li>确定 \(P\) 值：查表或由软件得出 \(P\) 值</li><li>作出推断：\(P \le \alpha\) 拒绝 \(H_0\)、接受 \(H_1\)；\(P &gt; \alpha\) 不拒绝 \(H_0\)</li><li>注意事项：资料须满足方法的前提条件；\(P\) 值大小不代表差异的实际大小；多重比较需校正</li><li><b>答题提示</b>：假设检验最容易犯的错是「把 \(P &lt; 0.05\) 等同于差异很大」——\(P\) 值只说明统计学意义，不说明临床意义。</li></ul>
   <div class="qfoot"><span class="src">《卫生统计学》课件与习题，P1–P20</span></div>
 </article>
 </section>
@@ -676,7 +677,7 @@ body.focus-mode .cat-head{margin-top:8px}
     <span class="qtype">名解</span>
     <span class="freq mid">中频</span>
   </header>
-  <ul class="ans"><li><b>完整版</b>：又称 F 检验，用于比较两个或多个样本均数是否存在差异，其基本思想是将总变异分解为组间变异与组内变异，通过比较两者的均方判断组间差异是否有统计学意义。</li><li><b>简化版</b>：又称 F 检验：比较多个样本均数，将总变异分解为组间与组内变异，比较均方判断差异有无统计学意义。</li></ul>
+  <ul class="ans"><li><b>完整版</b>：又称 \(F\) 检验，用于比较两个或多个样本均数是否存在差异，其基本思想是将总变异分解为组间变异与组内变异，通过比较两者的均方判断组间差异是否有统计学意义。</li><li><b>简化版</b>：又称 \(F\) 检验：比较多个样本均数，将总变异分解为组间与组内变异，比较均方判断差异有无统计学意义。</li></ul>
   <div class="qfoot"><span class="src">《卫生统计学》课件与习题，P1–P20</span></div>
 </article>
   <article class="qcard" id="c6-02" data-cat="c6" data-freq="2" data-type="essay" data-text="论述假设检验中两类错误与检验效能的关系。 Ⅰ型错误（α 错误）：H₀ 为真时错误地拒绝 H₀，即「假阳性」，概率为 α Ⅱ型错误（β 错误）：H₀ 为假时错误地不拒绝 H₀，即「假阴性」，概率为 β 检验效能（1−β）：H₀ 为假时正确拒绝 H₀ 的概率，即发现真实差异的能力 关系一：α 减小则 β 增大，检验效能下降；反之亦然 关系二：增加样本量可同时减小 α 与 β，是提高检验效能最有效的手段 关系三：增大允许误差、提高数据变异度控制的精度也可提高效能 实际应用：样本量估算需同时考虑 α、β、允许误差与变异程度 常见误区：P&gt;0.05 不等于「无差异」，可能只是检验效能不足 案例：例如，某研究比较两种降压药的疗效，每组仅 15 例，结果显示 P=0.08。若据此认为两药无差异并不严谨——按 1−β=0.8 估算，该样本量只能检出较大的效应差异，对中等差异的检验效能不足，应">
@@ -686,24 +687,24 @@ body.focus-mode .cat-head{margin-top:8px}
     <span class="qtype">论述</span>
     <span class="freq mid">中频</span>
   </header>
-  <ul class="ans"><li>Ⅰ型错误（α 错误）：H₀ 为真时错误地拒绝 H₀，即「假阳性」，概率为 α</li><li>Ⅱ型错误（β 错误）：H₀ 为假时错误地不拒绝 H₀，即「假阴性」，概率为 β</li><li>检验效能（1−β）：H₀ 为假时正确拒绝 H₀ 的概率，即发现真实差异的能力</li><li>关系一：α 减小则 β 增大，检验效能下降；反之亦然</li><li>关系二：增加样本量可同时减小 α 与 β，是提高检验效能最有效的手段</li><li>关系三：增大允许误差、提高数据变异度控制的精度也可提高效能</li><li>实际应用：样本量估算需同时考虑 α、β、允许误差与变异程度</li><li>常见误区：P&gt;0.05 不等于「无差异」，可能只是检验效能不足</li><li><b>案例</b>：例如，某研究比较两种降压药的疗效，每组仅 15 例，结果显示 P=0.08。若据此认为两药无差异并不严谨——按 1−β=0.8 估算，该样本量只能检出较大的效应差异，对中等差异的检验效能不足，应扩大样本量后复核。</li><li><b>答题提示</b>：假设检验的两类错误是「此消彼长」的关系，唯一能同时改善两者的是增加样本量，这也是样本量估算的理论基础。</li></ul>
+  <ul class="ans"><li>Ⅰ型错误（\(\alpha\) 错误）：\(H_0\) 为真时错误地拒绝 \(H_0\)，即「假阳性」，概率为 \(\alpha\)</li><li>Ⅱ型错误（\(\beta\) 错误）：\(H_0\) 为假时错误地不拒绝 \(H_0\)，即「假阴性」，概率为 \(\beta\)</li><li>检验效能\(\left(1 - \beta\right)\)：\(H_0\) 为假时正确拒绝 \(H_0\) 的概率，即发现真实差异的能力</li><li>关系一：\(\alpha\) 减小则 \(\beta\) 增大，检验效能下降；反之亦然</li><li>关系二：增加样本量可同时减小 \(\alpha\) 与 \(\beta\)，是提高检验效能最有效的手段</li><li>关系三：增大允许误差、提高数据变异度控制的精度也可提高效能</li><li>实际应用：样本量估算需同时考虑 \(\alpha\)、\(\beta\)、允许误差与变异程度</li><li>常见误区：\(P &gt; 0.05\) 不等于「无差异」，可能只是检验效能不足</li><li><b>案例</b>：例如，某研究比较两种降压药的疗效，每组仅 15 例，结果显示 \(P = 0.08\)。若据此认为两药无差异并不严谨——按 \(1 - \beta = 0.8\) 估算，该样本量只能检出较大的效应差异，对中等差异的检验效能不足，应扩大样本量后复核。</li><li><b>答题提示</b>：假设检验的两类错误是「此消彼长」的关系，唯一能同时改善两者的是增加样本量，这也是样本量估算的理论基础。</li></ul>
   <div class="qfoot"><span class="src">《卫生统计学》课件与习题，P1–P20</span></div>
 </article>
 </section>
 <section class="cat" id="cat-c7">
   <header class="cat-head">
-    <div><p class="cat-en"></p><h2>第7章 χ² 检验</h2></div>
+    <div><p class="cat-en"></p><h2>第7章 \(\chi^2\) 检验</h2></div>
     <p class="cat-desc">共 1 条主观题：名解 0 · 简答 1 · 论述 0。</p>
   </header>
   
   <article class="qcard" id="c7-01" data-cat="c7" data-freq="2" data-type="short" data-text="简述 χ² 检验的用途与注意事项。 用途一：推断两个或多个总体率或构成比之间有无差别 用途二：独立性检验，判断两个分类变量是否相关 用途三：拟合优度检验，判断样本分布是否符合某理论分布 注意事项一：要求样本量足够，理论频数不宜过小（一般 T≥5） 注意事项二：理论频数过小时需用校正公式或确切概率法 注意事项三：多组比较拒绝 H₀ 后需进一步作两两比较 答题提示：χ² 检验的核心是「实际频数与理论频数的吻合程度」，理论频数过小是最常见的应用陷阱。">
   <header class="qhead">
     <span class="qid">C7-01</span>
-    <h3>简述 χ² 检验的用途与注意事项。</h3>
+    <h3>简述 \(\chi^2\) 检验的用途与注意事项。</h3>
     <span class="qtype">简答</span>
     <span class="freq mid">中频</span>
   </header>
-  <ul class="ans"><li>用途一：推断两个或多个总体率或构成比之间有无差别</li><li>用途二：独立性检验，判断两个分类变量是否相关</li><li>用途三：拟合优度检验，判断样本分布是否符合某理论分布</li><li>注意事项一：要求样本量足够，理论频数不宜过小（一般 T≥5）</li><li>注意事项二：理论频数过小时需用校正公式或确切概率法</li><li>注意事项三：多组比较拒绝 H₀ 后需进一步作两两比较</li><li><b>答题提示</b>：χ² 检验的核心是「实际频数与理论频数的吻合程度」，理论频数过小是最常见的应用陷阱。</li></ul>
+  <ul class="ans"><li>用途一：推断两个或多个总体率或构成比之间有无差别</li><li>用途二：独立性检验，判断两个分类变量是否相关</li><li>用途三：拟合优度检验，判断样本分布是否符合某理论分布</li><li>注意事项一：要求样本量足够，理论频数不宜过小（一般 \(T \ge 5\)）</li><li>注意事项二：理论频数过小时需用校正公式或确切概率法</li><li>注意事项三：多组比较拒绝 \(H_0\) 后需进一步作两两比较</li><li><b>答题提示</b>：\(\chi^2\) 检验的核心是「实际频数与理论频数的吻合程度」，理论频数过小是最常见的应用陷阱。</li></ul>
   <div class="qfoot"><span class="src">《卫生统计学》课件与习题，P1–P20</span></div>
 </article>
 </section>
@@ -910,5 +911,24 @@ body.focus-mode .cat-head{margin-top:8px}
 <script src="js/sidebar-toggle.js"></script>
 <script>window.__AISTUDY_CTX = {subjectId: "health-stats", subject: "卫生统计学"};</script>
 <script src="js/ai-study.js?v=49"></script>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/auto-render.min.js"></script>
+<script>
+(function(){
+  function run(){
+    if(!window.renderMathInElement) return;
+    renderMathInElement(document.body, {
+      delimiters: [
+        {left: '\\[', right: '\\]', display: true},
+        {left: '\\(', right: '\\)', display: false}
+      ],
+      throwOnError: false,
+      strict: 'ignore',
+      ignoredTags: ['script','noscript','style','textarea','option']
+    });
+  }
+  if(document.readyState === 'loading'){ document.addEventListener('DOMContentLoaded', run); } else { run(); }
+})();
+</script>
 </body>
 </html>

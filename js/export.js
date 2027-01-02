@@ -179,7 +179,7 @@
     if (!k.quiz || !k.quiz.length) return '';
     var items = k.quiz.map(function (q, i) {
       var opts = (q.options || []).map(function (o, j) {
-        return '<div class="opt"><span class="k">' + LETTER[j] + '</span><span>' + esc(o) + '</span></div>';
+        return '<div class="opt"><span class="k">' + LETTER[j] + '</span><span>' + WB.rich(o) + '</span></div>';
       }).join('');
       var ans;
       if (q.type === 'multiple') {
@@ -192,10 +192,10 @@
         ans = LETTER[q.answer];
       }
       return '<details class="q"><summary><span class="num">' + (i + 1) + '.</span>' +
-        '<span class="stem">' + esc(q.stem) + '</span></summary>' +
+        '<span class="stem">' + WB.rich(q.stem) + '</span></summary>' +
         '<div class="body">' + opts +
         '<div class="ans">答案：' + esc(ans) + '</div>' +
-        (q.explain ? '<div class="exp">解析：' + esc(q.explain) + '</div>' : '') +
+        (q.explain ? '<div class="exp">解析：' + WB.rich(q.explain) + '</div>' : '') +
         '</div></details>';
     }).join('');
     return '<section class="quiz"><h2>自测题</h2>' +
@@ -210,8 +210,32 @@
     });
     if (out.length < 2) return '';
     return '<nav class="toc"><h4>本节目录</h4><ol>' +
-      out.map(function (t) { return '<li>' + esc(String(t).replace(/==|\*\*/g, '')) + '</li>'; }).join('') +
+      out.map(function (t) { return '<li>' + WB.rich(String(t).replace(/==|\*\*/g, '')) + '</li>'; }).join('') +
       '</ol></nav>';
+  }
+
+  /* KaTeX 资源预取（供离线导出的公式渲染；取不到时回退为线上链接） */
+  var KATEX = { css: '', js: '', ar: '' };
+  try {
+    fetch('vendor/katex/katex.min.css').then(function (r) { return r.text(); }).then(function (t) { KATEX.css = t; }).catch(function () {});
+    fetch('vendor/katex/katex.min.js').then(function (r) { return r.text(); }).then(function (t) { KATEX.js = t; }).catch(function () {});
+    fetch('vendor/katex/auto-render.min.js').then(function (r) { return r.text(); }).then(function (t) { KATEX.ar = t; }).catch(function () {});
+  } catch (e) {}
+
+  function katexHead() {
+    if (KATEX.css) return '<style>\n' + KATEX.css + '\n</style>\n';
+    return '<link rel="stylesheet" href="https://www.yuanminstudy.uk/vendor/katex/katex.min.css">\n';
+  }
+  function katexTail() {
+    var t = '';
+    if (KATEX.js && KATEX.ar) {
+      t += '<script>\n' + KATEX.js + '\n</script>\n<script>\n' + KATEX.ar + '\n</script>\n';
+    } else {
+      t += '<script src="https://www.yuanminstudy.uk/vendor/katex/katex.min.js"></script>\n' +
+           '<script src="https://www.yuanminstudy.uk/vendor/katex/auto-render.min.js"></script>\n';
+    }
+    t += '<script>window.addEventListener("load",function(){if(window.renderMathInElement)renderMathInElement(document.body,{delimiters:[{left:"\\\\[",right:"\\\\]",display:true},{left:"\\\\(",right:"\\\\)",display:false}],throwOnError:false,strict:"ignore",ignoredTags:["script","noscript","style","textarea","option"]});});</script>\n';
+    return t;
   }
 
   function build(s, c, k) {
@@ -222,6 +246,7 @@
       '<meta name="author" content="MediLearn">\n' +
       '<meta name="description" content="' + esc(s.name + ' · ' + k.title) + '（离线导出版）">\n' +
       '<title>' + esc(k.title) + ' · ' + esc(s.name) + '</title>\n' +
+      katexHead() +
       '<style>\n' + CSS + '\n</style>\n</head>\n<body>\n' +
       '<header class="cover"><div class="cv-in">' +
       '<div class="kicker">' + esc(s.name) + '　·　' + esc(c ? c.title : '') + '</div>' +
@@ -230,13 +255,13 @@
       '<div class="meta"><span>' + esc(tags || '学习笔记') + '</span><span>导出日期 ' + today() + '</span></div>' +
       '</div></header>\n' +
       '<main class="paper">' +
-      (k.summary ? '<div class="lead"><b>概要</b>' + esc(String(k.summary).replace(/==|\*\*/g, '')) + '</div>' : '') +
+      (k.summary ? '<div class="lead"><b>概要</b>' + WB.rich(String(k.summary).replace(/==|\*\*/g, '')) + '</div>' : '') +
       tocHtml(k) +
       '<article>' + blocksHtml(k) + '</article>' +
       quizHtml(k) +
       '<div class="doc-foot"><span>' + esc(s.name) + ' · ' + esc(k.title) + '</span>' +
       '<span>离线版 · 双击本文件即可阅读，无需联网</span></div>' +
-      '</main>\n</body>\n</html>';
+      '</main>\n' + katexTail() + '</body>\n</html>';
   }
 
   /* ---------------- 对外 ---------------- */

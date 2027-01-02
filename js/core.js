@@ -189,9 +189,19 @@
    *  v1.5.265：重点标注分级配色 + 公式/统计符号自动排版（WB.typeset） */
   WB.rich = function (s, opt) {
     var disp = !!(opt && opt.display);
+    /* v1.5.271：数据里的 \( ... \) / \[ ... \] 是标准 TeX（由 KaTeX 渲染）。
+       先整体抽出来换成私用区占位符，避免被 markdown 与 WB.typeset 改写，最后再还原成 <span class="tex-m">。 */
+    var texStore = [];
+    var s0 = String(s == null ? '' : s);
+    if (s0.indexOf('\\(') > -1 || s0.indexOf('\\[') > -1) {
+      s0 = s0.replace(/\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)/g, function (m) {
+        texStore.push(m);
+        return '\uE000' + String.fromCharCode(0xE100 + texStore.length - 1) + '\uE001';
+      });
+    }
     /* 数据里常用 &lt; &gt; &amp; 表示 < > &（静态速记页直接写入 HTML 需要这样写），
        这里先还原实体再统一转义，避免页面上显示成「&lt;」字样；裸 <b> 等标签仍会被放行 */
-    var src = String(s == null ? '' : s)
+    var src = String(s0 == null ? '' : s0)
       .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
     var out = WB.esc(src);
     out = out.replace(/&lt;(\/?)(b|strong|em|i|code|br|mark|sub|sup)\s*\/?&gt;/g, '<$1$2>');
@@ -227,6 +237,13 @@
     TS_SLOTS = null;
     for (var k = 0; k < 4 && out.indexOf('\u0001') > -1; k++) {
       out = out.replace(/\u0001(\d+)\u0002/g, function (_, i) { return slots[+i]; });
+    }
+    if (texStore.length) {
+      out = out.replace(/\uE000([\uE100-\uF8FF])\uE001/g, function (_, ch) {
+        var raw = texStore[ch.charCodeAt(0) - 0xE100] || '';
+        raw = raw.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
+        return '<span class="tex-m">' + WB.esc(raw) + '</span>';
+      });
     }
     return out;
   };
@@ -1496,7 +1513,100 @@
     var d = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
     if (localStorage.getItem('medilearn.act.v1') === d) return;
     fetch('/api/activity', { method: 'POST', credentials: 'include' }).then(function (r) {
-      if (r && r.ok) { try { localStorage.setItem('medilearn.act.v1', d); } catch (e) {} }
+      if (r && r.ok) {   try { localStorage.setItem('medilearn.act.v1', d); } catch (e) {} }
     }).catch(function () {});
   } catch (e) {}
+})();
+/* 数学公式（KaTeX）按需渲染（v1.5.271）：
+   页面 DOM 中出现 \( ... \) 或 \[ ... \] 时才加载 vendor/katex，渲染后自动监听后续动态内容 */
+(function () {
+  if (window.__WB_KATEX__) return;
+  window.__WB_KATEX__ = 1;
+  var BASE = (function () {
+    var p = location.pathname || '';
+    return /\/mn\//.test(p) ? '../vendor/katex/' : 'vendor/katex/';
+  })();
+  var K = null, timer = null, pending = [];
+  function loadCss() {
+    if (document.getElementById('katex-css')) return;
+    var l = document.createElement('link');
+    l.id = 'katex-css'; l.rel = 'stylesheet'; l.href = BASE + 'katex.min.css';
+    document.head.appendChild(l);
+  }
+  function loadScript(src, cb) {
+    var s = document.createElement('script');
+    s.src = src; s.async = true;
+    s.onload = function () { cb(null); };
+    s.onerror = function () { cb(new Error('load fail')); };
+    document.head.appendChild(s);
+  }
+  function hasTex(node) {
+    if (!node) return false;
+    var t = node.textContent || '';
+    return t.indexOf('\\(') > -1 || t.indexOf('\\[') > -1;
+  }
+  function render(root) {
+    if (!root || !window.renderMathInElement) return;
+    try {
+      window.renderMathInElement(root, {
+        delimiters: [
+          { left: '\\[', right: '\\]', display: true },
+          { left: '\\(', right: '\\)', display: false }
+        ],
+        throwOnError: false,
+        strict: 'ignore',
+        ignoredTags: ['script', 'noscript', 'style', 'textarea', 'option']
+      });
+    } catch (e) {}
+  }
+  function ensure(cb) {
+    if (K && K.ready) { cb(); return; }
+    if (K && K.loading) { K.queue.push(cb); return; }
+    K = { loading: true, ready: false, queue: [cb] };
+    loadCss();
+    loadScript(BASE + 'katex.min.js', function (e1) {
+      if (e1) { K.loading = false; K.queue = []; return; }
+      loadScript(BASE + 'auto-render.min.js', function (e2) {
+        K.loading = false; K.ready = !e2;
+        var q = K.queue; K.queue = [];
+        for (var i = 0; i < q.length; i++) { try { q[i](); } catch (e) {} }
+      });
+    });
+  }
+  function flush() {
+    timer = null;
+    var nodes = pending; pending = [];
+    if (!nodes.length) return;
+    ensure(function () {
+      for (var i = 0; i < nodes.length; i++) {
+        var n = nodes[i];
+        if (n && n.isConnected && hasTex(n)) render(n);
+      }
+    });
+  }
+  function schedule(node) {
+    if (!node || !hasTex(node)) return;
+    pending.push(node);
+    if (!timer) timer = setTimeout(flush, 40);
+  }
+  if (window.WB) window.WB.typesetMath = function (root) { schedule(root || document.body); };
+  function start() {
+    var body = document.body;
+    if (!body) return;
+    if (hasTex(body)) schedule(body);
+    if (!window.MutationObserver) return;
+    var mo = new MutationObserver(function (muts) {
+      for (var i = 0; i < muts.length; i++) {
+        var m = muts[i];
+        if (m.type !== 'childList') continue;
+        for (var j = 0; j < m.addedNodes.length; j++) {
+          var n = m.addedNodes[j];
+          if (n.nodeType === 1 && hasTex(n)) { schedule(n); break; }
+        }
+      }
+    });
+    mo.observe(body, { childList: true, subtree: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
 })();

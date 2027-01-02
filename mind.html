@@ -147,8 +147,36 @@ var depthNow = 3;
 
 /* ---------- 正文 → 要点 ---------- */
 
+function detexPlain(t) {
+  var s = String(t == null ? '' : t);
+  if (s.indexOf('\\(') < 0 && s.indexOf('\\[') < 0) return s;
+  var prev;
+  do {
+    prev = s;
+    s = s.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '$1/$2');
+    s = s.replace(/\\sqrt\{([^{}]*)\}/g, '√($1)');
+    s = s.replace(/\\(bar|mathrm|text)\{([^{}]*)\}/g, '$2');
+  } while (s !== prev);
+  s = s.replace(/\\bar\{([A-Za-z])\}/g, '$1\u0304');
+  var SYM = { chi: 'χ', mu: 'μ', sigma: 'σ', pi: 'π', alpha: 'α', beta: 'β', nu: 'ν', lambda: 'λ',
+    rho: 'ρ', tau: 'τ', delta: 'δ', gamma: 'γ', theta: 'θ', omega: 'ω', varphi: 'φ', phi: 'φ',
+    epsilon: 'ε', varepsilon: 'ε', eta: 'η', kappa: 'κ', le: '≤', ge: '≥', ne: '≠', approx: '≈',
+    pm: '±', times: '×', cdot: '·', div: '÷', sum: 'Σ', sim: '~', lg: 'lg', ln: 'ln', log: 'log',
+    exp: 'exp', min: 'min', max: 'max', '%': '%' };
+  s = s.replace(/\\([A-Za-z]+|[%,;:! ])/g, function (m, k) { return SYM[k] !== undefined ? SYM[k] : k; });
+  s = s.replace(/\^\{([^{}]*)\}|\^([A-Za-z0-9])/g, function (m, a, b) {
+    var t2 = a || b, sup = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻', '+': '⁺', 'n': 'ⁿ' };
+    return t2.split('').map(function (c) { return sup[c] || c; }).join('');
+  });
+  s = s.replace(/_\{([^{}]*)\}|_([A-Za-z0-9])/g, function (m, a, b) {
+    var t2 = a || b, sub = { '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉', '+': '₊', '-': '₋' };
+    return t2.split('').map(function (c) { return sub[c] || c; }).join('');
+  });
+  s = s.replace(/\\\(|\\\)|\\\[|\\\]/g, '').replace(/[{}]/g, '');
+  return s;
+}
 function cleanText(t) {
-  return String(t == null ? '' : t)
+  return detexPlain(String(t == null ? '' : t))
     .replace(/==/g, '')
     .replace(/\*\*/g, '')
     .replace(/[*_`>]/g, '')

@@ -87,19 +87,55 @@ function keywords(blocks) {
   });
   const uniq = [];
   out.forEach(x => {
-    const v = String(x).replace(/[*\s]/g, '').slice(0, 14);
+    const v = detex(String(x)).replace(/[*\s]/g, '').slice(0, 14);
     if (v && uniq.indexOf(v) < 0) uniq.push(v);
   });
   return uniq.join(' ').slice(0, 200);
 }
 
+/* 把数据里的 TeX（\(...\)）还原成可读的纯文本，供检索摘要与关键词使用 */
+const TEX_SYM = {
+  chi: 'χ', mu: 'μ', sigma: 'σ', pi: 'π', alpha: 'α', beta: 'β', nu: 'ν', lambda: 'λ',
+  rho: 'ρ', tau: 'τ', delta: 'δ', gamma: 'γ', theta: 'θ', omega: 'ω', varphi: 'φ', phi: 'φ',
+  epsilon: 'ε', varepsilon: 'ε', eta: 'η', kappa: 'κ', zeta: 'ζ', xi: 'ξ', psi: 'ψ',
+  le: '≤', ge: '≥', ne: '≠', approx: '≈', pm: '±', times: '×', cdot: '·', div: '÷',
+  sum: 'Σ', sim: '~', lg: 'lg', ln: 'ln', log: 'log', exp: 'exp', min: 'min', max: 'max',
+  quad: ' ', qquad: '  ', ',': ' ', ';': ' ', ':': ' ', '!': '', ' ': ' ', '%': '%',
+  bar: '', mathrm: '', text: '', left: '', right: '', big: '', Big: ''
+};
+function detex(s) {
+  s = String(s == null ? '' : s);
+  if (s.indexOf('\\(') < 0 && s.indexOf('\\[') < 0) return s;
+  let prev;
+  do {
+    prev = s;
+    s = s.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '$1/$2');
+    s = s.replace(/\\sqrt\{([^{}]*)\}/g, '√($1)');
+    s = s.replace(/\\(bar|mathrm|text)\{([^{}]*)\}/g, '$2');
+  } while (s !== prev);
+  s = s.replace(/\\bar\{([A-Za-z])\}/g, '$1\u0304');
+  s = s.replace(/\\([A-Za-z]+|[,;:!% ])/g, (m, k) => (TEX_SYM[k] !== undefined ? TEX_SYM[k] : k));
+  s = s.replace(/\^\{([^{}]*)\}|\^([A-Za-z0-9])/g, (m, a, b) => {
+    const t = a || b;
+    const sup = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻', '+': '⁺', 'n': 'ⁿ' };
+    return t.split('').map(c => sup[c] || c).join('');
+  });
+  s = s.replace(/_\{([^{}]*)\}|_([A-Za-z0-9])/g, (m, a, b) => {
+    const t = a || b;
+    const sub = { '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉', '+': '₊', '-': '₋' };
+    return t.split('').map(c => sub[c] || c).join('');
+  });
+  s = s.replace(/\\\(|\\\)|\\\[|\\\]/g, '');
+  s = s.replace(/[{}]/g, '');
+  return s;
+}
 const items = [];
 WB.subjects().forEach(s => {
   (s.chapters || []).forEach((ch, ci) => {
     (ch.knowledge || []).forEach((k, ki) => {
       const kid = (ch.id || (s.id + '-c' + (ci + 1))) + '-k' + (ki + 1);
-      const text = plain(k.content);
-      const sum = String(k.summary || '').replace(/\*\*/g, '').trim() || text.slice(0, 110);
+      const text = detex(plain(k.content));
+      const sum = detex(String(k.summary || '').replace(/\*\*/g, '').trim()) || text.slice(0, 110);
       items.push({
         s: s.id,
         sn: s.name,
